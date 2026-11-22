@@ -124,11 +124,22 @@ export function shiftMeshRangeY(pos: number[], startVertex: number, endVertex: n
 
 /**
  * 將單棟建築的外牆底部頂點(y ≈ 0)向下延伸 skirtDepth 公尺,避免在斜坡地形上出現底座懸空縫隙。
+ * 若提供 wall(aWall = [u, code, localY]),同步將裙腳底點的 localY 設為 -skirtDepth,
+ * 確保線性插值後地表處(baseY)的 localY 精準等於 0,窗格與一樓騎樓絕不會往下偏移或插進地面。
  */
-export function extendBuildingSkirt(pos: number[], startVertex: number, endVertex: number, baseY: number, skirtDepth = 3.0): void {
-  for (let i = startVertex * 3 + 1; i < endVertex * 3; i += 3) {
+export function extendBuildingSkirt(
+  pos: number[],
+  startVertex: number,
+  endVertex: number,
+  baseY: number,
+  skirtDepth = 3.0,
+  wall?: number[] | null,
+): void {
+  for (let v = startVertex; v < endVertex; v++) {
+    const i = v * 3 + 1;
     if (pos[i] <= 0.01) {
       pos[i] = baseY - skirtDepth;
+      if (wall) wall[v * 3 + 2] = -skirtDepth;
     } else {
       pos[i] += baseY;
     }

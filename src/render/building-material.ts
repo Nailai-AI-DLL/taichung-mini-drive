@@ -38,58 +38,110 @@ export const FRAGMENT = /* glsl */ `
     float vertical = 1.0 - smoothstep(0.2, 0.5, abs(vUp));
     float wy = max(fwidth(y), 1e-4);
     float wu = max(fwidth(u), 1e-4);
+    // 地下裙腳(y < 0)一律不畫窗格與店面,確保一樓與窗格精準對齊地表 y = 0
+    float aboveGround = smoothstep(-wy, wy, y);
 
-    // ---- 窗格 ----
-    float fl = floor(y / uFloor);
+    // ---- 窗格(依 seed 區分多種立面變化 + 窗洞上緣內凹陰影) ----
+    float styleHash = fract(seed * 0.3719);
+    float fl = floor(max(y, 0.0) / uFloor);
     float fy = y - fl * uFloor;
+    // 大樓/一般住宅依種子微調橫向開窗比例(帶狀陽台感 / 雙開窗韻律),維持反鋸齒穩定不閃爍
+    float winW = st.y;
+    float winZ = st.z;
+    if ((kind == ${KIND.Apartment} || kind == ${KIND.Generic}) && styleHash > 0.66) {
+      winW = min(st.x - 0.35, st.y * 1.15);
+      winZ = max(0.55, st.z - 0.15);
+    }
     float col = floor(u / st.x);
     float fu = u - col * st.x;
-    float m = (st.x - st.y) * 0.5;
-    float inU = smoothstep(m - wu, m + wu, fu) - smoothstep(m + st.y - wu, m + st.y + wu, fu);
-    float inY = smoothstep(st.z - wy, st.z + wy, fy) - smoothstep(st.w - wy, st.w + wy, fy);
+    float m = (st.x - winW) * 0.5;
+    float inU = smoothstep(m - wu, m + wu, fu) - smoothstep(m + winW - wu, m + winW + wu, fu);
+    float inY = smoothstep(winZ - wy, winZ + wy, fy) - smoothstep(st.w - wy, st.w + wy, fy);
     // 一個週期小於約 4 像素就改用平均覆蓋率
     float blurU = smoothstep(0.12, 0.3, wu / st.x);
     float blurY = smoothstep(0.12, 0.3, wy / uFloor);
-    float glass = mix(inU, st.y / st.x, blurU) * mix(inY, (st.w - st.z) / uFloor, blurY) * step(0.001, st.y);
+    float glass = mix(inU, winW / st.x, blurU) * mix(inY, (st.w - winZ) / uFloor, blurY) * step(0.001, winW);
     // 窗框(方案丁,0016 §9):窗洞內縮 uFrameW 的內側是玻璃,外圈一圈是淺色窗框;uFrameW = 0 時沒有窗框
     float fw = uFrameW;
-    float iU = smoothstep(m + fw - wu, m + fw + wu, fu) - smoothstep(m + st.y - fw - wu, m + st.y - fw + wu, fu);
-    float iY = smoothstep(st.z + fw - wy, st.z + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
-    float inner = mix(iU, max(st.y - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - st.z - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, st.y);
+    float iU = smoothstep(m + fw - wu, m + fw + wu, fu) - smoothstep(m + winW - fw - wu, m + winW - fw + wu, fu);
+    float iY = smoothstep(winZ + fw - wy, winZ + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
+    float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
     inner = fw > 0.0 ? inner : glass;
     float frame = max(glass - inner, 0.0);
     float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     tone = mix(mix(uToneMin, uToneMax, tone), 0.5 * (uToneMin + uToneMax), max(blurU, blurY));
     vec3 glassColor = mix(uGlassDark, uGlassLight, tone);
     // 玻璃反光(0023):窗洞上方 uGlintFrac 的部分往白色混;遠處用平均
-    float gTop = st.w - fw - (st.w - st.z - 2.0 * fw) * uGlintFrac;
+    float gTop = st.w - fw - (st.w - winZ - 2.0 * fw) * uGlintFrac;
     float glint = mix(smoothstep(gTop - wy, gTop + wy, fy), uGlintFrac, max(blurU, blurY));
     glassColor = mix(glassColor, vec3(1.0), det.y * glint);
+    // 窗洞上緣內凹陰影(假立體深度,免增加三角形)
+    float lintelY = st.w - fw - (st.w - winZ - 2.0 * fw) * 0.20;
+    float recess = mix(smoothstep(lintelY - wy, lintelY + wy, fy), 0.15, max(blurU, blurY));
+    glassColor *= 1.0 - 0.24 * recess;
 
     // ---- 窗台線(0023):窗下緣往下一條淺色水平線,比窗洞左右各寬一點 ----
-    float sU = smoothstep(m - uSill.z - wu, m - uSill.z + wu, fu) - smoothstep(m + st.y + uSill.z - wu, m + st.y + uSill.z + wu, fu);
-    float s1 = st.z - uSill.x;
+    float sU = smoothstep(m - uSill.z - wu, m - uSill.z + wu, fu) - smoothstep(m + winW + uSill.z - wu, m + winW + uSill.z + wu, fu);
+    float s1 = winZ - uSill.x;
     float sY = smoothstep(s1 - uSill.y - wy, s1 - uSill.y + wy, fy) - smoothstep(s1 - wy, s1 + wy, fy);
-    float sill = mix(sU, min((st.y + 2.0 * uSill.z) / st.x, 1.0), blurU) * mix(sY, uSill.y / uFloor, blurY);
-    float sillOn = det.x * step(0.001, st.y);
+    float sill = mix(sU, min((winW + 2.0 * uSill.z) / st.x, 1.0), blurU) * mix(sY, uSill.y / uFloor, blurY);
+    float sillOn = det.x * step(0.001, winW);
+    // 帶狀陽台風格:每層樓板處加一條微暗水平線強化樓層節奏
+    float slabLine = ((kind == ${KIND.Apartment} || kind == ${KIND.Commercial}) && styleHash < 0.35)
+      ? (1.0 - smoothstep(0.14 - wy, 0.14 + wy, fy)) * (1.0 - blurY) * (1.0 - isPlain)
+      : 0.0;
 
-    // ---- 一樓店面(騎樓):深色帶 + 柱子;這一層不畫窗 ----
-    float shopBand = shop * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
+    // ---- 台灣特色一樓騎樓店面(層次一:彩色橫式招牌帶 + 騎樓柱列 + 走廊內縮陰影 + 玻璃櫥窗/鐵捲門變化) ----
+    float isTemple = (kind == ${KIND.Temple}) ? 1.0 : 0.0;
+    float shopFloor = shop * aboveGround * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
+    float fasciaBot = 2.32;
+    float fasciaBand = shop * (1.0 - isTemple) * aboveGround
+      * smoothstep(fasciaBot - wy, fasciaBot + wy, y)
+      * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
+    float arcadeBand = shopFloor * (1.0 - smoothstep(fasciaBot - wy, fasciaBot + wy, y));
+    float bay = floor(u / uPillarGap);
     float pu = mod(u, uPillarGap);
     float pillar = 1.0 - smoothstep(uPillarW - wu, uPillarW + wu, pu);
     pillar = mix(pillar, uPillarW / uPillarGap, smoothstep(0.12, 0.3, wu / uPillarGap));
-    glass *= (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
-    frame *= 1.0 - isPlain;
-    inner *= 1.0 - isPlain;
-    sill *= sillOn * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
+    // 騎樓柱旁微暗凹影,營造柱列立體感
+    float pillarEdge = smoothstep(uPillarW - wu, uPillarW + wu, pu) * (1.0 - smoothstep(uPillarW + 0.18 - wu, uPillarW + 0.18 + wu, pu))
+      + smoothstep(uPillarGap - 0.18 - wu, uPillarGap - 0.18 + wu, pu);
+    // 依 seed 決定每棟店面的台灣橫招牌色(珊瑚紅、寶藍、翠綠、暖黃、米白、暖橘)
+    float sc = mod(floor(seed * 0.73 + bay * 0.25), 6.0);
+    vec3 fasciaCol = (sc < 0.5) ? vec3(0.84, 0.28, 0.22)
+      : (sc < 1.5) ? vec3(0.18, 0.42, 0.78)
+      : (sc < 2.5) ? vec3(0.18, 0.54, 0.36)
+      : (sc < 3.5) ? vec3(0.88, 0.68, 0.22)
+      : (sc < 4.5) ? vec3(0.92, 0.90, 0.85)
+      : vec3(0.85, 0.46, 0.20);
+    // 橫招牌中央細白字帶意象(純色塊,遠距自動淡出不閃爍)
+    float signStripe = smoothstep(2.54 - wy, 2.54 + wy, y) * (1.0 - smoothstep(2.82 - wy, 2.82 + wy, y))
+      * smoothstep(0.25, 0.35, pu / uPillarGap) * (1.0 - smoothstep(0.75, 0.85, pu / uPillarGap)) * (1.0 - blurU);
+    vec3 stripeCol = (sc > 3.5 && sc < 4.5) ? vec3(0.75, 0.22, 0.18) : vec3(0.98, 0.97, 0.94);
+    fasciaCol = mix(fasciaCol, stripeCol, signStripe * 0.75);
+    // 騎樓柱內:隨機分為「明亮玻璃店面」與「台灣灰白鐵捲門」(約 3 成拉下鐵捲門)
+    float bayHash = fract(sin(dot(vec2(bay, seed), vec2(41.3, 19.7))) * 43758.5453);
+    float isShutter = (1.0 - isTemple) * step(0.68, bayHash);
+    float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
+    vec3 bayCol = mix(uShopColor, vec3(0.56, 0.58, 0.60) * shutterSlat, isShutter);
+    // 騎樓頂部走廊暗影(2.05–2.32 m) + 柱邊凹影
+    float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
+    bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
+
+    glass *= aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
+    frame *= aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
+    inner *= aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
+    sill *= sillOn * aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
 
     // 遠處整體再淡一點,避免平均色讓遠景發灰
     float fade = 1.0 - 0.5 * smoothstep(0.3, 1.0, wy);
+    diffuseColor.rgb *= 1.0 - 0.10 * slabLine * vertical * aboveGround * fade;
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(1.0), uSillLighten), sill * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, uFrameColor, frame * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uShopColor, shopBand * (1.0 - pillar) * vertical * fade);
-    // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓店面亮、招牌與號誌燈發光 ----
+    diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
+    diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
+    // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓營業店面與橫招牌發光 ----
     if (uNight > 0.0) {
       float lh = fract(sin(dot(vec3(col, fl, seed), vec3(39.3468, 11.135, 83.155))) * 43758.5453);
       float blurW = max(blurU, blurY);
@@ -97,12 +149,13 @@ export const FRAGMENT = /* glsl */ `
       vec3 wc = mix(uWinCool, uWinWarm, mix(step(fract(lh * 7.31), uWarmShare), uWarmShare, blurW));
       diffuseColor.rgb = mix(diffuseColor.rgb, uNightGlass, uStrength * inner * vertical * (1.0 - litW) * uNight);
       totalEmissiveRadiance += wc * uWinGlow * litW * inner * vertical * uNight;
-      // 廟宇一樓是柱廊(借用店面的畫法),夜裡不當店面發光(0042 驗收)
-      totalEmissiveRadiance += uShopGlowColor * shopBand * (1.0 - pillar) * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
+      // 廟宇一樓是柱廊(借用店面的畫法),夜裡不當店面發光(0042 驗收);拉下鐵捲門的店面夜裡也不亮
+      totalEmissiveRadiance += uShopGlowColor * arcadeBand * (1.0 - pillar) * (1.0 - isShutter) * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
+      totalEmissiveRadiance += fasciaCol * 0.45 * fasciaBand * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
       totalEmissiveRadiance += diffuseColor.rgb * uSignGlow * glow * uNight;
     }
     // 牆腳壓暗(假的環境光遮蔽):貼地處最暗,往上 AO_HEIGHT 公尺內漸亮,建築才像「站」在地上
-    diffuseColor.rgb *= mix(1.0 - uAoStrength, 1.0, smoothstep(0.0, uAoHeight, y) * vertical + (1.0 - vertical));
+    diffuseColor.rgb *= mix(1.0 - uAoStrength, 1.0, smoothstep(0.0, uAoHeight, max(y, 0.0)) * vertical + (1.0 - vertical));
   }`;
 
 /** 夜景參數(0042):所有建築材質共用同一組物件,setBuildingNight 改值就全部生效 */

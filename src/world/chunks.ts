@@ -543,7 +543,7 @@ export function buildChunk(
       const ctr = centroid(bd.rings[0]);
       const { minY, maxY } = buildingElevationRange(bd.rings[0], elevation, ctr);
       const skirtDepth = Math.max(3.0, maxY - minY + 2.5);
-      extendBuildingSkirt(b.pos, bv0, b.vertexCount, maxY, skirtDepth);
+      extendBuildingSkirt(b.pos, bv0, b.vertexCount, maxY, skirtDepth, b.wall);
       shiftMeshRangeY(props.pos, pv0, props.vertexCount, maxY);
     }
   }
