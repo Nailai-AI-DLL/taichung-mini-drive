@@ -113,6 +113,49 @@ describe('3D 高架道路網格與 Rapier 物理實車測試 (src/world/gen/elev
     expect(barrierWithRamp.vertexCount).toBeLessThan(barrierOnlyMain.vertexCount);
   });
 
+  it('階段二:雙向平行高架主線補齊中央分隔島橋面板與防眩板;匝道匯流段微降 1.5 cm 防 Z-fighting', () => {
+    const north: ElevatedRoadPiece = {
+      osmId: 20,
+      pts: [[0, 0], [30, 0], [60, 0]],
+      elev: [8.5, 8.5, 8.5],
+      width: 12.5,
+      lanes: 3,
+      oneway: true,
+      highway: 'trunk',
+    };
+    // 對向車道位於左側（-z 側，中心距 14.5 m → 內緣間隙 2.0 m）
+    const south: ElevatedRoadPiece = {
+      osmId: 21,
+      pts: [[60, -14.5], [30, -14.5], [0, -14.5]],
+      elev: [8.5, 8.5, 8.5],
+      width: 12.5,
+      lanes: 3,
+      oneway: true,
+      highway: 'trunk',
+    };
+    const soloBarrier = new MeshBuilder({ wall: true });
+    addElevatedRoads(new MeshBuilder({ wall: true }), soloBarrier, [north], [north]);
+
+    const pairedBarrier = new MeshBuilder({ wall: true });
+    addElevatedRoads(new MeshBuilder({ wall: true }), pairedBarrier, [north], [north, south]);
+    // 偵測到對向平行主線時會補上中央分隔島橋面板與防眩板，頂點數顯著增加
+    expect(pairedBarrier.vertexCount).toBeGreaterThan(soloBarrier.vertexCount);
+
+    // 匝道（trunk_link）在懸空段比主線（trunk）微降 rampGoreDrop，消除匯流三角區 Z-fighting
+    const mainDeck = new MeshBuilder({ wall: true });
+    addElevatedRoads(mainDeck, new MeshBuilder({ wall: true }), [north], [north]);
+    const ramp: ElevatedRoadPiece = { ...north, osmId: 22, highway: 'trunk_link' };
+    const rampDeck = new MeshBuilder({ wall: true });
+    addElevatedRoads(rampDeck, new MeshBuilder({ wall: true }), [ramp], [ramp]);
+    const maxY = (mb: MeshBuilder) => {
+      const a = mb.toArrays().position;
+      let m = -Infinity;
+      for (let i = 1; i < a.length; i += 3) if (a[i] > m) m = a[i];
+      return m;
+    };
+    expect(maxY(mainDeck) - maxY(rampDeck)).toBeCloseTo(ELEVATED_ROAD_CFG.rampGoreDrop, 3);
+  });
+
   it('Rapier 物理實測:車輛可從地面(y=0)開上匝道爬升至高架橋(y=8.5m)、側撞護欄不會墜橋、且橋下平面道路完全暢通', async () => {
     await R.init();
     const pw = createPhysicsWorld(R, [-500, -500, 500, 500]);

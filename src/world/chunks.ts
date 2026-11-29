@@ -46,6 +46,7 @@ interface RoadPiece {
   elev?: number[];
   lanes?: number;
   oneway?: boolean;
+  highway?: string;
 }
 
 /** 街道細節的平面四邊形:枕木線、分隔島(路緣 / 植栽) */
@@ -187,7 +188,7 @@ export function decodeWorld(json: WorldJson): World {
     const isElev = !!rawElev && rawElev.some((y) => y > 0.05);
     if (isElev) {
       const sub = subdivideElevatedPolyline(pts, rawElev!);
-      each(sub.pts, 15, (c) => {
+      each(sub.pts, 24, (c) => {
         for (const piece of clipPolyline3D(sub.pts, sub.elev, c.rect)) {
           c.roads.push({
             osmId: r.osmId,
@@ -198,13 +199,14 @@ export function decodeWorld(json: WorldJson): World {
             curbs: [],
             lanes: r.lanes,
             oneway: r.oneway,
+            highway: r.highway,
           });
         }
         const ctxRect = {
-          minX: c.rect.minX - 15,
-          minZ: c.rect.minZ - 15,
-          maxX: c.rect.maxX + 15,
-          maxZ: c.rect.maxZ + 15,
+          minX: c.rect.minX - 24,
+          minZ: c.rect.minZ - 24,
+          maxX: c.rect.maxX + 24,
+          maxZ: c.rect.maxZ + 24,
         };
         for (const ctxPiece of clipPolyline3D(sub.pts, sub.elev, ctxRect)) {
           (c.elevatedContext ??= []).push({
@@ -214,6 +216,7 @@ export function decodeWorld(json: WorldJson): World {
             width: r.width,
             lanes: r.lanes,
             oneway: r.oneway,
+            highway: r.highway,
           });
         }
       });
@@ -465,6 +468,7 @@ export function buildChunk(
         width: r.width,
         lanes: r.lanes,
         oneway: r.oneway,
+        highway: r.highway,
       });
     } else {
       groundRoads.push(r);
