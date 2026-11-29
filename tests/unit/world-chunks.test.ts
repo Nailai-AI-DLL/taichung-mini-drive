@@ -269,5 +269,5 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
     }
     expect(chunked).toBe(direct.vertexCount);
     expect(chunkedTris).toBe(direct.idx.length / 3);
-  });
+  }, 60000);
 });

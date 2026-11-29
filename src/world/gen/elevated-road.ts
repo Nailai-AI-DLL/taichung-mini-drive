@@ -228,14 +228,16 @@ function isSideInMergeZone(
   selfSegIdx: number,
   allPieces: readonly ElevatedRoadPiece[],
 ): boolean {
+  const sa = selfPiece.pts[selfSegIdx], sb = selfPiece.pts[selfSegIdx + 1];
+  const sdx = sb[0] - sa[0], sdz = sb[1] - sa[1];
+  const sl = Math.hypot(sdx, sdz) || 1;
   for (const other of allPieces) {
     const n = other.pts.length;
-    const sa = selfPiece.pts[selfSegIdx], sb = selfPiece.pts[selfSegIdx + 1];
-    const sdx = sb[0] - sa[0], sdz = sb[1] - sa[1];
-    const sl = Math.hypot(sdx, sdz) || 1;
+    const pad = other.width * 0.5 + 0.5;
     for (let j = 0; j + 1 < n; j++) {
       if (other === selfPiece && Math.abs(j - selfSegIdx) <= 1) continue;
       const a = other.pts[j], b = other.pts[j + 1];
+      if (px < Math.min(a[0], b[0]) - pad || px > Math.max(a[0], b[0]) + pad || pz < Math.min(a[1], b[1]) - pad || pz > Math.max(a[1], b[1]) + pad) continue;
       const dx = b[0] - a[0], dz = b[1] - a[1];
       const len2 = dx * dx + dz * dz;
       if (len2 < 1e-6) continue;
@@ -281,8 +283,10 @@ function findOppositeMedianGap(
   for (const other of allPieces) {
     if (other === selfPiece || !other.oneway || other.pts.length < 2) continue;
     const otherHalfW = other.width * 0.5;
+    const pad = halfW + otherHalfW + 6.0;
     for (let j = 0; j + 1 < other.pts.length; j++) {
       const a = other.pts[j], b = other.pts[j + 1];
+      if (midX < Math.min(a[0], b[0]) - pad || midX > Math.max(a[0], b[0]) + pad || midZ < Math.min(a[1], b[1]) - pad || midZ > Math.max(a[1], b[1]) + pad) continue;
       const dx = b[0] - a[0], dz = b[1] - a[1];
       const len2 = dx * dx + dz * dz;
       if (len2 < 1e-6) continue;
