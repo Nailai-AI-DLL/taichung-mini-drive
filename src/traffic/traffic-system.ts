@@ -45,17 +45,34 @@ export class TrafficSystem {
   readonly traffic: Traffic;
   readonly physics: TrafficPhysicsSync;
   readonly layer: TrafficLayer;
+  private _enabled: boolean;
 
   constructor(
     roads: RoadWay[],
     scene: THREE.Scene,
     pw: PhysicsWorld,
-    readonly enabled = true,
+    enabled = true,
     terrainY?: (x: number, z: number) => number,
   ) {
+    this._enabled = enabled;
     this.traffic = new Traffic(roads, Math.random, TRAFFIC, terrainY);
     this.physics = new TrafficPhysicsSync(pw);
     this.layer = new TrafficLayer(scene);
+  }
+
+  get enabled(): boolean {
+    return this._enabled;
+  }
+
+  /** 開關街道車流;關閉時立即清空所有車輛、物理剛體與渲染實例 */
+  setEnabled(on: boolean) {
+    if (this._enabled === on) return;
+    this._enabled = on;
+    if (!on) {
+      const gone = this.traffic.clear();
+      this.physics.sync(this.traffic.cars, gone);
+      this.layer.sync(this.traffic.cars);
+    }
   }
 
   get cars(): readonly TrafficCar[] {
@@ -64,7 +81,7 @@ export class TrafficSystem {
 
   /** 固定物理時間步更新車流與剛體 */
   stepPhysics(dt: number, playerPos: { x: number; y?: number; z: number }) {
-    if (!this.enabled) return;
+    if (!this._enabled) return;
     const gone = this.traffic.update(dt, playerPos);
     this.physics.sync(this.traffic.cars, gone);
   }

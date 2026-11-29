@@ -322,4 +322,11 @@ export class Traffic {
     for (let k = 0; k < 2 && this.cars.length < cfg.count; k++) if (!this.spawn(player.x, player.z)) break;
     return gone;
   }
+
+  /** 清空所有街道車輛並回傳被移除的 ID 列表(供物理剛體同步移除) */
+  clear(): number[] {
+    const gone = this.cars.map((c) => c.id);
+    this.cars.length = 0;
+    return gone;
+  }
 }

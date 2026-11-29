@@ -24,6 +24,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3f5; fon
 .help { position: absolute; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
 .help .key { display: inline-flex; align-items: center; gap: 6px; }
 .help kbd { font-family: inherit; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+.traffic-toggle {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: inherit; font-size: 13px; font-weight: 800;
+  color: inherit; cursor: pointer;
+  padding: 4px 10px 4px 7px; border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(34, 150, 96, 0.9);
+  box-shadow: 0 3px 0 rgba(20, 35, 60, 0.55);
+  transition: transform 0.1s, background 0.15s, opacity 0.15s;
+}
+.traffic-toggle:hover { transform: translateY(-1px); }
+.traffic-toggle:active { transform: translateY(1px); }
+.traffic-toggle[data-off='1'] { background: rgba(71, 85, 105, 0.88); opacity: 0.92; }
+.hud-b .traffic-toggle { color: #fff; border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 2px 8px rgba(29, 42, 64, 0.2); }
+.hud-c .traffic-toggle { margin-top: 4px; text-shadow: 0 1px 0 #1d2a40; }
 .credit { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 11px; opacity: 0.75; pointer-events: auto; }
 .credit a { color: inherit; }
 .fps { position: absolute; right: 18px; top: 14px; font-size: 12px; padding: 2px 8px; border-radius: 8px; }

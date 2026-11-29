@@ -8,7 +8,7 @@ const RIGHT = ['KeyD', 'ArrowRight'];
 const HANDBRAKE = ['Space'];
 const PREVENT = new Set([...THROTTLE, ...BRAKE, ...LEFT, ...RIGHT, ...HANDBRAKE]);
 
-export type ActionKey = 'reset' | 'camera' | 'pause' | 'debug' | 'map' | 'horn' | 'night';
+export type ActionKey = 'reset' | 'camera' | 'pause' | 'debug' | 'map' | 'horn' | 'night' | 'traffic';
 const ACTIONS: Record<string, ActionKey> = {
   KeyR: 'reset',
   KeyC: 'camera',
@@ -18,6 +18,8 @@ const ACTIONS: Record<string, ActionKey> = {
   KeyH: 'horn',
   // 夜景開關(decisions/0042;Cooper:「先用按鍵做切換，方便我確認效果」)
   KeyN: 'night',
+  // 街道其他車輛顯示開關(方便清空車流慢慢逛地圖)
+  KeyT: 'traffic',
 };
 
 export class Keyboard {

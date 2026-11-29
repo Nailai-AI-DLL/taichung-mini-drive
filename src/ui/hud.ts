@@ -9,7 +9,10 @@ export class Hud {
   private speedFill = el('div', 'speed-fill');
   private fps = el('div', 'fps');
   private toast = el('div', 'toast');
+  private trafficBtn = el('button', 'traffic-toggle') as HTMLButtonElement;
+  private trafficLabel = el('span', 'traffic-label');
   private toastTimer = 0;
+  onTrafficToggle?: () => void;
 
   constructor(root: HTMLElement) {
     this.sign.append(this.signText);
@@ -22,6 +25,17 @@ export class Hud {
     const help = el('div', 'help');
     const keys: [string, string][] = [['WASD', '開車'], ['空白', '甩尾'], ['R', '回到路面'], ['C', '視角'], ['M', '地圖'], ['N', '夜景'], ['Esc', '暫停']];
     help.innerHTML = keys.map(([k, t]) => `<span class="key"><kbd>${k}</kbd>${t}</span>`).join('');
+    this.trafficBtn.type = 'button';
+    this.trafficBtn.title = '顯示或清空街道上的其他車輛 (快捷鍵 T)';
+    const kbd = document.createElement('kbd');
+    kbd.textContent = 'T';
+    this.trafficLabel.textContent = '車流:開';
+    this.trafficBtn.append(kbd, this.trafficLabel);
+    this.trafficBtn.addEventListener('click', () => {
+      this.trafficBtn.blur();
+      this.onTrafficToggle?.();
+    });
+    help.append(this.trafficBtn);
     root.classList.add(`hud-${hudTheme(location.search)}`);
     const credit = el('div', 'credit');
     credit.innerHTML =
@@ -51,6 +65,12 @@ export class Hud {
   setFps(fps: number, visible: boolean) {
     this.fps.style.display = visible ? 'block' : 'none';
     this.fps.textContent = `${fps.toFixed(0)} fps`;
+  }
+
+  setTrafficEnabled(on: boolean) {
+    this.trafficBtn.setAttribute('aria-pressed', String(on));
+    this.trafficBtn.dataset.off = on ? '0' : '1';
+    this.trafficLabel.textContent = on ? '車流:開' : '車流:關';
   }
 
   showToast(text: string) {

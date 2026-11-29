@@ -229,3 +229,16 @@ describe('單行道緊貼對向時,車子車道和標線一致(0046 驗收)', ()
     [...centers].sort((a, b) => a - b).forEach((c, k) => expect(c).toBeCloseTo((edges[k] + edges[k + 1]) / 2, 2));
   });
 });
+
+describe('清空車流(clear)', () => {
+  it('clear() 清空所有車輛並回傳完整 ID 列表，可供物理層同步移除所有剛體', () => {
+    const t = new Traffic([way(1, [-400, 0, 400, 0])], mulberry32(9));
+    for (let i = 0; i < 6; i++) t.update(0.2, { x: 0, z: 0 });
+    const idsBefore = t.cars.map((c) => c.id);
+    expect(idsBefore.length).toBeGreaterThan(0);
+    const gone = t.clear();
+    expect(gone).toEqual(idsBefore);
+    expect(t.cars.length).toBe(0);
+    expect(t.clear()).toEqual([]);
+  });
+});

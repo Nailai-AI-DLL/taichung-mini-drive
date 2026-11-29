@@ -120,6 +120,13 @@ async function boot() {
     params.get('traffic') !== 'off',
     hasTerrain ? (x, z) => surface.terrainY(x, z) : undefined,
   );
+  const setTrafficEnabled = (on: boolean, notify = false) => {
+    trafficSys.setEnabled(on);
+    hud.setTrafficEnabled(trafficSys.enabled);
+    if (notify) hud.showToast(trafficSys.enabled ? '街道車輛：開啟' : '街道車輛：已清空');
+  };
+  hud.setTrafficEnabled(trafficSys.enabled);
+  hud.onTrafficToggle = () => setTrafficEnabled(!trafficSys.enabled, true);
   const pickupSys = new PickupSession(surface, scene, hudRoot, hud, minimap, bigMap, params.get('mode') !== 'free');
 
   let paused = false;
@@ -264,6 +271,7 @@ async function boot() {
       bigMap.toggle();
     }
     if (a === 'night') setNightMode(!isNight());
+    if (a === 'traffic') setTrafficEnabled(!trafficSys.enabled, true);
     if (a === 'debug') {
       gui._hidden ? gui.show() : gui.hide();
       showFps = !gui._hidden || showFps;
