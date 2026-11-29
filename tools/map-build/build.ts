@@ -375,9 +375,14 @@ function main() {
     }
   } else if (cfg.govLanes) console.warn(`找不到車道數資料 ${cfg.govLanes},標線依路寬推算`);
   // 國道/快速道路/匝道優先採用 OSM 真實 lanes 標籤；其餘道路缺市府車道數時也以 OSM lanes 補齊
+  // 匝道（*_link）若 OSM 誤填 >= 3 道（複製自主線），修正為 1 線道以符合真實交流道寬度
   const HIGHWAY_OSM_LANES = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
   for (const r of roads) {
     const osmLanes = roadExtra.get(r.osmId)?.osmLanes;
+    if (r.highway === 'trunk_link' || r.highway === 'motorway_link') {
+      r.lanes = osmLanes && osmLanes <= 2 ? osmLanes : 1;
+      continue;
+    }
     if (!osmLanes) continue;
     if (HIGHWAY_OSM_LANES.has(r.highway) || !r.lanes) {
       r.lanes = osmLanes;

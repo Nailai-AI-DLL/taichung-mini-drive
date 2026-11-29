@@ -30,11 +30,11 @@ const LANE_WIDTH = 3.3;
 const SHOULDER = 1.0;
 
 /** 台灣國道／快速道路／交流道匝道真實寬度規範（高公局／公路局標準） */
-const HIGHWAY_SPEC: Record<string, { laneW: number; shoulder: number; defaultLanes: number }> = {
+const HIGHWAY_SPEC: Record<string, { laneW: number; shoulder: number; defaultLanes: number; maxLanes?: number }> = {
   motorway: { laneW: 3.65, shoulder: 3.25, defaultLanes: 3 },      // 3.65m/道 + 外路肩2.5m + 內路肩0.75m (3道≈14.2m, 4道≈17.85m)
   trunk: { laneW: 3.5, shoulder: 2.0, defaultLanes: 3 },           // 3.5m/道 + 外路肩1.5m + 內路肩0.5m (3道≈12.5m, 4道≈16.0m)
-  motorway_link: { laneW: 3.5, shoulder: 2.5, defaultLanes: 1 },   // 單線匝道含雙側路肩 ≈ 6.0m; 雙線 ≈ 9.5m
-  trunk_link: { laneW: 3.5, shoulder: 2.5, defaultLanes: 1 },      // 單線匝道含雙側路肩 ≈ 6.0m; 雙線 ≈ 9.5m
+  motorway_link: { laneW: 3.5, shoulder: 2.0, defaultLanes: 1, maxLanes: 2 }, // 單線匝道含雙側路肩 ≈ 5.5m; 雙線 ≈ 9.0m (濾除 OSM 誤填主線 4 道)
+  trunk_link: { laneW: 3.5, shoulder: 2.0, defaultLanes: 1, maxLanes: 2 },    // 單線匝道含雙側路肩 ≈ 5.5m; 雙線 ≈ 9.0m (濾除 OSM 誤填主線 4 道)
 };
 
 export function isDrivable(tags: Record<string, string>): boolean {
@@ -61,7 +61,9 @@ export function roadWidth(id: number, tags: Record<string, string>, overrides: R
   const lanes = parseFloat(tags.lanes);
   const spec = HIGHWAY_SPEC[tags.highway];
   if (spec) {
-    const n = Number.isFinite(lanes) && lanes > 0 ? lanes : spec.defaultLanes;
+    // 部分 OSM 交流道匝道誤複製主線 lanes=4（如太原／松竹／崇德交流道），超過 maxLanes 時改回預設單線道
+    const valid = Number.isFinite(lanes) && lanes > 0 && (!spec.maxLanes || lanes <= spec.maxLanes);
+    const n = valid ? lanes : spec.defaultLanes;
     return n * spec.laneW + spec.shoulder;
   }
   if (Number.isFinite(lanes) && lanes > 0) return lanes * LANE_WIDTH + SHOULDER;

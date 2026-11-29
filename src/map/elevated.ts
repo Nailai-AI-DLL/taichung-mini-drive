@@ -9,6 +9,8 @@ export const MOTORWAY_DECK_Y = 6.0;
 export const ELEVATED_DECK_Y = 8.5;
 /** 三層立體系統交流道最高跨（OSM layer >= 3，如大雅系統跨線高架）高度（公尺） */
 export const ELEVATED_HIGH_Y = 14.0;
+/** 匝道自地面爬升至高架主線的最大斜坡水平長度（公尺；約 4.7% 坡度，避免 600 m 長匝道整段緩爬低空壓過平面道路） */
+export const MAX_RAMP_SLOPE_M = 180;
 /** 匝道坡段細分間距(公尺):讓垂直 S 曲線(緩坡進出)平滑不跳車 */
 export const RAMP_SUBDIV_M = 12;
 
@@ -223,6 +225,116 @@ export function assignElevatedRoads(
       const midKey = ks[Math.floor(ks.length / 2)];
       if (!pinnedY.has(midKey)) pinnedY.set(midKey, ELEVATED_HIGH_Y);
     }
+  }
+
+  // 5b. 對稱限制長匝道爬坡長度（≤ MAX_RAMP_SLOPE_M = 180 m）：
+  // - 高架橋面段（bridge 或 osmLayer >= 1）：距離地面錨點 ≥ 180 m 且距離其他層高錨點 ≥ 110 m 時維持目標高架層高；
+  // - 非橋面地面引道段（!bridge 且 osmLayer <= 0）：距離高架主線 ≥ 180 m 時貼地維持 0 m，只在最後 180 m 爬上高架；
+  // 同時確保新鎖定點與所有不同高度錨點保持安全坡度距離（≤ 6%），絕不產生斷崖或 300 m 低空緩爬。
+  {
+    const dGround = new Map<string, number>();
+    const gq: [number, string][] = [];
+    for (const [k, y] of pinnedY) {
+      if (y === 0) {
+        dGround.set(k, 0);
+        gq.push([0, k]);
+      }
+    }
+    while (gq.length) {
+      gq.sort((a, b) => a[0] - b[0]);
+      const [d0, u] = gq.shift()!;
+      if (d0 > (dGround.get(u) ?? Infinity)) continue;
+      for (const e of adj.get(u) ?? []) {
+        if (nodeTopHeights.has(e.to)) continue;
+        const nd = d0 + e.d;
+        if (nd < (dGround.get(e.to) ?? Infinity)) {
+          dGround.set(e.to, nd);
+          gq.push([nd, e.to]);
+        }
+      }
+    }
+
+    const nearestTopY = new Map<string, { d: number; y: number }>();
+    const tq: [number, string, number][] = [];
+    for (const [k, y] of pinnedY) {
+      if (y > 0) {
+        nearestTopY.set(k, { d: 0, y });
+        tq.push([0, k, y]);
+      }
+    }
+    while (tq.length) {
+      tq.sort((a, b) => a[0] - b[0]);
+      const [d0, u, y0] = tq.shift()!;
+      if (d0 > (nearestTopY.get(u)?.d ?? Infinity)) continue;
+      for (const e of adj.get(u) ?? []) {
+        if (pinnedY.get(e.to) === 0) continue;
+        const nd = d0 + e.d;
+        if (nd < (nearestTopY.get(e.to)?.d ?? Infinity)) {
+          nearestTopY.set(e.to, { d: nd, y: y0 });
+          tq.push([nd, e.to, y0]);
+        }
+      }
+    }
+
+    // 計算每個節點到任何不同高度鎖定點的最短距離，防止在高架跨層處誤鎖造成陡坡
+    const minDistToOtherHeight = (startKey: string, targetY: number, limit: number): number => {
+      const dist = new Map<string, number>([[startKey, 0]]);
+      const q: [number, string][] = [[0, startKey]];
+      while (q.length) {
+        q.sort((a, b) => a[0] - b[0]);
+        const [d0, u] = q.shift()!;
+        if (d0 > (dist.get(u) ?? Infinity) || d0 >= limit) continue;
+        const py = pinnedY.get(u);
+        if (py !== undefined && Math.abs(py - targetY) > 0.5) return d0;
+        for (const e of adj.get(u) ?? []) {
+          const nd = d0 + e.d;
+          if (nd < limit && nd < (dist.get(e.to) ?? Infinity)) {
+            dist.set(e.to, nd);
+            q.push([nd, e.to]);
+          }
+        }
+      }
+      return limit;
+    };
+
+    // Pass 1：先鎖定高架橋面段（bridge 或 osmLayer >= 1），確保距地面錨點 ≥ 180 m 且距任何不同層高錨點 ≥ 150 m
+    const bridgePins = new Map<string, number>();
+    for (const idx of rampIndices) {
+      const r = roads[idx];
+      const m = roadMeta?.get(r.osmId);
+      if (!m?.bridge && (m?.osmLayer ?? 0) < 1) continue;
+      for (const k of ptKeys(r)) {
+        if (pinnedY.has(k) || bridgePins.has(k)) continue;
+        const dg = dGround.get(k);
+        const top = nearestTopY.get(k);
+        if (dg !== undefined && dg >= MAX_RAMP_SLOPE_M && top && top.y <= deckY + 0.5) {
+          if (minDistToOtherHeight(k, top.y, 150) >= 150) {
+            bridgePins.set(k, top.y);
+          }
+        }
+      }
+    }
+    for (const [k, y] of bridgePins) pinnedY.set(k, y);
+
+    // Pass 2：合併 Pass 1 後再鎖定非橋面地面引道段（!bridge 且 osmLayer <= 0），
+    // 保證每個新鎖定的 0 m 節點距離所有高架錨點（含 Pass 1）皆 ≥ 180 m，數學上杜絕斷崖陡坡
+    const groundPins = new Map<string, number>();
+    for (const idx of rampIndices) {
+      const r = roads[idx];
+      const m = roadMeta?.get(r.osmId);
+      if (m?.bridge || (m?.osmLayer ?? 0) >= 1) continue;
+      for (const k of ptKeys(r)) {
+        if (pinnedY.has(k) || groundPins.has(k)) continue;
+        const dg = dGround.get(k);
+        const top = nearestTopY.get(k);
+        if (dg !== undefined && top && top.d >= MAX_RAMP_SLOPE_M) {
+          if (minDistToOtherHeight(k, 0, MAX_RAMP_SLOPE_M) >= MAX_RAMP_SLOPE_M) {
+            groundPins.set(k, 0);
+          }
+        }
+      }
+    }
+    for (const [k, y] of groundPins) pinnedY.set(k, y);
   }
 
   // 6. 調和鬆弛求解（Gauss-Seidel）：所有未鎖定節點收斂至最小曲率平滑高程
