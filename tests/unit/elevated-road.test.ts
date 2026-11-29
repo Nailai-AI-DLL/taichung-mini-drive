@@ -2,7 +2,8 @@
 // 驗證高程連續性、匝道匯流處護欄自動開口、橋墩避開地面車道,以及 Rapier 物理車輛實際開上匝道、行駛高架橋面、護欄防墜落與橋下平面通行。
 import { describe, expect, it } from 'vitest';
 import R from '@dimforge/rapier3d-compat';
-import { assignElevatedRoads, ELEVATED_DECK_Y, subdivideElevatedPolyline } from '../../src/map/elevated';
+import { assignElevatedRoads, ELEVATED_DECK_Y, ELEVATED_HIGH_Y, MOTORWAY_DECK_Y, subdivideElevatedPolyline } from '../../src/map/elevated';
+import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 import { QUANT, type WorldRoad } from '../../src/map/types';
 import { addStaticRoadDeck, addStaticTrimesh, createPhysicsWorld, FIXED_DT } from '../../src/physics/world';
 import { Vehicle } from '../../src/vehicle/vehicle';
@@ -47,6 +48,38 @@ describe('高架道路與上下匝道高程計算 (src/map/elevated.ts)', () => 
     const dyStart = sub.elev[1] - sub.elev[0];
     const dyMid = sub.elev[5] - sub.elev[4];
     expect(dyStart).toBeLessThan(dyMid);
+  });
+
+  it('多層系統交流道（國道 6m / 台74 8.5m / layer=3 14m）高程分層正確且交會節點完全連續', () => {
+    const qPts = (pts: [number, number][]) => pts.flatMap(([x, z]) => [Math.round(x * QUANT), Math.round(z * QUANT)]);
+    const roads: WorldRoad[] = [
+      { osmId: 101, name: '中山高速公路', nameEn: '', highway: 'motorway', oneway: true, width: 14.2, sidewalk: 0, widthFrom: 'default', pts: qPts([[0, 0], [100, 0], [200, 0]]) },
+      { osmId: 102, name: '快官霧峰線', nameEn: '', highway: 'trunk', oneway: true, width: 12.5, sidewalk: 0, widthFrom: 'default', pts: qPts([[0, 80], [100, 80], [200, 80]]) },
+      { osmId: 103, name: '大雅系統交流道', nameEn: '', highway: 'motorway_link', oneway: true, width: 6, sidewalk: 0, widthFrom: 'default', pts: qPts([[100, 0], [100, 40], [100, 80]]) },
+    ];
+    const meta = new Map([[103, { osmLayer: 3, bridge: true }]]);
+    const count = assignElevatedRoads(roads, ELEVATED_DECK_Y, meta);
+    expect(count).toBe(3);
+    expect(roads[0].elev!.every((v) => v === Math.round(MOTORWAY_DECK_Y * QUANT))).toBe(true);
+    expect(roads[1].elev!.every((v) => v === Math.round(ELEVATED_DECK_Y * QUANT))).toBe(true);
+    // 系統匝道起點貼合國道 6m、中點跨過 layer=3 的 14m、終點貼合台74 8.5m
+    expect(roads[2].elev![0] / QUANT).toBeCloseTo(MOTORWAY_DECK_Y);
+    expect(roads[2].elev![1] / QUANT).toBeCloseTo(ELEVATED_HIGH_Y);
+    expect(roads[2].elev![2] / QUANT).toBeCloseTo(ELEVATED_DECK_Y);
+  });
+
+  it('smoothHighwayRoads 對彎道加密頂點，同時嚴格鎖定起訖控制點不偏移', () => {
+    const qPts = (pts: [number, number][]) => pts.flatMap(([x, z]) => [Math.round(x * QUANT), Math.round(z * QUANT)]);
+    const roads: WorldRoad[] = [
+      { osmId: 201, name: '快官霧峰線', nameEn: '', highway: 'trunk', oneway: true, width: 12.5, sidewalk: 0, widthFrom: 'default', pts: qPts([[0, 0], [50, 0], [80, 30], [80, 80]]) },
+    ];
+    const added = smoothHighwayRoads(roads);
+    expect(added).toBeGreaterThan(10);
+    // 起點與終點座標保持精確原值
+    expect(roads[0].pts[0]).toBe(0);
+    expect(roads[0].pts[1]).toBe(0);
+    expect(roads[0].pts[roads[0].pts.length - 2]).toBe(Math.round(80 * QUANT));
+    expect(roads[0].pts[roads[0].pts.length - 1]).toBe(Math.round(80 * QUANT));
   });
 });
 
@@ -146,11 +179,13 @@ describe('3D 高架道路網格與 Rapier 物理實車測試 (src/world/gen/elev
 describe('範圍 A 實際地圖高架道路驗證 (台 74 線 + 西屯一/二交流道 + 光明陸橋)', () => {
   const world = loadWorld('range-a');
 
-  it('範圍 A 包含台 74 線、各交流道匝道與陸橋(超過 100 條),且對應分塊皆生成 roadDeck 與 roadBarrier 網格', () => {
+  it('範圍 A 包含台 74 線、國道一號、各交流道匝道與陸橋(超過 200 條),且對應分塊皆生成 roadDeck 與 roadBarrier 網格', () => {
     const elevated = world.json.roads.filter((r) => r.layer === 1 && r.elev && r.elev.some((y) => y > 0));
-    expect(elevated.length).toBeGreaterThanOrEqual(100);
+    expect(elevated.length).toBeGreaterThanOrEqual(200);
     const names = new Set(elevated.map((r) => r.name));
     expect(names.has('東西向快速公路 快官霧峰線')).toBe(true);
+    expect(names.has('中山高速公路')).toBe(true);
+    expect(names.has('台中交流道')).toBe(true);
     expect(names.has('西屯一交流道')).toBe(true);
     expect(names.has('西屯二交流道')).toBe(true);
     expect(names.has('北屯一交流道')).toBe(true);
@@ -168,7 +203,7 @@ describe('範圍 A 實際地圖高架道路驗證 (台 74 線 + 西屯一/二交
         }
       }
     }
-    expect(deckChunks).toBeGreaterThan(10);
-    expect(maxVertexY).toBeCloseTo(ELEVATED_DECK_Y + ELEVATED_ROAD_CFG.yMark, 1);
+    expect(deckChunks).toBeGreaterThan(20);
+    expect(maxVertexY).toBeCloseTo(ELEVATED_HIGH_Y + ELEVATED_ROAD_CFG.yMark, 1);
   });
 });

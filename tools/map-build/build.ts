@@ -24,7 +24,8 @@ import { PLACE_CLEAR, placePickup } from './lib/places';
 import { intersectionSignals, placeFurniture, type FurnitureRoad } from './lib/furniture';
 import { crossingMarked, generateStreet, type StreetCrossing, type StreetResult, type StreetWay } from './lib/street';
 import { writeWorldTiles } from './lib/write-tiles';
-import { assignElevatedRoads, cleanElevatedGroundStreet } from '../../src/map/elevated';
+import { assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y } from '../../src/map/elevated';
+import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -154,7 +155,7 @@ function main() {
   // 連通檢查用:OSM node → 道路
   const nodeToWays = new Map<number, number[]>();
   // 街道傢俱用(第四批):OSM lit、bridge
-  const roadExtra = new Map<number, { lit: boolean; bridge: boolean }>();
+  const roadExtra = new Map<number, { lit: boolean; bridge: boolean; tunnel: boolean; osmLayer?: number; osmLanes?: number }>();
   const wayLength: number[] = [];
 
   // 臺中市建物圖的範圍(decisions/0039):範圍內的 OSM 一般建築不收,改用建物圖
@@ -215,7 +216,15 @@ function main() {
       if (!pieces.length) continue;
       const { width, sidewalk, from, carriage } = resolveWidth(el.id, t, widthOverrides, gov);
       const oneway = isOneway(t);
-      roadExtra.set(el.id, { lit: t.lit === 'yes', bridge: !!t.bridge && t.bridge !== 'no' });
+      const parsedLayer = t.layer !== undefined ? parseInt(t.layer, 10) : NaN;
+      const parsedLanes = t.lanes !== undefined ? parseInt(t.lanes, 10) : NaN;
+      roadExtra.set(el.id, {
+        lit: t.lit === 'yes',
+        bridge: !!t.bridge && t.bridge !== 'no',
+        tunnel: !!t.tunnel && t.tunnel !== 'no',
+        ...(Number.isFinite(parsedLayer) && { osmLayer: parsedLayer }),
+        ...(Number.isFinite(parsedLanes) && parsedLanes > 0 && { osmLanes: parsedLanes }),
+      });
       const wayPieces: WorldRoad[] = [];
       if (carriage !== undefined) govWays.push({ id: el.id, tags: t, line, carriage, pieces: wayPieces });
       if (el.nodes) {
@@ -365,6 +374,15 @@ function main() {
       }
     }
   } else if (cfg.govLanes) console.warn(`找不到車道數資料 ${cfg.govLanes},標線依路寬推算`);
+  // 國道/快速道路/匝道優先採用 OSM 真實 lanes 標籤；其餘道路缺市府車道數時也以 OSM lanes 補齊
+  const HIGHWAY_OSM_LANES = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
+  for (const r of roads) {
+    const osmLanes = roadExtra.get(r.osmId)?.osmLanes;
+    if (!osmLanes) continue;
+    if (HIGHWAY_OSM_LANES.has(r.highway) || !r.lanes) {
+      r.lanes = osmLanes;
+    }
+  }
 
   let detailRect: Rect | undefined;
   if (cfg.detail) {
@@ -389,6 +407,9 @@ function main() {
     stats.streetMedians = street.medians.length;
     stats.streetJunctions = street.junctions!.length;
   }
+
+  // 在建築裁切、行道樹／路燈擺放、接送點與高架高程求解之前先對國道／快道／匝道做平滑曲線加密，確保全部下游系統共用同一份平滑幾何
+  stats.highwaySmoothPts = smoothHighwayRoads(roads);
 
   const bboxOf = (r: Pt[]) => {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -829,7 +850,7 @@ function main() {
       inc('places');
     }
   }
-  stats.elevatedRoads = assignElevatedRoads(roads);
+  stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);
   for (const k of Object.keys(stats)) stats[k] = round2(stats[k]);
   const json: WorldJson = {
     version: 2,

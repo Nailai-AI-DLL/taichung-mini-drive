@@ -29,6 +29,14 @@ const DEFAULT_WIDTH: Record<string, number> = {
 const LANE_WIDTH = 3.3;
 const SHOULDER = 1.0;
 
+/** 台灣國道／快速道路／交流道匝道真實寬度規範（高公局／公路局標準） */
+const HIGHWAY_SPEC: Record<string, { laneW: number; shoulder: number; defaultLanes: number }> = {
+  motorway: { laneW: 3.65, shoulder: 3.25, defaultLanes: 3 },      // 3.65m/道 + 外路肩2.5m + 內路肩0.75m (3道≈14.2m, 4道≈17.85m)
+  trunk: { laneW: 3.5, shoulder: 2.0, defaultLanes: 3 },           // 3.5m/道 + 外路肩1.5m + 內路肩0.5m (3道≈12.5m, 4道≈16.0m)
+  motorway_link: { laneW: 3.5, shoulder: 2.5, defaultLanes: 1 },   // 單線匝道含雙側路肩 ≈ 6.0m; 雙線 ≈ 9.5m
+  trunk_link: { laneW: 3.5, shoulder: 2.5, defaultLanes: 1 },      // 單線匝道含雙側路肩 ≈ 6.0m; 雙線 ≈ 9.5m
+};
+
 export function isDrivable(tags: Record<string, string>): boolean {
   if (!DRIVABLE.has(tags.highway)) return false;
   if (tags.area === 'yes') return false;
@@ -44,12 +52,18 @@ export function isOneway(tags: Record<string, string>): boolean {
 /**
  * 路寬規則:
  * 1. overrides(依 OSM id)優先
- * 2. 有 lanes 標籤:車道數 × 3.3 m + 路肩 1 m
- * 3. 依道路等級的預設總寬;單行道(非匝道)取一半,最少 4.5 m
+ * 2. 國道(motorway)、快速道路(trunk)與交流道匝道(*_link):依台灣規範(車道寬 + 內外路肩)
+ * 3. 一般道路有 lanes 標籤:車道數 × 3.3 m + 路肩 1 m
+ * 4. 依道路等級的預設總寬;單行道(非匝道)取一半,最少 4.5 m
  */
 export function roadWidth(id: number, tags: Record<string, string>, overrides: Record<string, number>): number {
   if (overrides[String(id)]) return overrides[String(id)];
   const lanes = parseFloat(tags.lanes);
+  const spec = HIGHWAY_SPEC[tags.highway];
+  if (spec) {
+    const n = Number.isFinite(lanes) && lanes > 0 ? lanes : spec.defaultLanes;
+    return n * spec.laneW + spec.shoulder;
+  }
   if (Number.isFinite(lanes) && lanes > 0) return lanes * LANE_WIDTH + SHOULDER;
   const base = DEFAULT_WIDTH[tags.highway] ?? 7;
   if (isOneway(tags) && !tags.highway.endsWith('_link')) return Math.max(4.5, base / 2);
@@ -58,7 +72,7 @@ export function roadWidth(id: number, tags: Record<string, string>, overrides: R
 
 /** 這些路段不套政府路寬(調查報告 docs/research/road-width-data.md §5:容易抓到旁邊道路的寬度) */
 function govExcluded(tags: Record<string, string>): boolean {
-  if (tags.highway === 'trunk' || tags.highway.endsWith('_link')) return true;
+  if (tags.highway === 'motorway' || tags.highway === 'trunk' || tags.highway.endsWith('_link')) return true;
   if (tags.bridge && tags.bridge !== 'no') return true;
   return parseFloat(tags.layer) > 0;
 }
@@ -97,7 +111,7 @@ export function resolveWidth(
   overrides: Record<string, number>,
   gov: Record<string, { w: number }>,
 ): WidthResult {
-  const noSidewalk = ['service', 'living_street'].includes(tags.highway) || tags.highway.endsWith('_link');
+  const noSidewalk = ['service', 'living_street', 'motorway', 'trunk'].includes(tags.highway) || tags.highway.endsWith('_link');
   if (overrides[String(id)]) return { width: overrides[String(id)], sidewalk: noSidewalk ? 0 : 2.5, from: 'override' };
   const g = gov[String(id)]?.w;
   const unnamedWide = !tags.name && g >= 20;
@@ -110,7 +124,7 @@ export function resolveWidth(
 }
 
 export function defaultWidth(id: number, tags: Record<string, string>, overrides: Record<string, number>): WidthResult {
-  const noSidewalk = ['service', 'living_street'].includes(tags.highway) || tags.highway.endsWith('_link');
+  const noSidewalk = ['service', 'living_street', 'motorway', 'trunk'].includes(tags.highway) || tags.highway.endsWith('_link');
   return { width: roadWidth(id, tags, overrides), sidewalk: noSidewalk ? 0 : 2.5, from: 'default' };
 }
 

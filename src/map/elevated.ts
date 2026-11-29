@@ -3,10 +3,20 @@
 import type { Pt } from '../world/gen/geom';
 import { QUANT, type WorldJson, type WorldRoad } from './types';
 
-/** 高架道路主線預設淨空高度(公尺;低於捷運綠線的 10 m,符合一般高架公路與陸橋高度) */
+/** 國道一號（中山高速公路）主線連續路堤／跨越平面道路淨空高度（公尺） */
+export const MOTORWAY_DECK_Y = 6.0;
+/** 高架快速道路主線預設淨空高度(公尺;低於捷運綠線的 10 m,符合台 74 與一般陸橋高度) */
 export const ELEVATED_DECK_Y = 8.5;
+/** 三層立體系統交流道最高跨（OSM layer >= 3，如大雅系統跨線高架）高度（公尺） */
+export const ELEVATED_HIGH_Y = 14.0;
 /** 匝道坡段細分間距(公尺):讓垂直 S 曲線(緩坡進出)平滑不跳車 */
 export const RAMP_SUBDIV_M = 12;
+
+export interface ElevatedRoadMeta {
+  osmLayer?: number;
+  bridge?: boolean;
+  tunnel?: boolean;
+}
 
 /**
  * 匝道垂直緩動曲線(t ∈ [0, 1]):
@@ -18,7 +28,8 @@ export function easeRamp(t: number): number {
 }
 
 /**
- * 將帶有線性高程 elev 的折線做坡段細分(每段 ≤ RAMP_SUBDIV_M)並套用 easeRamp 垂直平滑曲線。
+ * 將帶有線性高程 elev 的折線做坡段細分(每段 ≤ RAMP_SUBDIV_M)並套用垂直平滑曲線。
+ * 僅在起訖點橫跨高度差時對該段的 [lo, hi] 區間做緩動，確保平層高架（6.0 / 8.5 / 14.0 m）與各交會節點高程完全精確不偏移。
  * 由於細分點皆位於原折線線段上(共線),2D 折線總長度維持 100% 不變。
  */
 export function subdivideElevatedPolyline(
@@ -28,33 +39,48 @@ export function subdivideElevatedPolyline(
   maxStep = RAMP_SUBDIV_M,
 ): { pts: Pt[]; elev: number[] } {
   if (pts.length < 2 || elev.length !== pts.length) return { pts, elev };
-  const topY = deckY ?? Math.max(ELEVATED_DECK_Y, ...elev);
+  const minE = Math.min(...elev);
+  const maxE = Math.max(...elev);
+  const span = maxE - minE;
+  // 僅當整條線為從地面(≈0)爬升到單一高架層的完整匝道時，對全域 [0, topY] 套用 S 曲線；
+  // 平層高架（span ≤ 0.05）或多層系統匝道則保持精確高程並依步距細分，避免各層交接處產生高低差。
+  const useGlobalEase = minE <= 0.05 && span > 0.5 && (deckY !== undefined ? Math.abs(maxE - deckY) < 0.2 : true);
+  const topY = useGlobalEase ? (deckY ?? maxE) : 1;
+  const mapY = (yLin: number) =>
+    useGlobalEase
+      ? Math.round(topY * easeRamp(yLin / topY) * 1000) / 1000
+      : Math.round(yLin * 1000) / 1000;
+
   const outPts: Pt[] = [pts[0]];
-  const outElev: number[] = [Math.round(topY * easeRamp(elev[0] / topY) * 1000) / 1000];
+  const outElev: number[] = [mapY(elev[0])];
 
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i], b = pts[i + 1];
     const y0 = elev[i], y1 = elev[i + 1];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    // 有坡度變化時每 maxStep 公尺細分一點;平坦高架主線維持原折點即可
     const sloped = Math.abs(y1 - y0) > 0.02;
     const n = sloped ? Math.max(1, Math.ceil(len / maxStep)) : 1;
     for (let k = 1; k <= n; k++) {
       const u = k / n;
       const yLin = y0 + (y1 - y0) * u;
       outPts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
-      outElev.push(Math.round(topY * easeRamp(yLin / topY) * 1000) / 1000);
+      outElev.push(mapY(yLin));
     }
   }
   return { pts: outPts, elev: outElev };
 }
 
 /**
- * 建置端使用:自動辨識高架主線(highway=trunk、陸橋主跨)與上下匝道(trunk_link、陸橋引道),
- * 以 Dijkstra 最短路徑比值 dg / (dg + dt) 算出所有匝道節點的連續線性高程並寫入 road.layer 與 road.elev(量化整數)。
+ * 建置端使用:自動辨識國道(motorway)、高架快速道路(trunk)、陸橋主跨與上下匝道(motorway_link / trunk_link / 陸橋引道)，
+ * 依 OSM 真實 layer 分層（國道 6.0 m / 台 74 8.5 m / 三層系統跨線 14.0 m），
+ * 再以圖論調和鬆弛法（Harmonic Laplacian Relaxation）求解所有匝道與層間過渡節點的連續平滑高程。
  * 回傳被標記為高架/匝道的道路數量。
  */
-export function assignElevatedRoads(roads: WorldRoad[], deckY = ELEVATED_DECK_Y): number {
+export function assignElevatedRoads(
+  roads: WorldRoad[],
+  deckY = ELEVATED_DECK_Y,
+  roadMeta?: Map<number, ElevatedRoadMeta>,
+): number {
   const keyOf = (qx: number, qz: number) => `${qx},${qz}`;
   const ptKeys = (r: WorldRoad): string[] => {
     const out: string[] = [];
@@ -62,60 +88,77 @@ export function assignElevatedRoads(roads: WorldRoad[], deckY = ELEVATED_DECK_Y)
     return out;
   };
 
-  // 1. 收集所有非高架、非陸橋的一般平面道路節點(排除地下道)
-  const isUnderpass = (r: WorldRoad) => r.name.includes('地下道');
+  const isUnderpass = (r: WorldRoad) => {
+    if (r.name.includes('地下道')) return true;
+    const m = roadMeta?.get(r.osmId);
+    if (m?.tunnel) return true;
+    if (m?.osmLayer !== undefined && m.osmLayer < 0) return true;
+    return false;
+  };
+
+  const isElevatedType = (r: WorldRoad) =>
+    r.highway === 'trunk' ||
+    r.highway === 'trunk_link' ||
+    r.highway === 'motorway' ||
+    r.highway === 'motorway_link' ||
+    r.name.includes('陸橋');
+
+  // 1. 收集所有平面道路節點（含地下道）
   const groundRoadNodes = new Set<string>();
   for (const r of roads) {
-    if ((r.highway !== 'trunk' && r.highway !== 'trunk_link' && !r.name.includes('陸橋')) || isUnderpass(r)) {
+    if (!isElevatedType(r) || isUnderpass(r)) {
       for (const k of ptKeys(r)) groundRoadNodes.add(k);
     }
   }
 
-  // 2. 分類高架主線(topIndices)與上下匝道/引道(rampIndices)
-  const topIndices = new Set<number>();
+  // 2. 分類固定層高主線(topTargetY)與自由過渡匝道/引道(rampIndices)
+  const topTargetY = new Map<number, number>();
   const rampIndices = new Set<number>();
   roads.forEach((r, idx) => {
     const ks = ptKeys(r);
     if (ks.length < 2 || isUnderpass(r)) return;
+    const m = roadMeta?.get(r.osmId);
+    const lyr = m?.osmLayer ?? 0;
     if (r.highway === 'trunk') {
-      topIndices.add(idx);
-    } else if (r.highway === 'trunk_link') {
+      topTargetY.set(idx, lyr >= 3 ? ELEVATED_HIGH_Y : deckY);
+    } else if (r.highway === 'motorway') {
+      topTargetY.set(idx, lyr >= 3 ? ELEVATED_HIGH_Y : MOTORWAY_DECK_Y);
+    } else if (r.highway === 'trunk_link' || r.highway === 'motorway_link') {
       rampIndices.add(idx);
     } else if (r.name.includes('陸橋')) {
-      // 陸橋:端點有碰到一般平面道路的是兩端引道(ramp);兩端都只接陸橋本身的是跨越路口的主跨(top)
       if (groundRoadNodes.has(ks[0]) || groundRoadNodes.has(ks[ks.length - 1])) {
         rampIndices.add(idx);
       } else {
-        topIndices.add(idx);
+        topTargetY.set(idx, deckY);
       }
     }
   });
 
-  if (!topIndices.size && !rampIndices.size) return 0;
+  if (!topTargetY.size && !rampIndices.size) return 0;
 
-  // 3. 建立高架主線節點集合與匝道鄰接圖
-  const topNodes = new Set<string>();
-  for (const idx of topIndices) {
-    for (const k of ptKeys(roads[idx])) topNodes.add(k);
-  }
-
-  const rampNodeWays = new Map<string, Set<number>>();
-  const adj = new Map<string, { to: string; d: number }[]>();
+  // 3. 建立高架主線與匝道的無向加權鄰接圖（邊權 w = 1 / segLen，符合一維調和函數性質）
+  const adj = new Map<string, { to: string; d: number; w: number }[]>();
+  const nodeWayCount = new Map<string, number>();
   const addEdge = (u: string, v: string, d: number) => {
-    let list = adj.get(u);
-    if (!list) adj.set(u, (list = []));
-    list.push({ to: v, d });
+    const w = 1 / Math.max(0.5, d);
+    let lu = adj.get(u);
+    if (!lu) adj.set(u, (lu = []));
+    lu.push({ to: v, d, w });
   };
 
-  for (const idx of rampIndices) {
+  const allElevated = [...topTargetY.keys(), ...rampIndices];
+  for (const idx of allElevated) {
     const r = roads[idx];
     const ks = ptKeys(r);
+    const seen = new Set<string>();
     for (const k of ks) {
-      let s = rampNodeWays.get(k);
-      if (!s) rampNodeWays.set(k, (s = new Set()));
-      s.add(idx);
+      if (!seen.has(k)) {
+        seen.add(k);
+        nodeWayCount.set(k, (nodeWayCount.get(k) ?? 0) + 1);
+      }
     }
     for (let i = 0; i + 1 < ks.length; i++) {
+      if (ks[i] === ks[i + 1]) continue;
       const dx = (r.pts[(i + 1) * 2] - r.pts[i * 2]) / QUANT;
       const dz = (r.pts[(i + 1) * 2 + 1] - r.pts[i * 2 + 1]) / QUANT;
       const d = Math.hypot(dx, dz);
@@ -124,68 +167,120 @@ export function assignElevatedRoads(roads: WorldRoad[], deckY = ELEVATED_DECK_Y)
     }
   }
 
-  // 4. 找出匝道的地面端錨點(碰到平面道路,或未接高架主線的匝道自由端/邊界端)
-  const groundAnchors = new Set<string>();
-  for (const idx of rampIndices) {
-    const ks = ptKeys(roads[idx]);
-    for (const endKey of [ks[0], ks[ks.length - 1]]) {
-      if (!topNodes.has(endKey) && (groundRoadNodes.has(endKey) || (rampNodeWays.get(endKey)?.size ?? 0) === 1)) {
-        groundAnchors.add(endKey);
-      }
+  // 4. 偵測不同高程主線交會點（例如台 74 layer=2 與 layer=3 相接處），在其前後 120 m 內解除鎖定以形成平滑爬坡
+  const nodeTopHeights = new Map<string, Set<number>>();
+  for (const [idx, targetY] of topTargetY) {
+    for (const k of ptKeys(roads[idx])) {
+      let s = nodeTopHeights.get(k);
+      if (!s) nodeTopHeights.set(k, (s = new Set()));
+      s.add(targetY);
     }
   }
-
-  // 5. Dijkstra 計算每個匝道節點到地面端(dGround)與到高架主線端(dTop)的最短路徑距離
-  const dijkstra = (sources: Iterable<string>): Map<string, number> => {
-    const dist = new Map<string, number>();
-    const queue: [number, string][] = [];
-    for (const s of sources) {
-      if (adj.has(s)) {
-        dist.set(s, 0);
-        queue.push([0, s]);
-      }
-    }
-    while (queue.length > 0) {
-      queue.sort((a, b) => a[0] - b[0]);
-      const [d0, u] = queue.shift()!;
-      if (d0 > (dist.get(u) ?? Infinity)) continue;
-      for (const { to, d } of adj.get(u) ?? []) {
-        const nd = d0 + d;
-        if (nd < (dist.get(to) ?? Infinity)) {
-          dist.set(to, nd);
-          queue.push([nd, to]);
+  const mismatchSeeds: string[] = [];
+  for (const [k, hs] of nodeTopHeights) {
+    if (hs.size > 1) mismatchSeeds.push(k);
+  }
+  const unpinnedTransition = new Set<string>();
+  if (mismatchSeeds.length) {
+    const q: [string, number][] = mismatchSeeds.map((k) => [k, 0]);
+    const dist = new Map<string, number>(mismatchSeeds.map((k) => [k, 0]));
+    while (q.length) {
+      const [u, d0] = q.shift()!;
+      unpinnedTransition.add(u);
+      for (const e of adj.get(u) ?? []) {
+        if (!nodeTopHeights.has(e.to)) continue;
+        const nd = d0 + e.d;
+        if (nd <= 120 && nd < (dist.get(e.to) ?? Infinity)) {
+          dist.set(e.to, nd);
+          q.push([e.to, nd]);
         }
       }
     }
-    return dist;
-  };
-
-  const dGround = dijkstra(groundAnchors);
-  const dTop = dijkstra(topNodes);
-
-  // 6. 寫入 layer 與量化高程 elev
-  let count = 0;
-  for (const idx of topIndices) {
-    const r = roads[idx];
-    const n = r.pts.length / 2;
-    r.layer = 1;
-    r.elev = new Array<number>(n).fill(Math.round(deckY * QUANT));
-    count++;
   }
+
+  // 5. 設定固定錨點高程（pinnedY）
+  const pinnedY = new Map<string, number>();
+  for (const [k, hs] of nodeTopHeights) {
+    if (unpinnedTransition.has(k)) continue;
+    // 單一目標高度直接鎖定
+    pinnedY.set(k, [...hs][0]);
+  }
+  // 匝道地面端錨點：接觸平面道路，或未接主線的自由端（地圖邊界截斷端除外若為高層橋面）
   for (const idx of rampIndices) {
     const r = roads[idx];
     const ks = ptKeys(r);
-    r.layer = 1;
-    r.elev = ks.map((k) => {
-      if (topNodes.has(k)) return Math.round(deckY * QUANT);
-      if (groundAnchors.has(k)) return 0;
-      const dg = dGround.get(k) ?? Infinity;
-      const dt = dTop.get(k) ?? Infinity;
-      if (Number.isFinite(dg) && Number.isFinite(dt) && dg + dt > 1e-6) {
-        return Math.round(deckY * (dg / (dg + dt)) * QUANT);
+    const m = roadMeta?.get(r.osmId);
+    for (const endKey of [ks[0], ks[ks.length - 1]]) {
+      if (nodeTopHeights.has(endKey)) continue;
+      const touchesGround = groundRoadNodes.has(endKey);
+      const isFreeEnd = (nodeWayCount.get(endKey) ?? 0) === 1;
+      if (touchesGround || isFreeEnd) {
+        pinnedY.set(endKey, 0);
       }
-      return Number.isFinite(dt) ? Math.round(deckY * QUANT) : 0;
-    });
+    }
+    // 若為三層跨線匝道（OSM layer >= 3），將中段內部節點鎖定為 ELEVATED_HIGH_Y 以真實跨越下方高架
+    if ((m?.osmLayer ?? 0) >= 3 && ks.length >= 3) {
+      const midKey = ks[Math.floor(ks.length / 2)];
+      if (!pinnedY.has(midKey)) pinnedY.set(midKey, ELEVATED_HIGH_Y);
+    }
+  }
+
+  // 6. 調和鬆弛求解（Gauss-Seidel）：所有未鎖定節點收斂至最小曲率平滑高程
+  const yVal = new Map<string, number>();
+  const freeNodes: string[] = [];
+  for (const k of adj.keys()) {
+    const py = pinnedY.get(k);
+    if (py !== undefined) {
+      yVal.set(k, py);
+    } else {
+      yVal.set(k, deckY * 0.5);
+      freeNodes.push(k);
+    }
+  }
+
+  // 排除與任何鎖定節點皆不連通的孤立元件（預設貼地 0 m）
+  const reachable = new Set<string>(pinnedY.keys());
+  const bfsQ = [...pinnedY.keys()];
+  for (let head = 0; head < bfsQ.length; head++) {
+    for (const e of adj.get(bfsQ[head]) ?? []) {
+      if (!reachable.has(e.to)) {
+        reachable.add(e.to);
+        bfsQ.push(e.to);
+      }
+    }
+  }
+  const activeFree: string[] = [];
+  for (const k of freeNodes) {
+    if (reachable.has(k)) activeFree.push(k);
+    else yVal.set(k, 0);
+  }
+
+  for (let iter = 0; iter < 300; iter++) {
+    let maxDelta = 0;
+    for (const u of activeFree) {
+      let num = 0;
+      let den = 0;
+      for (const e of adj.get(u)!) {
+        num += (yVal.get(e.to) ?? 0) * e.w;
+        den += e.w;
+      }
+      if (den > 0) {
+        const ny = num / den;
+        const d = Math.abs(ny - (yVal.get(u) ?? 0));
+        if (d > maxDelta) maxDelta = d;
+        yVal.set(u, ny);
+      }
+    }
+    if (maxDelta < 1e-4) break;
+  }
+
+  // 7. 寫入 layer 與量化高程 elev
+  let count = 0;
+  for (const idx of allElevated) {
+    const r = roads[idx];
+    const ks = ptKeys(r);
+    r.layer = 1;
+    r.elev = ks.map((k) => Math.round((yVal.get(k) ?? 0) * QUANT));
     count++;
   }
   return count;
