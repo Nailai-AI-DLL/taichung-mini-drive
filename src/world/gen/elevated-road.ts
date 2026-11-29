@@ -151,7 +151,7 @@ function addTiltedDisc(
   }
 }
 
-/** 畫一條貼合 3D 坡面的標線帶(實線或虛線) */
+/** 畫一條貼合 3D 坡面的標線帶(實線或虛線;可傳入 activeSegs 在匝道匯流口自動斷開邊線) */
 function add3DMarkStrip(
   mb: MeshBuilder,
   pts: Pt[],
@@ -162,6 +162,7 @@ function add3DMarkStrip(
   yOffAt: (e: number) => number,
   rgb: Rgb,
   dashed: boolean,
+  activeSegs?: readonly boolean[],
 ) {
   const shifted: Pt[] = pts.map((p, i) => [
     p[0] + miters[i][0] * lateralOffset,
@@ -185,6 +186,7 @@ function add3DMarkStrip(
 
   if (!dashed) {
     for (let i = 0; i + 1 < shifted.length; i++) {
+      if (activeSegs && !activeSegs[i]) continue;
       emitSpan(shifted[i], elev[i], shifted[i + 1], elev[i + 1]);
     }
     return;
@@ -465,23 +467,12 @@ export function addElevatedRoads(
       }
     }
 
-    // 2. 路面標線(兩側邊線 + 車道分隔虛線)
-    const edgeOff = Math.max(0.5, halfW - 0.45);
-    add3DMarkStrip(deckMb, r.pts, r.elev, miters, edgeOff, 0.16, yMarkAt, r.oneway ? yellowRgb : whiteRgb, false);
-    add3DMarkStrip(deckMb, r.pts, r.elev, miters, -edgeOff, 0.16, yMarkAt, whiteRgb, false);
-    const lanes = r.lanes ?? (r.width >= 13.5 ? 4 : r.width >= 10.0 ? 3 : r.width >= 6.5 ? 2 : 1);
-    // 國道與台 74 保留內外路肩寬度,讓車道虛線貼近真實車道配置
-    const innerShoulder = isMotorway ? 0.75 : r.highway === 'trunk' ? 0.5 : 0.35;
-    const outerShoulder = isMotorway ? 2.2 : r.highway === 'trunk' ? 1.3 : 0.35;
-    const travelSpan = Math.max(2.5, r.width - innerShoulder - outerShoulder);
-    const startOff = halfW - innerShoulder;
-    for (let k = 1; k < lanes; k++) {
-      const laneOff = startOff - (k * travelSpan) / lanes;
-      add3DMarkStrip(deckMb, r.pts, r.elev, miters, laneOff, 0.16, yMarkAt, whiteRgb, true);
-    }
-
-    // 預先判定各段左右護欄啟用狀態與中央分隔帶間隙(供連續封端判斷使用)
+    // 預先判定各段左右匯流開口狀態、實際護欄繪製狀態與中央分隔帶間隙(供邊線斷開與封端使用)
     const segCount = n - 1;
+    const edgeOpen: Record<1 | -1, boolean[]> = {
+      1: new Array<boolean>(segCount).fill(true),
+      '-1': new Array<boolean>(segCount).fill(true),
+    };
     const sideActive: Record<1 | -1, boolean[]> = {
       1: new Array<boolean>(segCount).fill(false),
       '-1': new Array<boolean>(segCount).fill(false),
@@ -510,9 +501,9 @@ export function addElevatedRoads(
         );
       }
 
-      if (maxE >= cfg.minBarrierY) {
-        for (const side of [1, -1] as const) {
-          let inMerge = false;
+      for (const side of [1, -1] as const) {
+        let inMerge = false;
+        if (maxE >= cfg.minBarrierY) {
           for (const t of [0.2, 0.5, 0.8]) {
             const mx = miters[i][0] + (miters[i + 1][0] - miters[i][0]) * t;
             const mz = miters[i][1] + (miters[i + 1][1] - miters[i][1]) * t;
@@ -524,9 +515,29 @@ export function addElevatedRoads(
               break;
             }
           }
-          sideActive[side][i] = !inMerge;
+        }
+        edgeOpen[side][i] = !inMerge;
+        if (maxE >= cfg.minBarrierY && !inMerge) {
+          // 雙向平行緊貼（gap ≤ 2.2 m）時由固定單向（北上／東行）獨畫居中的單一中央分隔護欄，杜絕雙牆並列
+          const tightMedian = side === 1 && medianGap[i] !== null && medianGap[i]! <= 2.2;
+          const ownsCentral = dir[1] < -0.05 || (Math.abs(dir[1]) <= 0.05 && dir[0] > 0);
+          sideActive[side][i] = !tightMedian || ownsCentral;
         }
       }
+    }
+
+    // 2. 路面標線(兩側邊線於匯流區自動斷開 + 依真實路肩寬配置車道分隔虛線)
+    const edgeOff = Math.max(0.5, halfW - 0.42);
+    add3DMarkStrip(deckMb, r.pts, r.elev, miters, edgeOff, 0.16, yMarkAt, r.oneway ? yellowRgb : whiteRgb, false, edgeOpen[1]);
+    add3DMarkStrip(deckMb, r.pts, r.elev, miters, -edgeOff, 0.16, yMarkAt, whiteRgb, false, edgeOpen[-1]);
+    const lanes = r.lanes ?? (r.width >= 13.5 ? 4 : r.width >= 9.0 ? 3 : r.width >= 6.5 ? 2 : 1);
+    const innerShoulder = isMotorway && r.width >= 12 ? 0.75 : r.highway === 'trunk' && r.width >= 11 ? 0.5 : 0.35;
+    const outerShoulder = isMotorway && r.width >= 12 ? 2.0 : r.highway === 'trunk' && r.width >= 11 ? 1.1 : 0.45;
+    const travelSpan = Math.max(2.5, r.width - innerShoulder - outerShoulder);
+    const startOff = halfW - innerShoulder;
+    for (let k = 1; k < lanes; k++) {
+      const laneOff = startOff - (k * travelSpan) / lanes;
+      add3DMarkStrip(deckMb, r.pts, r.elev, miters, laneOff, 0.16, yMarkAt, whiteRgb, true);
     }
 
     // 3. 梯形斜腹箱梁底板、立體紐澤西防撞護欄(含封端與中央分隔島)與橋墩(barrierMb)
@@ -602,8 +613,8 @@ export function addElevatedRoads(
         for (const side of [1, -1] as const) {
           if (!sideActive[side][i]) continue;
           const isMedianSide = side === 1 && medianGap[i] !== null;
-          // 對向主線緊貼重疊時稍微內收護欄避免雙牆打架
-          const outShift = isMedianSide && medianGap[i]! < 0.7 ? -0.18 : 0;
+          // 雙向緊貼（gap ≤ 2.2 m）時將獨畫的單一中央護欄精準置中在南北向正中央
+          const outShift = isMedianSide && medianGap[i]! <= 2.2 ? medianGap[i]! * 0.5 - 0.16 : 0;
 
           const s0 = jerseySection(a, miters[i], y0, bh0, rh, halfW, side, outShift);
           const s1 = jerseySection(b, miters[i + 1], y1, bh1, rh, halfW, side, outShift);

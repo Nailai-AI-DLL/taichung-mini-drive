@@ -177,6 +177,125 @@ export function nearestOnLine(p: Pt, line: Pt[]): { d: number; dir: Pt; atEnd: b
   return best;
 }
 
+/**
+ * 依相鄰平行單行車道的真實中心距夾制路寬，防止雙向高架主線（台 74／國道一號）
+ * 或一般平面分隔幹道（快慢／對向車道，如太原路三段）彼此寬度重疊造成雙護欄／雙白線打架。
+ * 回傳被夾制修正的路段數。
+ */
+export function clampParallelRoadWidths(
+  roads: { osmId: number; name: string; highway: string; oneway: boolean; width: number; lanes?: number; pts: number[] }[],
+  quant = 10,
+): number {
+  const isHighwayMain = (hw: string) => hw === 'trunk' || hw === 'motorway';
+  const isLink = (hw: string) => hw.endsWith('_link');
+
+  const lines: Pt[][] = roads.map((r) => {
+    const out: Pt[] = [];
+    for (let i = 0; i + 1 < r.pts.length; i += 2) out.push([r.pts[i] / quant, r.pts[i + 1] / quant]);
+    return out;
+  });
+
+  // 建立 60 m 空間格網加速平行鄰路查詢（僅收錄非匝道的單行道）
+  const CELL = 60;
+  const grid = new Map<string, number[]>();
+  roads.forEach((r, idx) => {
+    if (!r.oneway || isLink(r.highway) || lines[idx].length < 2) return;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of lines[idx]) {
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    for (let gx = Math.floor((x0 - 30) / CELL); gx <= Math.floor((x1 + 30) / CELL); gx++) {
+      for (let gz = Math.floor((z0 - 30) / CELL); gz <= Math.floor((z1 + 30) / CELL); gz++) {
+        const k = `${gx},${gz}`;
+        let arr = grid.get(k);
+        if (!arr) grid.set(k, (arr = []));
+        arr.push(idx);
+      }
+    }
+  });
+
+  const origWidths = roads.map((r) => r.width);
+  const newWidths = [...origWidths];
+
+  roads.forEach((a, ia) => {
+    if (!a.oneway || isLink(a.highway) || lines[ia].length < 2) return;
+    const hwA = isHighwayMain(a.highway);
+    if (!hwA && !a.name) return;
+
+    const ts = hwA ? [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] : [0.25, 0.5, 0.75];
+    const samples = ts.map((t) => sampleAt(lines[ia], t));
+    const candidates = new Set<number>();
+    for (const s of samples) {
+      const k = `${Math.floor(s.p[0] / CELL)},${Math.floor(s.p[1] / CELL)}`;
+      for (const ib of grid.get(k) ?? []) {
+        if (ib !== ia) candidates.add(ib);
+      }
+    }
+
+    let clamped = origWidths[ia];
+    for (const ib of candidates) {
+      const b = roads[ib];
+      const hwB = isHighwayMain(b.highway);
+      if (hwA !== hwB) continue;
+      if (hwA) {
+        if (a.highway !== b.highway) continue;
+      } else {
+        if (a.name !== b.name) continue;
+      }
+
+      const dists: number[] = [];
+      let oppVotes = 0;
+      for (const s of samples) {
+        const near = nearestOnLine(s.p, lines[ib]);
+        if (near.atEnd || near.d < 3.0 || near.d > 28.0) continue;
+        const dot = s.dir[0] * near.dir[0] + s.dir[1] * near.dir[1];
+        if (Math.abs(dot) < 0.88) continue;
+        dists.push(near.d);
+        if (dot < 0) oppVotes++;
+      }
+      if (dists.length < (hwA ? 1 : 2)) continue;
+      dists.sort((x, y) => x - y);
+      // 高架長路段取最窄處（min）確保全線不重疊；平面道路取中位數避免單點誤差
+      const D = hwA ? dists[0] : dists[Math.floor(dists.length / 2)];
+      const isOpp = oppVotes >= Math.ceil(dists.length / 2);
+
+      const wA = origWidths[ia];
+      const wB = origWidths[ib];
+      if (hwA && isOpp) {
+        // 高架／國道對向主線：留出 0.65 m 給單一中央紐澤西護欄，避免南北向重疊
+        const maxW = Math.max(6.5, D - 0.65);
+        if (clamped > maxW) clamped = maxW;
+      } else {
+        // 一般平面分隔幹道（快慢車道或對向車道）：僅在確實重疊時按比例縮回貼齊
+        const margin = isOpp ? 0.5 : 0.3;
+        if ((wA + wB) * 0.5 > D - margin) {
+          const allowed = Math.max(3.5, (D - margin) * 2 * (wA / (wA + wB)));
+          if (clamped > allowed) clamped = allowed;
+        }
+      }
+    }
+
+    newWidths[ia] = Math.round(clamped * 100) / 100;
+  });
+
+  let count = 0;
+  for (let i = 0; i < roads.length; i++) {
+    if (newWidths[i] < origWidths[i] - 0.05) {
+      roads[i].width = newWidths[i];
+      if (isHighwayMain(roads[i].highway) && roads[i].lanes) {
+        // 依夾制後的真實寬度同步調整車道數（例如台 74 9.35 m → 3 線道）
+        const maxLanes = Math.max(2, Math.floor((newWidths[i] - 0.5) / 2.9));
+        if (roads[i].lanes! > maxLanes) roads[i].lanes = maxLanes;
+      }
+      count++;
+    }
+  }
+  return count;
+}
+
 const SAMPLES = [0.25, 0.5, 0.75];
 /** 方向夾角在 ±25° 內(或反向)視為平行 */
 const PARALLEL_COS = Math.cos((25 * Math.PI) / 180);

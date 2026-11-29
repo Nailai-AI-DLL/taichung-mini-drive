@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib';
 import { lonLatToTm2, lonLatToWorld, type Origin } from '../../src/map/projection';
 import { QUANT, SINK_RAIL_H, type WorldArea, type WorldBuilding, type WorldFurniture, type WorldJson, type WorldLandmark, type WorldRoad, type WorldStreet, type WorldWaterway } from '../../src/map/types';
 import { areaCentroid, assembleRings, centroid, cleanRing, interiorPoint, clipPolygon, clipPolyline, inRect, pointInPolygon, signedArea, type Pt, type Rect } from '../../src/world/gen/geom';
-import { defaultWidth, isDrivable, isOneway, resolveWidth, runsAlongside, splitWidth } from './lib/roads';
+import { clampParallelRoadWidths, defaultWidth, isDrivable, isOneway, resolveWidth, runsAlongside, splitWidth } from './lib/roads';
 import { buildingHeight, buildingKind, clearBuildingsOffRoads, hasShopTags, kindHeight, nearWideRoad, touchingCorners, type HeightSource } from './lib/buildings';
 import { KIND, SHOP_KINDS, type BuildingKind } from '../../src/config/buildings';
 import { clearSinkOffRoads } from './lib/sink';
@@ -388,6 +388,8 @@ function main() {
       r.lanes = osmLanes;
     }
   }
+  // 依相鄰平行單行車道的真實中心距夾制寬度，防止台 74／國道南北向與平面快慢車道重疊打架
+  stats.roadsWidthClamped = clampParallelRoadWidths(roads, QUANT);
 
   let detailRect: Rect | undefined;
   if (cfg.detail) {
