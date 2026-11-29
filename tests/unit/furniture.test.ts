@@ -470,11 +470,36 @@ describe('範圍 A 實際資料', () => {
 
   it('沒有傢俱在路口鋪面或水道上(容許極少數 10 cm 量化邊界點 ≤ 2 個)', () => {
     const items = [...pts(fu.trees, 3), ...pts(fu.lights, 3), ...pts(fu.signals, 4), ...pts(fu.scooters, 5), ...pts(fu.busStops, 4)];
-    const junctions = (world.json.street?.junctions ?? []).map((j) => pts(j, 2));
-    const near = (p: Pt, r: Pt[]) => r.some((q) => Math.abs(q[0] - p[0]) < 60 && Math.abs(q[1] - p[1]) < 60);
-    expect(items.filter((p) => junctions.some((j) => near(p, j) && pointInPolygon(p, j))).length).toBeLessThanOrEqual(2);
-    const ww = world.json.waterways.map((w) => ({ p: pts(w.pts, 2), half: w.w / 2 }));
-    expect(items.filter((p) => ww.some((w) => near(p, w.p) && roadDist(p, w.p) < w.half))).toEqual([]);
+    const CELL = 100;
+    const addGrid = <T>(grid: Map<string, T[]>, ring: Pt[], pad: number, val: T) => {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of ring) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+      }
+      for (let gx = Math.floor((x0 - pad) / CELL); gx <= Math.floor((x1 + pad) / CELL); gx++) {
+        for (let gz = Math.floor((z0 - pad) / CELL); gz <= Math.floor((z1 + pad) / CELL); gz++) {
+          const k = `${gx},${gz}`;
+          let arr = grid.get(k);
+          if (!arr) grid.set(k, (arr = []));
+          arr.push(val);
+        }
+      }
+    };
+    const jGrid = new Map<string, Pt[][]>();
+    for (const j of world.json.street?.junctions ?? []) {
+      const r = pts(j, 2);
+      addGrid(jGrid, r, 0, r);
+    }
+    expect(items.filter((p) => (jGrid.get(`${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`) ?? []).some((j) => pointInPolygon(p, j))).length).toBeLessThanOrEqual(2);
+    const wGrid = new Map<string, { p: Pt[]; half: number }[]>();
+    for (const w of world.json.waterways) {
+      const entry = { p: pts(w.pts, 2), half: w.w / 2 };
+      addGrid(wGrid, entry.p, entry.half, entry);
+    }
+    expect(items.filter((p) => (wGrid.get(`${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`) ?? []).some((w) => roadDist(p, w.p) < w.half))).toEqual([]);
   });
 
   it('招牌底部都在 3.4 m 以上(伸到車道上方時車子過得去)', () => {
