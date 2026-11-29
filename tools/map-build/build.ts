@@ -399,8 +399,13 @@ function main() {
       const h = cfg.detail.half;
       detailRect = { minX: dx - h, minZ: dz - h, maxX: dx + h, maxZ: dz + h };
     }
+    const isElevHighway = (t: Record<string, string>) => {
+      if (!['trunk', 'trunk_link', 'motorway', 'motorway_link'].includes(t.highway)) return false;
+      if ((t.name ?? '').includes('地下道') || (t.tunnel && t.tunnel !== 'no') || parseInt(t.layer ?? '0', 10) < 0) return false;
+      return true;
+    };
     const sw: StreetWay[] = streetWays
-      .filter((w) => w.pieces.length)
+      .filter((w) => w.pieces.length && !isElevHighway(w.tags))
       .map((w) => ({ id: w.id, name: w.tags.name ?? '', highway: w.tags.highway, oneway: isOneway(w.tags), width: w.pieces[0].width, sidewalk: w.pieces[0].sidewalk, ...(w.pieces[0].lanes && { lanes: w.pieces[0].lanes }), nodes: w.nodes, line: w.line }));
     streetRaw = generateStreet(sw, crossings);
     // 單行道緊貼對向時車道的起點(0046 驗收):給其他車輛排車道用

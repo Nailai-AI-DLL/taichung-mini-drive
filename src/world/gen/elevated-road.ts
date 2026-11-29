@@ -235,7 +235,7 @@ function isSideInMergeZone(
   const sl = Math.hypot(sdx, sdz) || 1;
   for (const other of allPieces) {
     const n = other.pts.length;
-    const pad = other.width * 0.5 + 0.5;
+    const pad = other.width * 0.5 + 4.5;
     for (let j = 0; j + 1 < n; j++) {
       if (other === selfPiece && Math.abs(j - selfSegIdx) <= 1) continue;
       const a = other.pts[j], b = other.pts[j + 1];
