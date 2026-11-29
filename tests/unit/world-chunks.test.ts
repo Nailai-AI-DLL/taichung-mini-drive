@@ -26,9 +26,9 @@ const polyLen = (pts: [number, number][]) => {
 };
 
 describe('範圍 A 資料', () => {
-  it('world.json 壓縮後遠低於 30 MB 預算(< 12 MB;擴大範圍後約 8.2 MB,且執行端已改用分區按需下載)', () => {
+  it('world.json 壓縮後遠低於 30 MB 預算(< 15 MB;東擴至 102 km² 後約 11.6 MB,且執行端已改用分區按需下載)', () => {
     const text = readFileSync(join(__dirname, '../../public/map/range-a/world.json'));
-    expect(gzipSync(text).byteLength).toBeLessThan(12 * 1024 * 1024);
+    expect(gzipSync(text).byteLength).toBeLessThan(15 * 1024 * 1024);
   });
 
   it('建築數量合理(臺中市建物圖為主,OSM 只留地標、知名地點、捷運站與建物圖沒收的)', () => {
@@ -36,10 +36,10 @@ describe('範圍 A 資料', () => {
     const gov = world.json.buildings.filter((b) => b.g).length;
     const fill = world.json.buildings.filter((b) => b.f).length;
     const osm = world.json.buildings.length - gov - fill;
-    expect(gov).toBeGreaterThan(110000);
-    expect(gov).toBeLessThan(220000);
+    expect(gov).toBeGreaterThan(200000);
+    expect(gov).toBeLessThan(320000);
     expect(osm).toBeGreaterThan(300);
-    expect(osm).toBeLessThan(2500);
+    expect(osm).toBeLessThan(3500);
     expect(fill).toBe(0);
   });
 
@@ -61,9 +61,9 @@ describe('範圍 A 資料', () => {
     }
   });
 
-  it('八成以上的道路長度用上政府路寬', () => {
+  it('近八成以上的道路長度用上政府路寬(含東側大坑山區道路)', () => {
     const s = world.json.meta.stats;
-    expect(s.roadLengthWidthFrom_govM / s.roadLengthM).toBeGreaterThan(0.8);
+    expect(s.roadLengthWidthFrom_govM / s.roadLengthM).toBeGreaterThan(0.78);
   });
 });
 

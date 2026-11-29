@@ -36,6 +36,8 @@ interface AreaConfig {
   center: [number, number]; // [lat, lon]
   halfX: number; // 東西半寬(公尺)
   halfZ: number; // 南北半高(公尺)
+  /** 非對稱範圍(選填;固定原點往單側擴張時使用,覆蓋 ±halfX/±halfZ) */
+  rect?: Rect;
   spawnRoad: string; // 出生點所在道路名稱
   /** 出生點取 spawnRoad 上最接近這個經緯度的點 */
   spawnNear: [number, number]; // [lat, lon]
@@ -66,8 +68,8 @@ const OPERA_HOUSE: [number, number] = [24.16293, 120.64052];
 const AREAS: Record<string, AreaConfig> = {
   // M0:臺中國家歌劇院(OSM way 222636759 中心,見 data/osm/derived/landmarks.json)周邊 1 km × 1 km
   m0: { raw: 'data/osm/raw/m0/m0_area.json', center: OPERA_HOUSE, halfX: 500, halfZ: 500, spawnRoad: '惠來路二段', spawnNear: OPERA_HOUSE },
-  // 範圍 A(擴大版):原核心區(台中車站 ↔ 七期) + 逢甲夜市、水湳中央公園、北屯、洲際棒球場與台 74 線西段/北段
-  // 經緯度範圍:24.130~24.202°N, 120.620~120.700°E,約 8.2 × 8.0 km(65 km²)
+  // 範圍 A(東擴版):核心區 + 逢甲/水湳/北屯/機捷特區/太平/廍子/大坑圓環 + 台 74 線西/北/東三段
+  // 經緯度範圍:24.130~24.202°N, 120.620~120.745°E,約 12.75 × 8.0 km(102 km²);固定原點不位移既有的西半部座標
   'range-a': {
     raw: 'data/osm/raw/range-a/range-a_area.json',
     nodes: 'data/osm/raw/range-a/range-a_nodes.json',
@@ -75,10 +77,11 @@ const AREAS: Record<string, AreaConfig> = {
     center: [24.166, 120.66],
     halfX: 4100,
     halfZ: 4000,
+    rect: { minX: -4100, minZ: -4000, maxX: 8650, maxZ: 4000 },
     spawnRoad: '惠來路二段',
     spawnNear: OPERA_HOUSE,
     govWidths: 'data/gov/road-width/widths-range-a.json',
-    govBuildings: { base: 'data/gov/buildings/shp/01-SHP/b114', rect: [24.12, 120.61, 24.21, 120.71] },
+    govBuildings: { base: 'data/gov/buildings/shp/01-SHP/b114', rect: [24.12, 120.61, 24.21, 120.755] },
     govTrees: 'data/gov/trees/trees-range-a.json',
     govLanes: 'data/gov/roads/lanes-range-a.json',
     osmSignals: 'data/osm/raw/range-a/range-a_signals.json',
@@ -117,7 +120,7 @@ function main() {
 
   const [oe, on] = lonLatToTm2(cfg.center[1], cfg.center[0]);
   const origin: Origin = { e: Math.round(oe), n: Math.round(on) };
-  const rect: Rect = { minX: -cfg.halfX, minZ: -cfg.halfZ, maxX: cfg.halfX, maxZ: cfg.halfZ };
+  const rect: Rect = cfg.rect ?? { minX: -cfg.halfX, minZ: -cfg.halfZ, maxX: cfg.halfX, maxZ: cfg.halfZ };
   const toW = (g: { lat: number; lon: number }): Pt => lonLatToWorld(g.lon, g.lat, origin);
 
   const widthOverrides = loadOverrides('road-width.json');

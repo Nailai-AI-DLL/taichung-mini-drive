@@ -120,12 +120,13 @@ describe('高架橋(遊戲端)', () => {
     expect(boxes[0]).toMatchObject({ x: 15, z: 0, hx: VIADUCT.pierHalf[0], hz: VIADUCT.pierHalf[1] });
   });
 
-  it('實際地圖:沿文心路約 8–9 km、10 個車站、墩柱 250 根以上;分到格子後不重複、不遺失', () => {
+  it('實際地圖:沿文心路與北屯路約 11 km、12 個車站、墩柱 350 根以上;分到格子後不重複、不遺失', () => {
     const json = JSON.parse(readFileSync(new URL('../../public/map/range-a/world.json', import.meta.url), 'utf8')) as WorldJson;
     const v = json.viaduct!;
-    expect(v.stations.length).toBe(10);
+    expect(v.stations.length).toBe(12);
     expect(v.stations.map((s) => s.name)).toContain('市政府');
-    expect(v.piers.length / 3).toBeGreaterThan(250);
+    expect(v.stations.map((s) => s.name)).toContain('松竹');
+    expect(v.piers.length / 3).toBeGreaterThan(350);
     // 有連通建築的站都接了空橋(南屯站的連通建築不在地圖資料裡);有識別色的連通建築帶外牆色
     expect(v.stations.filter((s) => s.b?.length).length).toBeGreaterThanOrEqual(9);
     expect(json.buildings.filter((b) => b.k && Object.values(VIADUCT.identity).includes(b.k)).length).toBeGreaterThanOrEqual(6);
@@ -139,8 +140,8 @@ describe('高架橋(遊戲端)', () => {
       len += f.spans.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
     }
     expect(piers).toBe(v.piers.length / 3);
-    expect(stations).toBe(10);
-    expect(len).toBeGreaterThan(8000);
-    expect(len).toBeLessThan(12000);
+    expect(stations).toBe(12);
+    expect(len).toBeGreaterThan(10000);
+    expect(len).toBeLessThan(13000);
   }, 30000);
 });

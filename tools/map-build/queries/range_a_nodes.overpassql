@@ -2,7 +2,7 @@
 // 另存一個檔,不用重抓整份道路建築資料。
 [out:json][timeout:120];
 (
-  node["highway"="bus_stop"](24.1286,120.6185,24.2034,120.7015);
-  node["public_transport"="platform"]["bus"="yes"](24.1286,120.6185,24.2034,120.7015);
+  node["highway"="bus_stop"](24.1286,120.6185,24.2034,120.7465);
+  node["public_transport"="platform"]["bus"="yes"](24.1286,120.6185,24.2034,120.7465);
 );
 out body;
