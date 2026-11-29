@@ -256,17 +256,20 @@ export function clampParallelRoadWidths(
         dists.push(near.d);
         if (dot < 0) oppVotes++;
       }
-      if (dists.length < (hwA ? 1 : 2)) continue;
+      // 短銜接路段（< 120 m，如太原路三段快慢車道匯合處）允許 1 點命中即夾制，避免突然爆寬
+      let lenA = 0;
+      for (let k = 1; k < lines[ia].length; k++) lenA += Math.hypot(lines[ia][k][0] - lines[ia][k - 1][0], lines[ia][k][1] - lines[ia][k - 1][1]);
+      if (dists.length < (hwA || lenA < 120 ? 1 : 2)) continue;
       dists.sort((x, y) => x - y);
-      // 高架長路段取最窄處（min）確保全線不重疊；平面道路取中位數避免單點誤差
-      const D = hwA ? dists[0] : dists[Math.floor(dists.length / 2)];
+      // 高架長路段取 20% 分位數避免單一極端縮口把全線壓過窄；平面道路取中位數
+      const D = hwA ? dists[Math.floor(dists.length * 0.2)] : dists[Math.floor(dists.length / 2)];
       const isOpp = oppVotes >= Math.ceil(dists.length / 2);
 
       const wA = origWidths[ia];
       const wB = origWidths[ib];
       if (hwA && isOpp) {
-        // 高架／國道對向主線：留出 0.65 m 給單一中央紐澤西護欄，避免南北向重疊
-        const maxW = Math.max(6.5, D - 0.65);
+        // 高架／國道對向主線：留出 0.65 m 給單一中央紐澤西護欄，且主線保底 9.0 m（3 線道）
+        const maxW = Math.max(9.0, D - 0.65);
         if (clamped > maxW) clamped = maxW;
       } else {
         // 一般平面分隔幹道（快慢車道或對向車道）：僅在確實重疊時按比例縮回貼齊

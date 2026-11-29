@@ -225,7 +225,7 @@ export function decodeWorld(json: WorldJson): World {
     each(pts, 0, (c) => {
       for (const piece of clipPolyline(pts, c.rect)) {
         const curbs = detailRect && r.sidewalk > 0 ? clipPolyline(piece, detailRect) : [];
-        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs });
+        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway });
       }
     });
   }
@@ -484,7 +484,46 @@ export function buildChunk(
   const gBase = new MeshBuilder();
   for (const a of c.areas) gBase.flatPolygon(a.ring, a.k === 2 ? Y_WATER : Y_AREA, areaRgb[a.k], [], maxPolyEdge);
   for (const w of c.waterways) addRibbon(gBase, lineForGround(w.pts), w.w, Y_WATER, water, true, maxCross);
-  for (const r of groundRoads) if (r.sidewalk > 0) addRibbon(gBase, lineForGround(r.pts), r.width + 2 * r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
+  // 單行分隔幹道（左側緊鄰另一條平行平面車道或中央分隔島，如環中東路、太原路）只在外側（右側）畫人行道，避免灰色人行道溢出覆蓋中央分隔帶與相鄰車道
+  const hasLeftParallelGround = (r: RoadPiece): boolean => {
+    if (!r.oneway || r.pts.length < 2) return false;
+    const midIdx = Math.floor((r.pts.length - 1) / 2);
+    const a = r.pts[midIdx], b = r.pts[midIdx + 1];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const l = Math.hypot(dx, dz);
+    if (l < 1e-3) return false;
+    const ux = dx / l, uz = dz / l;
+    const lx = dz / l, lz = -dx / l; // 左側單位法向量
+    const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+    for (const o of groundRoads) {
+      if (o === r || !o.oneway || o.pts.length < 2) continue;
+      for (let j = 0; j + 1 < o.pts.length; j++) {
+        const oa = o.pts[j], ob = o.pts[j + 1];
+        const odx = ob[0] - oa[0], odz = ob[1] - oa[1];
+        const ol2 = odx * odx + odz * odz;
+        if (ol2 < 1e-4) continue;
+        const ol = Math.sqrt(ol2);
+        if (Math.abs((ux * odx + uz * odz) / ol) < 0.85) continue;
+        const t = Math.max(0, Math.min(1, ((mx - oa[0]) * odx + (mz - oa[1]) * odz) / ol2));
+        const qx = oa[0] + odx * t, qz = oa[1] + odz * t;
+        const lat = (qx - mx) * lx + (qz - mz) * lz;
+        if (lat > 1.5 && lat <= (r.width + o.width) * 0.5 + r.sidewalk + 6) return true;
+      }
+    }
+    return false;
+  };
+  for (const r of groundRoads) {
+    if (r.sidewalk <= 0) continue;
+    const line = lineForGround(r.pts);
+    if (hasLeftParallelGround(r)) {
+      // 只畫右側人行道：把中心線往右偏 r.sidewalk / 2，總寬 r.width + r.sidewalk
+      const nm = miterNormals(line);
+      const shifted: Pt[] = line.map((p, i) => [p[0] - nm[i].n[0] * nm[i].k * (r.sidewalk * 0.5), p[1] - nm[i].n[1] * nm[i].k * (r.sidewalk * 0.5)]);
+      addRibbon(gBase, shifted, r.width + r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
+    } else {
+      addRibbon(gBase, line, r.width + 2 * r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
+    }
+  }
   // 路緣石:路面外側一圈淺色帶(只是顏色,沒有高度差;車子照樣能開上人行道)
   for (const r of groundRoads) for (const k of r.curbs) addRibbon(gBase, lineForGround(k), r.width + 2 * CURB_W, Y_CURB, curb, true, maxCross);
 

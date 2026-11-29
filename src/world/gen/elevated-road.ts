@@ -259,8 +259,15 @@ function isSideInMergeZone(
       const t = Math.max(0, Math.min(1, rawT));
       const qx = a[0] + dx * t, qz = a[1] + dz * t;
       const d = Math.hypot(px - qx, pz - qz);
-      if (d > other.width / 2 + 0.15) continue;
       const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * t;
+      // 同向主線與匝道已達同高（|py - oy| < 0.8 m）且緊鄰並排（邊緣間距 ≤ 4.2 m）：
+      // 視為高架加速／減速車道匯流區，立即打開兩側護欄讓車輛直接匯入主線，不再被護欄困住數百公尺！
+      const sameDir = (sdx * dx + sdz * dz) / (sl * ol) > 0.85;
+      const oneIsLink = !!selfPiece.highway?.endsWith('_link') !== !!other.highway?.endsWith('_link');
+      if (sameDir && oneIsLink && Math.abs(py - oy) < 0.8 && d <= other.width / 2 + 4.2) {
+        return true;
+      }
+      if (d > other.width / 2 + 0.15) continue;
       if (Math.abs(py - oy) < 2.5) return true;
     }
   }
@@ -464,6 +471,53 @@ export function addElevatedRoads(
       }
       if (i === n - 2 && r.elev[n - 1] > 0.25 && needsEndpointDisc(r.pts[n - 1], dx / segLen, dz / segLen, slope, r, contextPieces)) {
         addTiltedDisc(deckMb, r.pts[n - 1], y1, halfW, roadRgb);
+      }
+
+      // 匝道（*_link）與主線在同高並排的加速／減速車道區（護欄已自動打開）：補齊兩者間的可行駛柏油橋面，讓車輛直接順暢切入主線！
+      if (isRamp && Math.min(r.elev[i], r.elev[i + 1]) > 0.8) {
+        const mx = (r.pts[i][0] + r.pts[i + 1][0]) * 0.5;
+        const mz = (r.pts[i][1] + r.pts[i + 1][1]) * 0.5;
+        const my = (r.elev[i] + r.elev[i + 1]) * 0.5;
+        const rsn = segNormal(r.pts[i], r.pts[i + 1]);
+        const rdx = dx / segLen, rdz = dz / segLen;
+        for (const side of [1, -1] as const) {
+          let bestGap: number | null = null;
+          for (const other of contextPieces) {
+            if (other === r || other.highway?.endsWith('_link') || other.pts.length < 2) continue;
+            const ohw = other.width * 0.5;
+            const pad = halfW + ohw + 5.0;
+            for (let j = 0; j + 1 < other.pts.length; j++) {
+              const oa = other.pts[j], ob = other.pts[j + 1];
+              if (mx < Math.min(oa[0], ob[0]) - pad || mx > Math.max(oa[0], ob[0]) + pad || mz < Math.min(oa[1], ob[1]) - pad || mz > Math.max(oa[1], ob[1]) + pad) continue;
+              const odx = ob[0] - oa[0], odz = ob[1] - oa[1];
+              const ol2 = odx * odx + odz * odz;
+              if (ol2 < 1e-6) continue;
+              const ol = Math.sqrt(ol2);
+              if ((rdx * odx + rdz * odz) / ol < 0.85) continue;
+              const ot = Math.max(0, Math.min(1, ((mx - oa[0]) * odx + (mz - oa[1]) * odz) / ol2));
+              const qx = oa[0] + odx * ot, qz = oa[1] + odz * ot;
+              const lat = ((qx - mx) * rsn[0] + (qz - mz) * rsn[1]) * side;
+              if (lat <= 0.5) continue;
+              const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * ot;
+              if (Math.abs(my - oy) > 0.8) continue;
+              const gap = lat - halfW - ohw;
+              if (gap > 0.05 && gap <= 4.3 && (bestGap === null || gap < bestGap)) bestGap = gap;
+            }
+          }
+          if (bestGap !== null) {
+            const ext = halfW + bestGap + 0.15;
+            const aIn = side === 1 ? left[i] : right[i];
+            const bIn = side === 1 ? left[i + 1] : right[i + 1];
+            const aOut: Pt = [r.pts[i][0] + miters[i][0] * ext * side, r.pts[i][1] + miters[i][1] * ext * side];
+            const bOut: Pt = [r.pts[i + 1][0] + miters[i + 1][0] * ext * side, r.pts[i + 1][1] + miters[i + 1][1] * ext * side];
+            const g0 = deckMb.vertex(aIn[0], y0, aIn[1], nx, ny, nz, roadRgb);
+            const g1 = deckMb.vertex(aOut[0], y0, aOut[1], nx, ny, nz, roadRgb);
+            const g2 = deckMb.vertex(bOut[0], y1, bOut[1], nx, ny, nz, roadRgb);
+            const g3 = deckMb.vertex(bIn[0], y1, bIn[1], nx, ny, nz, roadRgb);
+            up(deckMb, g0, g1, g2);
+            up(deckMb, g0, g2, g3);
+          }
+        }
       }
     }
 
