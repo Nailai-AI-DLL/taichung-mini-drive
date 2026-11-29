@@ -76,10 +76,10 @@ describe('實際地圖', () => {
   const w = JSON.parse(readFileSync(new URL('../../public/map/range-a/world.json', import.meta.url), 'utf8')) as WorldJson;
   const deq = (v: number[]) => v.reduce<Pt[]>((o, _, i) => (i % 2 ? o : [...o, [v[i] / 10, v[i + 1] / 10]]), []);
 
-  it('62 個知名地點都在;原有 7 類與新增麥當勞/星巴克/洲際/逢甲/科博館/國美館皆在列', () => {
+  it('82 個知名地點都在;原有 7 類與新增北屯/東區/太平/大坑東側地點皆在列', () => {
     const names = w.places!.map((p) => p.name);
-    expect(names.length).toBe(62);
-    for (const n of ['大遠百', '新光三越', '老虎城', '麥當勞', '麥當勞文心六店', '星巴克大英門市', '蔦屋書店', '金錢豹', '捷運市政府站', '臺中洲際棒球場', '逢甲夜市', '臺中中央公園', '科博館', '國美館']) {
+    expect(names.length).toBe(82);
+    for (const n of ['大遠百', '新光三越', '老虎城', '麥當勞', '麥當勞文心六店', '星巴克大英門市', '蔦屋書店', '金錢豹', '捷運市政府站', '臺中洲際棒球場', '逢甲夜市', '臺中中央公園', '科博館', '國美館', '捷運松竹站', '捷運舊社站', '好市多北屯店', '三井LaLaport', '旱溪夜市', '坪林森林公園', '屯區藝文中心', '大坑圓環', '馬卡龍公園']) {
       expect(names).toContain(n);
     }
   });

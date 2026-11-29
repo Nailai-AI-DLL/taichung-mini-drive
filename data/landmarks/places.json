@@ -67,6 +67,29 @@
     { "id": "mrt-wenhua-hs", "name": "捷運文華高中站", "glyph": "捷", "color": "#2E8B57", "station": "文華高中" },
     { "id": "mrt-wenxin-zhongqing", "name": "捷運文心中清站", "glyph": "捷", "color": "#2E8B57", "station": "文心中清" },
     { "id": "mrt-wenxin-chongde", "name": "捷運文心崇德站", "glyph": "捷", "color": "#2E8B57", "station": "文心崇德" },
-    { "id": "mrt-siwei-es", "name": "捷運四維國小站", "glyph": "捷", "color": "#2E8B57", "station": "四維國小" }
+    { "id": "mrt-siwei-es", "name": "捷運四維國小站", "glyph": "捷", "color": "#2E8B57", "station": "四維國小" },
+    { "id": "mrt-songzhu", "name": "捷運松竹站", "glyph": "捷", "color": "#2E8B57", "station": "松竹" },
+    { "id": "mrt-jiushe", "name": "捷運舊社站", "glyph": "捷", "color": "#2E8B57", "station": "舊社" },
+    { "id": "mrt-beitun-main", "name": "捷運北屯總站", "glyph": "捷", "color": "#2E8B57", "osm": 506697301, "road": "敦富路" },
+
+    { "id": "costco-beitun", "name": "好市多北屯店", "glyph": "好", "color": "#005DAA", "osm": 870808381, "road": "敦富路" },
+    { "id": "dadi-mall", "name": "大地商場", "glyph": "地", "color": "#D97724", "osm": 1094702858, "road": "敦富路" },
+    { "id": "yide-mansion", "name": "一德洋樓", "glyph": "德", "color": "#A04632", "osm": 813805833, "road": "文昌東十一街" },
+    { "id": "xindu-eco-park", "name": "新都生態公園", "glyph": "都", "color": "#3C9A5F", "osm": 292825769, "road": "軍福十五路" },
+    { "id": "buzi-park", "name": "廍子公園", "glyph": "廍", "color": "#D4A017", "osm": 253004977, "road": "景賢路" },
+    { "id": "dakeng-lovers-bridge", "name": "大坑粉紅情人橋", "glyph": "情", "color": "#E06B8E", "at": [24.16668, 120.72768], "road": "祥順路" },
+    { "id": "dakeng-roundabout", "name": "大坑圓環", "glyph": "坑", "color": "#4E8B4B", "at": [24.17901, 120.73981], "road": "東山路" },
+    { "id": "tzuchi-hospital", "name": "臺中慈濟醫院", "glyph": "慈", "color": "#2B6CB0", "osm": 211638204, "road": "豐興路" },
+
+    { "id": "lalaport-taichung", "name": "三井LaLaport", "glyph": "三", "color": "#D94E28", "osm": 1104481798, "road": "進德路" },
+    { "id": "showtime-station", "name": "秀泰台中站前店", "glyph": "秀", "color": "#9C3D54", "osm": 441785668, "road": "南京路" },
+    { "id": "imperial-sugar-factory", "name": "帝國製糖廠", "glyph": "糖", "color": "#8C5A3C", "osm": 405953516, "road": "樂業路" },
+    { "id": "hanxi-night-market", "name": "旱溪夜市", "glyph": "旱", "color": "#E65C2E", "at": [24.1346, 120.7024], "road": "旱溪東路" },
+
+    { "id": "pinglin-forest-park", "name": "坪林森林公園", "glyph": "坪", "color": "#2E8B57", "osm": 267208915, "road": "中山路" },
+    { "id": "tun-district-art-center", "name": "屯區藝文中心", "glyph": "藝", "color": "#6B4E9B", "osm": 244567975, "road": "大興路" },
+    { "id": "ncut", "name": "勤益科技大學", "glyph": "勤", "color": "#1E5B88", "at": [24.1460, 120.7285], "road": "中山路" },
+    { "id": "macaron-park", "name": "馬卡龍公園", "glyph": "馬", "color": "#E86F9A", "osm": 1065774005, "road": "環中東路" },
+    { "id": "taichung-armed-forces-hospital", "name": "國軍臺中總醫院", "glyph": "軍", "color": "#2B6CB0", "at": [24.15181, 120.72955], "road": "中山路" }
   ]
 }
