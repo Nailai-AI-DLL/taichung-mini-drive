@@ -76,8 +76,8 @@ export function subdivideElevatedPolyline(
     const a = pts[i], b = pts[i + 1];
     const y0 = elev[i], y1 = elev[i + 1];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const sloped = Math.abs(y1 - y0) > 0.02;
-    const n = sloped ? Math.max(1, Math.ceil(len / maxStep)) : 1;
+    // 不論斜坡或平層高架一律細分至 ≤ maxStep，確保 3D 地形貼地時柏油路面與 4 m 車道虛線曲率一致、不吞線
+    const n = Math.max(1, Math.ceil(len / maxStep));
     for (let k = 1; k <= n; k++) {
       const u = k / n;
       const yLin = y0 + (y1 - y0) * u;

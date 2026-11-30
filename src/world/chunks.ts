@@ -188,17 +188,20 @@ export function decodeWorld(json: WorldJson): World {
     const rawElev = r.elev ? r.elev.map((v) => v / QUANT) : undefined;
     const isElev = !!rawElev && rawElev.some((y) => y > 0.05);
     if (isElev) {
-      const sub = subdivideElevatedPolyline(pts, rawElev!);
+      // 台 74 高架主線寬度與車道數統一為標準 3 車道（9.6 m），消除相接 OSM 分段寬度微差造成的護欄接點錯位
+      const effWidth = r.highway === 'trunk' && r.oneway ? 9.6 : r.width;
+      const effLanes = r.highway === 'trunk' && r.oneway ? 3 : r.lanes;
+      const sub = subdivideElevatedPolyline(pts, rawElev!, undefined, 8);
       each(sub.pts, 24, (c) => {
         for (const piece of clipPolyline3D(sub.pts, sub.elev, c.rect)) {
           c.roads.push({
             osmId: r.osmId,
             pts: piece.pts,
             elev: piece.elev,
-            width: r.width,
+            width: effWidth,
             sidewalk: 0,
             curbs: [],
-            lanes: r.lanes,
+            lanes: effLanes,
             oneway: r.oneway,
             highway: r.highway,
           });
@@ -214,8 +217,8 @@ export function decodeWorld(json: WorldJson): World {
             osmId: r.osmId,
             pts: ctxPiece.pts,
             elev: ctxPiece.elev,
-            width: r.width,
-            lanes: r.lanes,
+            width: effWidth,
+            lanes: effLanes,
             oneway: r.oneway,
             highway: r.highway,
           });

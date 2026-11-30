@@ -20,9 +20,9 @@ export interface ElevatedRoadPiece {
 }
 
 export const ELEVATED_ROAD_CFG = {
-  /** 路面與標線相對高程基準的微小高度偏移(公尺,與平面 Y_ROAD / Y_MARK 對齊) */
+  /** 路面與標線相對高程基準的微小高度偏移(公尺;標線高出路面 3.5 cm 防止起伏地形吞線) */
   yRoad: 0.03,
-  yMark: 0.05,
+  yMark: 0.065,
   /** 匝道在匯流重疊區相對主線微降量(公尺),徹底消除匯流三角區路面 Z-fighting 破圖 */
   rampGoreDrop: 0.015,
   /** 箱梁底板最大厚度、外緣垂直翼板高、箱梁腹板內縮量(公尺) */
@@ -279,7 +279,8 @@ function isSideInMergeZone(
         Math.hypot(b[0] - sb[0], b[1] - sb[1]) < 0.2;
       if (sharesEndpoint) {
         const cos = Math.abs((sdx * dx + sdz * dz) / (sl * ol));
-        if (cos > 0.985 && Math.abs(other.width - selfPiece.width) < 1.0) continue;
+        const bothMain = !selfPiece.highway?.endsWith('_link') && !other.highway?.endsWith('_link');
+        if (cos > 0.88 && (bothMain || Math.abs(other.width - selfPiece.width) < 1.0)) continue;
       }
       const t = Math.max(0, Math.min(1, rawT));
       const qx = a[0] + dx * t, qz = a[1] + dz * t;
@@ -310,7 +311,7 @@ function findOppositeMedianGap(
   for (const other of allPieces) {
     if (isSameRoad(other, selfPiece) || !other.oneway || other.pts.length < 2) continue;
     const otherHalfW = other.width * 0.5;
-    const pad = halfW + otherHalfW + 6.0;
+    const pad = halfW + otherHalfW + 8.5;
     for (let j = 0; j + 1 < other.pts.length; j++) {
       const a = other.pts[j], b = other.pts[j + 1];
       if (midX < Math.min(a[0], b[0]) - pad || midX > Math.max(a[0], b[0]) + pad || midZ < Math.min(a[1], b[1]) - pad || midZ > Math.max(a[1], b[1]) + pad) continue;
@@ -329,7 +330,7 @@ function findOppositeMedianGap(
       const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * t;
       if (Math.abs(midY - oy) > 1.8) continue;
       const edgeGap = lat - halfW - otherHalfW;
-      if (edgeGap >= -1.2 && edgeGap <= 5.5) {
+      if (edgeGap >= -1.2 && edgeGap <= 7.5) {
         if (bestGap === null || edgeGap < bestGap) bestGap = edgeGap;
       }
     }
@@ -723,8 +724,8 @@ export function addElevatedRoads(
         }
         edgeOpen[side][i] = !inMerge;
         if (maxE >= cfg.minBarrierY && !inMerge) {
-          // 雙向平行緊貼（gap ≤ 3.6 m）時由固定單向（北上／東行）獨畫居中的單一中央分隔護欄，杜絕雙牆並列
-          const tightMedian = side === 1 && medianGap[i] !== null && medianGap[i]! <= 3.6;
+          // 雙向平行主線（gap ≤ 7.5 m）一律由固定單向（北上／東行）獨畫居中的單一中央分隔護欄，杜絕雙牆並列與切換斷口
+          const tightMedian = side === 1 && medianGap[i] !== null && medianGap[i]! <= 7.5;
           const ownsCentral = dir[1] < -0.05 || (Math.abs(dir[1]) <= 0.05 && dir[0] > 0);
           sideActive[side][i] = !tightMedian || ownsCentral;
         }
@@ -754,14 +755,14 @@ export function addElevatedRoads(
     for (let k = 0; k < n; k++) {
       const gPrev = k > 0 ? medianGap[k - 1] : null;
       const gNext = k < segCount ? medianGap[k] : null;
-      const sPrev = gPrev !== null && gPrev <= 3.6 ? gPrev * 0.5 - 0.16 : null;
-      const sNext = gNext !== null && gNext <= 3.6 ? gNext * 0.5 - 0.16 : null;
+      const sPrev = gPrev !== null && gPrev <= 7.5 ? gPrev * 0.5 - 0.16 : null;
+      const sNext = gNext !== null && gNext <= 7.5 ? gNext * 0.5 - 0.16 : null;
       if (sPrev !== null && sNext !== null) vertexOutShift[k] = (sPrev + sNext) * 0.5;
       else if (sPrev !== null) vertexOutShift[k] = sPrev;
       else if (sNext !== null) vertexOutShift[k] = sNext;
 
-      const bPrev = gPrev !== null ? Math.min(Math.max(0.55, gPrev * 0.5 + 0.25), 3.0) : null;
-      const bNext = gNext !== null ? Math.min(Math.max(0.55, gNext * 0.5 + 0.25), 3.0) : null;
+      const bPrev = gPrev !== null ? Math.min(Math.max(0.55, gPrev * 0.5 + 0.25), 4.2) : null;
+      const bNext = gNext !== null ? Math.min(Math.max(0.55, gNext * 0.5 + 0.25), 4.2) : null;
       if (bPrev !== null && bNext !== null) vertexBridgeOut[k] = (bPrev + bNext) * 0.5;
       else if (bPrev !== null) vertexBridgeOut[k] = bPrev;
       else if (bNext !== null) vertexBridgeOut[k] = bNext;
@@ -845,8 +846,8 @@ export function addElevatedRoads(
         for (const side of [1, -1] as const) {
           if (!sideActive[side][i]) continue;
           const isMedianSide = side === 1 && medianGap[i] !== null;
-          // 雙向緊貼（gap ≤ 3.6 m）時使用逐頂點共享的置中偏移，確保每段護欄接點 100% 密合無縫
-          const useSharedShift = isMedianSide && medianGap[i]! <= 3.6;
+          // 雙向平行主線（gap ≤ 7.5 m）時使用逐頂點共享的置中偏移，確保每段護欄接點 100% 密合無縫
+          const useSharedShift = isMedianSide && medianGap[i]! <= 7.5;
           const outShift0 = useSharedShift ? vertexOutShift[i] : 0;
           const outShift1 = useSharedShift ? vertexOutShift[i + 1] : 0;
           const outShiftMid = (outShift0 + outShift1) * 0.5;
@@ -882,8 +883,9 @@ export function addElevatedRoads(
           if (!prevOn) emitJerseyEndCap(barrierMb, s0, [-dir[0], 0, -dir[1]], barrierOuterRgb, activeRailRgb);
           if (!nextOn) emitJerseyEndCap(barrierMb, s1, [dir[0], 0, dir[1]], barrierOuterRgb, activeRailRgb);
 
-          // 外側高架隔音遮擋牆（台 74 與國道主線外側：下段吸音金屬板 + 上段淺藍灰隔音屏 + 鋼構立柱）
-          if (isHighwayMain && !isMedianSide && bh0 >= cfg.barrierH * 0.85 && bh1 >= cfg.barrierH * 0.85) {
+          // 外側高架隔音遮擋牆（單行高架主線嚴格只畫在右側外側 side=-1，左側永遠為中央分隔帶不長隔音牆）
+          const isOuterSide = r.oneway ? side === -1 : !isMedianSide;
+          if (isHighwayMain && isOuterSide && bh0 >= cfg.barrierH * 0.85 && bh1 >= cfg.barrierH * 0.85) {
             const wBase0 = y0 + bh0 + rh;
             const wBase1 = y1 + bh1 + rh;
             const lowH = cfg.soundWallH * 0.50;
@@ -940,7 +942,7 @@ export function addElevatedRoads(
         lightAcc += segLen;
         if (lightAcc >= cfg.lightSpacing) {
           lightAcc = 0;
-          const hasTightMedian = medianGap[i] !== null && medianGap[i]! <= 3.6;
+          const hasTightMedian = medianGap[i] !== null && medianGap[i]! <= 7.5;
           if (hasTightMedian && sideActive[1][i]) {
             const outShift = (vertexOutShift[i] + vertexOutShift[i + 1]) * 0.5;
             const lp: Pt = [midPt[0] + midMiter[0] * (halfW + 0.21 + outShift), midPt[1] + midMiter[1] * (halfW + 0.21 + outShift)];
