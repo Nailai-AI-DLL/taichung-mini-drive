@@ -748,6 +748,24 @@ export function addElevatedRoads(
     // 3. 梯形斜腹箱梁底板、立體紐澤西防撞護欄(含外側隔音遮擋牆、中央分隔島防眩板、高架路燈與門架指示牌)與橋墩(barrierMb)
     const isHighwayMain = !isRamp && (r.highway === 'trunk' || r.highway === 'motorway');
     const activeSoundLowerRgb = isMotorway ? soundWallLowerMwRgb : soundWallLowerRgb;
+    // 逐頂點共享中央護欄橫向置中偏移量與分隔帶蓋板外伸寬度，確保相鄰段落頂點 100% 重合無垂直裂縫
+    const vertexOutShift = new Array<number>(n).fill(0);
+    const vertexBridgeOut = new Array<number>(n).fill(0);
+    for (let k = 0; k < n; k++) {
+      const gPrev = k > 0 ? medianGap[k - 1] : null;
+      const gNext = k < segCount ? medianGap[k] : null;
+      const sPrev = gPrev !== null && gPrev <= 3.6 ? gPrev * 0.5 - 0.16 : null;
+      const sNext = gNext !== null && gNext <= 3.6 ? gNext * 0.5 - 0.16 : null;
+      if (sPrev !== null && sNext !== null) vertexOutShift[k] = (sPrev + sNext) * 0.5;
+      else if (sPrev !== null) vertexOutShift[k] = sPrev;
+      else if (sNext !== null) vertexOutShift[k] = sNext;
+
+      const bPrev = gPrev !== null ? Math.min(Math.max(0.55, gPrev * 0.5 + 0.25), 3.0) : null;
+      const bNext = gNext !== null ? Math.min(Math.max(0.55, gNext * 0.5 + 0.25), 3.0) : null;
+      if (bPrev !== null && bNext !== null) vertexBridgeOut[k] = (bPrev + bNext) * 0.5;
+      else if (bPrev !== null) vertexBridgeOut[k] = bPrev;
+      else if (bNext !== null) vertexBridgeOut[k] = bNext;
+    }
     let pierAcc = 0;
     let glareAcc = 0;
     let soundPostAcc = 0;
@@ -805,14 +823,16 @@ export function addElevatedRoads(
           quad(barrierMb, [[BR1[0], b1, BR1[1]], [R1[0], f1, R1[1]], [R0[0], f0, R0[1]], [BR0[0], b0, BR0[1]]], [-sn[0] * 0.7, -0.7, -sn[1] * 0.7], slabWebRgb);
         }
 
-        // 3b. 南北雙向主線中央分隔島補縫橋面板（消除對向車道中間的懸空漏縫）
+        // 3b. 南北雙向主線中央分隔島補縫橋面板（從柏油路緣內縮 5 cm 無縫銜接至對向中線，徹底封閉護欄底縫）
         const gap = medianGap[i];
-        if (gap !== null && gap > 0.15) {
-          const bridgeOut = Math.min(gap * 0.5 + 0.12, 2.8);
-          const M0: Pt = [a[0] + miters[i][0] * (halfW + bridgeOut), a[1] + miters[i][1] * (halfW + bridgeOut)];
-          const M1: Pt = [b[0] + miters[i + 1][0] * (halfW + bridgeOut), b[1] + miters[i + 1][1] * (halfW + bridgeOut)];
-          quad(barrierMb, [[L0[0], y0 - 0.02, L0[1]], [M0[0], y0 - 0.02, M0[1]], [M1[0], y1 - 0.02, M1[1]], [L1[0], y1 - 0.02, L1[1]]], [0, 1, 0], medianDeckRgb);
-          quad(barrierMb, [[M0[0], f0, M0[1]], [L0[0], f0, L0[1]], [L1[0], f1, L1[1]], [M1[0], f1, M1[1]]], [0, -1, 0], slabBottomRgb);
+        if (gap !== null) {
+          const innerOff = Math.max(0, halfW - 0.05);
+          const I0: Pt = [a[0] + miters[i][0] * innerOff, a[1] + miters[i][1] * innerOff];
+          const I1: Pt = [b[0] + miters[i + 1][0] * innerOff, b[1] + miters[i + 1][1] * innerOff];
+          const M0: Pt = [a[0] + miters[i][0] * (halfW + vertexBridgeOut[i]), a[1] + miters[i][1] * (halfW + vertexBridgeOut[i])];
+          const M1: Pt = [b[0] + miters[i + 1][0] * (halfW + vertexBridgeOut[i + 1]), b[1] + miters[i + 1][1] * (halfW + vertexBridgeOut[i + 1])];
+          orientedQuad(barrierMb, [[I0[0], y0 - 0.015, I0[1]], [M0[0], y0 - 0.015, M0[1]], [M1[0], y1 - 0.015, M1[1]], [I1[0], y1 - 0.015, I1[1]]], [0, 1, 0], medianDeckRgb);
+          orientedQuad(barrierMb, [[M0[0], f0, M0[1]], [I0[0], f0, I0[1]], [I1[0], f1, I1[1]], [M1[0], f1, M1[1]]], [0, -1, 0], slabBottomRgb);
         }
       }
 
@@ -825,11 +845,14 @@ export function addElevatedRoads(
         for (const side of [1, -1] as const) {
           if (!sideActive[side][i]) continue;
           const isMedianSide = side === 1 && medianGap[i] !== null;
-          // 雙向緊貼（gap ≤ 3.6 m）時將獨畫的單一中央護欄精準置中在南北向正中央
-          const outShift = isMedianSide && medianGap[i]! <= 3.6 ? medianGap[i]! * 0.5 - 0.16 : 0;
+          // 雙向緊貼（gap ≤ 3.6 m）時使用逐頂點共享的置中偏移，確保每段護欄接點 100% 密合無縫
+          const useSharedShift = isMedianSide && medianGap[i]! <= 3.6;
+          const outShift0 = useSharedShift ? vertexOutShift[i] : 0;
+          const outShift1 = useSharedShift ? vertexOutShift[i + 1] : 0;
+          const outShiftMid = (outShift0 + outShift1) * 0.5;
 
-          const s0 = jerseySection(a, miters[i], y0, bh0, rh, halfW, side, outShift);
-          const s1 = jerseySection(b, miters[i + 1], y1, bh1, rh, halfW, side, outShift);
+          const s0 = jerseySection(a, miters[i], y0, bh0, rh, halfW, side, outShift0);
+          const s1 = jerseySection(b, miters[i + 1], y1, bh1, rh, halfW, side, outShift1);
           const p0 = s0.pts, p1 = s1.pts;
           const r0 = s0.rail, r1 = s1.rail;
 
@@ -898,8 +921,8 @@ export function addElevatedRoads(
             glareAcc += segLen;
             if (glareAcc >= cfg.glareSpacing) {
               glareAcc = 0;
-              const mx = (a[0] + b[0]) * 0.5 + (miters[i][0] + miters[i + 1][0]) * 0.5 * (halfW + 0.21 + outShift);
-              const mz = (a[1] + b[1]) * 0.5 + (miters[i][1] + miters[i + 1][1]) * 0.5 * (halfW + 0.21 + outShift);
+              const mx = (a[0] + b[0]) * 0.5 + (miters[i][0] + miters[i + 1][0]) * 0.5 * (halfW + 0.21 + outShiftMid);
+              const mz = (a[1] + b[1]) * 0.5 + (miters[i][1] + miters[i + 1][1]) * 0.5 * (halfW + 0.21 + outShiftMid);
               const my = (y0 + y1) * 0.5 + (bh0 + bh1) * 0.5 + rh;
               addBox(barrierMb, [mx, mz], dir, 0.08, 0.18, my, my + 0.62, glareRgb, false);
             }
@@ -919,7 +942,7 @@ export function addElevatedRoads(
           lightAcc = 0;
           const hasTightMedian = medianGap[i] !== null && medianGap[i]! <= 3.6;
           if (hasTightMedian && sideActive[1][i]) {
-            const outShift = medianGap[i]! * 0.5 - 0.16;
+            const outShift = (vertexOutShift[i] + vertexOutShift[i + 1]) * 0.5;
             const lp: Pt = [midPt[0] + midMiter[0] * (halfW + 0.21 + outShift), midPt[1] + midMiter[1] * (halfW + 0.21 + outShift)];
             addHighwayStreetLight(barrierMb, lp, dir, sn, midY + cfg.barrierH + cfg.railH, true, -1, lightPoleRgb, lightHeadRgb, lightLampRgb);
           } else if (!hasTightMedian && sideActive[-1][i]) {
