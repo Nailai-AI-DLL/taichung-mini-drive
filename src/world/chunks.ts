@@ -1,7 +1,7 @@
 // 把 world.json 的 2D 描述分到 250 m 格子,並生成單一格子的網格(docs/decisions/0012)。
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
 import { PALETTE, hexToRgb } from '../config/palette';
-import { subdivideElevatedPolyline } from '../map/elevated';
+import { isInterchangeRampEnabled, subdivideElevatedPolyline } from '../map/elevated';
 import { QUANT, roadWayOf, type MeshArrays, type RoadWay, type WorldJson, type WorldStreet } from '../map/types';
 import type { WorldTileCatalog } from '../map/tiles';
 import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB } from '../config/street';
@@ -183,6 +183,7 @@ export function decodeWorld(json: WorldJson): World {
   const detailRect: Rect | null = dr ? { minX: dr[0], minZ: dr[1], maxX: dr[2], maxZ: dr[3] } : null;
   const at = (p: Pt) => get(Math.floor(p[0] / size), Math.floor(p[1] / size));
   for (const r of json.roads) {
+    if (!isInterchangeRampEnabled(r.highway, r.name)) continue;
     const pts = toPts(r.pts);
     const rawElev = r.elev ? r.elev.map((v) => v / QUANT) : undefined;
     const isElev = !!rawElev && rawElev.some((y) => y > 0.05);
@@ -295,7 +296,7 @@ export function decodeWorld(json: WorldJson): World {
   // 沒有任何內容的格子不保留
   for (const [k, c] of chunks)
     if (!c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
-  return { json, roads: json.roads.map(roadWayOf), chunkSize: size, chunks };
+  return { json, roads: json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name)).map(roadWayOf), chunkSize: size, chunks };
 }
 
 /** 街道細節分格:依包圍盒放進經過的每一格(標線平移 ≤ 半個路寬、分隔島半寬、枕木紋範圍都在 pad 內) */

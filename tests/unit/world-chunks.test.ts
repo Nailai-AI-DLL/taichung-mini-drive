@@ -10,6 +10,7 @@ import { loadWorld } from '../helpers/load-map';
 import { buildChunk, type ChunkSrc } from '../../src/world/chunks';
 import { ChunkStreamer, distToChunk } from '../../src/world/streamer';
 import { addStaticTrimesh, createPhysicsWorld, removeBody } from '../../src/physics/world';
+import { isInterchangeRampEnabled } from '../../src/map/elevated';
 import { QUANT } from '../../src/map/types';
 import { resolveWidth, runsAlongside, sidewalkForGov, splitWidth } from '../../tools/map-build/lib/roads';
 import { MeshBuilder } from '../../src/world/gen/mesh';
@@ -77,6 +78,7 @@ describe('分塊', () => {
   it('道路裁切到各格後總長不變(誤差 < 0.1%)', () => {
     let whole = 0;
     for (const r of world.json.roads) {
+      if (!isInterchangeRampEnabled(r.highway, r.name)) continue;
       const pts: [number, number][] = [];
       for (let i = 0; i < r.pts.length; i += 2) pts.push([r.pts[i] / QUANT, r.pts[i + 1] / QUANT]);
       whole += polyLen(pts);

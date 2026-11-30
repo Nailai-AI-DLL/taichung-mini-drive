@@ -25,7 +25,7 @@ import { furnitureShowFromSearch, setFurnitureShow } from './config/furniture';
 import { Hud } from './ui/hud';
 import { Minimap } from './ui/minimap';
 import { prepareMapData } from './ui/minimap-core';
-import { BigMap } from './ui/bigmap';
+import { BigMap, type BigMapPointInfo, type BigMapShortcut } from './ui/bigmap';
 import { createTuningPanel } from './debug/tuning-panel';
 import { TrafficSystem } from './traffic/traffic-system';
 import { PickupSession } from './game/pickup-session';
@@ -146,6 +146,8 @@ async function boot() {
       const relY = hits.length > 0 && hits[0].y > 0.1 ? hits[0].y : 0;
       isElevated = relY > 0.1;
       y = surface.terrainY(x, z) + relY;
+    } else {
+      isElevated = y > surface.terrainY(x, z) + 0.5;
     }
     if (isElevated) chunks.loadAll(x, z);
     vehicle.reset(x, z, headingDeg, y);
@@ -176,7 +178,53 @@ async function boot() {
     const ground = hits.find((h) => h.y <= 0.1 && h.distance <= bestDist + 20);
     return ground ?? hits[0];
   };
+  // 高架快速道路／國道專屬快速移動捷徑（直接降落在 8.5 m / 6.0 m 高架主線車道上）
+  const highwayShortcuts: BigMapShortcut[] = [];
+  const findElevatedShortcut = (
+    highway: 'trunk' | 'motorway',
+    nearX: number,
+    nearZ: number,
+    label: string,
+    glyph: string,
+    color: string,
+  ) => {
+    let best: { d: number; x: number; z: number; elevY: number; headingDeg: number } | null = null;
+    for (const w of world.roads) {
+      if (w.highway !== highway || !w.elev?.length) continue;
+      for (let i = 0; i + 3 < w.points.length; i += 2) {
+        const ax = w.points[i], az = w.points[i + 1];
+        const bx = w.points[i + 2], bz = w.points[i + 3];
+        if (bz >= az) continue; // 優先取北上方向 (-Z)
+        const idx = i / 2;
+        const my = ((w.elev[idx] ?? 0) + (w.elev[idx + 1] ?? 0)) * 0.5;
+        if (my < 5.0) continue;
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        const d = Math.hypot(mx - nearX, mz - nearZ);
+        if (!best || d < best.d) {
+          const headingDeg = ((Math.atan2(bx - ax, -(bz - az)) * 180) / Math.PI + 360) % 360;
+          best = { d, x: mx, z: mz, elevY: my, headingDeg };
+        }
+      }
+    }
+    if (best) {
+      highwayShortcuts.push({
+        label,
+        glyph,
+        color,
+        target: { x: best.x, z: best.z, elevY: best.elevY, headingDeg: best.headingDeg, label },
+      });
+    }
+  };
+  findElevatedShortcut('trunk', 6165, 45, '台 74 線高架（太原段）', '74', '#C92A2A');
+  findElevatedShortcut('motorway', -2900, -1070, '國道一號主線（台中段）', '1', '#0E6B42');
+  bigMap.setShortcuts(highwayShortcuts);
+
   bigMap.describePoint = (wx, wz, hitRadiusM) => {
+    for (const sc of highwayShortcuts) {
+      if (Math.hypot(sc.target.x - wx, sc.target.z - wz) <= hitRadiusM * 1.25) {
+        return sc.target;
+      }
+    }
     let bestPlace: { x: number; z: number; label: string; d: number } | null = null;
     for (const pl of world.json.places ?? []) {
       const d = Math.hypot(pl.x - wx, pl.z - wz);
@@ -206,9 +254,19 @@ async function boot() {
     teleport(t.x, t.z, t.headingDeg, t.surfaceY);
     hud.showToast(t.label ? `已抵達：${t.label}` : '已快速移動');
   };
-  const startFastTravel = (info: { x: number; z: number; label: string }) => {
-    const snap = surface.snapToRoad({ x: info.x, y: 0, z: info.z }, [0, -1]);
-    const travel = { x: snap.x, z: snap.z, headingDeg: snap.headingDeg, surfaceY: snap.y, label: info.label, startedAt: performance.now() };
+  const startFastTravel = (info: BigMapPointInfo) => {
+    const snap =
+      info.elevY !== undefined && info.elevY > 0.1
+        ? surface.snapToRoad({ x: info.x, y: info.elevY, z: info.z }, [0, -1])
+        : surface.snapToRoad({ x: info.x, y: 0, z: info.z }, [0, -1]);
+    const travel = {
+      x: snap.x,
+      z: snap.z,
+      headingDeg: info.headingDeg ?? snap.headingDeg,
+      surfaceY: snap.y,
+      label: info.label,
+      startedAt: performance.now(),
+    };
     if (chunks.isAreaReady(travel.x, travel.z, 350)) {
       finishFastTravel(travel);
       return;

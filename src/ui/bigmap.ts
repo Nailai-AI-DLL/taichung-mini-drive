@@ -29,6 +29,17 @@ export interface BigMapPointInfo {
   x: number;
   z: number;
   label: string;
+  /** 指定高架橋面相對高度（公尺，如台 74 的 8.5 m 或國道一號的 6.0 m）；省略則吸附平面道路 */
+  elevY?: number;
+  /** 指定初始車頭方位角（度，北=0、東=90） */
+  headingDeg?: number;
+}
+
+export interface BigMapShortcut {
+  label: string;
+  glyph: string;
+  color: string;
+  target: BigMapPointInfo;
 }
 
 export class BigMap {
@@ -43,6 +54,8 @@ export class BigMap {
   /** 是否允許點擊快速移動(接送模式關閉,避免直接跳到慈慈或目的地;decisions/0056) */
   private travelEnabled = true;
   private headHint = document.createElement('span');
+  private shortcutsEl = document.createElement('div');
+  private shortcuts: BigMapShortcut[] = [];
 
   private canvas = document.createElement('canvas');
   private tip = document.createElement('div');
@@ -66,12 +79,13 @@ export class BigMap {
     head.innerHTML = '<b>地圖</b>';
     head.append(this.headHint);
     this.setTravelEnabled(true);
+    this.shortcutsEl.className = 'bigmap-shortcuts hidden';
     const wrap = document.createElement('div');
     wrap.className = 'bigmap-wrap';
     this.tip.className = 'bigmap-tip hidden';
     this.loadingEl.className = 'bigmap-loading hidden';
     wrap.append(this.canvas, this.tip, this.loadingEl);
-    panel.append(head, wrap);
+    panel.append(head, this.shortcutsEl, wrap);
     this.el.append(panel);
     this.ctx = this.canvas.getContext('2d')!;
 
@@ -94,11 +108,43 @@ export class BigMap {
     return { px, py, info };
   }
 
+  setShortcuts(list: BigMapShortcut[]) {
+    this.shortcuts = list;
+    this.shortcutsEl.innerHTML = '';
+    if (!list.length) {
+      this.shortcutsEl.classList.add('hidden');
+      return;
+    }
+    this.shortcutsEl.classList.remove('hidden');
+    const title = document.createElement('span');
+    title.className = 'bigmap-shortcuts-label';
+    title.textContent = '快速上橋：';
+    this.shortcutsEl.append(title);
+    for (const s of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bigmap-shortcut-btn';
+      btn.style.setProperty('--sc-color', s.color);
+      btn.textContent = `${s.glyph} ${s.label}`;
+      btn.disabled = !this.travelEnabled;
+      btn.addEventListener('click', () => {
+        if (!this.travelEnabled || !this.onFastTravel) return;
+        this.hover = null;
+        this.tip.classList.add('hidden');
+        this.onFastTravel(s.target);
+      });
+      this.shortcutsEl.append(btn);
+    }
+  }
+
   setTravelEnabled(on: boolean) {
     this.travelEnabled = on;
     this.headHint.innerHTML = on
       ? '點擊任意位置快速移動 · <kbd>M</kbd> 或 <kbd>Esc</kbd> 關閉'
       : '接送模式不能快速移動 · <kbd>M</kbd> 或 <kbd>Esc</kbd> 關閉';
+    for (const btn of this.shortcutsEl.querySelectorAll('button')) {
+      btn.disabled = !on;
+    }
     if (!on) {
       this.hover = null;
       this.tip.classList.add('hidden');
@@ -267,6 +313,10 @@ export class BigMap {
     for (const pl of this.places) {
       const [mx, my] = pt(pl.x, pl.z);
       drawGlyph(g, mx, my, 9, pl.glyph, pl.color, '#fff', '#fff', 1.5);
+    }
+    for (const sc of this.shortcuts) {
+      const [mx, my] = pt(sc.target.x, sc.target.z);
+      drawGlyph(g, mx, my, 11, sc.glyph, sc.color, '#fff', '#fff', 2);
     }
     if (this.target) {
       const [mx, my] = pt(this.target.x, this.target.z);

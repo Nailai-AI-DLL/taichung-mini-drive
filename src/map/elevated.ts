@@ -14,6 +14,22 @@ export const MAX_RAMP_SLOPE_M = 180;
 /** 匝道坡段細分間距(公尺):讓垂直 S 曲線(緩坡進出)平滑不跳車 */
 export const RAMP_SUBDIV_M = 12;
 
+/**
+ * 階段式交流道啟用清單：
+ * - `[]`（階段一）：暫時隱藏所有上下匝道（trunk_link / motorway_link），專注呈現與驗收台 74 及國道一號主線本體；
+ * - `['太原交流道']`（階段二）：單點啟用並打磨太原交流道；
+ * - `null`：啟用全圖所有交流道。
+ */
+export const ENABLED_INTERCHANGES: readonly string[] | null = [];
+
+/** 判斷一條道路在目前階段是否應啟用（非 *_link 主線與一般道路一律啟用） */
+export function isInterchangeRampEnabled(highway?: string, name?: string): boolean {
+  if (!highway?.endsWith('_link')) return true;
+  if (ENABLED_INTERCHANGES === null) return true;
+  if (!name) return false;
+  return ENABLED_INTERCHANGES.some((k) => name.includes(k));
+}
+
 export interface ElevatedRoadMeta {
   osmLayer?: number;
   bridge?: boolean;

@@ -170,6 +170,12 @@ body:has(.overlay[data-mode='title']:not(.hidden)) #hud { opacity: 0; }
 .bigmap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 0 4px 8px; font-size: 13px; }
 .bigmap-head b { font-size: 18px; }
 .bigmap-head kbd { font-family: inherit; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--ink); color: #fff; }
+.bigmap-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 4px 8px; font-size: 12px; }
+.bigmap-shortcuts.hidden { display: none; }
+.bigmap-shortcuts-label { font-weight: 700; opacity: 0.72; }
+.bigmap-shortcut-btn { font-family: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1.5px solid var(--sc-color, #1b56a8); background: #fff; color: var(--sc-color, #1b56a8); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.bigmap-shortcut-btn:hover:not(:disabled) { background: var(--sc-color, #1b56a8); color: #fff; }
+.bigmap-shortcut-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .bigmap canvas { display: block; border-radius: 10px; cursor: pointer; }
 .bigmap-wrap { position: relative; }
 .bigmap-tip {

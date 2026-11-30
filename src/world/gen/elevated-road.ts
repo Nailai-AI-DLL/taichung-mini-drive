@@ -42,7 +42,13 @@ export const ELEVATED_ROAD_CFG = {
   pierHalf: [1.0, 0.75] as readonly [number, number],
   capH: 1.1,
   /** 中央分隔島防眩板間距(公尺) */
-  glareSpacing: 5.5,
+  glareSpacing: 5.0,
+  /** 外側隔音遮擋牆高度與立柱間距(公尺) */
+  soundWallH: 1.65,
+  soundWallPostSpacing: 4.5,
+  /** 高架橋面路燈間距與門架方向指示牌間距(公尺) */
+  lightSpacing: 36,
+  gantrySpacing: 280,
   colors: {
     slabSide: '#D1D5D9',
     slabWeb: '#B6BDC4',
@@ -57,6 +63,19 @@ export const ELEVATED_ROAD_CFG = {
     glarePaddle: '#2E6B47',
     medianDeck: '#B8BEC4',
     pier: '#C5C7C2',
+    soundWallLower: '#9BB0A5',
+    soundWallLowerMotorway: '#8FA39C',
+    soundWallUpper: '#C4D8E3',
+    soundWallFrame: '#55636C',
+    lightPole: '#B4BCC4',
+    lightHead: '#3E464E',
+    lightLamp: '#FFF5D6',
+    gantrySteel: '#78848E',
+    signGreen: '#0E6B42',
+    signWhite: '#F4F7F8',
+    signBack: '#97A0A8',
+    shieldRed: '#C92A2A',
+    shieldBlue: '#1B56A8',
   },
 };
 
@@ -98,6 +117,11 @@ function miterEdges(line: Pt[], halfW: number): { left: Pt[]; right: Pt[]; miter
   return { left, right, miters };
 }
 
+/** 判斷兩個高架路段分塊是否屬於同一條 OSM 道路（解決 pieces 與 elevatedContext 物件實例不同問題） */
+function isSameRoad(a: ElevatedRoadPiece, b: ElevatedRoadPiece): boolean {
+  return a === b || (a.osmId !== undefined && b.osmId === a.osmId);
+}
+
 /** 判斷高架端點是否需要補轉角填縫圓盤:斜坡段或與鄰段近似直線相接時不補圓盤,避免斜坡上凸出半圓台階 */
 function needsEndpointDisc(
   pt: Pt,
@@ -109,7 +133,7 @@ function needsEndpointDisc(
 ): boolean {
   if (Math.abs(slope) > 0.005) return false;
   for (const other of contextPieces) {
-    if (other === self || other.pts.length < 2) continue;
+    if (isSameRoad(other, self) || other.pts.length < 2) continue;
     const m = other.pts.length;
     const checks: [Pt, Pt][] = [
       [other.pts[0], other.pts[1]],
@@ -234,8 +258,9 @@ function isSideInMergeZone(
   const sdx = sb[0] - sa[0], sdz = sb[1] - sa[1];
   const sl = Math.hypot(sdx, sdz) || 1;
   for (const other of allPieces) {
+    if (selfPiece.osmId !== undefined && other.osmId === selfPiece.osmId) continue;
     const n = other.pts.length;
-    const pad = other.width * 0.5 + 4.5;
+    const pad = other.width * 0.5 + 0.5;
     for (let j = 0; j + 1 < n; j++) {
       if (other === selfPiece && Math.abs(j - selfSegIdx) <= 1) continue;
       const a = other.pts[j], b = other.pts[j + 1];
@@ -259,15 +284,8 @@ function isSideInMergeZone(
       const t = Math.max(0, Math.min(1, rawT));
       const qx = a[0] + dx * t, qz = a[1] + dz * t;
       const d = Math.hypot(px - qx, pz - qz);
-      const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * t;
-      // 同向主線與匝道已達同高（|py - oy| < 0.8 m）且緊鄰並排（邊緣間距 ≤ 4.2 m）：
-      // 視為高架加速／減速車道匯流區，立即打開兩側護欄讓車輛直接匯入主線，不再被護欄困住數百公尺！
-      const sameDir = (sdx * dx + sdz * dz) / (sl * ol) > 0.85;
-      const oneIsLink = !!selfPiece.highway?.endsWith('_link') !== !!other.highway?.endsWith('_link');
-      if (sameDir && oneIsLink && Math.abs(py - oy) < 0.8 && d <= other.width / 2 + 4.2) {
-        return true;
-      }
       if (d > other.width / 2 + 0.15) continue;
+      const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * t;
       if (Math.abs(py - oy) < 2.5) return true;
     }
   }
@@ -290,7 +308,7 @@ function findOppositeMedianGap(
 ): number | null {
   let bestGap: number | null = null;
   for (const other of allPieces) {
-    if (other === selfPiece || !other.oneway || other.pts.length < 2) continue;
+    if (isSameRoad(other, selfPiece) || !other.oneway || other.pts.length < 2) continue;
     const otherHalfW = other.width * 0.5;
     const pad = halfW + otherHalfW + 6.0;
     for (let j = 0; j + 1 < other.pts.length; j++) {
@@ -392,6 +410,173 @@ function emitJerseyEndCap(
   quad(mb, [r[0], r[1], r[2], r[3]], nrm, railRgb);
 }
 
+/** 依指定朝向法向量自動校正四邊形繞序，避免單面招牌／隔音牆背向剔除 */
+function orientedQuad(
+  mb: MeshBuilder,
+  pts: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]],
+  nrm: [number, number, number],
+  rgb: Rgb,
+) {
+  const [p0, p1, p2, p3] = pts;
+  const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+  const bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
+  const cx = ay * bz - az * by;
+  const cy = az * bx - ax * bz;
+  const cz = ax * by - ay * bx;
+  if (cx * nrm[0] + cy * nrm[1] + cz * nrm[2] >= 0) {
+    quad(mb, [p0, p1, p2, p3], nrm, rgb);
+  } else {
+    quad(mb, [p0, p3, p2, p1], nrm, rgb);
+  }
+}
+
+/** 生成高架橋面專屬路燈（雙臂中央分隔帶高桿路燈，或單臂外側彎桿路燈） */
+function addHighwayStreetLight(
+  mb: MeshBuilder,
+  base: Pt,
+  dir: Pt,
+  sn: Pt,
+  baseY: number,
+  doubleArm: boolean,
+  inwardSign: 1 | -1,
+  poleRgb: Rgb,
+  headRgb: Rgb,
+  lampRgb: Rgb,
+) {
+  const poleH = 6.6;
+  // 主燈桿（底座粗段 + 上段細桿）
+  addBox(mb, base, dir, 0.13, 0.13, baseY, baseY + 1.1, poleRgb, false);
+  addBox(mb, base, dir, 0.085, 0.085, baseY + 1.1, baseY + poleH, poleRgb, false);
+
+  const armDirs: (1 | -1)[] = doubleArm ? [1, -1] : [inwardSign];
+  const armLen = doubleArm ? 2.25 : 2.5;
+  for (const s of armDirs) {
+    const armMid: Pt = [base[0] + sn[0] * (armLen * 0.5) * s, base[1] + sn[1] * (armLen * 0.5) * s];
+    addBox(mb, armMid, dir, 0.055, armLen * 0.5, baseY + poleH - 0.14, baseY + poleH - 0.02, poleRgb);
+    const headPos: Pt = [base[0] + sn[0] * (armLen + 0.18) * s, base[1] + sn[1] * (armLen + 0.18) * s];
+    addBox(mb, headPos, dir, 0.18, 0.36, baseY + poleH - 0.18, baseY + poleH - 0.01, headRgb);
+    // 燈具底部暖白發光面
+    const hl = 0.13, hw = 0.28, ly = baseY + poleH - 0.185;
+    const p0: [number, number, number] = [headPos[0] - dir[0] * hl - sn[0] * hw, ly, headPos[1] - dir[1] * hl - sn[1] * hw];
+    const p1: [number, number, number] = [headPos[0] + dir[0] * hl - sn[0] * hw, ly, headPos[1] + dir[1] * hl - sn[1] * hw];
+    const p2: [number, number, number] = [headPos[0] + dir[0] * hl + sn[0] * hw, ly, headPos[1] + dir[1] * hl + sn[1] * hw];
+    const p3: [number, number, number] = [headPos[0] - dir[0] * hl + sn[0] * hw, ly, headPos[1] - dir[1] * hl + sn[1] * hw];
+    orientedQuad(mb, [p0, p1, p2, p3], [0, -1, 0], lampRgb);
+  }
+}
+
+/**
+ * 生成高架主線「門架式地名與方向指示牌」（純幾何示意、無文字）：
+ * - 跨車道鋼構雙柱門架（淨空 5.6 m 以上）；
+ * - 台灣國道／台 74 綠底白框大牌面 + 路線盾牌色塊 + 白色地名示意橫條 + 車道向下箭頭。
+ */
+function addHighwayGantrySign(
+  mb: MeshBuilder,
+  center: Pt,
+  dir: Pt,
+  sn: Pt,
+  halfW: number,
+  baseY: number,
+  lanes: number,
+  isMotorway: boolean,
+  steelRgb: Rgb,
+  greenRgb: Rgb,
+  whiteRgb: Rgb,
+  backRgb: Rgb,
+  shieldRedRgb: Rgb,
+  shieldBlueRgb: Rgb,
+) {
+  const spanHalf = halfW + 0.52;
+  const colTop = baseY + 7.4;
+  // 左右鋼構立柱
+  for (const side of [1, -1] as const) {
+    const colPos: Pt = [center[0] + sn[0] * spanHalf * side, center[1] + sn[1] * spanHalf * side];
+    addBox(mb, colPos, dir, 0.22, 0.22, baseY - 0.1, colTop, steelRgb, false);
+  }
+  // 上下兩道水平桁架橫梁（淨空 ≥ 5.65 m）
+  addBox(mb, center, dir, 0.16, spanHalf + 0.18, baseY + 5.7, baseY + 5.92, steelRgb);
+  addBox(mb, center, dir, 0.16, spanHalf + 0.18, baseY + 6.95, baseY + 7.17, steelRgb);
+
+  // 牌面幾何（朝向來車 -dir）
+  const boardW = Math.min(halfW * 1.56, 7.8);
+  const bHalfW = boardW * 0.5;
+  const yBot = baseY + 5.52;
+  const yTop = baseY + 7.62;
+  const frontOff = -0.22; // 沿 dir 負向（迎向來車）
+  const backOff = 0.20;
+  const fNrm: [number, number, number] = [-dir[0], 0, -dir[1]];
+  const bNrm: [number, number, number] = [dir[0], 0, dir[1]];
+
+  // 在牌面局部座標系 (u ∈ [-bHalfW, +bHalfW] 朝左 +sn；v ∈ [yBot, yTop] 朝上) 繪製迎向來車的色塊
+  const panelRect = (u0: number, u1: number, v0: number, v1: number, depthOff: number, rgb: Rgb, nrm = fNrm) => {
+    const pt = (u: number, v: number): [number, number, number] => [
+      center[0] + dir[0] * depthOff + sn[0] * u,
+      v,
+      center[1] + dir[1] * depthOff + sn[1] * u,
+    ];
+    orientedQuad(mb, [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)], nrm, rgb);
+  };
+
+  // 背面金屬板 + 牌面厚度外框
+  panelRect(-bHalfW, bHalfW, yBot, yTop, backOff, backRgb, bNrm);
+  addBox(mb, [center[0] + dir[0] * -0.01, center[1] + dir[1] * -0.01], dir, 0.19, bHalfW, yBot, yTop, backRgb);
+
+  // 正面：白框外底 + 台灣快速/高速公路標準綠底
+  panelRect(-bHalfW, bHalfW, yBot, yTop, frontOff, whiteRgb);
+  panelRect(-bHalfW + 0.11, bHalfW - 0.11, yBot + 0.11, yTop - 0.11, frontOff - 0.015, greenRgb);
+
+  // 左上路線編號盾牌色塊（注意：對迎向來車駕駛而言，畫面左側是 +sn 側！）
+  const sLeft = bHalfW - 0.35;
+  const sRight = bHalfW - 1.25;
+  const sTop = yTop - 0.28;
+  const sBot = yTop - 1.08;
+  if (isMotorway) {
+    // 國道一號：白底梅花／盾形意象色塊
+    panelRect(sRight, sLeft, sBot, sTop, frontOff - 0.03, whiteRgb);
+    panelRect(sRight + 0.16, sLeft - 0.16, sBot + 0.16, sTop - 0.16, frontOff - 0.045, greenRgb);
+    panelRect(sRight + 0.34, sLeft - 0.34, sBot + 0.24, sTop - 0.24, frontOff - 0.055, whiteRgb);
+  } else {
+    // 台 74 線：台灣省道快速公路 紅頂藍底盾牌色塊
+    panelRect(sRight - 0.04, sLeft + 0.04, sBot - 0.04, sTop + 0.04, frontOff - 0.03, whiteRgb);
+    const sMid = sBot + (sTop - sBot) * 0.62;
+    panelRect(sRight, sLeft, sMid, sTop, frontOff - 0.045, shieldRedRgb);
+    panelRect(sRight, sLeft, sBot, sMid, frontOff - 0.045, shieldBlueRgb);
+    panelRect(sRight + 0.18, sLeft - 0.18, sBot + 0.14, sMid - 0.10, frontOff - 0.055, whiteRgb);
+  }
+
+  // 上半部：白色橫條色塊示意地名文字（左欄主地名、右欄次地名）
+  const textMaxU = sRight - 0.35;
+  const textMinU = -bHalfW + 0.35;
+  const textSpan = textMaxU - textMinU;
+  if (textSpan > 1.2) {
+    const midSplit = textMinU + textSpan * 0.46;
+    // 左側地名兩行示意條
+    panelRect(midSplit + 0.25, textMaxU, yTop - 0.56, yTop - 0.34, frontOff - 0.035, whiteRgb);
+    panelRect(midSplit + 0.55, textMaxU, yTop - 0.94, yTop - 0.74, frontOff - 0.035, whiteRgb);
+    // 右側地名兩行示意條
+    panelRect(textMinU + 0.15, midSplit - 0.22, yTop - 0.56, yTop - 0.34, frontOff - 0.035, whiteRgb);
+    panelRect(textMinU + 0.45, midSplit - 0.22, yTop - 0.94, yTop - 0.74, frontOff - 0.035, whiteRgb);
+  }
+
+  // 下半部：白色水平分隔細線 + 各車道向下方向箭頭
+  panelRect(-bHalfW + 0.3, bHalfW - 0.3, yBot + 0.88, yBot + 0.93, frontOff - 0.03, whiteRgb);
+  const arrowCount = Math.max(2, Math.min(3, lanes));
+  const arrowSpan = boardW * 0.72;
+  for (let k = 0; k < arrowCount; k++) {
+    const u = arrowSpan * 0.5 - ((k + 0.5) * arrowSpan) / arrowCount;
+    // 箭身
+    panelRect(u - 0.09, u + 0.09, yBot + 0.40, yBot + 0.78, frontOff - 0.035, whiteRgb);
+    // 向下三角形箭頭（以梯形收尖近似）
+    const dOff = frontOff - 0.038;
+    const tip: [number, number, number] = [center[0] + dir[0] * dOff + sn[0] * u, yBot + 0.18, center[1] + dir[1] * dOff + sn[1] * u];
+    const al: [number, number, number] = [center[0] + dir[0] * dOff + sn[0] * (u + 0.28), yBot + 0.44, center[1] + dir[1] * dOff + sn[1] * (u + 0.28)];
+    const ar: [number, number, number] = [center[0] + dir[0] * dOff + sn[0] * (u - 0.28), yBot + 0.44, center[1] + dir[1] * dOff + sn[1] * (u - 0.28)];
+    const am: [number, number, number] = [center[0] + dir[0] * dOff + sn[0] * u, yBot + 0.44, center[1] + dir[1] * dOff + sn[1] * u];
+    orientedQuad(mb, [al, am, tip, tip], fNrm, whiteRgb);
+    orientedQuad(mb, [am, ar, tip, tip], fNrm, whiteRgb);
+  }
+}
+
 /**
  * 生成一格內所有高架道路與匝道的 3D 網格:
  * - deckMb:3D 路面 + 標線(也供物理 addStaticRoadDeck 使用);
@@ -425,6 +610,19 @@ export function addElevatedRoads(
   const glareRgb = hexToRgb(cfg.colors.glarePaddle);
   const medianDeckRgb = hexToRgb(cfg.colors.medianDeck);
   const pierRgb = hexToRgb(cfg.colors.pier);
+  const soundWallLowerRgb = hexToRgb(cfg.colors.soundWallLower);
+  const soundWallLowerMwRgb = hexToRgb(cfg.colors.soundWallLowerMotorway);
+  const soundWallUpperRgb = hexToRgb(cfg.colors.soundWallUpper);
+  const soundWallFrameRgb = hexToRgb(cfg.colors.soundWallFrame);
+  const lightPoleRgb = hexToRgb(cfg.colors.lightPole);
+  const lightHeadRgb = hexToRgb(cfg.colors.lightHead);
+  const lightLampRgb = hexToRgb(cfg.colors.lightLamp);
+  const gantrySteelRgb = hexToRgb(cfg.colors.gantrySteel);
+  const signGreenRgb = hexToRgb(cfg.colors.signGreen);
+  const signWhiteRgb = hexToRgb(cfg.colors.signWhite);
+  const signBackRgb = hexToRgb(cfg.colors.signBack);
+  const shieldRedRgb = hexToRgb(cfg.colors.shieldRed);
+  const shieldBlueRgb = hexToRgb(cfg.colors.shieldBlue);
 
   const placedPiers: Pt[] = [];
 
@@ -471,53 +669,6 @@ export function addElevatedRoads(
       }
       if (i === n - 2 && r.elev[n - 1] > 0.25 && needsEndpointDisc(r.pts[n - 1], dx / segLen, dz / segLen, slope, r, contextPieces)) {
         addTiltedDisc(deckMb, r.pts[n - 1], y1, halfW, roadRgb);
-      }
-
-      // 匝道（*_link）與主線在同高並排的加速／減速車道區（護欄已自動打開）：補齊兩者間的可行駛柏油橋面，讓車輛直接順暢切入主線！
-      if (isRamp && Math.min(r.elev[i], r.elev[i + 1]) > 0.8) {
-        const mx = (r.pts[i][0] + r.pts[i + 1][0]) * 0.5;
-        const mz = (r.pts[i][1] + r.pts[i + 1][1]) * 0.5;
-        const my = (r.elev[i] + r.elev[i + 1]) * 0.5;
-        const rsn = segNormal(r.pts[i], r.pts[i + 1]);
-        const rdx = dx / segLen, rdz = dz / segLen;
-        for (const side of [1, -1] as const) {
-          let bestGap: number | null = null;
-          for (const other of contextPieces) {
-            if (other === r || other.highway?.endsWith('_link') || other.pts.length < 2) continue;
-            const ohw = other.width * 0.5;
-            const pad = halfW + ohw + 5.0;
-            for (let j = 0; j + 1 < other.pts.length; j++) {
-              const oa = other.pts[j], ob = other.pts[j + 1];
-              if (mx < Math.min(oa[0], ob[0]) - pad || mx > Math.max(oa[0], ob[0]) + pad || mz < Math.min(oa[1], ob[1]) - pad || mz > Math.max(oa[1], ob[1]) + pad) continue;
-              const odx = ob[0] - oa[0], odz = ob[1] - oa[1];
-              const ol2 = odx * odx + odz * odz;
-              if (ol2 < 1e-6) continue;
-              const ol = Math.sqrt(ol2);
-              if ((rdx * odx + rdz * odz) / ol < 0.85) continue;
-              const ot = Math.max(0, Math.min(1, ((mx - oa[0]) * odx + (mz - oa[1]) * odz) / ol2));
-              const qx = oa[0] + odx * ot, qz = oa[1] + odz * ot;
-              const lat = ((qx - mx) * rsn[0] + (qz - mz) * rsn[1]) * side;
-              if (lat <= 0.5) continue;
-              const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * ot;
-              if (Math.abs(my - oy) > 0.8) continue;
-              const gap = lat - halfW - ohw;
-              if (gap > 0.05 && gap <= 4.3 && (bestGap === null || gap < bestGap)) bestGap = gap;
-            }
-          }
-          if (bestGap !== null) {
-            const ext = halfW + bestGap + 0.15;
-            const aIn = side === 1 ? left[i] : right[i];
-            const bIn = side === 1 ? left[i + 1] : right[i + 1];
-            const aOut: Pt = [r.pts[i][0] + miters[i][0] * ext * side, r.pts[i][1] + miters[i][1] * ext * side];
-            const bOut: Pt = [r.pts[i + 1][0] + miters[i + 1][0] * ext * side, r.pts[i + 1][1] + miters[i + 1][1] * ext * side];
-            const g0 = deckMb.vertex(aIn[0], y0, aIn[1], nx, ny, nz, roadRgb);
-            const g1 = deckMb.vertex(aOut[0], y0, aOut[1], nx, ny, nz, roadRgb);
-            const g2 = deckMb.vertex(bOut[0], y1, bOut[1], nx, ny, nz, roadRgb);
-            const g3 = deckMb.vertex(bIn[0], y1, bIn[1], nx, ny, nz, roadRgb);
-            up(deckMb, g0, g1, g2);
-            up(deckMb, g0, g2, g3);
-          }
-        }
       }
     }
 
@@ -572,8 +723,8 @@ export function addElevatedRoads(
         }
         edgeOpen[side][i] = !inMerge;
         if (maxE >= cfg.minBarrierY && !inMerge) {
-          // 雙向平行緊貼（gap ≤ 2.2 m）時由固定單向（北上／東行）獨畫居中的單一中央分隔護欄，杜絕雙牆並列
-          const tightMedian = side === 1 && medianGap[i] !== null && medianGap[i]! <= 2.2;
+          // 雙向平行緊貼（gap ≤ 3.6 m）時由固定單向（北上／東行）獨畫居中的單一中央分隔護欄，杜絕雙牆並列
+          const tightMedian = side === 1 && medianGap[i] !== null && medianGap[i]! <= 3.6;
           const ownsCentral = dir[1] < -0.05 || (Math.abs(dir[1]) <= 0.05 && dir[0] > 0);
           sideActive[side][i] = !tightMedian || ownsCentral;
         }
@@ -594,9 +745,16 @@ export function addElevatedRoads(
       add3DMarkStrip(deckMb, r.pts, r.elev, miters, laneOff, 0.16, yMarkAt, whiteRgb, true);
     }
 
-    // 3. 梯形斜腹箱梁底板、立體紐澤西防撞護欄(含封端與中央分隔島)與橋墩(barrierMb)
+    // 3. 梯形斜腹箱梁底板、立體紐澤西防撞護欄(含外側隔音遮擋牆、中央分隔島防眩板、高架路燈與門架指示牌)與橋墩(barrierMb)
+    const isHighwayMain = !isRamp && (r.highway === 'trunk' || r.highway === 'motorway');
+    const activeSoundLowerRgb = isMotorway ? soundWallLowerMwRgb : soundWallLowerRgb;
     let pierAcc = 0;
     let glareAcc = 0;
+    let soundPostAcc = 0;
+    let lightAcc = cfg.lightSpacing * 0.5;
+    const initDir: Pt = [r.pts[n - 1][0] - r.pts[0][0], r.pts[n - 1][1] - r.pts[0][1]];
+    const initOwns = initDir[1] < -0.05 || (Math.abs(initDir[1]) <= 0.05 && initDir[0] > 0);
+    let gantryAcc = initOwns ? cfg.gantrySpacing * 0.42 : cfg.gantrySpacing * 0.68;
     const deckOuterExt = 0.46; // 與紐澤西護欄外側底緣對齊
     const webInset = Math.min(cfg.webInset, halfW * 0.28);
 
@@ -650,7 +808,7 @@ export function addElevatedRoads(
         // 3b. 南北雙向主線中央分隔島補縫橋面板（消除對向車道中間的懸空漏縫）
         const gap = medianGap[i];
         if (gap !== null && gap > 0.15) {
-          const bridgeOut = Math.min(gap * 0.5 + 0.08, 2.8);
+          const bridgeOut = Math.min(gap * 0.5 + 0.12, 2.8);
           const M0: Pt = [a[0] + miters[i][0] * (halfW + bridgeOut), a[1] + miters[i][1] * (halfW + bridgeOut)];
           const M1: Pt = [b[0] + miters[i + 1][0] * (halfW + bridgeOut), b[1] + miters[i + 1][1] * (halfW + bridgeOut)];
           quad(barrierMb, [[L0[0], y0 - 0.02, L0[1]], [M0[0], y0 - 0.02, M0[1]], [M1[0], y1 - 0.02, M1[1]], [L1[0], y1 - 0.02, L1[1]]], [0, 1, 0], medianDeckRgb);
@@ -658,7 +816,7 @@ export function addElevatedRoads(
         }
       }
 
-      // 3c. 立體紐澤西防撞護欄（含斜腳、厚實頂帽、防眩板與開口封端）
+      // 3c. 立體紐澤西防撞護欄（含斜腳、厚實頂帽、外側隔音遮擋牆、防眩板、高架路燈與開口封端）
       if (maxE >= cfg.minBarrierY) {
         const bh0 = Math.min(cfg.barrierH, Math.max(0.22, e0 * 1.15));
         const bh1 = Math.min(cfg.barrierH, Math.max(0.22, e1 * 1.15));
@@ -667,8 +825,8 @@ export function addElevatedRoads(
         for (const side of [1, -1] as const) {
           if (!sideActive[side][i]) continue;
           const isMedianSide = side === 1 && medianGap[i] !== null;
-          // 雙向緊貼（gap ≤ 2.2 m）時將獨畫的單一中央護欄精準置中在南北向正中央
-          const outShift = isMedianSide && medianGap[i]! <= 2.2 ? medianGap[i]! * 0.5 - 0.16 : 0;
+          // 雙向緊貼（gap ≤ 3.6 m）時將獨畫的單一中央護欄精準置中在南北向正中央
+          const outShift = isMedianSide && medianGap[i]! <= 3.6 ? medianGap[i]! * 0.5 - 0.16 : 0;
 
           const s0 = jerseySection(a, miters[i], y0, bh0, rh, halfW, side, outShift);
           const s1 = jerseySection(b, miters[i + 1], y1, bh1, rh, halfW, side, outShift);
@@ -701,6 +859,40 @@ export function addElevatedRoads(
           if (!prevOn) emitJerseyEndCap(barrierMb, s0, [-dir[0], 0, -dir[1]], barrierOuterRgb, activeRailRgb);
           if (!nextOn) emitJerseyEndCap(barrierMb, s1, [dir[0], 0, dir[1]], barrierOuterRgb, activeRailRgb);
 
+          // 外側高架隔音遮擋牆（台 74 與國道主線外側：下段吸音金屬板 + 上段淺藍灰隔音屏 + 鋼構立柱）
+          if (isHighwayMain && !isMedianSide && bh0 >= cfg.barrierH * 0.85 && bh1 >= cfg.barrierH * 0.85) {
+            const wBase0 = y0 + bh0 + rh;
+            const wBase1 = y1 + bh1 + rh;
+            const lowH = cfg.soundWallH * 0.50;
+            const topH = cfg.soundWallH;
+            const wOffIn = halfW + 0.16;
+            const wOffOut = halfW + 0.26;
+            const wp = (pt: Pt, m: Pt, off: number, y: number): [number, number, number] => [
+              pt[0] + m[0] * off * side,
+              y,
+              pt[1] + m[1] * off * side,
+            ];
+            const inNrm: [number, number, number] = [inX, 0, inZ];
+            const outNrm: [number, number, number] = [outX, 0, outZ];
+            // 下段吸音金屬板（內外兩面）
+            orientedQuad(barrierMb, [wp(a, miters[i], wOffIn, wBase0), wp(b, miters[i + 1], wOffIn, wBase1), wp(b, miters[i + 1], wOffIn, wBase1 + lowH), wp(a, miters[i], wOffIn, wBase0 + lowH)], inNrm, activeSoundLowerRgb);
+            orientedQuad(barrierMb, [wp(a, miters[i], wOffOut, wBase0), wp(b, miters[i + 1], wOffOut, wBase1), wp(b, miters[i + 1], wOffOut, wBase1 + lowH), wp(a, miters[i], wOffOut, wBase0 + lowH)], outNrm, activeSoundLowerRgb);
+            // 上段淡藍灰半透感隔音屏（內外兩面）
+            orientedQuad(barrierMb, [wp(a, miters[i], wOffIn, wBase0 + lowH), wp(b, miters[i + 1], wOffIn, wBase1 + lowH), wp(b, miters[i + 1], wOffIn, wBase1 + topH), wp(a, miters[i], wOffIn, wBase0 + topH)], inNrm, soundWallUpperRgb);
+            orientedQuad(barrierMb, [wp(a, miters[i], wOffOut, wBase0 + lowH), wp(b, miters[i + 1], wOffOut, wBase1 + lowH), wp(b, miters[i + 1], wOffOut, wBase1 + topH), wp(a, miters[i], wOffOut, wBase0 + topH)], outNrm, soundWallUpperRgb);
+            // 頂部金屬收邊框
+            orientedQuad(barrierMb, [wp(a, miters[i], wOffIn, wBase0 + topH), wp(b, miters[i + 1], wOffIn, wBase1 + topH), wp(b, miters[i + 1], wOffOut, wBase1 + topH), wp(a, miters[i], wOffOut, wBase0 + topH)], [0, 1, 0], soundWallFrameRgb);
+            // 隔音牆直立鋼構 H 型柱（每 soundWallPostSpacing 公尺一根）
+            soundPostAcc += segLen;
+            if (soundPostAcc >= cfg.soundWallPostSpacing) {
+              soundPostAcc = 0;
+              const px = (a[0] + b[0]) * 0.5 + (miters[i][0] + miters[i + 1][0]) * 0.5 * (halfW + 0.21) * side;
+              const pz = (a[1] + b[1]) * 0.5 + (miters[i][1] + miters[i + 1][1]) * 0.5 * (halfW + 0.21) * side;
+              const py = (wBase0 + wBase1) * 0.5;
+              addBox(barrierMb, [px, pz], dir, 0.08, 0.09, py, py + topH + 0.05, soundWallFrameRgb, false);
+            }
+          }
+
           // 中央分隔島防眩板（每 glareSpacing 公尺立一片垂直綠色防眩葉片）
           if (isMedianSide && bh0 >= cfg.barrierH * 0.85) {
             glareAcc += segLen;
@@ -712,6 +904,50 @@ export function addElevatedRoads(
               addBox(barrierMb, [mx, mz], dir, 0.08, 0.18, my, my + 0.62, glareRgb, false);
             }
           }
+        }
+      }
+
+      // 3d. 高架橋面專屬路燈與門架式地名／方向指示牌（僅台 74 與國道主線）
+      if (isHighwayMain && (e0 + e1) * 0.5 >= 3.5) {
+        const midY = (y0 + y1) * 0.5;
+        const midPt: Pt = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
+        const midMiter: Pt = [(miters[i][0] + miters[i + 1][0]) * 0.5, (miters[i][1] + miters[i + 1][1]) * 0.5];
+
+        // 路燈：雙向緊貼時立於中央分隔護欄頂部（雙臂），分離單邊時立於右側外側護欄（單臂）
+        lightAcc += segLen;
+        if (lightAcc >= cfg.lightSpacing) {
+          lightAcc = 0;
+          const hasTightMedian = medianGap[i] !== null && medianGap[i]! <= 3.6;
+          if (hasTightMedian && sideActive[1][i]) {
+            const outShift = medianGap[i]! * 0.5 - 0.16;
+            const lp: Pt = [midPt[0] + midMiter[0] * (halfW + 0.21 + outShift), midPt[1] + midMiter[1] * (halfW + 0.21 + outShift)];
+            addHighwayStreetLight(barrierMb, lp, dir, sn, midY + cfg.barrierH + cfg.railH, true, -1, lightPoleRgb, lightHeadRgb, lightLampRgb);
+          } else if (!hasTightMedian && sideActive[-1][i]) {
+            const lp: Pt = [midPt[0] - midMiter[0] * (halfW + 0.21), midPt[1] - midMiter[1] * (halfW + 0.21)];
+            addHighwayStreetLight(barrierMb, lp, dir, sn, midY + cfg.barrierH + cfg.railH, false, 1, lightPoleRgb, lightHeadRgb, lightLampRgb);
+          }
+        }
+
+        // 門架式方向與地名指示牌（無文字幾何示意，每 gantrySpacing 公尺一座）
+        gantryAcc += segLen;
+        if (gantryAcc >= cfg.gantrySpacing) {
+          gantryAcc = 0;
+          addHighwayGantrySign(
+            barrierMb,
+            midPt,
+            dir,
+            sn,
+            halfW,
+            midY,
+            lanes,
+            isMotorway,
+            gantrySteelRgb,
+            signGreenRgb,
+            signWhiteRgb,
+            signBackRgb,
+            shieldRedRgb,
+            shieldBlueRgb,
+          );
         }
       }
 
