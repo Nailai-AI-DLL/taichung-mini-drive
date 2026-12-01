@@ -121,11 +121,16 @@ export function assignElevatedRoads(
     r.highway === 'motorway_link' ||
     r.name.includes('陸橋');
 
-  // 1. 收集所有平面道路節點（含地下道）
+  // 1. 收集所有平面道路節點（含地下道）與高架路網地下道端口節點（例如中清地下道銜接台 74 匝道斜坡端）
   const groundRoadNodes = new Set<string>();
+  const underpassNodes = new Set<string>();
   for (const r of roads) {
-    if (!isElevatedType(r) || isUnderpass(r)) {
+    const up = isUnderpass(r);
+    if (!isElevatedType(r) || up) {
       for (const k of ptKeys(r)) groundRoadNodes.add(k);
+    }
+    if (isElevatedType(r) && up) {
+      for (const k of ptKeys(r)) underpassNodes.add(k);
     }
   }
 
@@ -185,7 +190,8 @@ export function assignElevatedRoads(
     }
   }
 
-  // 4. 偵測不同高程主線交會點（例如台 74 layer=2 與 layer=3 相接處），在其前後 120 m 內解除鎖定以形成平滑爬坡
+  // 4. 偵測不同高程主線交會點（例如台 74 layer=2 與 layer=3 相接處），以及高架主線與地下道端口（0 m）交會點，
+  //    在過渡距離內解除鎖定以形成平滑爬坡／下坡銜接
   const nodeTopHeights = new Map<string, Set<number>>();
   for (const [idx, targetY] of topTargetY) {
     for (const k of ptKeys(roads[idx])) {
@@ -195,31 +201,40 @@ export function assignElevatedRoads(
     }
   }
   const mismatchSeeds: string[] = [];
+  const underpassSeeds: string[] = [];
   for (const [k, hs] of nodeTopHeights) {
-    if (hs.size > 1) mismatchSeeds.push(k);
+    if (underpassNodes.has(k)) underpassSeeds.push(k);
+    else if (hs.size > 1) mismatchSeeds.push(k);
   }
   const unpinnedTransition = new Set<string>();
-  if (mismatchSeeds.length) {
-    const q: [string, number][] = mismatchSeeds.map((k) => [k, 0]);
-    const dist = new Map<string, number>(mismatchSeeds.map((k) => [k, 0]));
+  const unpinBfs = (seeds: string[], maxDist: number) => {
+    if (!seeds.length) return;
+    const q: [string, number][] = seeds.map((k) => [k, 0]);
+    const dist = new Map<string, number>(seeds.map((k) => [k, 0]));
     while (q.length) {
+      q.sort((a, b) => a[1] - b[1]);
       const [u, d0] = q.shift()!;
+      if (d0 > (dist.get(u) ?? Infinity)) continue;
       unpinnedTransition.add(u);
       for (const e of adj.get(u) ?? []) {
         if (!nodeTopHeights.has(e.to)) continue;
         const nd = d0 + e.d;
-        if (nd <= 120 && nd < (dist.get(e.to) ?? Infinity)) {
+        if (nd <= maxDist && nd < (dist.get(e.to) ?? Infinity)) {
           dist.set(e.to, nd);
           q.push([e.to, nd]);
         }
       }
     }
-  }
+  };
+  unpinBfs(mismatchSeeds, 120);
+  unpinBfs(underpassSeeds, MAX_RAMP_SLOPE_M);
 
-  // 5. 設定固定錨點高程（pinnedY）
+  // 5. 設定固定錨點高程（pinnedY）：地下道端口鎖定 0 m，其餘非過渡主線維持目標高架層高
+  const underpassSeedSet = new Set(underpassSeeds);
   const pinnedY = new Map<string, number>();
+  for (const k of underpassSeeds) pinnedY.set(k, 0);
   for (const [k, hs] of nodeTopHeights) {
-    if (unpinnedTransition.has(k)) continue;
+    if (underpassSeedSet.has(k) || unpinnedTransition.has(k)) continue;
     // 單一目標高度直接鎖定
     pinnedY.set(k, [...hs][0]);
   }
@@ -383,12 +398,23 @@ export function assignElevatedRoads(
     else yVal.set(k, 0);
   }
 
+  // 主線過渡區僅沿主線鄰邊鬆弛，避免旁邊匯入／匯出的 *_link 匝道把主線坡度往下拉凹
+  const relaxAdj = new Map<string, { to: string; w: number }[]>();
+  for (const u of activeFree) {
+    const all = adj.get(u)!;
+    if (nodeTopHeights.has(u)) {
+      const topOnly = all.filter((e) => nodeTopHeights.has(e.to));
+      relaxAdj.set(u, topOnly.length ? topOnly : all);
+    } else {
+      relaxAdj.set(u, all);
+    }
+  }
   for (let iter = 0; iter < 300; iter++) {
     let maxDelta = 0;
     for (const u of activeFree) {
       let num = 0;
       let den = 0;
-      for (const e of adj.get(u)!) {
+      for (const e of relaxAdj.get(u)!) {
         num += (yVal.get(e.to) ?? 0) * e.w;
         den += e.w;
       }

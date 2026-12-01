@@ -17,7 +17,7 @@ import { fxFromUrl, PostFx } from './render/post';
 import { createMiniCar } from './render/mini-car';
 import { toonifyCar } from './render/car-style';
 import { createFpHood } from './render/fp-hood';
-import { createMountains, followMountains, loadSkyline } from './render/mountains';
+import { createHorizonSkirt, createMountains, followMountains, loadSkyline, setMountainsHorizon } from './render/mountains';
 import { setCloudsNight } from './render/clouds';
 import { FX_NAMES, NIGHT, type FxName } from './config/look';
 import { propsModeFromSearch, setPropsMode } from './config/props';
@@ -85,10 +85,13 @@ async function boot() {
   const perf = new PerfTracker();
 
   const renderer = createRenderer(document.getElementById('game') as HTMLCanvasElement);
-  const world3d = createScene(world.json.meta.bounds, surface.sunkHoles(), hasTerrain);
+  const world3d = createScene(world.json.meta.bounds, surface.sunkHoles(), hasTerrain, world.elevation);
   const { scene, sun } = world3d;
+  const horizonSkirt = createHorizonSkirt();
+  scene.add(horizonSkirt);
   const mountains = skyline ? createMountains(skyline) : null;
   if (mountains) scene.add(mountains);
+  world3d.onLightChange = (L) => setMountainsHorizon(mountains, horizonSkirt, L.skyHorizon);
 
   const chunks = new WorldChunkManager(world, scene, pw, perf.work);
   chunks.loadAll(spawn.x, spawn.z);
@@ -469,6 +472,7 @@ async function boot() {
 
     const tRender = performance.now();
     renderer.info.reset();
+    followMountains(horizonSkirt, cam.camera);
     if (mountains) followMountains(mountains, cam.camera);
     post.render();
     perf.work.render = performance.now() - tRender;

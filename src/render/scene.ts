@@ -34,6 +34,7 @@ export interface World3D {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   clouds: THREE.Object3D;
+  onLightChange?: (L: typeof LOOK_LIGHT) => void;
 }
 
 /** 太陽相對車子的位置(followSun 用;setLook 切換新舊光照時一起換) */
@@ -71,6 +72,55 @@ function applyLight(w: World3D, L: typeof LOOK_LIGHT) {
   (w.scene.background as THREE.Texture | null)?.dispose();
   w.scene.background = skyGradient(L.skyTop, L.skyHorizon);
   w.scene.fog = new THREE.Fog(L.skyHorizon, L.fogNear, L.fogFar);
+  w.onLightChange?.(L);
+}
+
+/** 地圖邊界外延地形裙邊：無縫延展邊界 DTM 高程至 GROUND_MARGIN，避免靠近北側／東側邊界（如台 74 北段）時地面驟降露白或見底 */
+function outerTerrainSkirtGeometry(bounds: [number, number, number, number], elevation: ElevationSampler): THREE.BufferGeometry {
+  const [minX, minZ, maxX, maxZ] = bounds;
+  const ringSteps = [80, 200, 400, 700, GROUND_MARGIN];
+  const axisCoords = (lo: number, hi: number): number[] => {
+    const out: number[] = [];
+    for (let i = ringSteps.length - 1; i >= 0; i--) out.push(lo - ringSteps[i]);
+    const innerSteps = Math.max(2, Math.ceil((hi - lo) / 80));
+    for (let k = 0; k <= innerSteps; k++) out.push(lo + ((hi - lo) * k) / innerSteps);
+    for (const d of ringSteps) out.push(hi + d);
+    return out;
+  };
+  const xs = axisCoords(minX, maxX);
+  const zs = axisCoords(minZ, maxZ);
+  const nx = xs.length;
+  const nz = zs.length;
+  const pos = new Float32Array(nx * nz * 3);
+  for (let r = 0; r < nz; r++) {
+    const z = zs[r];
+    for (let c = 0; c < nx; c++) {
+      const x = xs[c];
+      const off = (r * nx + c) * 3;
+      pos[off] = x;
+      pos[off + 1] = elevation.sampleY(x, z) - 0.15;
+      pos[off + 2] = z;
+    }
+  }
+  const idx: number[] = [];
+  for (let r = 0; r + 1 < nz; r++) {
+    const z0 = zs[r], z1 = zs[r + 1];
+    const zInside = z0 >= minZ - 1e-4 && z1 <= maxZ + 1e-4;
+    for (let c = 0; c + 1 < nx; c++) {
+      const x0 = xs[c], x1 = xs[c + 1];
+      if (zInside && x0 >= minX - 1e-4 && x1 <= maxX + 1e-4) continue;
+      const a = r * nx + c;
+      const b = a + 1;
+      const d = (r + 1) * nx + c;
+      const e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /** 地面平面要蓋住整個區域,再往外多 GROUND_MARGIN(鏡頭遠裁切 1500 m,霧在 720 m 已全白) */
@@ -99,6 +149,7 @@ export function createScene(
   bounds: [number, number, number, number],
   holes: [number, number][][] = [],
   hasTerrain = false,
+  elevation?: ElevationSampler,
 ): World3D {
   const scene = new THREE.Scene();
   scene.background = skyGradient(LOOK_LIGHT.skyTop, LOOK_LIGHT.skyHorizon);
@@ -122,7 +173,7 @@ export function createScene(
   sun.shadow.normalBias = 0.4;
   scene.add(sun, sun.target);
 
-  // 平面模式用單一大平面地面;3D 地形模式由各 Chunk 的 terrain 網格承載,這裡只在遠處放低底板防止霧中露出天空縫隙
+  // 平面模式用單一大平面地面;3D 地形模式除了低底板外，同步沿地圖邊界外延真實高度的地形裙邊與霧銜接
   const ground = new THREE.Mesh(
     hasTerrain ? groundGeometry(bounds) : groundGeometry(bounds, holes),
     new THREE.MeshLambertMaterial({ color: PALETTE.ground }),
@@ -130,6 +181,14 @@ export function createScene(
   if (hasTerrain) ground.position.y = -45;
   ground.receiveShadow = true;
   scene.add(ground);
+  if (hasTerrain && elevation) {
+    const skirt = new THREE.Mesh(
+      outerTerrainSkirtGeometry(bounds, elevation),
+      new THREE.MeshLambertMaterial({ color: PALETTE.ground }),
+    );
+    skirt.name = 'outer-terrain-skirt';
+    scene.add(skirt);
+  }
   const clouds = createClouds(bounds);
   scene.add(clouds);
   return { scene, sun, hemi, clouds };

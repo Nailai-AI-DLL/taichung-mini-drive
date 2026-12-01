@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
-import { bandProfile, createMountains, type Skyline } from '../../src/render/mountains';
+import { bandProfile, createHorizonSkirt, createMountains, setMountainsHorizon, type Skyline } from '../../src/render/mountains';
+import { LOOK_NIGHT } from '../../src/config/look';
 import { cloudPuffs, createClouds } from '../../src/render/clouds';
 
 const sky = JSON.parse(readFileSync(join(__dirname, '../../public/map/range-a/skyline.json'), 'utf8')) as Skyline & { eyeElevation: number };
@@ -36,10 +37,14 @@ describe('遠景山脈資料(實際地形)', () => {
   it('bandProfile:每 2 格取最大、null 當地平線下', () => {
     expect(bandProfile([1, 2, null, null, 0.5, null], 2)).toEqual([2, -1, 0.5]);
   });
-  it('建出三圈山,每圈都有三角形', () => {
+  it('建出三圈山,每圈都有三角形; 地平線霧帶底盤可建立並同步夜景顏色', () => {
     const g = createMountains(sky);
     expect(g.children.length).toBe(3);
     for (const c of g.children) expect(((c as THREE.Mesh).geometry.getAttribute('position').count)).toBeGreaterThan(300);
+    const skirt = createHorizonSkirt();
+    expect(skirt.geometry.getAttribute('position').count).toBeGreaterThan(100);
+    setMountainsHorizon(g, skirt, LOOK_NIGHT.skyHorizon);
+    expect((skirt.material as THREE.MeshBasicMaterial).color.getHexString()).toBe(new THREE.Color(LOOK_NIGHT.skyHorizon).getHexString());
   });
 });
 

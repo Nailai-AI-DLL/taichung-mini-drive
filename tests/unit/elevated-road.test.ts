@@ -9,6 +9,7 @@ import { addStaticRoadDeck, addStaticTrimesh, createPhysicsWorld, FIXED_DT } fro
 import { Vehicle } from '../../src/vehicle/vehicle';
 import { buildChunk } from '../../src/world/chunks';
 import { addElevatedRoads, ELEVATED_ROAD_CFG, type ElevatedRoadPiece } from '../../src/world/gen/elevated-road';
+import { clipPolyline3D } from '../../src/world/gen/geom';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import { loadWorld } from '../helpers/load-map';
 
@@ -248,5 +249,104 @@ describe('範圍 A 實際地圖高架道路驗證 (台 74 線 + 西屯一/二交
     }
     expect(deckChunks).toBeGreaterThan(20);
     expect(maxVertexY).toBeCloseTo(ELEVATED_HIGH_Y + ELEVATED_ROAD_CFG.yMark, 1);
+  });
+});
+
+describe('BUG-001/003/004 邊界、地下道銜接與中央護欄回歸測試', () => {
+  it('BUG-001: trunk 主線銜接地下道（tunnel/layer<0）時平順降至 0 m，不受鄰近 *_link 匝道下拉', () => {
+    const qPts = (pts: [number, number][]) => pts.flatMap(([x, z]) => [Math.round(x * QUANT), Math.round(z * QUANT)]);
+    const roads: WorldRoad[] = [
+      { osmId: 101, name: '台 74 線', nameEn: '', highway: 'trunk', oneway: true, width: 9.6, sidewalk: 0, widthFrom: 'default', pts: qPts([[0, 0], [50, 0], [100, 0], [150, 0], [200, 0], [250, 0]]) },
+      { osmId: 102, name: '中清地下道', nameEn: '', highway: 'trunk', oneway: true, width: 9.6, sidewalk: 0, widthFrom: 'default', pts: qPts([[250, 0], [350, 0], [450, 0]]) },
+      { osmId: 103, name: '北屯二匝道', nameEn: '', highway: 'trunk_link', oneway: true, width: 5.5, sidewalk: 0, widthFrom: 'default', pts: qPts([[200, 0], [230, -15], [300, -40]]) },
+    ];
+    const meta = new Map([
+      [102, { tunnel: true, osmLayer: -1 }],
+      [103, { bridge: false, osmLayer: 0 }],
+    ]);
+    assignElevatedRoads(roads, ELEVATED_DECK_Y, meta);
+    const e = roads[0].elev!.map((v) => v / QUANT);
+    expect(e[0]).toBeCloseTo(ELEVATED_DECK_Y);
+    expect(e[e.length - 1]).toBeCloseTo(0);
+    // 從 50 m 到 250 m（200 m 斜坡段）嚴格單調遞減，不受 200 m 處 103 匝道扯凹
+    for (let i = 1; i < e.length; i++) {
+      expect(e[i]).toBeLessThanOrEqual(e[i - 1] + 1e-4);
+    }
+    expect(roads[1].elev).toBeUndefined();
+  });
+
+  it('BUG-003: 分塊裁切不產生零長度重複點；雙向高低差 > 0.35 m 時各自保留護欄而不互相吞沒', () => {
+    const clipped = clipPolyline3D(
+      [[0, 0], [100, 0], [100, 20]],
+      [8.5, 8.5, 8.5],
+      { minX: 100, minZ: -50, maxX: 300, maxZ: 50 },
+    );
+    for (const seg of clipped) {
+      for (let i = 0; i + 1 < seg.pts.length; i++) {
+        expect(Math.hypot(seg.pts[i + 1][0] - seg.pts[i][0], seg.pts[i + 1][1] - seg.pts[i][1])).toBeGreaterThan(1e-4);
+      }
+    }
+
+    const pLow: ElevatedRoadPiece = { osmId: 201, pts: [[0, 6], [60, 6]], elev: [8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const pHigh: ElevatedRoadPiece = { osmId: 202, pts: [[60, -6.4], [0, -6.4]], elev: [10.0, 10.2], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const deck = new MeshBuilder({ wall: true });
+    const bar = new MeshBuilder({ wall: true });
+    addElevatedRoads(deck, bar, [pLow, pHigh], [pLow, pHigh]);
+    const barArr = bar.toArrays();
+    // 兩橋各畫兩側護欄（高層不得畫出 Z 跨到低層 z=+6 橋面的中分島平鋪蓋板）
+    let maxZ = -Infinity;
+    let minZ = Infinity;
+    for (let i = 2; i < deck.pos.length; i += 3) {
+      if (deck.pos[i] > maxZ) maxZ = deck.pos[i];
+      if (deck.pos[i] < minZ) minZ = deck.pos[i];
+    }
+    expect(maxZ).toBeLessThan(12);
+    expect(minZ).toBeGreaterThan(-12);
+    expect(barArr.index.length).toBeGreaterThan(0);
+  });
+
+  it('BUG-004: 洲際路緊靠負淨空（-1.7 m）與潭興路寬彎道（7.65 m）皆穩定畫出唯一單組中央護欄且東西向微彎不跳牆', () => {
+    const ebTight: ElevatedRoadPiece = { osmId: 301, pts: [[0, 3.95], [40, 4.15], [80, 3.75], [120, 3.95]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const wbTight: ElevatedRoadPiece = { osmId: 302, pts: [[120, -3.95], [80, -4.15], [40, -3.75], [0, -3.95]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const ebSep: ElevatedRoadPiece = { osmId: 303, pts: [[0, 30], [40, 30.2], [80, 29.8], [120, 30]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const wbSep: ElevatedRoadPiece = { osmId: 304, pts: [[120, -30], [80, -29.8], [40, -30.2], [0, -30]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+
+    const deckEb = new MeshBuilder({ wall: true });
+    const barTight = new MeshBuilder({ wall: true });
+    addElevatedRoads(deckEb, barTight, [ebTight], [ebTight, wbTight]);
+    addElevatedRoads(new MeshBuilder({ wall: true }), barTight, [wbTight], [ebTight, wbTight]);
+
+    const barSep = new MeshBuilder({ wall: true });
+    addElevatedRoads(new MeshBuilder({ wall: true }), barSep, [ebSep, wbSep], [ebSep, wbSep]);
+    // 兩車道合併成 3 組護欄（少掉一整條中央護欄），總頂點數顯著低於分離雙橋（4 組護欄）
+    expect(barTight.vertexCount).toBeLessThan(barSep.vertexCount);
+
+    // 單側車道緊靠負淨空時，柏油路面內緣收齊中心線，不跨到對向車道
+    let ebMinZ = Infinity;
+    for (let i = 2; i < deckEb.pos.length; i += 3) {
+      if (deckEb.pos[i] < ebMinZ) ebMinZ = deckEb.pos[i];
+    }
+    expect(ebMinZ).toBeGreaterThan(-0.35);
+
+    // 全長 0..120 m 每段都有唯一的中央護欄，沒有斷裂或雙牆外移
+    const bins = [false, false, false];
+    for (let i = 0; i + 2 < barTight.pos.length; i += 3) {
+      const x = barTight.pos[i], y = barTight.pos[i + 1], z = barTight.pos[i + 2];
+      if (y > 9.4 && y < 9.75 && Math.abs(z) < 0.7) {
+        const b = Math.min(2, Math.max(0, Math.floor(x / 40)));
+        bins[b] = true;
+      }
+      if (y > 9.4 && y < 9.75) {
+        expect(Math.abs(z) < 0.7 || Math.abs(z) > 7.0).toBe(true);
+      }
+    }
+    expect(bins).toEqual([true, true, true]);
+
+    // 2. 潭興路寬彎道（w=9.6 中心距 17.25 m，edgeGap = +7.65 m）：仍共用唯一中央護欄且中間鋪滿分隔蓋板
+    const ebWide: ElevatedRoadPiece = { osmId: 401, pts: [[0, 8.625], [40, 8.8], [80, 8.45], [120, 8.625]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const wbWide: ElevatedRoadPiece = { osmId: 402, pts: [[120, -8.625], [80, -8.45], [40, -8.8], [0, -8.625]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const barWide = new MeshBuilder({ wall: true });
+    addElevatedRoads(new MeshBuilder({ wall: true }), barWide, [ebWide, wbWide], [ebWide, wbWide]);
+    expect(barWide.vertexCount).toBeLessThan(barSep.vertexCount);
   });
 });

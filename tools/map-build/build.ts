@@ -388,6 +388,13 @@ function main() {
       r.lanes = osmLanes;
     }
   }
+  // 台 74 高架主線與其地面銜接地下道（如中清地下道）統一為 9.6 m / 3 車道，確保地下道口進出無寬度階差
+  for (const r of roads) {
+    if (r.highway === 'trunk' && r.oneway) {
+      r.width = 9.6;
+      r.lanes = 3;
+    }
+  }
   // 依相鄰平行單行車道的真實中心距夾制寬度，防止台 74／國道南北向與平面快慢車道重疊打架
   stats.roadsWidthClamped = clampParallelRoadWidths(roads, QUANT);
 

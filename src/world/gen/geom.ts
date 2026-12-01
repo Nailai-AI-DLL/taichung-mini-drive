@@ -97,8 +97,9 @@ function clipSegment(a: Pt, b: Pt, r: Rect): [Pt, Pt] | null {
   return res ? [res[0], res[1]] : null;
 }
 
-/** 折線裁切到矩形,可能切成多段 */
+/** 折線裁切到矩形,可能切成多段（自動剔除切點重合造成的零長度重複頂點） */
 export function clipPolyline(line: Pt[], r: Rect): Pt[][] {
+  const EPS_LEN = 1e-4;
   const out: Pt[][] = [];
   let cur: Pt[] = [];
   for (let i = 0; i + 1 < line.length; i++) {
@@ -109,8 +110,15 @@ export function clipPolyline(line: Pt[], r: Rect): Pt[][] {
       continue;
     }
     const [a, b] = seg;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < EPS_LEN) {
+      if (b[0] !== line[i + 1][0] || b[1] !== line[i + 1][1]) {
+        if (cur.length > 1) out.push(cur);
+        cur = [];
+      }
+      continue;
+    }
     const last = cur[cur.length - 1];
-    if (last && Math.hypot(last[0] - a[0], last[1] - a[1]) < 1e-6) {
+    if (last && Math.hypot(last[0] - a[0], last[1] - a[1]) < EPS_LEN) {
       cur.push(b);
     } else {
       if (cur.length > 1) out.push(cur);
@@ -118,7 +126,7 @@ export function clipPolyline(line: Pt[], r: Rect): Pt[][] {
     }
     // 線段被裁掉尾端時,下一段不會接續
     if (b[0] !== line[i + 1][0] || b[1] !== line[i + 1][1]) {
-      out.push(cur);
+      if (cur.length > 1) out.push(cur);
       cur = [];
     }
   }
@@ -126,8 +134,9 @@ export function clipPolyline(line: Pt[], r: Rect): Pt[][] {
   return out.filter((l) => l.length > 1);
 }
 
-/** 帶高程 elev 的 3D 折線裁切到矩形:在矩形邊界處自動線性插值高度 y,確保相鄰分塊邊界高程零接縫 */
+/** 帶高程 elev 的 3D 折線裁切到矩形:在矩形邊界處自動線性插值高度 y,確保相鄰分塊邊界高程零接縫（且剔除零長度重複頂點） */
 export function clipPolyline3D(line: Pt[], elev: number[], r: Rect): { pts: Pt[]; elev: number[] }[] {
+  const EPS_LEN = 1e-4;
   const out: { pts: Pt[]; elev: number[] }[] = [];
   let curPts: Pt[] = [];
   let curElev: number[] = [];
@@ -140,12 +149,20 @@ export function clipPolyline3D(line: Pt[], elev: number[], r: Rect): { pts: Pt[]
       continue;
     }
     const [a, b, t0, t1] = seg;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < EPS_LEN) {
+      if (b[0] !== line[i + 1][0] || b[1] !== line[i + 1][1]) {
+        if (curPts.length > 1) out.push({ pts: curPts, elev: curElev });
+        curPts = [];
+        curElev = [];
+      }
+      continue;
+    }
     const y0 = elev[i] ?? 0;
     const y1 = elev[i + 1] ?? y0;
     const ya = y0 + (y1 - y0) * t0;
     const yb = y0 + (y1 - y0) * t1;
     const last = curPts[curPts.length - 1];
-    if (last && Math.hypot(last[0] - a[0], last[1] - a[1]) < 1e-6) {
+    if (last && Math.hypot(last[0] - a[0], last[1] - a[1]) < EPS_LEN) {
       curPts.push(b);
       curElev.push(yb);
     } else {
@@ -154,7 +171,7 @@ export function clipPolyline3D(line: Pt[], elev: number[], r: Rect): { pts: Pt[]
       curElev = [ya, yb];
     }
     if (b[0] !== line[i + 1][0] || b[1] !== line[i + 1][1]) {
-      out.push({ pts: curPts, elev: curElev });
+      if (curPts.length > 1) out.push({ pts: curPts, elev: curElev });
       curPts = [];
       curElev = [];
     }
