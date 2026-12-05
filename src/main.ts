@@ -187,9 +187,11 @@ async function boot() {
     highway: 'trunk' | 'motorway',
     nearX: number,
     nearZ: number,
-    label: string,
+    shortLabel: string,
+    fullLabel: string,
     glyph: string,
     color: string,
+    preferDir: 'N' | 'S' | 'E' | 'W' = 'N',
   ) => {
     let best: { d: number; x: number; z: number; elevY: number; headingDeg: number } | null = null;
     for (const w of world.roads) {
@@ -197,29 +199,39 @@ async function boot() {
       for (let i = 0; i + 3 < w.points.length; i += 2) {
         const ax = w.points[i], az = w.points[i + 1];
         const bx = w.points[i + 2], bz = w.points[i + 3];
-        if (bz >= az) continue; // 優先取北上方向 (-Z)
+        const dx = bx - ax, dz = bz - az;
+        if (preferDir === 'N' && dz >= 0) continue;
+        if (preferDir === 'S' && dz <= 0) continue;
+        if (preferDir === 'E' && dx <= 0) continue;
+        if (preferDir === 'W' && dx >= 0) continue;
         const idx = i / 2;
         const my = ((w.elev[idx] ?? 0) + (w.elev[idx + 1] ?? 0)) * 0.5;
         if (my < 5.0) continue;
         const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
         const d = Math.hypot(mx - nearX, mz - nearZ);
         if (!best || d < best.d) {
-          const headingDeg = ((Math.atan2(bx - ax, -(bz - az)) * 180) / Math.PI + 360) % 360;
+          const headingDeg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
           best = { d, x: mx, z: mz, elevY: my, headingDeg };
         }
       }
     }
     if (best) {
       highwayShortcuts.push({
-        label,
+        label: shortLabel,
         glyph,
         color,
-        target: { x: best.x, z: best.z, elevY: best.elevY, headingDeg: best.headingDeg, label },
+        target: { x: best.x, z: best.z, elevY: best.elevY, headingDeg: best.headingDeg, label: fullLabel },
       });
     }
   };
-  findElevatedShortcut('trunk', 6165, 45, '台 74 線高架（太原段）', '74', '#C92A2A');
-  findElevatedShortcut('motorway', -2900, -1070, '國道一號主線（台中段）', '1', '#0E6B42');
+  findElevatedShortcut('trunk', -3750, 2200, '南屯段', '台 74 線高架（南屯段）', '74', '#C92A2A', 'N');
+  findElevatedShortcut('trunk', -2850, -1400, '西屯段', '台 74 線高架（西屯段）', '74', '#C92A2A', 'N');
+  findElevatedShortcut('trunk', -120, -3850, '中清段', '台 74 線高架（中清段）', '74', '#C92A2A', 'E');
+  findElevatedShortcut('trunk', 2600, -3880, '潭子段', '台 74 線高架（潭子段）', '74', '#C92A2A', 'E');
+  findElevatedShortcut('trunk', 6250, -3150, '潭興段', '台 74 線高架（潭興段）', '74', '#C92A2A', 'S');
+  findElevatedShortcut('trunk', 6165, 45, '太原段', '台 74 線高架（太原段）', '74', '#C92A2A', 'N');
+  findElevatedShortcut('trunk', 5100, 2700, '太平大里段', '台 74 線高架（太平大里段）', '74', '#C92A2A', 'N');
+  findElevatedShortcut('motorway', -2900, -1070, '國一台中段', '國道一號主線（台中段）', '1', '#0E6B42', 'N');
   bigMap.setShortcuts(highwayShortcuts);
 
   bigMap.describePoint = (wx, wz, hitRadiusM) => {
