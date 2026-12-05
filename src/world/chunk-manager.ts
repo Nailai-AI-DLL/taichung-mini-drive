@@ -102,6 +102,17 @@ export class WorldChunkManager {
     return res;
   }
 
+  /** 高空俯視鏡頭（Camera 3）行經文心路高架捷運下方時，暫時隱藏鄰近的捷運橋面與站體屋頂，避免遮蔽路面與主角車（BUG-016） */
+  setMrtOverheadHidden(hidden: boolean, px: number, pz: number) {
+    for (const [key, l] of this.live) {
+      const c = this.world.chunks.get(key);
+      const hide = hidden && !!c && distToChunk(c, px, pz) < 160;
+      for (const o of l.objects[0]) {
+        if (o.userData.mrtOverhead) o.visible = !hide;
+      }
+    }
+  }
+
   /** 檢查目標位置半徑 radius 公尺內的分區 Tile 與 250 m 格子是否皆已載入完畢(大地圖快速移動預載用) */
   isAreaReady(x: number, z: number, radius = 350): boolean {
     const cat = this.world.tiles;

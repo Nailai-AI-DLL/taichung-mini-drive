@@ -609,12 +609,61 @@ function main() {
         }
         r.status = 'removed';
       }
-      if (r.status === 'removed') {
+      if (r.status === 'removed' || (r.status === 'through-service' && buildings[i].h < 50)) {
         inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
         buildings.splice(i, 1);
         inc('buildingsRemovedOnRoad');
         inc('buildings', -1);
       } else if (r.status === 'through-service') inc('buildingsOverServiceRoad');
+    }
+    // 清除與河道（waterways）水體重疊的建物（如綠川南岸突出河道的灰盒，BUG-016），以 100 m 網格加速查詢
+    type WwSeg = { ax: number; az: number; dx: number; dz: number; l2: number; halfW: number };
+    const wwGrid = new Map<string, WwSeg[]>();
+    const WW_CELL = 100;
+    for (const w of waterways) {
+      const pts = dequantPts(w.pts);
+      const halfW = w.w * 0.5 + 0.5;
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const a = pts[k], b = pts[k + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+        if (l2 < 1e-4) continue;
+        const seg: WwSeg = { ax: a[0], az: a[1], dx, dz, l2, halfW };
+        const x0 = Math.floor((Math.min(a[0], b[0]) - halfW - 30) / WW_CELL);
+        const x1 = Math.floor((Math.max(a[0], b[0]) + halfW + 30) / WW_CELL);
+        const z0 = Math.floor((Math.min(a[1], b[1]) - halfW - 30) / WW_CELL);
+        const z1 = Math.floor((Math.max(a[1], b[1]) + halfW + 30) / WW_CELL);
+        for (let gx = x0; gx <= x1; gx++) {
+          for (let gz = z0; gz <= z1; gz++) {
+            const key = `${gx},${gz}`;
+            let arr = wwGrid.get(key);
+            if (!arr) { arr = []; wwGrid.set(key, arr); }
+            arr.push(seg);
+          }
+        }
+      }
+    }
+    for (let i = buildings.length - 1; i >= 0; i--) {
+      const ring = dequantPts(buildings[i].rings[0]);
+      const ctr = centroid(ring);
+      const segs = wwGrid.get(`${Math.floor(ctr[0] / WW_CELL)},${Math.floor(ctr[1] / WW_CELL)}`);
+      if (!segs) continue;
+      let hitWater = false;
+      for (const s of segs) {
+        for (const [vx, vz] of [ctr, ...ring]) {
+          const t = Math.max(0, Math.min(1, ((vx - s.ax) * s.dx + (vz - s.az) * s.dz) / s.l2));
+          if (Math.hypot(vx - (s.ax + s.dx * t), vz - (s.az + s.dz * t)) < s.halfW) {
+            hitWater = true;
+            break;
+          }
+        }
+        if (hitWater) break;
+      }
+      if (hitWater) {
+        inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
+        buildings.splice(i, 1);
+        inc('buildingsRemovedOnWater');
+        inc('buildings', -1);
+      }
     }
   }
 
@@ -901,6 +950,22 @@ function main() {
         ...(b && { b: b.id, h: b.h / 10 }), ...(lm && { landmark: lm, h: landmarks.find((x) => x.id === lm)!.h / 10 }), ...(c.sign === false && { sign: 0 as const }),
       });
       inc('places');
+    }
+    // 清除壓到獨立景點大看板（如大坑圓環看板）的緊鄰一般建物（BUG-011）
+    const signPlaces = places.filter((p) => !p.b && p.sign !== 0);
+    for (let i = buildings.length - 1; i >= 0; i--) {
+      if (buildings[i].k) continue;
+      const ring = dequantPts(buildings[i].rings[0]);
+      const hitSign = signPlaces.some((sp) => {
+        if (pointInPolygon([sp.px, sp.pz], ring)) return true;
+        return ring.some(([vx, vz]) => Math.hypot(vx - sp.px, vz - sp.pz) < 3.5);
+      });
+      if (hitSign) {
+        inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
+        buildings.splice(i, 1);
+        inc('buildingsRemovedNearPlaceSign');
+        inc('buildings', -1);
+      }
     }
   }
   stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);

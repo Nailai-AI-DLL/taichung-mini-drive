@@ -39,6 +39,9 @@ export class ChaseCamera {
   readonly camera: THREE.PerspectiveCamera;
   smoothing: Smoothing = 'body';
   private mode = 0;
+  isTopDown() {
+    return this.mode === 3;
+  }
   private pos = new THREE.Vector3();
   private target = new THREE.Vector3();
   private initialized = false;

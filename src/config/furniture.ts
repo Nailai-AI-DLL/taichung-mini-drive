@@ -34,8 +34,8 @@ export const LIGHT_HIGHWAYS = ['primary', 'secondary', 'tertiary', 'trunk'] as c
  */
 export const LIGHT_SPACING = 128;
 export const LIGHT_BOTH_SIDES = 16;
-/** 路燈離路緣(公尺) */
-export const LIGHT_CURB = 0.5;
+/** 路燈離路緣(公尺)：內縮至人行道上，避免桿底壓到柏油邊線（BUG-015） */
+export const LIGHT_CURB = 0.9;
 /** 推論:路燈尺寸(公尺):桿高、桿半徑、懸臂伸出長度、燈頭長 */
 export const LIGHT_H = 8;
 export const LIGHT_R = 0.1;

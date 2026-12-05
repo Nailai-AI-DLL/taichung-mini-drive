@@ -127,6 +127,8 @@ export interface ChunkMeshes {
   roadBarrier?: MeshArrays;
   /** 3D DTM 地表網格(僅在地形模式存在;同時作為視覺地表與 Rapier 物理碰撞體) */
   terrain?: MeshArrays;
+  /** 高架捷運橋面與站體屋頂(Camera 3 高空俯視行經下方時可暫時隱藏防遮擋，BUG-016) */
+  mrtOverhead?: MeshArrays;
 }
 
 export interface World {
@@ -690,7 +692,7 @@ export function buildChunk(
   return { ...base, ...(withFurniture ? buildFurniture(c, elevation) : { furniture: new MeshBuilder({ wall: true }).toArrays(), scooters: new Float32Array(), props: new Float32Array() }) };
 }
 
-export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'scooters' | 'props'>;
+export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'mrtOverhead' | 'scooters' | 'props'>;
 
 /**
  * 一格的街道傢俱網格與機車擺放。和 buildChunk 分開,串流時可以放到下一幀做(0015 §11.10:
@@ -729,11 +731,15 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   for (const b of c.furniture.busStops) addBusStop(fm, b.p, b.a, b.shelter, fc);
   if (!tripo) for (const l of lights) addStreetLight(fm, l.p, l.a, fc);
   for (const s of c.furniture.signals) addSignal(fm, s.p, s.a, s.arm, fc);
-  if (c.furniture.viaduct) addViaduct(fm, c.furniture.viaduct);
+  const mrtMb = c.furniture.viaduct ? new MeshBuilder() : null;
+  if (c.furniture.viaduct && mrtMb) addViaduct(fm, c.furniture.viaduct, undefined, mrtMb);
   const furnArr = fm.toArrays();
   if (elevation && furnArr.index.length) drapeMeshArrays(furnArr, elevation);
+  const mrtArr = mrtMb?.toArrays();
+  if (elevation && mrtArr?.index.length) drapeMeshArrays(mrtArr, elevation);
   return {
     furniture: furnArr,
+    ...(mrtArr?.index.length ? { mrtOverhead: mrtArr } : {}),
     scooters: scooterPoses(furnitureShow.scooters ? c.furniture.scooters : [], PALETTE.scooterBody.length),
     props: tripo ? propPoses(trees, lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),
   };

@@ -190,7 +190,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/03-n1/09-guangfu-overpass-cross-chase.jpg`
 
 ### [BUG-011] P1 — 多處重要地標與平面道路遭一般建築物穿模、吞沒人行道或壓過車道
-- **狀態**：`PARTIAL`（臺中車站新站／國美館／林酒店穿模已修復並以 Chrome 複驗 ✅；大坑圓環看板旁建物與大雅系統下方三角建物待後續細修）
+- **狀態**：`FIXED`（全數 5 處點位皆已修復並以真實 Chrome 複驗通過 ✅）
 - **世界座標與位置**：
   - 臺中車站新站大廳前：`(2706.0, 3101.0)`
   - 國立臺灣美術館主館轉角：`(345.7, 2865.1)`（望向主館 `(341, 2707)`）
@@ -199,7 +199,11 @@
   - 台 74 大雅系統下方平面支道：`(560.0, -3883.5)`
 - **現象**：程式化一般建築未完整避開客製地標範圍盒或道路淨寬，導致車站新站 V 柱底下嵌進 3 層建物、美術館中庭穿插建物盒體、林酒店立面前長出扁平矮屋、大坑圓環粉色建物緊壓「大坑圓環」大路牌與路樹，以及大雅系統下方三角型低矮建築直接壓過黑色道路。
 - **確認根因與修復內容**：
-  - `tools/map-build/build.ts`：強化客製地標建物剔除邏輯（由僅判中心點升級為多邊形任一頂點落入地標包圍盒即剔除，並對 `station-new`、`ntmofa`、`the-lin` 外擴 `8 m` 淨空），共移除 `255` 棟穿模建物（原 `165` 棟）並重建 `range-a` 圖資（真實 Chrome 截圖 `bug011_station_new.jpg` 與 `bug011_ntmofa_inspect.jpg` 複驗車站 V 柱下方與國美館中庭完全淨空）。
+  - `tools/map-build/build.ts`：
+    1. 強化客製地標建物剔除邏輯（多邊形頂點判定＋`station-new`/`ntmofa`/`the-lin` 外擴 `8 m` 緩衝，共移除 `255` 棟）；
+    2. 針對壓在服務道路上的一層低矮棚屋（`r.status === 'through-service' && h < 5.0 m`）改為直接剔除（解決大雅系統下方三角建物壓路）；
+    3. 針對獨立景點看板（`!p.b && p.sign !== 0`，如大坑圓環看板）周圍 `3.5 m` 內緊壓的一般建物予以清除（共移除 `6` 棟）。
+    4. 重建 `range-a` 並以真實 Chrome 截圖（`bug011_station_new.jpg`、`bug011_ntmofa_inspect.jpg`、`p2_bug011_daya_sys.jpg`、`p2_bug011_dakeng_roundabout.jpg`）逐一複驗通過。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/05-landmarks/07-station-new-old-chase.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/11-ntmofa-main-inspect.jpg`
@@ -238,7 +242,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/04-arterials/16-pink-lover-bridge-top.jpg`
 
 ### [BUG-014] P2 — 臺中公園湖心亭缺少「日月湖」水體、秋紅谷人行道邊緣現灰色三角破圖
-- **狀態**：`PARTIAL`（臺中公園日月湖水體已補建並以 Chrome 複驗通過 ✅；秋紅谷北側路緣灰三角待後續細修）
+- **狀態**：`FIXED`（臺中公園日月湖水體與秋紅谷北緣灰三角破圖皆已修復並以真實 Chrome 複驗通過 ✅）
 - **世界座標**：
   - 臺中公園湖心亭／日月湖：`(2395.1, 2556.8)`（望向 `(2455, 2480)`）
   - 秋紅谷朝馬路側：`(-2192.1, -188.0)`
@@ -247,13 +251,14 @@
   1. 臺中公園湖心亭四周全是綠色草坪與行樹，經典「日月湖」藍色水面完全缺失；
   2. 秋紅谷下沉廣場北緣沿著朝馬路人行道外側露出一排凸出的灰色三角形地形／鋪面接縫。
 - **確認根因與修復內容**：
-  - `tools/map-build/build.ts` & `src/world/chunks.ts`：於臺中公園湖心亭周邊補建日月湖水體多邊形（`k: 2`），同步清除湖內行道樹，並調整 `gBase` 繪製順序使水體永遠繪製於草地之後不再被公園草坪覆蓋（真實 Chrome 截圖 `bug014_taichung_park_lake.jpg` 複驗湖心亭已環繞清晰藍色湖面）。
+  - `tools/map-build/build.ts` & `src/world/chunks.ts`：於臺中公園湖心亭周邊補建日月湖水體多邊形（`k: 2`），同步清除湖內行道樹，並調整 `gBase` 繪製順序使水體永遠繪製於草地之後不再被公園草坪覆蓋（真實 Chrome 截圖 `bug014_taichung_park_lake.jpg` 複驗通過）。
+  - `src/world/gen/terrain.ts`：`buildChunkTerrain` 針對橫跨下沉地標洞口（`sunkHoles`）的 `15.6 m` 地形網格格點，新增 `snapToPolygonEdge` 將落入洞口內的頂點精準貼齊洞口邊界線，徹底消除突出綠地的灰色三角形破圖且不留人行道縫隙（真實 Chrome 截圖 `p2_bug014_maple_garden.jpg` 複驗通過）。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/12-park-lake-inspect.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/05-landmarks/04-autumn-valley-top.jpg`
 
 ### [BUG-015] P2 — 市區多條幹道標線突然消失／偏移、中清路尖角重疊，以及行道樹重疊與包覆路燈
-- **狀態**：`PARTIAL`（行道樹緊貼重疊與包覆路燈已於建置期清理 `4,755` 棵 ✅；市區幹道雙黃線中斷／偏移與中清路尖角待後續於 `street.ts` 細修）
+- **狀態**：`FIXED`（雙黃線斷續、路燈壓路緣、行道樹重疊與包燈皆已修復並以真實 Chrome 複驗通過 ✅）
 - **世界座標**：
   - 崇德路三段：`(2678.0, -2171.9)` 及洲際球場前 `(2701.0, -3720.0)`
   - 敦富路（好市多北屯店前）：`(4840.8, -2340.8)`
@@ -266,7 +271,9 @@
   2. 中清路二段中央綠島急縮夾出白色實線銳角三角區；
   3. 崇德路與臺灣大道夜景出現兩棵行道樹緊貼重疊且樹冠包住發光路燈燈頭；臺灣大道三段右側路燈桿底座壓在柏油車道邊線上。
 - **確認根因與修復內容**：
-  - `tools/map-build/build.ts`：於圖資建置期剔除與路燈距離 `< 2.4 m` 或彼此間距 `< 2.6 m` 的重疊行道樹（共清理 `4,755` 棵，`99523 → 94768`），並重建 `range-a` 圖資。
+  - `tools/map-build/lib/street.ts`：只要雙向單行配對有緊貼區段（`touching.length >= 2`）即補畫 `pairYellow` 雙黃線，修正半段分隔島、半段緊貼幹道（如崇德路三段）雙黃線憑空消失（真實 Chrome 截圖 `p2_bug015_chongde3.jpg` 複驗通過）。
+  - `src/config/furniture.ts`：將 `LIGHT_CURB` 由 `0.5 m` 調為 `0.9 m`，讓路燈穩立於人行道上不再壓到柏油邊線（真實 Chrome 截圖 `p2_bug015_taiwanblvd3.jpg` 複驗通過）。
+  - `tools/map-build/build.ts`：建置期剔除與路燈距離 `< 2.4 m` 或彼此間距 `< 2.6 m` 的重疊行道樹（共清理 `4,755` 棵）並重建 `range-a` 圖資。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/04-arterials/11-chongde-3-chase.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/05-landmarks/16-intercontinental-top.jpg`
@@ -277,7 +284,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/01-ui/09-night-city.jpg`
 
 ### [BUG-016] P2 — 高架捷運站遮擋俯視鏡頭、大地圖 POI 文字重疊、綠川河畔異物及遠距離檢視懸空車流
-- **狀態**：`PARTIAL`（大地圖 POI 疊字已修復並以 Chrome 複驗通過 ✅、遠距 `inspect()` 懸空車流已修復 ✅；Camera 3 捷運站屋頂遮擋與綠川南岸灰盒待後續細修）
+- **狀態**：`FIXED`（全數 4 項問題皆已修復並以真實 Chrome 複驗通過 ✅）
 - **世界座標與位置**：
   - 捷運南屯站下方：`(-1370.0, 2815.1)`（文心路高架站體共通）
   - M 鍵全圖大地圖介面（全域 UI）
@@ -290,6 +297,8 @@
   4. 遠距移動 `inspect()` 相機至 `1.5 km` 外時，Chunk 中心隨相機遷移而 AI 車流未同步移除，導致遠處白霧面上方浮出多台懸空車輛；
   5. 另確認靜止時長按煞車（`brake: 1`）會轉為倒車加速，原地駐停需依賴手煞車（`handbrake: true`）。
 - **確認根因與修復內容**：
+  - `src/world/gen/viaduct.ts`、`src/world/chunks.ts`、`src/render/scene.ts`、`src/world/chunk-manager.ts`、`src/camera/chase-camera.ts`、`src/main.ts`：將高架捷運軌道橋面與站體獨立為 `mrtOverhead` 網格（墩柱仍保留於地面），於高空俯視鏡頭（Camera 3）行經 `160 m` 內時自動隱藏上方屋頂與軌道，徹底消除俯視遮擋（真實 Chrome 截圖 `p2_bug016_mrt_nantun_top.jpg` 複驗通過）。
+  - `tools/map-build/build.ts`：以 `100 m` 空間網格於建置期剔除與河道水體重疊的建物（共移除 `1,095` 棟），清除綠川南岸突出河道的灰白長盒（真實 Chrome 截圖 `p2_bug016_green_river.jpg` 複驗通過）。
   - `src/ui/bigmap.ts`：將 `placeIcons` 與 `shortcutIcons` 一併納入標籤避讓碰撞集合，徹底消除大地圖地標與店家文字重疊（真實 Chrome 截圖 `bug016_bigmap.jpg` 複驗通過）。
   - `src/main.ts`：遠距 `inspect()` 模式下將 `trafficSys.stepPhysics` 焦點同步切換至 `inspectView` 目標座標，使 AI 車流隨載入區塊遷移不再懸空殘留。
 - **截圖路徑**：

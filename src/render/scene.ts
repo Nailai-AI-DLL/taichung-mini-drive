@@ -385,6 +385,12 @@ export function addChunkFurniture(scene: THREE.Scene, objects: THREE.Object3D[],
       objects.push(m);
     }
   }
+  if (f.mrtOverhead?.index.length) {
+    const m = solidMesh(toGeometry(f.mrtOverhead));
+    m.userData.mrtOverhead = true;
+    scene.add(m);
+    objects.push(m);
+  }
   addScooters(scene, objects, f.scooters, elevation);
   addProps(scene, objects, f.props, elevation);
 }

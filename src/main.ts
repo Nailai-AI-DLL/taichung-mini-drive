@@ -469,6 +469,7 @@ async function boot() {
       followSun(sun, p.x, p.z, p.y);
       chunks.update(p.x, p.z);
     }
+    chunks.setMrtOverheadHidden(cam.isTopDown() && !inspectView, p.x, p.z);
 
     const hit = roadIndex.current(p.x, p.z, hx, hz, p.y - surface.terrainY(p.x, p.z));
     if (tracker.update(hit?.way.name ?? '', dt)) hud.setRoadName(tracker.shown);

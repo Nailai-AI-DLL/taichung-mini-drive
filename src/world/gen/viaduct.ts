@@ -103,7 +103,7 @@ export function addStation(mb: MeshBuilder, s: ViaductSrc['stations'][number], c
   }
 }
 
-export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT) {
+export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT, overheadMb = mb) {
   const c = cfg.colors;
   const deck = hexToRgb(c.deck), parapet = hexToRgb(c.parapet), rail = hexToRgb(c.rail), pier = hexToRgb(c.pier);
   const top = cfg.deckY + cfg.deckDepth;
@@ -115,13 +115,13 @@ export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT) {
     const n: Pt = [-d[1], d[0]];
     // 每段兩端多伸 0.15 m,彎道處不會露縫
     const hl = len / 2 + 0.15;
-    addBox(mb, m, d, hl, cfg.deckWidth / 2, cfg.deckY, top, deck);
+    addBox(overheadMb, m, d, hl, cfg.deckWidth / 2, cfg.deckY, top, deck);
     // 護欄 = 綠線的防護牆:淡黃綠板 + 頂上綠框(照片目視,decisions/0033)
     const off = cfg.deckWidth / 2 - cfg.parapetW / 2;
     for (const s of [1, -1]) {
       const pc: Pt = [m[0] + n[0] * off * s, m[1] + n[1] * off * s];
-      addBox(mb, pc, d, hl, cfg.parapetW / 2, top, top + cfg.parapetH, parapet, false);
-      addBox(mb, pc, d, hl, cfg.parapetW / 2 + 0.06, top + cfg.parapetH, top + cfg.parapetH + 0.18, rail, false);
+      addBox(overheadMb, pc, d, hl, cfg.parapetW / 2, top, top + cfg.parapetH, parapet, false);
+      addBox(overheadMb, pc, d, hl, cfg.parapetW / 2 + 0.06, top + cfg.parapetH, top + cfg.parapetH + 0.18, rail, false);
     }
   }
   for (const p of v.piers) {
@@ -130,7 +130,7 @@ export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT) {
     // 帽梁橫跨橋面:長邊垂直於橋
     addBox(mb, p.p, [-d[1], d[0]], cfg.capHalf[0], cfg.capHalf[1], cfg.deckY - cfg.capH, cfg.deckY, pier);
   }
-  for (const s of v.stations) addStation(mb, s, cfg);
+  for (const s of v.stations) addStation(overheadMb, s, cfg);
 }
 
 /** 墩柱的碰撞:每根一個長方體(橋面、車站在車子上方,不做碰撞) */

@@ -8,6 +8,27 @@ import type { MeshArrays } from '../../map/types';
 /** 單一 250 m 分塊地形網格細分格數(每格 250 / 16 ≈ 15.6 m,曲面誤差 < 4 cm 且頂點數仍極少:289 點 / 512 三角形) */
 export const TERRAIN_CHUNK_DIVS = 16;
 
+/** 將落入下沉洞多邊形內的地形網格頂點貼齊至洞口最近邊界，避免粗糙格點三角形凸出蓋住下沉地標（BUG-014） */
+function snapToPolygonEdge(p: Pt, ring: readonly Pt[]): Pt {
+  let bestD = Infinity;
+  let best: Pt = p;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const l2 = dx * dx + dz * dz;
+    if (l2 < 1e-8) continue;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2));
+    const qx = a[0] + dx * t, qz = a[1] + dz * t;
+    const d = Math.hypot(p[0] - qx, p[1] - qz);
+    if (d < bestD) {
+      bestD = d;
+      best = [qx, qz];
+    }
+  }
+  return best;
+}
+
 /**
  * 為一個 250 m 分塊生成 3D 地表網格(作為視覺地面 + Rapier 物理碰撞面)。
  * 若分塊內有下沉地標外框(sunkHoles,如秋紅谷),外框內部的三角形會自動挖空,讓下沉模型露出來。
@@ -30,26 +51,60 @@ export function buildChunkTerrain(
   );
 
   const verts: number[] = new Array((divs + 1) * (divs + 1));
+  const coords: Pt[] = new Array((divs + 1) * (divs + 1));
   for (let r = 0; r <= divs; r++) {
     const z = minZ + r * dz;
     for (let c = 0; c <= divs; c++) {
       const x = minX + c * dx;
       const y = elevation.sampleY(x, z);
       const [nx, ny, nz] = elevation.sampleNormal(x, z);
-      verts[r * (divs + 1) + c] = mb.vertex(x, y, z, nx, ny, nz, rgb);
+      const idx = r * (divs + 1) + c;
+      verts[idx] = mb.vertex(x, y, z, nx, ny, nz, rgb);
+      coords[idx] = [x, z];
     }
   }
 
+  const emitTri = (a: number, pa: Pt, b: number, pb: Pt, c: number, pc: Pt) => {
+    if (Math.abs((pb[0] - pa[0]) * (pc[1] - pa[1]) - (pb[1] - pa[1]) * (pc[0] - pa[0])) < 1e-3) return;
+    if (mb.isUpward(a, b, c)) mb.tri(a, b, c);
+    else mb.tri(a, c, b);
+  };
+
   for (let r = 0; r < divs; r++) {
     for (let c = 0; c < divs; c++) {
-      const cx = minX + (c + 0.5) * dx;
-      const cz = minZ + (r + 0.5) * dz;
-      if (holes.length && holes.some((h) => pointInPolygon([cx, cz], h))) continue;
+      const k00 = r * (divs + 1) + c;
+      const k10 = r * (divs + 1) + c + 1;
+      const k01 = (r + 1) * (divs + 1) + c;
+      const k11 = (r + 1) * (divs + 1) + c + 1;
 
-      const i00 = verts[r * (divs + 1) + c];
-      const i10 = verts[r * (divs + 1) + c + 1];
-      const i01 = verts[(r + 1) * (divs + 1) + c];
-      const i11 = verts[(r + 1) * (divs + 1) + c + 1];
+      const i00 = verts[k00], i10 = verts[k10], i01 = verts[k01], i11 = verts[k11];
+      if (holes.length) {
+        const ks = [k00, k10, k01, k11];
+        const inHole = ks.map((k) => holes.find((h) => pointInPolygon(coords[k], h)));
+        const inCount = inHole.filter(Boolean).length;
+        if (inCount === 4) continue;
+        if (inCount === 0) {
+          const cx = minX + (c + 0.5) * dx;
+          const cz = minZ + (r + 0.5) * dz;
+          if (holes.some((h) => pointInPolygon([cx, cz], h))) continue;
+        } else {
+          // 跨洞口格點：將落入洞內的頂點貼齊洞口邊界，既不留縫隙也不凸出成灰三角
+          const snap = (k: number, h: Pt[] | undefined): [number, Pt] => {
+            if (!h) return [verts[k], coords[k]];
+            const p = snapToPolygonEdge(coords[k], h);
+            const sy = elevation.sampleY(p[0], p[1]);
+            const [nx, ny, nz] = elevation.sampleNormal(p[0], p[1]);
+            return [mb.vertex(p[0], sy, p[1], nx, ny, nz, rgb), p];
+          };
+          const [s00, p00] = snap(k00, inHole[0]);
+          const [s10, p10] = snap(k10, inHole[1]);
+          const [s01, p01] = snap(k01, inHole[2]);
+          const [s11, p11] = snap(k11, inHole[3]);
+          emitTri(s00, p00, s01, p01, s10, p10);
+          emitTri(s10, p10, s01, p01, s11, p11);
+          continue;
+        }
+      }
 
       // 確保法向量朝上(+Y)
       if (mb.isUpward(i00, i01, i10)) {

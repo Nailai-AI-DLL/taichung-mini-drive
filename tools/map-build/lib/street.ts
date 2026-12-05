@@ -225,8 +225,9 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
     const ps = pairs[xi].filter((p) => !merged.some((z) => p.s >= z.s0 && p.s <= z.s1));
     const touching = ps.filter(isTouching);
     const shared = ps.length && touching.length * 2 >= ps.length ? Math.min(x.width / 2, Math.min(...touching.map((p) => p.d)) / 2) : undefined;
+    // 只要路段有緊貼對向車道區段即畫雙黃線，避免半段分隔島、半段緊貼的幹道（如崇德路三段）雙黃線憑空消失（BUG-015）
+    if (touching.length >= 2) strips.push(...pairYellow(x, ps));
     if (shared !== undefined) {
-      strips.push(...pairYellow(x, ps));
       // lanePlan 的單行 + shared:左緣 = shared − YELLOW_HALF(左正右負)→ 往右的距離取負號
       if (x.oneway) laneStart[x.id] = -(shared - YELLOW_HALF);
     }
