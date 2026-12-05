@@ -388,11 +388,13 @@ function main() {
       r.lanes = osmLanes;
     }
   }
-  // 台 74 高架主線與其地面銜接地下道（如中清地下道）統一為 9.6 m / 3 車道，確保地下道口進出無寬度階差
+  // 台 74 高架主線與其地面銜接地下道統一為 9.6 m / 3 車道，國道一號單向主線統一為 13.6 m，消除寬度階差造成的護欄缺口
   for (const r of roads) {
     if (r.highway === 'trunk' && r.oneway) {
       r.width = 9.6;
       r.lanes = 3;
+    } else if (r.highway === 'motorway' && r.oneway) {
+      r.width = 13.6;
     }
   }
   // 依相鄰平行單行車道的真實中心距夾制寬度，防止台 74／國道南北向與平面快慢車道重疊打架
@@ -535,6 +537,21 @@ function main() {
     // 有查到實際高度(landmarks.json 的 height,附出處)就用實際值,否則用 OSM 標籤或樓層推估
     const h = l.height ?? e.h;
     landmarks.push({ id: l.id, name: l.name, model: l.model, x: round2(x), z: round2(z), h: Math.round(h * 10), ...(l.sink && { sink: l.sink }), rings: e.rings.map((r) => qPts(r.map(([px, pz]) => [px - x, pz - z] as Pt))) });
+    // 臺中公園湖心亭：若 OSM 未標出日月湖水體多邊形，於湖心亭周圍補齊日月湖水面（BUG-014）
+    if (l.id === 'taichung-park-pavilion') {
+      const hasLake = areas.some((a) => a.k === 2 && pointInPolygon([x, z], dequantPts(a.ring)));
+      if (!hasLake) {
+        const lakeRing: Pt[] = [];
+        for (let k = 0; k < 24; k++) {
+          const ang = (k / 24) * Math.PI * 2;
+          const rx = 56 + Math.sin(ang * 2) * 8;
+          const rz = 40 + Math.cos(ang * 3) * 5;
+          lakeRing.push([x - 10 + Math.cos(ang) * rx, z + 6 + Math.sin(ang) * rz]);
+        }
+        areas.push({ k: 2, ring: qPts(lakeRing) });
+        inc('waterAreas');
+      }
+    }
     // 下沉地標:地面在這裡挖洞,外框內的水面、綠地由模型自己畫
     if (l.sink) {
       for (let i = areas.length - 1; i >= 0; i--) {
@@ -544,12 +561,29 @@ function main() {
         }
       }
     }
+    const landmarkBoxes = e.rings.map((r) => {
+      let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+      for (const [x, z] of r) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      return { minX, minZ, maxX, maxZ };
+    });
+    const useBoxClear = !l.sink && (l.id === 'station-new' || l.id === 'ntmofa' || l.id === 'the-lin');
+    const pad = useBoxClear ? 8 : l.sink ? 0 : 3;
     for (let i = buildings.length - 1; i >= 0; i--) {
-      // 建物圖的凹多邊形用內部代表點(0039 驗收);OSM 建築維持原本的頂點平均中心,結果不變
-      // 建物圖(凹多邊形多)的頂點平均中心或內部代表點任一個在地標內就挖掉;OSM 建築維持原本只看頂點平均中心
+      // 建物圖(凹多邊形多)的頂點平均中心、內部代表點或任一外框頂點落在地標內即挖除；主要立體地標並以包圍盒外擴清出緩衝，防穿模（BUG-011）
       const ring = dequantPts(buildings[i].rings[0]);
       const cs = buildings[i].g ? [centroid(ring), interiorPoint(ring)] : [centroid(ring)];
-      if (e.rings.some((r) => cs.some((c) => pointInPolygon(c, r)))) {
+      const inPoly = e.rings.some((r) => cs.some((c) => pointInPolygon(c, r)) || (!l.sink && ring.some((v) => pointInPolygon(v, r))));
+      const inPaddedBox =
+        useBoxClear &&
+        landmarkBoxes.some((b) =>
+          cs.some(([cx, cz]) => cx >= b.minX - pad && cx <= b.maxX + pad && cz >= b.minZ - pad && cz <= b.maxZ + pad),
+        );
+      if (inPoly || inPaddedBox) {
         inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
         buildings.splice(i, 1);
         inc('buildingsRemovedUnderLandmarks');
@@ -870,6 +904,97 @@ function main() {
     }
   }
   stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);
+  // 建置期清除會穿透高架隔音牆的平面路燈（BUG-009），及落入地下道車道／水體／過密重疊／包覆路燈的行道樹（BUG-012 / 014 / 015），確保 world.json 與碰撞數 100% 一致
+  if (furniture) {
+    const elevRoads = roads
+      .filter((r) => r.elev && r.elev.some((v) => v > 3))
+      .map((r) => ({ pts: dequantPts(r.pts), elev: r.elev!.map((v) => v / QUANT), halfW: r.width * 0.5 }));
+    const keptLights: number[] = [];
+    const lightPts: Pt[] = [];
+    for (let i = 0; i + 2 < furniture.lights.length; i += 3) {
+      const lx = furniture.lights[i] / QUANT, lz = furniture.lights[i + 1] / QUANT;
+      const a = furniture.lights[i + 2] / 1000;
+      const tipX = lx + Math.cos(a) * 2.1, tipZ = lz + Math.sin(a) * 2.1;
+      let hitElev = false;
+      for (const er of elevRoads) {
+        const clear = er.halfW + 2.4;
+        for (let k = 0; k + 1 < er.pts.length; k++) {
+          const e0 = er.elev[k], e1 = er.elev[k + 1];
+          if (Math.max(e0, e1) < 0.35 || Math.min(e0, e1) > 11.5) continue;
+          const p0 = er.pts[k], p1 = er.pts[k + 1];
+          if (lx < Math.min(p0[0], p1[0]) - clear - 3 || lx > Math.max(p0[0], p1[0]) + clear + 3 || lz < Math.min(p0[1], p1[1]) - clear - 3 || lz > Math.max(p0[1], p1[1]) + clear + 3) continue;
+          const dx = p1[0] - p0[0], dz = p1[1] - p0[1], l2 = dx * dx + dz * dz;
+          if (l2 < 1e-4) continue;
+          for (const [px, pz] of [[lx, lz], [tipX, tipZ]] as Pt[]) {
+            const t = Math.max(0, Math.min(1, ((px - p0[0]) * dx + (pz - p0[1]) * dz) / l2));
+            const ey = e0 + (e1 - e0) * t;
+            if (ey >= 0.35 && ey <= 11.5 && Math.hypot(px - (p0[0] + dx * t), pz - (p0[1] + dz * t)) < clear) {
+              hitElev = true;
+              break;
+            }
+          }
+          if (hitElev) break;
+        }
+        if (hitElev) break;
+      }
+      if (!hitElev) {
+        keptLights.push(furniture.lights[i], furniture.lights[i + 1], furniture.lights[i + 2]);
+        lightPts.push([lx, lz]);
+      }
+    }
+    furniture.lights = keptLights;
+    stats.furnitureLights = furniture.lights.length / 3;
+
+    // 過濾落入水體（如日月湖）、地下道車道、過密重疊或包覆路燈的樹
+    const underpassRoads = roads
+      .filter((r) => r.name.includes('地下道') || (!r.elev && r.highway === 'trunk'))
+      .map((r) => ({ pts: dequantPts(r.pts), halfW: r.width * 0.5 + 0.3 }));
+    const waterPolys = areas.filter((a) => a.k === 2).map((a) => dequantPts(a.ring));
+    const cellKey = (x: number, z: number) => `${Math.floor(x / 10)},${Math.floor(z / 10)}`;
+    const lightGrid = new Map<string, Pt[]>();
+    for (const lp of lightPts) {
+      const k = cellKey(lp[0], lp[1]);
+      (lightGrid.get(k) ?? lightGrid.set(k, []).get(k)!).push(lp);
+    }
+    const treeGrid = new Map<string, Pt[]>();
+    const keptTrees: number[] = [];
+    for (let i = 0; i + 2 < furniture.trees.length; i += 3) {
+      const tx = furniture.trees[i] / QUANT, tz = furniture.trees[i + 1] / QUANT;
+      if (waterPolys.some((w) => pointInPolygon([tx, tz], w))) continue;
+      let bad = false;
+      for (const ur of underpassRoads) {
+        for (let k = 0; k + 1 < ur.pts.length; k++) {
+          const p0 = ur.pts[k], p1 = ur.pts[k + 1];
+          const dx = p1[0] - p0[0], dz = p1[1] - p0[1], l2 = dx * dx + dz * dz;
+          if (l2 < 1e-4) continue;
+          const t = Math.max(0, Math.min(1, ((tx - p0[0]) * dx + (tz - p0[1]) * dz) / l2));
+          if (Math.hypot(tx - (p0[0] + dx * t), tz - (p0[1] + dz * t)) < ur.halfW) { bad = true; break; }
+        }
+        if (bad) break;
+      }
+      if (bad) continue;
+      const gx = Math.floor(tx / 10), gz = Math.floor(tz / 10);
+      for (let ox = -1; ox <= 1 && !bad; ox++) {
+        for (let oz = -1; oz <= 1 && !bad; oz++) {
+          const ck = `${gx + ox},${gz + oz}`;
+          for (const lp of lightGrid.get(ck) ?? []) {
+            if (Math.hypot(tx - lp[0], tz - lp[1]) < 2.4) { bad = true; break; }
+          }
+          if (bad) break;
+          for (const prev of treeGrid.get(ck) ?? []) {
+            if (Math.hypot(tx - prev[0], tz - prev[1]) < 2.6) { bad = true; break; }
+          }
+        }
+      }
+      if (!bad) {
+        keptTrees.push(furniture.trees[i], furniture.trees[i + 1], furniture.trees[i + 2]);
+        const ck = `${gx},${gz}`;
+        (treeGrid.get(ck) ?? treeGrid.set(ck, []).get(ck)!).push([tx, tz]);
+      }
+    }
+    furniture.trees = keptTrees;
+    stats.furnitureTrees = furniture.trees.length / 3;
+  }
   for (const k of Object.keys(stats)) stats[k] = round2(stats[k]);
   const json: WorldJson = {
     version: 2,

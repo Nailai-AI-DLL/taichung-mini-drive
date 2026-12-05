@@ -5,7 +5,7 @@ import { isInterchangeRampEnabled, subdivideElevatedPolyline } from '../map/elev
 import { QUANT, roadWayOf, type MeshArrays, type RoadWay, type WorldJson, type WorldStreet } from '../map/types';
 import type { WorldTileCatalog } from '../map/tiles';
 import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB } from '../config/street';
-import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, type Pt, type Rect } from './gen/geom';
+import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, pointInPolygon, type Pt, type Rect } from './gen/geom';
 import { dashes, miterNormals, offsetLine } from './gen/polyline';
 import { MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addRibbon } from './gen/ribbon';
@@ -14,7 +14,7 @@ import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuild
 import type { ElevationSampler } from './surface';
 import { extrude, PLAIN_CODE } from './gen/extrude';
 import { addRoofProps } from './gen/roof-props';
-import { addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
+import { addBox, addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
 import { PROP_TREE_SCALE, propsMode } from '../config/props';
 import { addViaduct, viaductCollision, viaductSpans, type ViaductSrc } from './gen/viaduct';
 import { BUS_POLE_HIT_R, BUS_SHELTER_D, BUS_SHELTER_H, BUS_SHELTER_L, LIGHT_HIT_R, POST_HIT_H, SCOOTER_H, SCOOTER_LEN, SCOOTER_SLOT, SIGNAL_HIT_R, TREE_HIT_R, furnitureShow } from '../config/furniture';
@@ -47,6 +47,7 @@ interface RoadPiece {
   lanes?: number;
   oneway?: boolean;
   highway?: string;
+  name?: string;
 }
 
 /** 街道細節的平面四邊形:枕木線、分隔島(路緣 / 植栽) */
@@ -188,8 +189,8 @@ export function decodeWorld(json: WorldJson): World {
     const rawElev = r.elev ? r.elev.map((v) => v / QUANT) : undefined;
     const isElev = !!rawElev && rawElev.some((y) => y > 0.05);
     if (isElev) {
-      // 台 74 高架主線寬度與車道數統一為標準 3 車道（9.6 m），消除相接 OSM 分段寬度微差造成的護欄接點錯位
-      const effWidth = r.highway === 'trunk' && r.oneway ? 9.6 : r.width;
+      // 台 74 高架主線統一為 9.6 m / 3 車道，國道一號單向主線統一為 13.6 m，消除相接 OSM 分段寬度微差造成的護欄缺口與錯位（BUG-007）
+      const effWidth = r.highway === 'trunk' && r.oneway ? 9.6 : r.highway === 'motorway' && r.oneway ? 13.6 : r.width;
       const effLanes = r.highway === 'trunk' && r.oneway ? 3 : r.lanes;
       const sub = subdivideElevatedPolyline(pts, rawElev!, undefined, 8);
       each(sub.pts, 24, (c) => {
@@ -229,7 +230,7 @@ export function decodeWorld(json: WorldJson): World {
     each(pts, 0, (c) => {
       for (const piece of clipPolyline(pts, c.rect)) {
         const curbs = detailRect && r.sidewalk > 0 ? clipPolyline(piece, detailRect) : [];
-        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway });
+        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway, name: r.name });
       }
     });
   }
@@ -412,16 +413,82 @@ export function colliderMeshes(m: ChunkMeshes): MeshArrays[] {
   return [m.buildings, ...m.landmarkSolids, ...(m.roadBarrier?.index.length ? [m.roadBarrier] : [])];
 }
 
+/** 為跨越河川水體的平面橋樑（精武大橋、浪漫粉紅情人橋等）補齊兩側實體防墜護欄與地標粉紅斜張塔（BUG-013） */
+function addRiverBridgeRailings(
+  mb: MeshBuilder,
+  groundRoads: readonly RoadPiece[],
+  waterways: readonly { pts: Pt[]; w: number }[],
+  areas: readonly { ring: Pt[]; k: 0 | 1 | 2 }[],
+) {
+  const waterPolys = areas.filter((a) => a.k === 2);
+  if (!waterways.length && !waterPolys.length) return;
+  const concreteRgb = hexToRgb('#D8DCE0');
+  const railRgb = hexToRgb('#5A6772');
+  const pinkRgb = hexToRgb('#F472B6');
+  const pinkLightRgb = hexToRgb('#FBCFE8');
+
+  const isOverWater = (mx: number, mz: number): boolean => {
+    for (const w of waterways) {
+      const lim = w.w * 0.5 + 3.5;
+      for (let i = 0; i + 1 < w.pts.length; i++) {
+        const a = w.pts[i], b = w.pts[i + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1];
+        const l2 = dx * dx + dz * dz;
+        if (l2 < 1e-4) continue;
+        const t = Math.max(0, Math.min(1, ((mx - a[0]) * dx + (mz - a[1]) * dz) / l2));
+        if (Math.hypot(mx - (a[0] + dx * t), mz - (a[1] + dz * t)) < lim) return true;
+      }
+    }
+    return waterPolys.some((a) => pointInPolygon([mx, mz], a.ring));
+  };
+
+  for (const r of groundRoads) {
+    if (r.pts.length < 2) continue;
+    const isNamedBridge = !!r.name && (r.name.includes('大橋') || r.name.includes('情人橋'));
+    const isPinkBridge = !!r.name && r.name.includes('情人橋');
+    const halfW = r.width * 0.5 + 0.25;
+    let placedPinkArch = false;
+    for (let i = 0; i + 1 < r.pts.length; i++) {
+      const a = r.pts[i], b = r.pts[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const len = Math.hypot(dx, dz);
+      if (len < 1.0) continue;
+      const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+      if (!isNamedBridge && !isOverWater(mx, mz)) continue;
+      const dir: Pt = [dx / len, dz / len];
+      const sn: Pt = [dz / len, -dx / len];
+      const sides: readonly (1 | -1)[] = r.oneway ? [-1] : [1, -1];
+      for (const side of sides) {
+        const rx = mx + sn[0] * halfW * side;
+        const rz = mz + sn[1] * halfW * side;
+        addBox(mb, [rx, rz], dir, len * 0.5, 0.22, 0.0, 0.72, concreteRgb);
+        addBox(mb, [rx, rz], dir, len * 0.5, 0.14, 0.72, 1.02, isPinkBridge ? pinkRgb : railRgb);
+      }
+      if (isPinkBridge && !placedPinkArch && isOverWater(mx, mz)) {
+        placedPinkArch = true;
+        const archOff = halfW + 0.35;
+        const pL: Pt = [mx + sn[0] * archOff, mz + sn[1] * archOff];
+        const pR: Pt = [mx - sn[0] * archOff, mz - sn[1] * archOff];
+        addBox(mb, pL, dir, 0.45, 0.45, 0.0, 14.0, pinkRgb);
+        addBox(mb, pR, dir, 0.45, 0.45, 0.0, 14.0, pinkRgb);
+        addBox(mb, [mx, mz], dir, 0.42, archOff + 0.45, 12.6, 14.2, pinkRgb);
+        addBox(mb, [mx, mz], dir, 0.25, archOff + 0.25, 11.2, 11.7, pinkLightRgb);
+      }
+    }
+  }
+}
+
 /** 街道傢俱的碰撞形狀(世界座標):樹幹、路燈、號誌桿各一個圓柱,一排機車一個長方體;物理端用 addStaticFurniture 加入 */
 export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): FurnitureCollision {
   const f = c.furniture;
   const trees = furnitureShow.trees ? f.trees : [];
   const scooters = furnitureShow.scooters ? f.scooters : [];
+  const lights = f.lights;
   const yOpt = (x: number, z: number) => (elevation ? { y: elevation.sampleY(x, z) } : {});
   return {
     posts: [
       ...trees.map((p) => ({ x: p[0], z: p[1], ...yOpt(p[0], p[1]), r: TREE_HIT_R })),
-      ...f.lights.map((l) => ({ x: l.p[0], z: l.p[1], ...yOpt(l.p[0], l.p[1]), r: LIGHT_HIT_R })),
+      ...lights.map((l) => ({ x: l.p[0], z: l.p[1], ...yOpt(l.p[0], l.p[1]), r: LIGHT_HIT_R })),
       ...f.signals.map((s) => ({ x: s.p[0], z: s.p[1], ...yOpt(s.p[0], s.p[1]), r: SIGNAL_HIT_R })),
       ...f.busStops.filter((b) => !b.shelter).map((b) => ({ x: b.p[0], z: b.p[1], ...yOpt(b.p[0], b.p[1]), r: BUS_POLE_HIT_R })),
     ],
@@ -452,6 +519,7 @@ export function buildChunk(
   withFurniture = true,
   elevation?: ElevationSampler,
   sunkHoles: readonly Pt[][] = [],
+  worldBounds?: readonly [number, number, number, number],
 ): ChunkMeshes {
   const road = hexToRgb(PALETTE.road);
   const sidewalk = hexToRgb(PALETTE.sidewalk);
@@ -484,9 +552,10 @@ export function buildChunk(
   const maxCross = elevation ? 10 : 0;
   const maxPolyEdge = elevation ? 16 : 0;
 
-  // 1. 地面底層(renderOrder = 1, depthWrite = false):嚴格依 綠地/水面 → 水道 → 人行道 → 路緣石 繪製
+  // 1. 地面底層(renderOrder = 1, depthWrite = false):嚴格依 綠地/球場 → 水面/水道 → 人行道 → 路緣石 繪製（確保公園內湖泊如日月湖永遠浮於草坪上方）
   const gBase = new MeshBuilder();
-  for (const a of c.areas) gBase.flatPolygon(a.ring, a.k === 2 ? Y_WATER : Y_AREA, areaRgb[a.k], [], maxPolyEdge);
+  for (const a of c.areas) if (a.k !== 2) gBase.flatPolygon(a.ring, Y_AREA, areaRgb[a.k], [], maxPolyEdge);
+  for (const a of c.areas) if (a.k === 2) gBase.flatPolygon(a.ring, Y_WATER, areaRgb[2], [], maxPolyEdge);
   for (const w of c.waterways) addRibbon(gBase, lineForGround(w.pts), w.w, Y_WATER, water, true, maxCross);
   // 單行分隔幹道（左側緊鄰另一條平行平面車道或中央分隔島，如環中東路、太原路）只在外側（右側）畫人行道，避免灰色人行道溢出覆蓋中央分隔帶與相鄰車道
   const hasLeftParallelGround = (r: RoadPiece): boolean => {
@@ -566,8 +635,9 @@ export function buildChunk(
   const deckMb = new MeshBuilder({ wall: true });
   const barrierMb = new MeshBuilder({ wall: true });
   if (elevatedRoads.length) {
-    addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, groundRoads);
+    addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, groundRoads, undefined, worldBounds);
   }
+  addRiverBridgeRailings(barrierMb, groundRoads, c.waterways, c.areas);
   const roadDeckArr = deckMb.toArrays();
   const roadBarrierArr = barrierMb.toArrays();
   if (elevation) {
@@ -651,12 +721,13 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   fm.code = PLAIN_CODE;
   const fc = furnitureColors();
   const tripo = propsMode() === 'tripo';
+  const lights = c.furniture.lights;
   const trees = furnitureShow.trees ? c.furniture.trees : [];
   const treeCodes = furnitureShow.trees ? c.furniture.treeKinds : [];
   // 樹不進這一格的網格:Tripo 模式用 GLB 樣板、程式生成模式用 5 種樹形樣板,都是 InstancedMesh(0044)
   for (const s of c.furniture.signs) addSign(fm, s.p, s.a, s.y0, s.y1, s.c, fc);
   for (const b of c.furniture.busStops) addBusStop(fm, b.p, b.a, b.shelter, fc);
-  if (!tripo) for (const l of c.furniture.lights) addStreetLight(fm, l.p, l.a, fc);
+  if (!tripo) for (const l of lights) addStreetLight(fm, l.p, l.a, fc);
   for (const s of c.furniture.signals) addSignal(fm, s.p, s.a, s.arm, fc);
   if (c.furniture.viaduct) addViaduct(fm, c.furniture.viaduct);
   const furnArr = fm.toArrays();
@@ -664,6 +735,6 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   return {
     furniture: furnArr,
     scooters: scooterPoses(furnitureShow.scooters ? c.furniture.scooters : [], PALETTE.scooterBody.length),
-    props: tripo ? propPoses(trees, c.furniture.lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),
+    props: tripo ? propPoses(trees, lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),
   };
 }

@@ -117,7 +117,7 @@ export class ChunkStreamer {
     for (const [, c] of missing) {
       if (generated > 0 && this.now() - t0 >= budgetMs) break;
       const s = this.now();
-      const meshes = buildChunk(c, !split, this.world.elevation, this.sunkHoles);
+      const meshes = buildChunk(c, !split, this.world.elevation, this.sunkHoles, this.world.json.meta.bounds);
       this.totalBuildMs += this.now() - s;
       this.hooks.onLoad(c, meshes);
       this.maxChunkMs = Math.max(this.maxChunkMs, this.now() - s);

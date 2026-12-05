@@ -2,7 +2,7 @@
 // 驗證高程連續性、匝道匯流處護欄自動開口、橋墩避開地面車道,以及 Rapier 物理車輛實際開上匝道、行駛高架橋面、護欄防墜落與橋下平面通行。
 import { describe, expect, it } from 'vitest';
 import R from '@dimforge/rapier3d-compat';
-import { assignElevatedRoads, ELEVATED_DECK_Y, ELEVATED_HIGH_Y, MOTORWAY_DECK_Y, subdivideElevatedPolyline } from '../../src/map/elevated';
+import { assignElevatedRoads, ELEVATED_DECK_Y, ELEVATED_HIGH_Y, isInterchangeRampEnabled, MOTORWAY_DECK_Y, subdivideElevatedPolyline } from '../../src/map/elevated';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 import { QUANT, type WorldRoad } from '../../src/map/types';
 import { addStaticRoadDeck, addStaticTrimesh, createPhysicsWorld, FIXED_DT } from '../../src/physics/world';
@@ -348,5 +348,32 @@ describe('BUG-001/003/004 邊界、地下道銜接與中央護欄回歸測試', 
     const barWide = new MeshBuilder({ wall: true });
     addElevatedRoads(new MeshBuilder({ wall: true }), barWide, [ebWide, wbWide], [ebWide, wbWide]);
     expect(barWide.vertexCount).toBeLessThan(barSep.vertexCount);
+  });
+
+  it('BUG-005 / BUG-006 / BUG-012: 太平交流道 trunk 支線歸類為匝道、世界邊界補橫向封閉護欄、廣福陸橋立體跨國一', () => {
+    // BUG-005: 名稱含「交流道」的 trunk 支線在階段一（ENABLED_INTERCHANGES = []）應隱藏
+    expect(isInterchangeRampEnabled('trunk', '太平交流道')).toBe(false);
+    expect(isInterchangeRampEnabled('trunk', '東西向快速公路 快官霧峰線')).toBe(true);
+
+    // BUG-006: 高架橋端點觸及 worldBounds 時必須生出橫向封閉護欄（頂點數顯著增加）
+    const edgePiece: ElevatedRoadPiece = { osmId: 501, pts: [[0, 3900], [0, 4000]], elev: [8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const barOpen = new MeshBuilder({ wall: true });
+    const barClosed = new MeshBuilder({ wall: true });
+    addElevatedRoads(new MeshBuilder({ wall: true }), barOpen, [edgePiece], [edgePiece]);
+    addElevatedRoads(new MeshBuilder({ wall: true }), barClosed, [edgePiece], [edgePiece], [], ELEVATED_ROAD_CFG, [-4100, -4000, 8650, 4000]);
+    expect(barClosed.vertexCount).toBeGreaterThan(barOpen.vertexCount + 100);
+
+    // BUG-012: 兩端皆接平面道路的廣福陸橋應拱起至 10.5 m 跨越國道一號（6 m）
+    const qPts = (pts: [number, number][]) => pts.flatMap(([x, z]) => [Math.round(x * QUANT), Math.round(z * QUANT)]);
+    const roads: WorldRoad[] = [
+      { osmId: 601, name: '廣福路', nameEn: '', highway: 'secondary', oneway: false, width: 12, sidewalk: 2, widthFrom: 'gov', pts: qPts([[-100, 0], [0, 0]]) },
+      { osmId: 602, name: '廣福路', nameEn: '', highway: 'secondary', oneway: false, width: 12, sidewalk: 2, widthFrom: 'gov', pts: qPts([[200, 0], [300, 0]]) },
+      { osmId: 603, name: '廣福陸橋', nameEn: '', highway: 'tertiary', oneway: true, width: 6, sidewalk: 0, widthFrom: 'default', pts: qPts([[0, 0], [100, 0], [200, 0]]) },
+    ];
+    assignElevatedRoads(roads);
+    const e = roads[2].elev!.map((v) => v / QUANT);
+    expect(e[0]).toBeCloseTo(0);
+    expect(e[1]).toBeGreaterThanOrEqual(10.0);
+    expect(e[2]).toBeCloseTo(0);
   });
 });

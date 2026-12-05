@@ -43,8 +43,8 @@ export const ELEVATED_ROAD_CFG = {
   capH: 1.1,
   /** 中央分隔島防眩板間距(公尺) */
   glareSpacing: 5.0,
-  /** 雙向高架主線共用單一中央護欄與中央分隔島橋面板的最大內緣淨距（公尺） */
-  maxMedianGap: 8.5,
+  /** 雙向高架主線共用單一中央護欄與中央分隔島橋面板的最大內緣淨距（公尺；涵蓋潭興路 7.65 m 彎道，並使南屯 8.2–10.5 m 雙橋乾淨分離） */
+  maxMedianGap: 7.9,
   /** 外側隔音遮擋牆高度與立柱間距(公尺) */
   soundWallH: 1.65,
   soundWallPostSpacing: 4.5,
@@ -88,21 +88,58 @@ function segNormal(a: Pt, b: Pt): Pt {
   return [dz / l, -dx / l];
 }
 
-/** 計算折線各頂點的左右橫向偏移點與單位斜接向量（自動略過零長度重複頂點，避免 miter 尖刺破圖） */
-function miterEdges(line: Pt[], halfW: number): { left: Pt[]; right: Pt[]; miters: Pt[] } {
+/** 在跨 250 m 分塊邊界處尋找同一條道路的延續端點，讓相鄰分塊算出完全一致的斜接向量、消除分塊交界裂縫 */
+function findBoundaryContinuation(
+  endPt: Pt,
+  neighborPt: Pt,
+  selfPiece: ElevatedRoadPiece,
+  contextPieces: readonly ElevatedRoadPiece[],
+): Pt | null {
+  const dx = endPt[0] - neighborPt[0];
+  const dz = endPt[1] - neighborPt[1];
+  const dl = Math.hypot(dx, dz);
+  if (dl < 1e-4) return null;
+  const ux = dx / dl, uz = dz / dl;
+  for (const ctx of contextPieces) {
+    if (selfPiece.osmId !== undefined && ctx.osmId !== selfPiece.osmId) continue;
+    if (selfPiece.osmId === undefined && ctx !== selfPiece) continue;
+    for (let i = 0; i < ctx.pts.length; i++) {
+      if (Math.hypot(ctx.pts[i][0] - endPt[0], ctx.pts[i][1] - endPt[1]) > 0.05) continue;
+      for (const cand of [ctx.pts[i - 1], ctx.pts[i + 1]]) {
+        if (!cand) continue;
+        const cx = cand[0] - endPt[0], cz = cand[1] - endPt[1];
+        const cl = Math.hypot(cx, cz);
+        if (cl < 1e-3) continue;
+        // 必須沿著同向往前延續（與原線段方向夾角 < 60°）
+        if ((cx * ux + cz * uz) / cl > 0.5) return cand;
+      }
+    }
+  }
+  return null;
+}
+
+/** 計算折線各頂點的左右橫向偏移點與單位斜接向量（自動略過零長度重複頂點，並於分塊邊界延續鄰段法向量消除接縫） */
+function miterEdges(
+  line: Pt[],
+  halfW: number,
+  prevGhost?: Pt | null,
+  nextGhost?: Pt | null,
+): { left: Pt[]; right: Pt[]; miters: Pt[] } {
   const n = line.length;
   const left: Pt[] = [];
   const right: Pt[] = [];
   const miters: Pt[] = [];
   for (let i = 0; i < n; i++) {
-    const hasPrev = i > 0 && Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]) >= 1e-6;
-    const hasNext = i + 1 < n && Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) >= 1e-6;
+    const pPrev = i > 0 ? line[i - 1] : (prevGhost ?? null);
+    const pNext = i + 1 < n ? line[i + 1] : (nextGhost ?? null);
+    const hasPrev = !!pPrev && Math.hypot(line[i][0] - pPrev[0], line[i][1] - pPrev[1]) >= 1e-6;
+    const hasNext = !!pNext && Math.hypot(pNext[0] - line[i][0], pNext[1] - line[i][1]) >= 1e-6;
     let nRef: Pt = [0, -1];
     let mx = 0;
     let mz = -1;
     if (hasPrev && hasNext) {
-      const n1 = segNormal(line[i - 1], line[i]);
-      const n2 = segNormal(line[i], line[i + 1]);
+      const n1 = segNormal(pPrev!, line[i]);
+      const n2 = segNormal(line[i], pNext!);
       nRef = n1;
       mx = n1[0] + n2[0];
       mz = n1[1] + n2[1];
@@ -115,11 +152,11 @@ function miterEdges(line: Pt[], halfW: number): { left: Pt[]; right: Pt[]; miter
         mz /= ml;
       }
     } else if (hasNext) {
-      nRef = segNormal(line[i], line[i + 1]);
+      nRef = segNormal(line[i], pNext!);
       mx = nRef[0];
       mz = nRef[1];
     } else if (hasPrev) {
-      nRef = segNormal(line[i - 1], line[i]);
+      nRef = segNormal(pPrev!, line[i]);
       mx = nRef[0];
       mz = nRef[1];
     }
@@ -290,7 +327,12 @@ function isSideInMergeZone(
       if (len2 < 1e-6) continue;
       const ol = Math.sqrt(len2);
       // 對向單行道(方向夾角 > 90°,即點積 < -0.2)之間必須保留中央分隔護欄,不可視為匯流開口!
-      if ((sdx * dx + sdz * dz) / (sl * ol) < -0.2) continue;
+      const dirDot = (sdx * dx + sdz * dz) / (sl * ol);
+      if (dirDot < -0.2) continue;
+      // 同向主線分段相接（明確為 trunk / motorway 主線，非 *_link 匝道）不可互相誤判為匯流開口，避免國道主線換寬處挖出隔音牆缺口（BUG-007）
+      const isMainHw = (hw?: string) => hw === 'trunk' || hw === 'motorway';
+      const bothMain = isMainHw(selfPiece.highway) && isMainHw(other.highway);
+      if (bothMain && dirDot > 0.85) continue;
       const rawT = ((px - a[0]) * dx + (pz - a[1]) * dz) / len2;
       const sharesEndpoint =
         Math.hypot(a[0] - sa[0], a[1] - sa[1]) < 0.2 ||
@@ -298,8 +340,7 @@ function isSideInMergeZone(
         Math.hypot(b[0] - sa[0], b[1] - sa[1]) < 0.2 ||
         Math.hypot(b[0] - sb[0], b[1] - sb[1]) < 0.2;
       if (sharesEndpoint) {
-        const cos = Math.abs((sdx * dx + sdz * dz) / (sl * ol));
-        const bothMain = !selfPiece.highway?.endsWith('_link') && !other.highway?.endsWith('_link');
+        const cos = Math.abs(dirDot);
         if (cos > 0.88 && (bothMain || Math.abs(other.width - selfPiece.width) < 1.0)) continue;
       }
       const t = Math.max(0, Math.min(1, rawT));
@@ -623,6 +664,7 @@ export function addElevatedRoads(
   contextPieces: readonly ElevatedRoadPiece[] = pieces,
   groundRoads: readonly { pts: Pt[]; width: number }[] = [],
   cfg = ELEVATED_ROAD_CFG,
+  worldBounds?: readonly [number, number, number, number],
 ) {
   if (!pieces.length) return;
   deckMb.code = PLAIN_CODE;
@@ -677,7 +719,9 @@ export function addElevatedRoads(
     const n = pts.length;
     if (n < 2) continue;
     const halfW = r.width / 2;
-    const { right, miters } = miterEdges(pts, halfW);
+    const prevGhost = findBoundaryContinuation(pts[0], pts[1], r, contextPieces);
+    const nextGhost = findBoundaryContinuation(pts[n - 1], pts[n - 2], r, contextPieces);
+    const { right, miters } = miterEdges(pts, halfW, prevGhost, nextGhost);
     const isRamp = !!r.highway?.endsWith('_link');
     const isMotorway = r.highway === 'motorway';
     const activeRailRgb = isMotorway ? motorwayRailRgb : railRgb;
@@ -1046,20 +1090,21 @@ export function addElevatedRoads(
           }
         }
 
-        // 門架式方向與地名指示牌（無文字幾何示意，每 gantrySpacing 公尺一座）
+        // 門架式方向與地名指示牌（左右鋼柱一律對齊中央與外側護欄頂帽中心，絕不插在柏油或黃線上，BUG-010）
         gantryAcc += segLen;
         if (gantryAcc >= cfg.gantrySpacing) {
           gantryAcc = 0;
           const midGap = medianGap[i];
-          const midInnerHalfW = (innerHalfW[i] + innerHalfW[i + 1]) * 0.5;
-          const leftSpanHalf = midGap !== null && midGap < 0 ? midInnerHalfW + 0.05 : halfW + 0.52;
+          const hasTight = midGap !== null && midGap <= cfg.maxMedianGap;
+          const leftOutShift = hasTight ? (vertexOutShift[i] + vertexOutShift[i + 1]) * 0.5 : 0;
+          const leftSpanHalf = halfW + 0.21 + leftOutShift;
           addHighwayGantrySign(
             barrierMb,
             midPt,
             dir,
             sn,
             leftSpanHalf,
-            halfW + 0.52,
+            halfW + 0.21,
             midY,
             lanes,
             isMotorway,
@@ -1087,6 +1132,45 @@ export function addElevatedRoads(
           addBox(barrierMb, mid, [-dir[1], dir[0]], Math.max(2.2, halfW * 0.78), cfg.pierHalf[0] + 0.15, midY - cfg.capH, midY, pierRgb);
         }
       }
+    }
+
+    // 5. 世界邊界高架端點橫向封閉護欄（BUG-006）：防止國道／台 74 觸及地圖邊界敞開墜落
+    if (worldBounds) {
+      const [bMinX, bMinZ, bMaxX, bMaxZ] = worldBounds;
+      const onWorldEdge = (p: Pt) =>
+        Math.abs(p[0] - bMinX) < 2.0 ||
+        Math.abs(p[0] - bMaxX) < 2.0 ||
+        Math.abs(p[1] - bMinZ) < 2.0 ||
+        Math.abs(p[1] - bMaxZ) < 2.0;
+      const emitEndBarricade = (endIdx: number, inDir: Pt) => {
+        const ep = pts[endIdx];
+        const ee = elev[endIdx];
+        if (ee < cfg.minBarrierY || !onWorldEdge(ep)) return;
+        const baseY = ee + yRoadAt(ee);
+        const iHalf = innerHalfW[endIdx];
+        const spanHalf = (iHalf + halfW) * 0.5 + 0.35;
+        const shiftLeft = (iHalf - halfW) * 0.5;
+        const snEnd: Pt = [-inDir[1], inDir[0]];
+        // 往橋內退縮 0.8 m 立起橫向混凝土牆 + 紅白相間警示擋板（同步進入 Rapier 碰撞體）
+        const cx = ep[0] + inDir[0] * 0.8 + snEnd[0] * shiftLeft;
+        const cz = ep[1] + inDir[1] * 0.8 + snEnd[1] * shiftLeft;
+        addBox(barrierMb, [cx, cz], inDir, 0.45, spanHalf, baseY - 0.15, baseY + cfg.barrierH + 0.15, barrierInnerRgb);
+        const stripes = Math.max(4, Math.round((spanHalf * 2) / 1.1));
+        const stripeW = (spanHalf * 2) / stripes;
+        for (let s = 0; s < stripes; s++) {
+          const u = -spanHalf + (s + 0.5) * stripeW;
+          const sx = cx + snEnd[0] * u;
+          const sz = cz + snEnd[1] * u;
+          const rgb = s % 2 === 0 ? shieldRedRgb : signWhiteRgb;
+          addBox(barrierMb, [sx, sz], inDir, 0.18, stripeW * 0.49, baseY + cfg.barrierH + 0.15, baseY + cfg.barrierH + 0.78, rgb);
+        }
+      };
+      const d0x = pts[1][0] - pts[0][0], d0z = pts[1][1] - pts[0][1];
+      const l0 = Math.hypot(d0x, d0z);
+      if (l0 >= 1e-3) emitEndBarricade(0, [d0x / l0, d0z / l0]);
+      const d1x = pts[n - 2][0] - pts[n - 1][0], d1z = pts[n - 2][1] - pts[n - 1][1];
+      const l1 = Math.hypot(d1x, d1z);
+      if (l1 >= 1e-3) emitEndBarricade(n - 1, [d1x / l1, d1z / l1]);
     }
   }
 }

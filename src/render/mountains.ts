@@ -35,13 +35,16 @@ export function createMountains(sky: Skyline): THREE.Group {
   for (let b = sky.bands.length - 1; b >= 0; b--) {
     const prof = bandProfile(sky.bands[b].angle, binsPer);
     const R = LOOK_MOUNTAINS.radius[b] ?? 1400;
-    const base = new THREE.Color(LOOK_MOUNTAINS.color[b] ?? '#b3c9de');
-    const foot = base.clone().lerp(horizon, Math.max(0.7, LOOK_MOUNTAINS.haze[b] ?? 0.7));
+    const rawBase = new THREE.Color(LOOK_MOUNTAINS.color[b] ?? '#b3c9de');
+    // 柔化近景山體飽和度，避免大肚山等低平稜線在霧帶上顯得像深綠浮條
+    const base = b === 0 ? rawBase.clone().lerp(horizon, 0.28) : rawBase;
+    const foot = base.clone().lerp(horizon, Math.max(0.55, LOOK_MOUNTAINS.haze[b] ?? 0.6));
     const n = prof.length;
     const step = (2 * Math.PI) / n;
-    // 座標都相對眼睛(整圈每幀跟著鏡頭高度);山腳下延至 -4°,並在 [-1.6°, +0.7°..+1.3°] 區間以著色器平滑溶入地平線霧色,避免從高架橋俯視時看到山脈浮在藍天之上
-    const yBottom = -R * Math.tan(THREE.MathUtils.degToRad(4.0));
-    const h = (a: number) => R * Math.tan(THREE.MathUtils.degToRad(Math.max(-1, a) * LOOK_MOUNTAINS.exaggerate));
+    // 座標相對眼睛，整體微降 0.7° 讓山腳沉入遠景地表霧層而非浮在白霧之上；底緣延至 -5°
+    const yDrop = R * Math.tan(THREE.MathUtils.degToRad(0.7));
+    const yBottom = -R * Math.tan(THREE.MathUtils.degToRad(5.0));
+    const h = (a: number) => R * Math.tan(THREE.MathUtils.degToRad(Math.max(-1, a) * LOOK_MOUNTAINS.exaggerate)) - yDrop;
     let seed = 7919 * (b + 1);
     const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32);
     const pos: number[] = [];
@@ -64,7 +67,7 @@ export function createMountains(sky: Skyline): THREE.Group {
     };
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      if (tops[i] <= 0 && tops[j] <= 0) continue; // 兩端都在地平線下:不用畫
+      if (tops[i] <= -yDrop * 0.4 && tops[j] <= -yDrop * 0.4) continue; // 兩端皆低於遠景地平線下:不用畫
       const T0 = at(i, R, tops[i]);
       const T1 = at(j, R, tops[j]);
       const M0 = at(i, mids[i].r, mids[i].y);
@@ -83,8 +86,9 @@ export function createMountains(sky: Skyline): THREE.Group {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
     const horizonUniform = { value: horizon.clone() };
-    const mistBot = -Math.tan(THREE.MathUtils.degToRad(0.3));
-    const mistTop = Math.tan(THREE.MathUtils.degToRad(2.8 + 0.4 * b));
+    // 山體在 0° 以上保持實體輪廓，僅於地平線下方 [-2.4°, +0.45°..+1.05°] 柔霧融合，避免低山下半部被白霧漂白而呈現懸浮薄條
+    const mistBot = -Math.tan(THREE.MathUtils.degToRad(2.4));
+    const mistTop = Math.tan(THREE.MathUtils.degToRad(0.45 + 0.3 * b));
     const mat = new THREE.MeshLambertMaterial({
       vertexColors: true, flatShading: true, fog: false, side: THREE.DoubleSide,
       // 遠景要亮、偏天空色,不要被太陽照出很深的陰影面

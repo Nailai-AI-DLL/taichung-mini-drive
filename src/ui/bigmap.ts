@@ -285,17 +285,20 @@ export class BigMap {
     g.drawImage(this.base, 0, 0);
     g.setTransform(d, 0, 0, d, 0, 0);
     const pt = (wx: number, wz: number) => bigMapPoint(this.bounds, this.scale, wx, wz);
-    // 地標名稱(圖示下方，淺色描邊):地標很密的地方(市政中心一帶)名稱會疊在一起,和已放的名稱或任何圖示重疊就不寫,只留圖示
+    // 地標名稱(圖示下方，淺色描邊):避免和已放名稱、地標圖示、商家／捷徑圖示重疊（BUG-016）
     const icons = this.data.landmarks.map((lm) => pt(lm.x, lm.z));
+    const placeIcons = this.places.map((pl) => pt(pl.x, pl.z));
+    const shortcutIcons = this.shortcuts.map((sc) => pt(sc.target.x, sc.target.z));
+    const allIcons = [...icons, ...placeIcons, ...shortcutIcons];
     const names: [number, number, number, number][] = [];
     const named = this.data.landmarks.map(() => false);
     g.font = `700 11px ${MAP_FONT}`;
     for (const [i, lm] of this.data.landmarks.entries()) {
       const [mx, my] = icons[i];
-      const w = g.measureText(lm.name).width + 4;
+      const w = g.measureText(lm.name).width + 6;
       const box: [number, number, number, number] = [mx - w / 2, my + 11, mx + w / 2, my + 25];
       const hit = (b: number[]) => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3];
-      if (names.some(hit) || icons.some(([ix, iy]) => hit([ix - 10, iy - 10, ix + 10, iy + 10]))) continue;
+      if (names.some(hit) || allIcons.some(([ix, iy]) => hit([ix - 11, iy - 11, ix + 11, iy + 11]))) continue;
       names.push(box);
       named[i] = true;
     }

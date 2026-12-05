@@ -22,9 +22,16 @@ export const RAMP_SUBDIV_M = 12;
  */
 export const ENABLED_INTERCHANGES: readonly string[] | null = [];
 
-/** 判斷一條道路在目前階段是否應啟用（非 *_link 主線與一般道路一律啟用） */
+/** 判斷一條道路是否屬於交流道上下匝道（含 OSM 誤標為 trunk/motorway 但名稱含「交流道」的匝道，如太平交流道 osm=205582594） */
+export function isInterchangeRampWay(highway?: string, name?: string): boolean {
+  if (highway?.endsWith('_link')) return true;
+  if ((highway === 'trunk' || highway === 'motorway') && !!name?.includes('交流道')) return true;
+  return false;
+}
+
+/** 判斷一條道路在目前階段是否應啟用（非交流道匝道之主線與一般道路一律啟用） */
 export function isInterchangeRampEnabled(highway?: string, name?: string): boolean {
-  if (!highway?.endsWith('_link')) return true;
+  if (!isInterchangeRampWay(highway, name)) return true;
   if (ENABLED_INTERCHANGES === null) return true;
   if (!name) return false;
   return ENABLED_INTERCHANGES.some((k) => name.includes(k));
@@ -142,12 +149,12 @@ export function assignElevatedRoads(
     if (ks.length < 2 || isUnderpass(r)) return;
     const m = roadMeta?.get(r.osmId);
     const lyr = m?.osmLayer ?? 0;
-    if (r.highway === 'trunk') {
+    if (isInterchangeRampWay(r.highway, r.name)) {
+      rampIndices.add(idx);
+    } else if (r.highway === 'trunk') {
       topTargetY.set(idx, lyr >= 3 ? ELEVATED_HIGH_Y : deckY);
     } else if (r.highway === 'motorway') {
       topTargetY.set(idx, lyr >= 3 ? ELEVATED_HIGH_Y : MOTORWAY_DECK_Y);
-    } else if (r.highway === 'trunk_link' || r.highway === 'motorway_link') {
-      rampIndices.add(idx);
     } else if (r.name.includes('陸橋')) {
       if (groundRoadNodes.has(ks[0]) || groundRoadNodes.has(ks[ks.length - 1])) {
         rampIndices.add(idx);
@@ -255,6 +262,20 @@ export function assignElevatedRoads(
     if ((m?.osmLayer ?? 0) >= 3 && ks.length >= 3) {
       const midKey = ks[Math.floor(ks.length / 2)];
       if (!pinnedY.has(midKey)) pinnedY.set(midKey, ELEVATED_HIGH_Y);
+    }
+    // 獨立陸橋（如廣福陸橋跨國道一號，BUG-012）：若兩端皆落於地面或未接任何高架主線，將非地面端點／中點拱頂鎖定至跨越高度
+    if (r.name.includes('陸橋')) {
+      const targetOverpassY = r.name.includes('廣福') ? 10.5 : deckY;
+      const e0Ground = groundRoadNodes.has(ks[0]);
+      const e1Ground = groundRoadNodes.has(ks[ks.length - 1]);
+      if (!e0Ground && !nodeTopHeights.has(ks[0]) && !pinnedY.has(ks[0])) {
+        pinnedY.set(ks[0], targetOverpassY);
+      } else if (!e1Ground && !nodeTopHeights.has(ks[ks.length - 1]) && !pinnedY.has(ks[ks.length - 1])) {
+        pinnedY.set(ks[ks.length - 1], targetOverpassY);
+      } else if (e0Ground && e1Ground && ks.length >= 3) {
+        const midKey = ks[Math.floor(ks.length / 2)];
+        if (!pinnedY.has(midKey)) pinnedY.set(midKey, targetOverpassY);
+      }
     }
   }
 

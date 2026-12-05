@@ -409,7 +409,7 @@ async function boot() {
         const autoRight = vehicle.autoRightCount;
         vehicle.update(input, FIXED_DT);
         const vp = vehicle.position();
-        trafficSys.stepPhysics(FIXED_DT, vp);
+        trafficSys.stepPhysics(FIXED_DT, inspectView ? { x: inspectView.lx, z: inspectView.lz } : vp);
         pw.world.step();
         if (vehicle.autoRightCount !== autoRight) {
           pose.snap(vehicle.position(), vehicle.body.rotation());
