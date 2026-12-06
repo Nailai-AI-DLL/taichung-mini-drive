@@ -191,8 +191,8 @@ export function decodeWorld(json: WorldJson): World {
     const rawElev = r.elev ? r.elev.map((v) => v / QUANT) : undefined;
     const isElev = !!rawElev && rawElev.some((y) => y > 0.05);
     if (isElev) {
-      // 台 74 高架主線統一為 9.6 m / 3 車道，國道一號單向主線統一為 13.6 m，消除相接 OSM 分段寬度微差造成的護欄缺口與錯位（BUG-007）
-      const effWidth = r.highway === 'trunk' && r.oneway ? 9.6 : r.highway === 'motorway' && r.oneway ? 13.6 : r.width;
+      // 台 74 高架主線依建置期雙向間距自適應（西／南寬段 13.6 m、東／北緊靠段 9.6 m，BUG-018）；國道一號單向主線統一為 13.6 m（BUG-007）
+      const effWidth = r.highway === 'trunk' && r.oneway ? (r.width >= 11 ? r.width : 9.6) : r.highway === 'motorway' && r.oneway ? 13.6 : r.width;
       const effLanes = r.highway === 'trunk' && r.oneway ? 3 : r.lanes;
       const sub = subdivideElevatedPolyline(pts, rawElev!, undefined, 8);
       each(sub.pts, 24, (c) => {

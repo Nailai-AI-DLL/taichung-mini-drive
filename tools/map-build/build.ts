@@ -732,6 +732,45 @@ function main() {
     if (b.s && gt === GOV_ROW_TYPE) inc('buildingShopfrontRowHouse');
   });
 
+  // 依台 74 雙向實際垂直中心距（perp）自適應高架單向寬度（BUG-018）：
+  // 置於街道傢俱生成之前，讓行道樹、路燈、號誌與公車站同步避開加寬後的 13.6 m 橋寬（確保 furniture.test.ts 零違規）
+  {
+    const elevTrunks = roads.filter(
+      (r) => r.highway === 'trunk' && r.oneway && !r.name.includes('地下道') && !r.name.includes('交流道'),
+    );
+    const trunkPts = new Map(elevTrunks.map((r) => [r, dequantPts(r.pts)]));
+    for (const r of elevTrunks) {
+      const pts = trunkPts.get(r)!;
+      let minPerp = Infinity;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+        if (l < 1) continue;
+        const ux = dx / l, uz = dz / l, lx = dz / l, lz = -dx / l;
+        for (const o of elevTrunks) {
+          if (o === r) continue;
+          const opts = trunkPts.get(o)!;
+          for (let j = 0; j + 1 < opts.length; j++) {
+            const oa = opts[j], ob = opts[j + 1];
+            const odx = ob[0] - oa[0], odz = ob[1] - oa[1], ol = Math.hypot(odx, odz);
+            if (ol < 1 || (ux * odx + uz * odz) / ol > -0.7) continue;
+            const t = Math.max(0, Math.min(1, ((mx - oa[0]) * odx + (mz - oa[1]) * odz) / (ol * ol)));
+            const rx = oa[0] + odx * t - mx, rz = oa[1] + odz * t - mz;
+            if (Math.abs(rx * ux + rz * uz) < 12) {
+              const perp = rx * lx + rz * lz;
+              if (perp > 3 && perp < 30 && perp < minPerp) minPerp = perp;
+            }
+          }
+        }
+      }
+      if (minPerp >= 14.2 && minPerp < Infinity) {
+        r.width = 13.6;
+        inc('trunkElevatedWidened');
+      }
+    }
+  }
+
   // ---- 街道傢俱(decisions/0015 第四批):行道樹、路燈、號誌桿、機車、招牌、公車站;只在街道細節範圍內 ----
   let furniture: WorldFurniture | undefined;
   if (streetRaw && detailRect) {
