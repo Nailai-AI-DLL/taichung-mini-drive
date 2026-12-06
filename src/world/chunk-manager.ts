@@ -122,6 +122,8 @@ export class WorldChunkManager {
         if (distToTile(tx, tz, x, z, cat.tileSize) <= radius && !cat.loaded.has(tk)) return false;
       }
     }
+    const centerKey = `${Math.floor(x / this.world.chunkSize)},${Math.floor(z / this.world.chunkSize)}`;
+    if (this.world.chunks.has(centerKey) && !this.streamer.loaded.has(centerKey)) return false;
     for (const c of this.world.chunks.values()) {
       if (distToChunk(c, x, z) <= radius && !this.streamer.loaded.has(c.key)) return false;
     }

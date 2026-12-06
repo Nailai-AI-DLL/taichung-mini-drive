@@ -342,9 +342,9 @@ describe('BUG-001/003/004 邊界、地下道銜接與中央護欄回歸測試', 
     }
     expect(bins).toEqual([true, true, true]);
 
-    // 2. 潭興路寬彎道（w=9.6 中心距 17.25 m，edgeGap = +7.65 m）：仍共用唯一中央護欄且中間鋪滿分隔蓋板
-    const ebWide: ElevatedRoadPiece = { osmId: 401, pts: [[0, 8.625], [40, 8.8], [80, 8.45], [120, 8.625]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
-    const wbWide: ElevatedRoadPiece = { osmId: 402, pts: [[120, -8.625], [80, -8.45], [40, -8.8], [0, -8.625]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    // 2. 潭興路寬彎道（w=9.6 中心距 13.3 m，edgeGap = +3.7 m）：仍共用唯一中央護欄且中間鋪滿分隔蓋板；南屯分體雙橋（edgeGap = 6.2 m）則各自保有獨立內護欄
+    const ebWide: ElevatedRoadPiece = { osmId: 401, pts: [[0, 6.65], [40, 6.8], [80, 6.5], [120, 6.65]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
+    const wbWide: ElevatedRoadPiece = { osmId: 402, pts: [[120, -6.65], [80, -6.5], [40, -6.8], [0, -6.65]], elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, oneway: true, highway: 'trunk' };
     const barWide = new MeshBuilder({ wall: true });
     addElevatedRoads(new MeshBuilder({ wall: true }), barWide, [ebWide, wbWide], [ebWide, wbWide]);
     expect(barWide.vertexCount).toBeLessThan(barSep.vertexCount);

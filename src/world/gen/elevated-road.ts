@@ -43,8 +43,8 @@ export const ELEVATED_ROAD_CFG = {
   capH: 1.1,
   /** 中央分隔島防眩板間距(公尺) */
   glareSpacing: 5.0,
-  /** 雙向高架主線共用單一中央護欄與中央分隔島橋面板的最大內緣淨距（公尺；涵蓋潭興路 7.65 m 彎道，並使南屯 8.2–10.5 m 雙橋乾淨分離） */
-  maxMedianGap: 7.9,
+  /** 雙向高架主線共用單一中央護欄與中央分隔島橋面板的最大內緣淨距（公尺；保留潭興段 ≤ 3.7 m 單牆共構，讓南屯段與南端 ≥ 4.8 m 雙橋各自擁有完整對稱內護欄，BUG-008） */
+  maxMedianGap: 4.5,
   /** 外側隔音遮擋牆高度與立柱間距(公尺) */
   soundWallH: 1.65,
   soundWallPostSpacing: 4.5,
@@ -88,7 +88,7 @@ function segNormal(a: Pt, b: Pt): Pt {
   return [dz / l, -dx / l];
 }
 
-/** 在跨 250 m 分塊邊界處尋找同一條道路的延續端點，讓相鄰分塊算出完全一致的斜接向量、消除分塊交界裂縫 */
+/** 在跨 250 m 分塊邊界或相鄰同級高架 OSM 路段銜接處尋找延續端點，讓兩端算出完全一致的斜接向量、徹底消除接縫細裂（BUG-007 / BUG-008） */
 function findBoundaryContinuation(
   endPt: Pt,
   neighborPt: Pt,
@@ -101,17 +101,16 @@ function findBoundaryContinuation(
   if (dl < 1e-4) return null;
   const ux = dx / dl, uz = dz / dl;
   for (const ctx of contextPieces) {
-    if (selfPiece.osmId !== undefined && ctx.osmId !== selfPiece.osmId) continue;
-    if (selfPiece.osmId === undefined && ctx !== selfPiece) continue;
+    if (selfPiece.highway && ctx.highway && ctx.highway !== selfPiece.highway) continue;
     for (let i = 0; i < ctx.pts.length; i++) {
-      if (Math.hypot(ctx.pts[i][0] - endPt[0], ctx.pts[i][1] - endPt[1]) > 0.05) continue;
+      if (Math.hypot(ctx.pts[i][0] - endPt[0], ctx.pts[i][1] - endPt[1]) > 0.15) continue;
       for (const cand of [ctx.pts[i - 1], ctx.pts[i + 1]]) {
         if (!cand) continue;
         const cx = cand[0] - endPt[0], cz = cand[1] - endPt[1];
         const cl = Math.hypot(cx, cz);
         if (cl < 1e-3) continue;
-        // 必須沿著同向往前延續（與原線段方向夾角 < 60°）
-        if ((cx * ux + cz * uz) / cl > 0.5) return cand;
+        // 必須沿著同向往前延續（與原線段方向夾角 < 45°）
+        if ((cx * ux + cz * uz) / cl > 0.7) return cand;
       }
     }
   }

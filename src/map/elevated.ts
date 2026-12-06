@@ -263,18 +263,46 @@ export function assignElevatedRoads(
       const midKey = ks[Math.floor(ks.length / 2)];
       if (!pinnedY.has(midKey)) pinnedY.set(midKey, ELEVATED_HIGH_Y);
     }
-    // 獨立陸橋（如廣福陸橋跨國道一號，BUG-012）：若兩端皆落於地面或未接任何高架主線，將非地面端點／中點拱頂鎖定至跨越高度
+    // 獨立陸橋（如廣福陸橋跨國道一號，BUG-012）：
+    // 若陸橋跨越既有高架主線（如 6.0 m 國道一號），將跨越處前後 45 m 內所有內部節點鎖定於高架上方 +5.5 m（如 11.5 m），
+    // 確保完整立體跨橋不與國道主線及隔音牆穿插相撞；未跨高架主線者則維持原中點拱頂鎖定。
     if (r.name.includes('陸橋')) {
-      const targetOverpassY = r.name.includes('廣福') ? 10.5 : deckY;
-      const e0Ground = groundRoadNodes.has(ks[0]);
-      const e1Ground = groundRoadNodes.has(ks[ks.length - 1]);
-      if (!e0Ground && !nodeTopHeights.has(ks[0]) && !pinnedY.has(ks[0])) {
-        pinnedY.set(ks[0], targetOverpassY);
-      } else if (!e1Ground && !nodeTopHeights.has(ks[ks.length - 1]) && !pinnedY.has(ks[ks.length - 1])) {
-        pinnedY.set(ks[ks.length - 1], targetOverpassY);
-      } else if (e0Ground && e1Ground && ks.length >= 3) {
-        const midKey = ks[Math.floor(ks.length / 2)];
-        if (!pinnedY.has(midKey)) pinnedY.set(midKey, targetOverpassY);
+      let pinnedCross = false;
+      for (let i = 1; i + 1 < ks.length; i++) {
+        if (pinnedY.has(ks[i])) continue;
+        const vx = r.pts[i * 2] / QUANT, vz = r.pts[i * 2 + 1] / QUANT;
+        let maxCrossY = 0;
+        for (const [tIdx, tY] of topTargetY) {
+          const tr = roads[tIdx];
+          for (let j = 0; j + 3 < tr.pts.length; j += 2) {
+            const ax = tr.pts[j] / QUANT, az = tr.pts[j + 1] / QUANT;
+            const bx = tr.pts[j + 2] / QUANT, bz = tr.pts[j + 3] / QUANT;
+            if (vx < Math.min(ax, bx) - 45 || vx > Math.max(ax, bx) + 45 || vz < Math.min(az, bz) - 45 || vz > Math.max(az, bz) + 45) continue;
+            const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+            if (l2 < 1e-4) continue;
+            const t = Math.max(0, Math.min(1, ((vx - ax) * dx + (vz - az) * dz) / l2));
+            if (Math.hypot(vx - (ax + dx * t), vz - (az + dz * t)) <= 45) {
+              if (tY > maxCrossY) maxCrossY = tY;
+            }
+          }
+        }
+        if (maxCrossY > 0) {
+          pinnedY.set(ks[i], Math.max(maxCrossY + 5.5, 11.5));
+          pinnedCross = true;
+        }
+      }
+      if (!pinnedCross) {
+        const targetOverpassY = r.name.includes('廣福') ? 11.5 : deckY;
+        const e0Ground = groundRoadNodes.has(ks[0]);
+        const e1Ground = groundRoadNodes.has(ks[ks.length - 1]);
+        if (!e0Ground && !nodeTopHeights.has(ks[0]) && !pinnedY.has(ks[0])) {
+          pinnedY.set(ks[0], targetOverpassY);
+        } else if (!e1Ground && !nodeTopHeights.has(ks[ks.length - 1]) && !pinnedY.has(ks[ks.length - 1])) {
+          pinnedY.set(ks[ks.length - 1], targetOverpassY);
+        } else if (e0Ground && e1Ground && ks.length >= 3) {
+          const midKey = ks[Math.floor(ks.length / 2)];
+          if (!pinnedY.has(midKey)) pinnedY.set(midKey, targetOverpassY);
+        }
       }
     }
   }

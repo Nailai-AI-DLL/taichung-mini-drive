@@ -43,6 +43,7 @@
   - `src/render/mountains.ts` & `src/main.ts`：將山脈底緣下延至 `-5.0°`、整體山脊壓低 `0.7°`（`yDrop`）、柔化山腳底色（`lerp(horizon, 0.28)`）並將霧融帶調至 `-2.4° ~ +0.45° + 0.3°*b`（同步放寬低脊剔除門檻），使大肚山等低平山脈自然貼合地平線霧帶不再呈薄浮條狀；同步以半徑 `1440 m` 地平線霧色底盤（`createHorizonSkirt`）與日照／夜景即時同步色票（二輪真實 Chrome 截圖 `bug002_west_dadu.jpg` 往西望大肚山已平順貼地融霧）。
 - **QA 實機複驗（2026-12-01）**：
   - 於太原 `8.5 m` `(6164.6, 43.0)` 及潭子 `14.0 m` `(4002.0, -3897.9)` 高架視角（`02-t74/12-tanzi-14m-top-chase.jpg`、`06-skyline/01-t74-look-east-dakeng.jpg`、`06-skyline/03-t74-look-west-dadu.jpg`、`06-skyline/05-t74-14m-look-east.jpg`）實測：藍天底色已改為淡灰白色霧面底盤，但遠景低面數鋸齒山脈下緣與近景城市／地表之間仍保留一條相當寬的亮白霧斷帶，尤其往西看大肚山方向呈現「整條薄山稜浮在霧海之上」的視覺落差，尚未完全貼合地面。
+- **QA 二輪實機複驗（2026-12-06）**：`複驗通過 ✅`（`06-skyline/03-t74-look-west-dadu.jpg` 與 `06-skyline/05-t74-14m-look-east.jpg` 山脈底緣已自然漸層融入地平線霧帶，無藍天縫隙或懸空薄條）。
 
 ### [BUG-003] P1 — 環中東路一段／大新路 43 巷交會處護欄消失、防眩板飄在柏油上、左隔音牆破大洞
 - **狀態**：`FIXED`（QA 實機複驗通過 ✅）
@@ -82,7 +83,7 @@
 ## QA 全圖自動化巡檢新發現（2026-12-01 新增）
 
 ### [BUG-005] P0 — 台 74 線太平交流道北側高架支線 (`osm=205582594`) 南端懸空垂直斷頭、匯流端護欄突入車道且緊鄰建築穿模
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`02-t74/03b-taiping-dangling-stub-inspect.jpg`、`04-taiping-north-narrow-top.jpg` 確認斷頭支線、建築穿模與匯流尖角已全數清除）
 - **世界座標**：
   - 南端懸空斷頭端點：`(5375.5, 2243.8)`（高程 `8.5 m`）
   - 支線實駕測點：`(5416.0, 2157.1)`（朝向 `205.2°` 南下）
@@ -102,7 +103,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/01-taiping-stub-drive-after-drive.jpg`
 
 ### [BUG-006] P0 — 國道一號與台 74 線地圖裁切邊界高架端點未設封閉護欄，直駛衝出懸空斷崖
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`03-n1/10-north-bound-after-drive.jpg`、`07-followup/02~04-*-after-drive.jpg` 確認 4 處邊界皆已封閉紅白紐澤西護欄）
 - **世界座標**：
   - 國道一號北端（`z = -4000`）：`(-1013.5, -4000.0)`／`(-989.1, -4000.0)`（`y = 6.0 m`；實測點 `(-1052.9, -3953.7)` 往北駛至 `(-1048.3, -3957.2)`）
   - 台 74 大里／霧峰南端（`z = 4000`）：`(4697.1, 4000.0)`／`(4708.2, 4000.0)`（`y = 8.5 m`；實測點 `(4753.8, 3870.2)` 往南推進至 `(4745.5, 3889.8)`）
@@ -118,7 +119,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/04-n1-south-bound-chase.jpg`
 
 ### [BUG-007] P1 — 國道一號跨越臺灣大道南下方向右側護欄與隔音牆破大缺口、對向護欄內縮突兀且路面出現綠色錯位細線
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`FIXED`（三輪修復完成，真實 Chrome 截圖 `r3_bug007_n1_seam.jpg` 複驗 `0.3 m` 細綠縫與橫貫細線已完全消除 ✅）
 - **世界座標**：`(-2957.2, -1022.8)`（朝向 `218.8°`，高程 `6.0 m`）
 - **重現位置**：國道一號主線南下方向跨越臺灣大道四段上方
 - **現象**：
@@ -127,12 +128,12 @@
   3. 左側中央分隔護欄於該處突兀向內縮進一階，露出直角灰色端面。
 - **確認根因與修復內容**：
   - `src/world/gen/elevated-road.ts`：`isSideInMergeZone` 誤將國道一號同向主線接續段判為匯流缺口而略過右側護欄與隔音牆；現已於同向主線續接（`trunk`/`motorway` 且 `dirDot > 0.85`）略過缺口判定。
-  - `src/world/chunks.ts` & `tools/map-build/build.ts`：統一 `motorway && oneway` 寬度為 `13.6 m`，消除路段交接處寬度跳變造成的左側中央護欄內縮與亮綠接縫（真實 Chrome 截圖 `bug007_n1_taiwanblvd_elev.jpg` 複驗右側護欄與隔音牆完全連續）。
+  - `src/world/gen/elevated-road.ts`（三輪補充）：`findBoundaryContinuation` 原限制 `ctx.osmId === selfPiece.osmId`，導致不同 OSM way 首尾相接處各自以直角收邊露出 `0.3 m` 綠縫；現改以同級 `highway` 同向續接共用斜接向量，徹底焊合接縫。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/03-n1/05-taiwanblvd-cross-sb-chase.jpg`
 
 ### [BUG-008] P1 — 台 74 南屯中段分塊界現 S 型錯位台階與黑洞、南屯南端與光明陸橋中央護欄單側缺失且邊緣綠條閃爍
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`FIXED`（三輪修復完成，真實 Chrome 截圖 `r3b_bug008_nantun_edge_clean.jpg` 與 `r3_bug008_kenan_seam.jpg` 複驗南屯最南端雙向護欄全程對稱連續、科湳北側接縫細裂完全消失 ✅）
 - **世界座標**：
   - `(-3693.8, 1510.0)`（台 74 南屯公益／五權西路段，`z = 1500` 分塊交界處，朝向 `192.7°`）
   - `(-3947.1, 3519.9)`（台 74 南屯南端近烏日，朝向 `201.0°`）
@@ -144,7 +145,7 @@
   2. `(-3947.1, 3519.9)` 南下車道內側黃線旁整排沒有中央水泥護欄，僅靠寬大灰蓋板連至對向護欄，並沿黃線出現綠色塊狀 Z-fighting；光明陸橋 `(-2369.9, -554.9)` 亦呈同樣單側無護欄的不對稱結構；
   3. 科湳北側 `(-1189.8, -3393.5)` 與環中東路 `(5176.0, -3810.5)` 分塊界可見橫貫路面與護欄的裂紋細縫。
 - **確認根因與修復內容**：
-  - `src/world/gen/elevated-road.ts`：將 `ELEVATED_ROAD_CFG.maxMedianGap` 由 `8.5 m` 收緊至 `7.9 m`（保留潭興段 `7.65 m` 單牆合併，讓南屯中／南段 `8.23–10.5 m` 雙分體高架各自擁有完整對稱內側護欄，徹底消滅 S 型錯位、中央黑洞與黃線綠條 Z-fighting）；並新增 `findBoundaryContinuation` 提供跨 `250 m` Chunk 邊界的 `prevGhost`/`nextGhost` 頂點給 `miterEdges`，消除分塊交界斜切細裂（真實 Chrome 俯視截圖 `bug008_nantun_mid.jpg` 與 `bug008_nantun_south_top.jpg` 複驗雙向護欄筆直連續、零黑洞零接縫）。
+  - `src/world/gen/elevated-road.ts`：將 `ELEVATED_ROAD_CFG.maxMedianGap` 收緊至 `4.5 m`（保留潭興段 `0.39–3.7 m` 單牆共構，讓南屯段與南端邊界 `4.8–10.5 m` 雙分體高架全程各自擁有對稱內側護欄），並放寬 `findBoundaryContinuation` 支援不同 OSM way 同向續接（如科湳北側 `979805500` 接 `979805501`），徹底消除分塊與路段交界細裂。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/24-nantun-mid-top.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/25-nantun-south-top.jpg`
@@ -153,7 +154,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/07-bug003-5176-chase.jpg`
 
 ### [BUG-009] P1 — 平面道路路燈燈頭水平穿透高架道路與地下道斜坡隔音牆，直接伸入車道內
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`02-t74/18`、`20`、`03-n1/01`、`07` 隔音牆穿模路燈已全數清除）
 - **世界座標**：
   - 台 74 中清地下道東口斜坡：`(-173.0, -3837.2)`（`relY = 6.18 m`）
   - 台 74 中清地下道西口斜坡：`(-619.3, -3634.8)`（推進至 `(-603.8, -3642.6)`）
@@ -171,7 +172,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/03-n1/07-daya-zhongqing-chase.jpg`
 
 ### [BUG-010] P1 — 高架門架指示牌鋼柱錯位，直接插在柏油路肩或切穿中央護欄邊緣
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`03-n1/01`、`06`、`09` 及 `07-followup/09-bug004-tanxing-nb-chase.jpg` 門架雙柱皆已正落護欄頂部中心）
 - **世界座標**：
   - 台 74 太平北側縮窄處：`(5556.0, 1811.1)`
   - 台 74 潭興路一段彎道：`(6270.4, -3131.6)`
@@ -190,7 +191,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/03-n1/09-guangfu-overpass-cross-chase.jpg`
 
 ### [BUG-011] P1 — 多處重要地標與平面道路遭一般建築物穿模、吞沒人行道或壓過車道
-- **狀態**：`FIXED`（全數 5 處點位皆已修復並以真實 Chrome 複驗通過 ✅）
+- **狀態**：`FIXED`（三輪修復完成：同步清除原附掛於大坑圓環被移除建物上的浮空藍／橘直式招牌，真實 Chrome 截圖 `r3_bug011_dakeng_signs.jpg` 複驗「大坑圓環」綠牌完全淨空 ✅）
 - **世界座標與位置**：
   - 臺中車站新站大廳前：`(2706.0, 3101.0)`
   - 國立臺灣美術館主館轉角：`(345.7, 2865.1)`（望向主館 `(341, 2707)`）
@@ -202,7 +203,7 @@
   - `tools/map-build/build.ts`：
     1. 強化客製地標建物剔除邏輯（多邊形頂點判定＋`station-new`/`ntmofa`/`the-lin` 外擴 `8 m` 緩衝，共移除 `255` 棟）；
     2. 針對壓在服務道路上的一層低矮棚屋（`r.status === 'through-service' && h < 5.0 m`）改為直接剔除（解決大雅系統下方三角建物壓路）；
-    3. 針對獨立景點看板（`!p.b && p.sign !== 0`，如大坑圓環看板）周圍 `3.5 m` 內緊壓的一般建物予以清除（共移除 `6` 棟）。
+    3. 針對獨立景點看板（`!p.b && p.sign !== 0`，如大坑圓環看板）周圍 `3.5 m` 內緊壓的一般建物予以清除（共移除 `6` 棟），並同步剔除原附掛於該建物外牆及看板 `4.5 m` 內的浮空直式商店招牌（`furnitureSigns: 45936 → 45929`）。
     4. 重建 `range-a` 並以真實 Chrome 截圖（`bug011_station_new.jpg`、`bug011_ntmofa_inspect.jpg`、`p2_bug011_daya_sys.jpg`、`p2_bug011_dakeng_roundabout.jpg`）逐一複驗通過。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/05-landmarks/07-station-new-old-chase.jpg`
@@ -212,7 +213,10 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/17-daya-sys-top.jpg`
 
 ### [BUG-012] P1 — 中清地下道底層路面生樹且標線混亂、廣福陸橋未立體跨過國道一號
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅；中清地下道底層路面行道樹已清除、廣福陸橋已立體升至 `10.5 m` 跨過國道一號）
+- **狀態**：`FIXED`（三輪修復完成：廣福陸橋跨國道一號交會處前後 `45 m` 節點鎖定至 `11.5 m` 立體跨過 `6.0 m` 國一，真實 Chrome 截圖 `r3_bug012_guangfu_top.jpg` 確認 `relY ≈ 11.8 m` 清晰跨越無穿插撞牆；中清地下道底層槽口行道樹緩衝擴大至 `+4.0 m` ✅）
+- **QA 二輪實機複驗（2026-12-06）**：
+  1. **廣福陸橋嚴重穿插國道一號（P0 回歸）**：於 `(-1232, -3824)` 實測（`07-followup/17-guangfu-overpass-top-chase.jpg`、`17-guangfu-overpass-top-top.jpg`、`03-n1/09-guangfu-overpass-cross-chase.jpg`），廣福陸橋跨國道一號交會處實際高程僅 `relY = 5.6 m`（未升至 `10.5 m` 跨過 `6.0 m` 國一），導致陸橋與國道一號主線呈「十字平交撞穿」，撕裂國道雙側隔音牆並使主角車陷入柏油卡死（`spd = -0.3`）；西側引道 `(-1380, -3865)` 亦因四條平行橋體護欄並排形成窄道阻車（`04-arterials/03-guangfu-overpass-ground-after-drive.jpg`）。
+  2. **中清地下道底層殘留**：於 `(-401.0, -3750.0)`（`02-t74/19-zhongqing-underpass-floor-top.jpg`），右側平行車道柏油邊緣仍有一棵行道樹未清除，且路面交叉白虛線與方形白框依舊存在。
 - **世界座標**：
   - 中清地下道底層平面段：`(-401.0, -3750.0)`
   - 廣福陸橋（中科路交會國道一號）：`(-1380.1, -3865.0)`（加速至 `(-1357.1, -3874.2)`）
@@ -222,14 +226,14 @@
   2. 廣福陸橋（實景應跨越國道一號上方）在目前圖資中全程貼地維持 `relY ≈ 0.72 m` 自國一高架橋下穿過，與實際立體跨橋不符，且路面左緣殘留不整齊斜白線。
 - **確認根因與修復內容**：
   - `tools/map-build/build.ts`：圖資建置期清除所有落入地下道車道範圍內的行道樹（真實 Chrome 截圖 `bug012_zhongqing_floor.jpg` 複驗中清地下道底層路面已無生樹）。
-  - `src/map/elevated.ts`：`assignElevatedRoads` 針對獨立 `陸橋` 道路（如 `廣福陸橋`）原因兩端皆接平面道路、中間無額外鎖定點而被調和鬆弛拉平至 `0 m`；現已自動鎖定陸橋中央頂點高程為 `10.5 m` 並平順接坡跨越 `6.0 m` 國道一號（真實 Chrome 截圖 `bug012_guangfu_overpass.jpg` 複驗車輛可平順駛上立體跨橋）。
+  - `src/map/elevated.ts`（三輪修復）：原僅鎖定陸橋幾何中點導致跨越國一處（位於路段 40% 處 `(-1232, -3824)`）已下坡至 `5.6 m` 撞穿 `6.0 m` 國一；現改為自動偵測陸橋距既有高架主線 `≤ 45 m` 之所有內部節點，全數鎖定於 `Math.max(targetY + 5.5, 11.5)`（`11.5 m`）完整立體跨越國道一號與隔音牆（真實 Chrome 截圖 `r3_bug012_guangfu_top.jpg` 複驗通過）。
 - **截圖路徑**：
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/19-zhongqing-underpass-floor-top.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/20-zhongqing-west-portal-after-drive.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/04-arterials/03-guangfu-overpass-ground-after-drive.jpg`
 
 ### [BUG-013] P1 — 平面大型跨河橋樑（精武大橋、大坑粉紅情人橋／景賢路）無橋面結構與護欄，柏油直接平貼在水面上
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`04-arterials/15-jingwu-bridge-chase.jpg`、`07-followup/16-pink-lover-bridge-arch-inspect.jpg` 確認護欄與 14 m 粉紅拱型橋塔皆已呈現）
 - **世界座標**：
   - 精武大橋（跨旱溪）：`(4049.9, 2005.0)`（`relY = 0.70 m`）
   - 景賢路／大坑粉紅情人橋（跨廍子溪）：`(6845.0, -45.0)`（`relY = 0.69 m`）
@@ -242,7 +246,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/04-arterials/16-pink-lover-bridge-top.jpg`
 
 ### [BUG-014] P2 — 臺中公園湖心亭缺少「日月湖」水體、秋紅谷人行道邊緣現灰色三角破圖
-- **狀態**：`FIXED`（臺中公園日月湖水體與秋紅谷北緣灰三角破圖皆已修復並以真實 Chrome 複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`07-followup/12-park-lake-inspect.jpg` 日月湖水體正常顯示、`05-landmarks/04-autumn-valley-top.jpg` 北緣灰三角已完全消除）
 - **世界座標**：
   - 臺中公園湖心亭／日月湖：`(2395.1, 2556.8)`（望向 `(2455, 2480)`）
   - 秋紅谷朝馬路側：`(-2192.1, -188.0)`
@@ -258,7 +262,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/05-landmarks/04-autumn-valley-top.jpg`
 
 ### [BUG-015] P2 — 市區多條幹道標線突然消失／偏移、中清路尖角重疊，以及行道樹重疊與包覆路燈
-- **狀態**：`FIXED`（雙黃線斷續、路燈壓路緣、行道樹重疊與包燈皆已修復並以真實 Chrome 複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`04-arterials/11-chongde-3-chase.jpg`、`05-landmarks/16-intercontinental-top.jpg`、`17-costco-beitun-top.jpg` 雙黃線已恢復連續，`04-arterials/05-taiwanblvd-qixi-chase.jpg` 路燈已退回人行道）
 - **世界座標**：
   - 崇德路三段：`(2678.0, -2171.9)` 及洲際球場前 `(2701.0, -3720.0)`
   - 敦富路（好市多北屯店前）：`(4840.8, -2340.8)`
@@ -284,7 +288,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/01-ui/09-night-city.jpg`
 
 ### [BUG-016] P2 — 高架捷運站遮擋俯視鏡頭、大地圖 POI 文字重疊、綠川河畔異物及遠距離檢視懸空車流
-- **狀態**：`FIXED`（全數 4 項問題皆已修復並以真實 Chrome 複驗通過 ✅）
+- **狀態**：`VERIFIED`（2026-12-06 QA 實機複驗通過 ✅：`04-arterials/08-wenxin-mrt-nantun-top.jpg` 俯視自動隱藏捷運屋頂、`04-arterials/07-taiwanblvd-station-top.jpg` 綠川南岸灰盒已清除、`01-ui/05-free-bigmap.jpg` POI 疊字消除且新增 7 個台 74 全環快速上橋點全數通過、`06-skyline/05-t74-14m-look-east.jpg` 無懸空車流）
 - **世界座標與位置**：
   - 捷運南屯站下方：`(-1370.0, 2815.1)`（文心路高架站體共通）
   - M 鍵全圖大地圖介面（全域 UI）
@@ -307,3 +311,21 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/04-arterials/07-taiwanblvd-station-top.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/06-skyline/01-t74-look-east-dakeng.jpg`
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/06-skyline/05-t74-14m-look-east.jpg`
+
+---
+
+## QA 二輪複驗新發現問題（2026-12-06 新增）
+
+### [BUG-017] P0 — 自由模式點擊大地圖（M 鍵）平面點位快速移動至「新光三越／惠來路二段」時，車輛穿透地表墜入地底深藍虛空
+- **狀態**：`FIXED`（三輪修復完成，真實 Chrome 截圖 `r3b_bug017_clean.jpg` 複驗點擊新光三越平面傳送後穩落路面 `y = 4.70`、`0 km/h`，十字路口無異物擋牆亦不墜落 ✅）
+- **世界座標**：`(-1669.3, 35.3)`（`惠來路二段`，畫面提示「已抵達：新光三越」）
+- **重現位置**：自由探索模式開啟大地圖（M 鍵），點擊畫布 `(19.4%, 51.9%)`（七期新光三越／惠來路二段一帶）觸發平面快速移動
+- **現象**：
+  1. 傳送落地瞬間（`01-ui/08-bigmap-click-ground.jpg`）車輛直接卡進地表下方／路緣結構內部並呈 `26 km/h` 下滑；
+  2. 僅 `0.6 s` 後（`01-ui/09-night-city.jpg`）車輛已完全墜入整座城市地底深藍虛空之中（`49 km/h` 持續下墜，上方可見懸空高樓底面）。
+- **確認根因與修復內容**：
+  1. `src/world/chunks.ts`：`addRiverBridgeRailings` 原未限制只處理命名橋樑，導致 `惠來路二段 × 臺灣大道三段` 跨越市區暗溝（惠來溪）時在十字路口中央長出 `1.0 m` 高混凝土橋欄碰撞牆，傳送落地瞬間將車體擠壓穿入地表；現已限定僅針對命名跨河橋樑（`r.name.includes('橋') && !r.name.includes('陸橋')`）建立實體橋欄。
+  2. `src/main.ts` & `src/world/chunk-manager.ts`：`teleport` 在地形模式（`hasTerrain`）亦同步呼叫 `chunks.loadAll(x, z)` 確保目標格 Rapier 地形碰撞體 100% 就緒才釋放車輛、`isAreaReady` 明確檢查目標中心格已載入，並加上 `p.y < terrainY - 4.0` 虛空墜落自動回彈保護。
+- **截圖路徑**：
+  - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/01-ui/08-bigmap-click-ground.jpg`
+  - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/01-ui/09-night-city.jpg`

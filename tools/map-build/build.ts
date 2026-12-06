@@ -951,8 +951,9 @@ function main() {
       });
       inc('places');
     }
-    // 清除壓到獨立景點大看板（如大坑圓環看板）的緊鄰一般建物（BUG-011）
+    // 清除壓到獨立景點大看板（如大坑圓環看板）的緊鄰一般建物，並同步移除原附掛其上的商店直式招牌防浮空（BUG-011）
     const signPlaces = places.filter((p) => !p.b && p.sign !== 0);
+    const removedNearSignRings: Pt[][] = [];
     for (let i = buildings.length - 1; i >= 0; i--) {
       if (buildings[i].k) continue;
       const ring = dequantPts(buildings[i].rings[0]);
@@ -961,11 +962,38 @@ function main() {
         return ring.some(([vx, vz]) => Math.hypot(vx - sp.px, vz - sp.pz) < 3.5);
       });
       if (hitSign) {
+        removedNearSignRings.push(ring);
         inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
         buildings.splice(i, 1);
         inc('buildingsRemovedNearPlaceSign');
         inc('buildings', -1);
       }
+    }
+    if (furniture && removedNearSignRings.length) {
+      const keptSigns: number[] = [];
+      for (let i = 0; i + 5 < furniture.signs.length; i += 6) {
+        const sx = furniture.signs[i] / QUANT, sz = furniture.signs[i + 1] / QUANT;
+        const nearRemoved =
+          removedNearSignRings.some((ring) => {
+            if (pointInPolygon([sx, sz], ring)) return true;
+            for (let k = 0; k < ring.length; k++) {
+              const a = ring[k], b = ring[(k + 1) % ring.length];
+              const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+              if (l2 < 1e-4) continue;
+              const t = Math.max(0, Math.min(1, ((sx - a[0]) * dx + (sz - a[1]) * dz) / l2));
+              if (Math.hypot(sx - (a[0] + dx * t), sz - (a[1] + dz * t)) < 2.8) return true;
+            }
+            return false;
+          }) || signPlaces.some((sp) => Math.hypot(sx - sp.px, sz - sp.pz) < 4.5);
+        if (!nearRemoved) {
+          keptSigns.push(
+            furniture.signs[i], furniture.signs[i + 1], furniture.signs[i + 2],
+            furniture.signs[i + 3], furniture.signs[i + 4], furniture.signs[i + 5],
+          );
+        }
+      }
+      furniture.signs = keptSigns;
+      stats.furnitureSigns = furniture.signs.length / 6;
     }
   }
   stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);
@@ -1010,10 +1038,10 @@ function main() {
     furniture.lights = keptLights;
     stats.furnitureLights = furniture.lights.length / 3;
 
-    // 過濾落入水體（如日月湖）、地下道車道、過密重疊或包覆路燈的樹
+    // 過濾落入水體（如日月湖）、地下道車道及緊鄰側道槽口（BUG-012）、過密重疊或包覆路燈的樹
     const underpassRoads = roads
       .filter((r) => r.name.includes('地下道') || (!r.elev && r.highway === 'trunk'))
-      .map((r) => ({ pts: dequantPts(r.pts), halfW: r.width * 0.5 + 0.3 }));
+      .map((r) => ({ pts: dequantPts(r.pts), halfW: r.width * 0.5 + (r.name.includes('地下道') ? 4.0 : 0.8) }));
     const waterPolys = areas.filter((a) => a.k === 2).map((a) => dequantPts(a.ring));
     const cellKey = (x: number, z: number) => `${Math.floor(x / 10)},${Math.floor(z / 10)}`;
     const lightGrid = new Map<string, Pt[]>();

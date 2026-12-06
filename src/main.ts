@@ -152,7 +152,7 @@ async function boot() {
     } else {
       isElevated = y > surface.terrainY(x, z) + 0.5;
     }
-    if (isElevated) chunks.loadAll(x, z);
+    if (isElevated || hasTerrain) chunks.loadAll(x, z);
     vehicle.reset(x, z, headingDeg, y);
     pickupSys.resetImpact();
     pose.snap(vehicle.position(), vehicle.body.rotation());
@@ -466,6 +466,11 @@ async function boot() {
       followSun(sun, v.lx, v.lz, v.ly ?? surface.terrainY(v.lx, v.lz));
       chunks.update(v.lx, v.lz);
     } else {
+      if (hasTerrain && p.y < surface.terrainY(p.x, p.z) - 4.0) {
+        chunks.loadAll(p.x, p.z);
+        vehicle.reset(p.x, p.z, vehicle.headingDeg(), surface.terrainY(p.x, p.z));
+        pose.snap(vehicle.position(), vehicle.body.rotation());
+      }
       followSun(sun, p.x, p.z, p.y);
       chunks.update(p.x, p.z);
     }

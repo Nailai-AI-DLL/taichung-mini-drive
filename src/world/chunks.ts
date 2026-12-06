@@ -446,7 +446,9 @@ function addRiverBridgeRailings(
 
   for (const r of groundRoads) {
     if (r.pts.length < 2) continue;
-    const isNamedBridge = !!r.name && (r.name.includes('大橋') || r.name.includes('情人橋'));
+    // 僅針對跨河命名橋樑（如精武大橋、大坑粉紅情人橋）建立實體橋欄，避免市區道路跨越暗溝／小水溝時在十字路口長出擋牆（BUG-013 / BUG-017）
+    const isNamedBridge = !!r.name && r.name.includes('橋') && !r.name.includes('陸橋');
+    if (!isNamedBridge) continue;
     const isPinkBridge = !!r.name && r.name.includes('情人橋');
     const halfW = r.width * 0.5 + 0.25;
     let placedPinkArch = false;
