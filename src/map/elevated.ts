@@ -20,7 +20,7 @@ export const RAMP_SUBDIV_M = 12;
  * - `['太原交流道']`（階段二）：單點啟用並打磨太原交流道；
  * - `null`：啟用全圖所有交流道。
  */
-export const ENABLED_INTERCHANGES: readonly string[] | null = [];
+export const ENABLED_INTERCHANGES: readonly string[] | null = ['太原交流道'];
 
 /** 判斷一條道路是否屬於交流道上下匝道（含 OSM 誤標為 trunk/motorway 但名稱含「交流道」的匝道，如太平交流道 osm=205582594） */
 export function isInterchangeRampWay(highway?: string, name?: string): boolean {
@@ -487,6 +487,154 @@ export function assignElevatedRoads(
     count++;
   }
   return count;
+}
+
+/**
+ * 將已爬升至與主線同高（|y - mainY| < 0.3 m）的平行同向交流道匝道（*_link）平滑內收貼齊主線右側邊緣：
+ * - 爬坡／下坡段（y < mainY - 0.3 m）權重 w = 0，完全保留原 OSM 平面座標，不影響下方平面道路與建物；
+ * - 達高架層高後以 75 m Hermite S 曲線平順過渡（w: 0 → 1），將匝道內緣貼齊主線右側並微重疊 0.30 m，
+ *   形成無縫一體的高架加減速車道，徹底消除 OSM 平行縫隙造成的破洞、方塊補丁與 400 m 水泥窄管感。
+ */
+export function alignElevatedRamps(roads: WorldRoad[]): number {
+  interface MainSeg {
+    ax: number;
+    az: number;
+    ay: number;
+    bx: number;
+    bz: number;
+    by: number;
+    dx: number;
+    dz: number;
+    len: number;
+    halfW: number;
+  }
+  const mainSegs: MainSeg[] = [];
+  for (const r of roads) {
+    if ((r.highway !== 'trunk' && r.highway !== 'motorway') || isInterchangeRampWay(r.highway, r.name)) continue;
+    if (!r.elev || !r.elev.some((v) => v > 45)) continue;
+    const hw = r.width * 0.5;
+    for (let i = 0; i + 3 < r.pts.length; i += 2) {
+      const idx = i / 2;
+      const ax = r.pts[i] / QUANT, az = r.pts[i + 1] / QUANT;
+      const bx = r.pts[i + 2] / QUANT, bz = r.pts[i + 3] / QUANT;
+      const ay = (r.elev[idx] ?? 0) / QUANT, by = (r.elev[idx + 1] ?? ay * QUANT) / QUANT;
+      if (Math.min(ay, by) < 4.5) continue;
+      const dx = bx - ax, dz = bz - az;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.2) continue;
+      mainSegs.push({ ax, az, ay, bx, bz, by, dx: dx / len, dz: dz / len, len, halfW: hw });
+    }
+  }
+  if (!mainSegs.length) return 0;
+
+  const smoothstep = (edge0: number, edge1: number, x: number) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-6, edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  let alignedPts = 0;
+  for (const r of roads) {
+    if (!isInterchangeRampWay(r.highway, r.name) || !r.elev || r.pts.length < 6) continue;
+    const m = r.pts.length / 2;
+    const pts: Pt[] = [];
+    const elev: number[] = [];
+    for (let i = 0; i < m; i++) {
+      pts.push([r.pts[i * 2] / QUANT, r.pts[i * 2 + 1] / QUANT]);
+      elev.push((r.elev[i] ?? 0) / QUANT);
+    }
+    const rampHalfW = r.width * 0.5;
+
+    // 計算弧長 s[i] 與每點切線方向
+    const s = new Array<number>(m).fill(0);
+    for (let i = 1; i < m; i++) s[i] = s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+
+    // 尋找每個頂點對應的同向、同高、位於主線右側（外側）之最近主線段（以真實 2D 歐氏距離選最近段，避免折線前後反折打結）
+    type Match = { qx: number; qz: number; nx: number; nz: number; curDist: number; targetDist: number; mainY: number; dist2D: number };
+    const matches: (Match | null)[] = new Array(m).fill(null);
+    for (let i = 0; i < m; i++) {
+      const y = elev[i];
+      if (y < 4.5) continue;
+      const prev = pts[Math.max(0, i - 1)];
+      const next = pts[Math.min(m - 1, i + 1)];
+      const tdx = next[0] - prev[0], tdz = next[1] - prev[1];
+      const tl = Math.hypot(tdx, tdz);
+      if (tl < 1e-3) continue;
+      const ux = tdx / tl, uz = tdz / tl;
+      const [px, pz] = pts[i];
+
+      let best: Match | null = null;
+      for (const ms of mainSegs) {
+        const pad = ms.halfW + rampHalfW + 10.0;
+        if (px < Math.min(ms.ax, ms.bx) - pad || px > Math.max(ms.ax, ms.bx) + pad || pz < Math.min(ms.az, ms.bz) - pad || pz > Math.max(ms.az, ms.bz) + pad) continue;
+        if (ux * ms.dx + uz * ms.dz < 0.85) continue;
+        const proj = Math.max(0, Math.min(ms.len, (px - ms.ax) * ms.dx + (pz - ms.az) * ms.dz));
+        const qx = ms.ax + ms.dx * proj, qz = ms.az + ms.dz * proj;
+        const dist2D = Math.hypot(px - qx, pz - qz);
+        if (dist2D > ms.halfW + rampHalfW + 9.5) continue;
+        const mainY = ms.ay + ((ms.by - ms.ay) * proj) / ms.len;
+        if (Math.abs(y - mainY) > 0.30) continue;
+        // 主線左側法向量 (+sn = [dz, -dx])；台灣靠右行駛，外側加減速車道位於右側 (-sn = [-dz, dx])
+        const rnx = -ms.dz, rnz = ms.dx;
+        const signedRight = (px - qx) * rnx + (pz - qz) * rnz;
+        if (signedRight < -ms.halfW) continue;
+        const edgeGap = signedRight - ms.halfW - rampHalfW;
+        if (edgeGap > 9.0) continue;
+        if (!best || dist2D < best.dist2D) {
+          best = {
+            qx,
+            qz,
+            nx: rnx,
+            nz: rnz,
+            curDist: signedRight,
+            targetDist: ms.halfW + rampHalfW - 0.30,
+            mainY,
+            dist2D,
+          };
+        }
+      }
+      matches[i] = best;
+    }
+
+    // 計算各點距離「非同高／非平行段」（即爬坡頂端或脫離點）的最短弧長，用來做 75 m S 曲線平滑過渡
+    const dFromNonFlat = new Array<number>(m).fill(Infinity);
+    for (let i = 0; i < m; i++) {
+      if (!matches[i]) dFromNonFlat[i] = 0;
+    }
+    for (let i = 1; i < m; i++) {
+      const seg = s[i] - s[i - 1];
+      if (dFromNonFlat[i - 1] + seg < dFromNonFlat[i]) dFromNonFlat[i] = dFromNonFlat[i - 1] + seg;
+    }
+    for (let i = m - 2; i >= 0; i--) {
+      const seg = s[i + 1] - s[i];
+      if (dFromNonFlat[i + 1] + seg < dFromNonFlat[i]) dFromNonFlat[i] = dFromNonFlat[i + 1] + seg;
+    }
+
+    // 套用平滑內收位移（只往內貼齊，絕不把已經靠攏匯入主線的鼻端往外推；頭尾端點保持原拓撲節點不變）
+    let changed = false;
+    for (let i = 1; i + 1 < m; i++) {
+      const mt = matches[i];
+      if (!mt || mt.curDist <= mt.targetDist) continue;
+      // 端點若已直接匯入主線（dFromNonFlat 為 Infinity 表示該端點在主線上），不壓低權重；僅從爬坡端平順過渡 75 m
+      const w = dFromNonFlat[i] === Infinity ? 1 : smoothstep(0, 75, dFromNonFlat[i]);
+      if (w <= 0.001) continue;
+      const newDist = mt.curDist + (mt.targetDist - mt.curDist) * w;
+      const nx = mt.qx + mt.nx * newDist;
+      const nz = mt.qz + mt.nz * newDist;
+      r.pts[i * 2] = Math.round(nx * QUANT);
+      r.pts[i * 2 + 1] = Math.round(nz * QUANT);
+      alignedPts++;
+      changed = true;
+    }
+    if (changed) {
+      // 1-pass 微量拉普拉斯橫向平滑，消除過渡接點微折角
+      for (let i = 1; i + 1 < m; i++) {
+        if (!matches[i]) continue;
+        r.pts[i * 2] = Math.round(r.pts[i * 2] * 0.5 + (r.pts[(i - 1) * 2] + r.pts[(i + 1) * 2]) * 0.25);
+        r.pts[i * 2 + 1] = Math.round(r.pts[i * 2 + 1] * 0.5 + (r.pts[(i - 1) * 2 + 1] + r.pts[(i + 1) * 2 + 1]) * 0.25);
+      }
+    }
+  }
+  return alignedPts;
 }
 
 /**

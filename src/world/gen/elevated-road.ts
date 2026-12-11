@@ -270,14 +270,19 @@ function add3DMarkStrip(
     return;
   }
 
-  // 虛線:畫 4 m、空 6 m(週期 10 m)
-  const dashOn = 4, dashCycle = 10;
+  // 虛線:畫 4 m、空 6 m(週期 10 m)；若傳入 activeSegs 則僅於指定區段繪製（如匯流口加速車道白色虛線）
+  const dashOn = activeSegs ? 3 : 4;
+  const dashCycle = activeSegs ? 6 : 10;
   let distAcc = 0;
   for (let i = 0; i + 1 < shifted.length; i++) {
     const a = shifted[i], b = shifted[i + 1];
     const ya = elev[i], yb = elev[i + 1];
     const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (segLen < 1e-3) continue;
+    if (activeSegs && !activeSegs[i]) {
+      distAcc += segLen;
+      continue;
+    }
     let s = 0;
     while (s < segLen - 1e-3) {
       const phase = (distAcc + s) % dashCycle;
@@ -869,6 +874,11 @@ export function addElevatedRoads(
     const innerEdgeOff = innerHalfW.map((ih) => Math.max(0.4, ih - (ih < halfW - 0.05 ? 0.34 : 0.42)));
     add3DMarkStrip(deckMb, pts, elev, miters, innerEdgeOff, 0.16, yMarkAt, r.oneway ? yellowRgb : whiteRgb, false, edgeOpen[1]);
     add3DMarkStrip(deckMb, pts, elev, miters, -edgeOff, 0.16, yMarkAt, whiteRgb, false, edgeOpen[-1]);
+    // 高架主線右側匯流／加減速車道開口處：原白實線改為白色短虛線，清楚標示可變換車道匯入區
+    if (!isRamp && (r.highway === 'trunk' || r.highway === 'motorway') && edgeOpen[-1].some((open) => !open)) {
+      const mergeSegs = edgeOpen[-1].map((open) => !open);
+      add3DMarkStrip(deckMb, pts, elev, miters, -edgeOff, 0.18, yMarkAt, whiteRgb, true, mergeSegs);
+    }
     const lanes = r.lanes ?? (r.width >= 13.5 ? 4 : r.width >= 9.0 ? 3 : r.width >= 6.5 ? 2 : 1);
     const innerShoulder = isMotorway && r.width >= 12 ? 0.75 : r.highway === 'trunk' && r.width >= 11 ? 0.5 : 0.35;
     const outerShoulder = isMotorway && r.width >= 12 ? 2.0 : r.highway === 'trunk' && r.width >= 11 ? 1.1 : 0.45;
@@ -1043,7 +1053,17 @@ export function addElevatedRoads(
             orientedQuad(barrierMb, [wp(a, miters[i], wOffOut, wBase0 + lowH), wp(b, miters[i + 1], wOffOut, wBase1 + lowH), wp(b, miters[i + 1], wOffOut, wBase1 + topH), wp(a, miters[i], wOffOut, wBase0 + topH)], outNrm, soundWallUpperRgb);
             // 頂部金屬收邊框
             orientedQuad(barrierMb, [wp(a, miters[i], wOffIn, wBase0 + topH), wp(b, miters[i + 1], wOffIn, wBase1 + topH), wp(b, miters[i + 1], wOffOut, wBase1 + topH), wp(a, miters[i], wOffOut, wBase0 + topH)], [0, 1, 0], soundWallFrameRgb);
-            // 隔音牆直立鋼構 H 型柱（每 soundWallPostSpacing 公尺一根）
+            // 隔音牆起訖端柱與直立鋼構 H 型柱（每 soundWallPostSpacing 公尺一根）
+            if (!prevOn) {
+              const p0x = a[0] + miters[i][0] * (halfW + 0.21) * side;
+              const p0z = a[1] + miters[i][1] * (halfW + 0.21) * side;
+              addBox(barrierMb, [p0x, p0z], dir, 0.09, 0.10, wBase0, wBase0 + topH + 0.05, soundWallFrameRgb, false);
+            }
+            if (!nextOn) {
+              const p1x = b[0] + miters[i + 1][0] * (halfW + 0.21) * side;
+              const p1z = b[1] + miters[i + 1][1] * (halfW + 0.21) * side;
+              addBox(barrierMb, [p1x, p1z], dir, 0.09, 0.10, wBase1, wBase1 + topH + 0.05, soundWallFrameRgb, false);
+            }
             soundPostAcc += segLen;
             if (soundPostAcc >= cfg.soundWallPostSpacing) {
               soundPostAcc = 0;
@@ -1089,9 +1109,9 @@ export function addElevatedRoads(
           }
         }
 
-        // 門架式方向與地名指示牌（左右鋼柱一律對齊中央與外側護欄頂帽中心，絕不插在柏油或黃線上，BUG-010）
+        // 門架式方向與地名指示牌（左右鋼柱一律對齊中央與外側護欄頂帽中心，匯流開口處不立柱擋車，BUG-010）
         gantryAcc += segLen;
-        if (gantryAcc >= cfg.gantrySpacing) {
+        if (gantryAcc >= cfg.gantrySpacing && sideActive[-1][i]) {
           gantryAcc = 0;
           const midGap = medianGap[i];
           const hasTight = midGap !== null && midGap <= cfg.maxMedianGap;

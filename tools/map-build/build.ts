@@ -24,7 +24,7 @@ import { PLACE_CLEAR, placePickup } from './lib/places';
 import { intersectionSignals, placeFurniture, type FurnitureRoad } from './lib/furniture';
 import { crossingMarked, generateStreet, type StreetCrossing, type StreetResult, type StreetWay } from './lib/street';
 import { writeWorldTiles } from './lib/write-tiles';
-import { assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y } from '../../src/map/elevated';
+import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y } from '../../src/map/elevated';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -1036,6 +1036,7 @@ function main() {
     }
   }
   stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);
+  stats.alignedRampPts = alignElevatedRamps(roads);
   // 建置期清除會穿透高架隔音牆的平面路燈（BUG-009），及落入地下道車道／水體／過密重疊／包覆路燈的行道樹（BUG-012 / 014 / 015），確保 world.json 與碰撞數 100% 一致
   if (furniture) {
     const elevRoads = roads
