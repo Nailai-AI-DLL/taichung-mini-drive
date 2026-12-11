@@ -331,7 +331,7 @@
   - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/01-ui/09-night-city.jpg`
 
 ### [BUG-018] P1 — 台 74 線西屯朝馬段高架單向寬度（`9.6 m`）偏窄，導致南北雙向間露出 `6.4–7.3 m` 大空洞，與實景緊靠雙向高架不符
-- **狀態**：`FIXED`（真實 Chrome 截圖複驗通過 ✅：西屯朝馬南北雙向已恢復 1:1 寬路肩緊靠高架、東段太原／北段洲際／潭興無重疊穿模、南屯中／南段與中清地下道口零黑洞零跳動）
+- **狀態**：`VERIFIED`（2026-12-06 四輪 QA 實機複驗通過 ✅：`npx vitest run` 38/38 檔、558/558 測試全過；真實 Chrome 44 點巡檢 0 console/page/HTTP 錯誤、60 fps；肉眼核對西屯朝馬南北雙向、西屯北段、北屯科湳、南屯中／南段與最南端、東段太原、北段洲際、潭興及中清地下道東／西口全部通過，無重疊穿模、無黑洞跳動、無路燈穿隔音牆回歸）
 - **世界座標**：
   - 西屯朝馬段北上：`(-2959.8, -101.8)`（`osm=292749357`）與南下 `(-2978.2, -99.1)`（`osm=1044403391`），垂直中心距 `15.96 m`
   - 朝馬南側（`z = +100`）：垂直中心距 `16.88 m`
@@ -351,5 +351,14 @@
   2. `src/world/chunks.ts`：`effWidth` 尊重 `trunk && oneway` 建置期自適應寬度（`r.width >= 11 ? r.width : 9.6`），並同步帶入 `elevatedContext` 與門架鋼柱計算。
   3. `src/world/gen/elevated-road.ts`：將 `maxMedianGap` 調至 `5.5 m`，使西屯朝馬（`gap = 2.36 m`）、南屯中段（`gap = 4.65 m`）、南屯南端（`gap = 1.44–2.31 m`）與潭興（`gap ≤ 3.7 m`）皆平順共構單一置中中央護欄、無交界跳動或黑洞，青海／向上寬分岔段（`gap ≥ 9 m`）維持獨立雙橋。
 - **截圖路徑**：
-  - 遊戲現況：`/Users/cooperfu/.gemini/antigravity/brain/f98f5928-c239-4ce8-ae72-c7586a71e188/.user_uploaded/media_1796564796790_39d11a8b.jpg`
+  - 修復前遊戲現況：`/Users/cooperfu/.gemini/antigravity/brain/f98f5928-c239-4ce8-ae72-c7586a71e188/.user_uploaded/media_1796564796790_39d11a8b.jpg`
   - Google 街景對照：`/Users/cooperfu/.gemini/antigravity/brain/f98f5928-c239-4ce8-ae72-c7586a71e188/.user_uploaded/media_1796565324293_cea7cb16.jpg`
+  - 四輪複驗截圖（`e1aa924`）：
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/18-bug018-chaoma-nb-chase.jpg`（朝馬北上追尾）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/18-bug018-chaoma-nb-top.jpg`（朝馬北上俯視）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/23-xitun-chaoma-chase.jpg`（朝馬南下追尾）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/24-nantun-mid-top.jpg`（南屯中段俯視）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/03-nantun-edge-south-after-drive.jpg`（南屯最南端）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/06-taiyuan-chase.jpg`（東段太原）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/02-t74/15-zhouji-siping-top.jpg`（北段洲際）
+    - `/Users/cooperfu/Projects/3D_Racing/tests/e2e/out/qa-patrol/07-followup/09-bug004-tanxing-nb-top.jpg`（潭興段）
