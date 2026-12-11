@@ -24,7 +24,7 @@ import { PLACE_CLEAR, placePickup } from './lib/places';
 import { intersectionSignals, placeFurniture, type FurnitureRoad } from './lib/furniture';
 import { crossingMarked, generateStreet, type StreetCrossing, type StreetResult, type StreetWay } from './lib/street';
 import { writeWorldTiles } from './lib/write-tiles';
-import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y } from '../../src/map/elevated';
+import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampWay } from '../../src/map/elevated';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -1078,7 +1078,40 @@ function main() {
     furniture.lights = keptLights;
     stats.furnitureLights = furniture.lights.length / 3;
 
-    // 過濾落入水體（如日月湖）、地下道車道及緊鄰側道槽口（BUG-012）、過密重疊或包覆路燈的樹
+    // 過濾落入水體（如日月湖）、地下道車道及緊鄰側道槽口（BUG-012）、內收貼齊後高架匝道投影區、過密重疊或包覆路燈的樹／號誌／公車站
+    const alignedRampPolys = roads
+      .filter((r) => r.elev && isInterchangeRampWay(r.highway, r.name))
+      .map((r) => ({ pts: dequantPts(r.pts), halfW: r.width * 0.5 + 0.1 }));
+    const hitsAlignedRamp = (px: number, pz: number) => {
+      for (const rr of alignedRampPolys) {
+        for (let k = 0; k + 1 < rr.pts.length; k++) {
+          const p0 = rr.pts[k], p1 = rr.pts[k + 1];
+          if (px < Math.min(p0[0], p1[0]) - rr.halfW || px > Math.max(p0[0], p1[0]) + rr.halfW || pz < Math.min(p0[1], p1[1]) - rr.halfW || pz > Math.max(p0[1], p1[1]) + rr.halfW) continue;
+          const dx = p1[0] - p0[0], dz = p1[1] - p0[1], l2 = dx * dx + dz * dz;
+          if (l2 < 1e-4) continue;
+          const t = Math.max(0, Math.min(1, ((px - p0[0]) * dx + (pz - p0[1]) * dz) / l2));
+          if (Math.hypot(px - (p0[0] + dx * t), pz - (p0[1] + dz * t)) < rr.halfW) return true;
+        }
+      }
+      return false;
+    };
+    const keptSignals: number[] = [];
+    for (let i = 0; i + 3 < furniture.signals.length; i += 4) {
+      if (!hitsAlignedRamp(furniture.signals[i] / QUANT, furniture.signals[i + 1] / QUANT)) {
+        keptSignals.push(furniture.signals[i], furniture.signals[i + 1], furniture.signals[i + 2], furniture.signals[i + 3]);
+      }
+    }
+    furniture.signals = keptSignals;
+    stats.furnitureSignals = furniture.signals.length / 4;
+    const keptBusStops: number[] = [];
+    for (let i = 0; i + 3 < furniture.busStops.length; i += 4) {
+      if (!hitsAlignedRamp(furniture.busStops[i] / QUANT, furniture.busStops[i + 1] / QUANT)) {
+        keptBusStops.push(furniture.busStops[i], furniture.busStops[i + 1], furniture.busStops[i + 2], furniture.busStops[i + 3]);
+      }
+    }
+    furniture.busStops = keptBusStops;
+    stats.furnitureBusStops = furniture.busStops.length / 4;
+
     const underpassRoads = roads
       .filter((r) => r.name.includes('地下道') || (!r.elev && r.highway === 'trunk'))
       .map((r) => ({ pts: dequantPts(r.pts), halfW: r.width * 0.5 + (r.name.includes('地下道') ? 4.0 : 0.8) }));
@@ -1093,7 +1126,7 @@ function main() {
     const keptTrees: number[] = [];
     for (let i = 0; i + 2 < furniture.trees.length; i += 3) {
       const tx = furniture.trees[i] / QUANT, tz = furniture.trees[i + 1] / QUANT;
-      if (waterPolys.some((w) => pointInPolygon([tx, tz], w))) continue;
+      if (waterPolys.some((w) => pointInPolygon([tx, tz], w)) || hitsAlignedRamp(tx, tz)) continue;
       let bad = false;
       for (const ur of underpassRoads) {
         for (let k = 0; k + 1 < ur.pts.length; k++) {
