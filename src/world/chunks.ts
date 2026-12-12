@@ -1,3 +1,4 @@
+import { addShopHeaders } from './gen/shop-signs';
 // 把 world.json 的 2D 描述分到 250 m 格子,並生成單一格子的網格(docs/decisions/0012)。
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
 import { PALETTE, hexToRgb } from '../config/palette';
@@ -9,6 +10,7 @@ import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB, MEDIAN
 import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, pointInPolygon, type Pt, type Rect } from './gen/geom';
 import { dashes, miterNormals, offsetLine } from './gen/polyline';
 import { MeshBuilder, packBuildingCode } from './gen/mesh';
+import { addStreetDetails } from './gen/street-details';
 import { addRibbon } from './gen/ribbon';
 import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/elevated-road';
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
@@ -49,6 +51,7 @@ interface RoadPiece {
   lanes?: number;
   oneway?: boolean;
   highway?: string;
+  layer?: number;
   name?: string;
 }
 
@@ -117,7 +120,7 @@ export interface ChunkMeshes {
   roadMarks?: MeshArrays;
   /** 建築外牆、屋頂(也是碰撞體) */
   buildings: MeshArrays;
-  /** 屋頂附加物(鐵皮加蓋、水塔、屋突):和建築同材質一起畫,但不當碰撞體 */
+  /** 附加物(鐵皮加蓋、水塔、屋突、橫招):和建築同材質一起畫,但不當碰撞體 */
   roofProps: MeshArrays;
   /** 經街道與建築輪廓檢查的可用店面。只供近景立面配件使用。 */
   shopfronts?: ShopFront[];
@@ -246,7 +249,7 @@ export function decodeWorld(json: WorldJson): World {
     each(pts, 0, (c) => {
       for (const piece of clipPolyline(pts, c.rect)) {
         const curbs = detailRect && r.sidewalk > 0 ? clipPolyline(piece, detailRect) : [];
-        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway, name: r.name });
+        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway, name: r.name, highway: r.highway, layer: r.layer });
       }
     });
   }
@@ -530,12 +533,15 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
   const trees = furnitureShow.trees ? f.trees : [];
   const scooters = furnitureShow.scooters ? f.scooters : [];
   const lights = f.lights;
-  const yOpt = (x: number, z: number) => (elevation ? { y: elevation.sampleY(x, z) } : {});
+  // 實體桿件與路面共用三角面採樣。選用 Tripo 時燈和樹仍依渲染端實例的原始 DTM 高度。
+  const support = elevation && (lights.length || f.signals.length) ? terrainSurface(c.rect, elevation) : elevation;
+  const lightBase = propsMode() === 'tripo' ? elevation : support;
+  const yOpt = (x: number, z: number, ground = elevation) => (ground ? { y: ground.sampleY(x, z) } : {});
   return {
     posts: [
       ...trees.map((p) => ({ x: p[0], z: p[1], ...yOpt(p[0], p[1]), r: TREE_HIT_R })),
-      ...lights.map((l) => ({ x: l.p[0], z: l.p[1], ...yOpt(l.p[0], l.p[1]), r: LIGHT_HIT_R })),
-      ...f.signals.map((s) => ({ x: s.p[0], z: s.p[1], ...yOpt(s.p[0], s.p[1]), r: SIGNAL_HIT_R })),
+      ...lights.map((l) => ({ x: l.p[0], z: l.p[1], ...yOpt(l.p[0], l.p[1], lightBase), r: LIGHT_HIT_R })),
+      ...f.signals.map((s) => ({ x: s.p[0], z: s.p[1], ...yOpt(s.p[0], s.p[1], support), r: SIGNAL_HIT_R })),
       ...f.busStops.filter((b) => !b.shelter).map((b) => ({ x: b.p[0], z: b.p[1], ...yOpt(b.p[0], b.p[1]), r: BUS_POLE_HIT_R })),
     ],
     postH: POST_HIT_H,
@@ -677,11 +683,12 @@ export function buildChunk(
     addRibbon(gMarks, lineForMark(m.pts), markW, Y_MARK, m.c ? yellow : white, false);
   }
 
+  const surface = elevation && terrainSurface(c.rect, elevation);
+  addStreetDetails(gMarks, c, Y_MARK, surface);
   const groundArr = gBase.toArrays();
   const roadMarksArr = gMarks.toArrays();
-  if (elevation) {
+  if (elevation && surface) {
     if (groundArr.index.length) drapeMeshArrays(groundArr, elevation);
-    const surface = terrainSurface(c.rect, elevation);
     if (gRoad.idx.length) drapePavement(gRoad, surface, Y_ROAD);
     if (roadMarksArr.index.length) drapeMeshArrays(roadMarksArr, surface);
   }
@@ -727,6 +734,7 @@ export function buildChunk(
       shiftMeshRangeY(props.pos, pv0, props.vertexCount, maxY);
     }
   }
+  if (streets?.shopfronts.length) addShopHeaders(props, streets.shopfronts, c.furniture.signs);
   const landmarkSolids = c.landmarks.map((lm) => {
     const l = new MeshBuilder({ wall: true });
     l.code = buildingCode(0, KIND.Commercial, false);
@@ -792,12 +800,22 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   // 樹不進這一格的網格:Tripo 模式用 GLB 樣板、程式生成模式用 5 種樹形樣板,都是 InstancedMesh(0044)
   for (const s of c.furniture.signs) addSign(fm, s.p, s.a, s.y0, s.y1, s.c, fc);
   for (const b of c.furniture.busStops) addBusStop(fm, b.p, b.a, b.shelter, fc);
-  if (!tripo) for (const l of lights) addStreetLight(fm, l.p, l.a, fc);
-  for (const s of c.furniture.signals) addSignal(fm, s.p, s.a, s.arm, fc);
   const mrtMb = c.furniture.viaduct ? new MeshBuilder() : null;
   if (c.furniture.viaduct && mrtMb) addViaduct(fm, c.furniture.viaduct, undefined, mrtMb);
+  // 長臂路燈、號誌以桿腳高度整體平移，避免隨斜坡扭曲燈箱。錨點與碰撞柱相同。
+  if (elevation) for (let i = 0; i < fm.pos.length; i += 3) fm.pos[i + 1] += elevation.sampleY(fm.pos[i], fm.pos[i + 2]);
+  const support = elevation && (lights.length || c.furniture.signals.length) ? terrainSurface(c.rect, elevation) : undefined;
+  if (!tripo) for (const l of lights) {
+    const start = fm.vertexCount;
+    addStreetLight(fm, l.p, l.a, fc);
+    if (support) shiftMeshRangeY(fm.pos, start, fm.vertexCount, support.sampleY(...l.p));
+  }
+  for (const s of c.furniture.signals) {
+    const start = fm.vertexCount;
+    addSignal(fm, s.p, s.a, s.arm, fc);
+    if (support) shiftMeshRangeY(fm.pos, start, fm.vertexCount, support.sampleY(...s.p));
+  }
   const furnArr = fm.toArrays();
-  if (elevation && furnArr.index.length) drapeMeshArrays(furnArr, elevation);
   const mrtArr = mrtMb?.toArrays();
   if (elevation && mrtArr?.index.length) drapeMeshArrays(mrtArr, elevation);
   return {

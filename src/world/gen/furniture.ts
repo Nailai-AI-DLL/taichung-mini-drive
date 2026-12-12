@@ -1,9 +1,12 @@
+import { signFace, shopId } from './shop-signs';
 // 街道傢俱幾何(decisions/0015 第四批):行道樹(5 種樹形)、路燈、號誌桿、機車、直式招牌、公車站。純幾何、頂點色,和建築同材質畫(代碼 PLAIN_CODE,不畫窗)。
 // 位置來自 world.json 的 furniture(建置端 tools/map-build/lib/furniture.ts 擺好);樹的大小、色調、轉向由位置雜湊決定。
 import {
   BUS_POLE_H, BUS_SHELTER_D, BUS_SHELTER_H, BUS_SHELTER_L, SIGN_DEPTH, SIGN_THICK, SIGN_WALL_GAP, TREE_SPECIES,
   LIGHT_ARM, LIGHT_H, LIGHT_HEAD, LIGHT_R, SCOOTER_SLOT, SIGNAL_BOX, SIGNAL_H, SIGNAL_R, TREE_CROWN_R, TREE_CROWN_Y, TREE_TRUNK_R, TREE_DISPLAY_JITTER, decodeTreeKind, treeDisplayScale,
 } from '../../config/furniture';
+import { PROP_LIGHT_STYLE } from '../../config/props';
+import { hexToRgb } from '../../config/palette';
 import { hash32, type Pt } from './geom';
 import { GLOW_CODE, MeshBuilder } from './mesh';
 import { PLAIN_CODE } from './extrude';
@@ -208,13 +211,12 @@ function shade(rgb: Rgb, k: number): Rgb {
 
 /**
  * 直式招牌:貼牆處 p、伸出方向 a(外牆外側法向量)、高度 y0–y1、底色編號 ci。
- * 板子垂直於外牆;字用淺色方塊代表(由上往下排,畫在沿街看得到的兩面),不用貼圖。
+ * 板子垂直於外牆;兩個方向各自排正文字。
  */
 export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: number, ci: number, c: FurnitureColors) {
   const n: Pt = [Math.cos(a), Math.sin(a)];
   const t: Pt = [-n[1], n[0]];
   const board = c.signBoards[ci % c.signBoards.length];
-  const text = ci % c.signBoards.length === 3 ? c.signTextOnWhite : c.signText;
   const cx = p[0] + n[0] * (SIGN_WALL_GAP + SIGN_DEPTH / 2), cz = p[1] + n[1] * (SIGN_WALL_GAP + SIGN_DEPTH / 2);
   const code0 = mb.code;
   mb.code = GLOW_CODE; // 夜裡招牌板發光(0042)
@@ -222,15 +224,11 @@ export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: numbe
   mb.code = code0;
   // 固定架:貼牆的一小段深色
   addBox(mb, [p[0] + n[0] * (SIGN_WALL_GAP / 2), p[1] + n[1] * (SIGN_WALL_GAP / 2)], n, SIGN_WALL_GAP / 2, 0.04, y1 - 0.4, y1 - 0.3, shade(board, 0.6), false);
-  const ch = 0.46, gap = 0.16;
-  const count = Math.floor((y1 - y0 - gap) / (ch + gap));
-  for (let i = 0; i < count; i++) {
-    const top = y1 - gap - i * (ch + gap);
-    for (const side of [1, -1]) {
-      const o = (SIGN_THICK / 2 + 0.01) * side;
-      const q = (along: number, y: number): V3 => [cx + n[0] * along + t[0] * o, y, cz + n[1] * along + t[1] * o];
-      quad(mb, [q(-ch / 2, top - ch), q(ch / 2, top - ch), q(ch / 2, top), q(-ch / 2, top)], [t[0] * side, 0, t[1] * side], text);
-    }
+  const id = shopId(p, ci);
+  for (const side of [1, -1]) {
+    const o = (SIGN_THICK / 2 + 0.01) * side;
+    signFace(mb, [cx + t[0] * o, cz + t[1] * o], [t[0] * side, t[1] * side],
+      SIGN_DEPTH - 0.04, y0 + 0.035, y1 - 0.035, id, false);
   }
 }
 
@@ -261,45 +259,81 @@ export function addBusStop(mb: MeshBuilder, p: Pt, a: number, shelter: boolean, 
   addBox(mb, along(p, f, -(D / 2 - 0.4)), d, L / 2 - 0.6, 0.2, 0.42, 0.5, shade(c.pole, 0.85));
 }
 
-/** 路燈:桿子 + 往車道伸出的懸臂 + 燈頭。a = 懸臂朝向 */
+const streetPole = hexToRgb(PROP_LIGHT_STYLE.pole);
+const warmLens = hexToRgb(PROP_LIGHT_STYLE.lens);
+const reflector = hexToRgb('#FFC539');
+
+/** 路燈用同款深藍灰燈罩與暖色燈面。只讓下方燈片自發光，不增加點光源。 */
 export function addStreetLight(mb: MeshBuilder, p: Pt, a: number, c: FurnitureColors) {
   const d: Pt = [Math.cos(a), Math.sin(a)];
-  addCylinder(mb, p, LIGHT_R, 0, LIGHT_H, c.pole, true);
+  const n: Pt = [-d[1], d[0]];
+  addCylinder(mb, p, LIGHT_R, 0, LIGHT_H, streetPole, true);
+  addCylinder(mb, p, LIGHT_R + 0.04, -0.08, 0.45, shade(c.pole, 0.6), true);
   const y = LIGHT_H - 0.15;
-  addBox(mb, along(p, d, LIGHT_ARM / 2), d, LIGHT_ARM / 2, 0.05, y - 0.05, y + 0.05, c.pole);
-  addBox(mb, along(p, d, LIGHT_ARM + LIGHT_HEAD / 2 - 0.1), d, LIGHT_HEAD / 2, 0.16, y - 0.12, y + 0.06, c.lampHead);
+  addBox(mb, along(p, d, LIGHT_ARM / 2), d, LIGHT_ARM / 2, 0.05, y - 0.05, y + 0.05, streetPole);
+  const head = along(p, d, LIGHT_ARM + LIGHT_HEAD / 2 - 0.1);
+  addBox(mb, head, d, LIGHT_HEAD / 2, 0.19, y - 0.12, y + 0.06, streetPole);
+  const point = (u: number, v: number): V3 => [
+    head[0] + d[0] * u + n[0] * v, y - 0.13, head[1] + d[1] * u + n[1] * v,
+  ];
+  const h = LIGHT_HEAD * 0.42, code = mb.code;
+  mb.code = GLOW_CODE;
+  quad(mb, [point(-h, -0.14), point(h, -0.14), point(h, 0.14), point(-h, 0.14)], [0, -1, 0], warmLens);
+  mb.code = code;
 }
 
-/** 號誌桿:桿子 + 懸臂 + 懸臂末端的橫式燈箱(紅黃綠三燈,前後兩面都畫)。a = 懸臂朝向,arm = 懸臂長 */
+/** 路口桿腳黑黃斜紋保護套。四個立面各兩道反光帶，整體在原有碰撞半徑內。 */
+function signalBase(mb: MeshBuilder, p: Pt, d: Pt, dark: Rgb) {
+  const r = 0.17;
+  addBox(mb, p, d, r, r, -0.08, 1.25, dark, false);
+  for (let i = 0; i < 4; i++) {
+    const n: Pt = [-d[1], d[0]];
+    const q = along(p, n, r + 0.004);
+    const at = (s: number, y: number): V3 => [q[0] + d[0] * s, y + s * 0.6, q[1] + d[1] * s];
+    for (const y of [0.26, 0.78]) {
+      quad(mb, [at(-r, y), at(r, y), at(r, y + 0.22), at(-r, y + 0.22)], [n[0], 0, n[1]], reflector);
+    }
+    d = n;
+  }
+}
+
+const lensRim: Pt[] = Array.from({ length: 8 }, (_, i) => {
+  const a = (i + 0.5) * Math.PI / 4;
+  return [Math.cos(a), Math.sin(a)];
+});
+
+/** 橫式號誌，雙面皆由左至右紅黃綠。沿用 0015 的裝飾燈，不模擬交通時相。 */
 export function addSignal(mb: MeshBuilder, p: Pt, a: number, arm: number, c: FurnitureColors) {
   const d: Pt = [Math.cos(a), Math.sin(a)];
   const n: Pt = [-d[1], d[0]];
-  addCylinder(mb, p, SIGNAL_R, 0, SIGNAL_H, c.pole, true);
+  addCylinder(mb, p, SIGNAL_R, 1.24, SIGNAL_H, c.pole, true);
+  signalBase(mb, p, d, c.signalBox);
   const y = SIGNAL_H - 0.3;
   addBox(mb, along(p, d, arm / 2), d, arm / 2, 0.07, y - 0.07, y + 0.07, c.pole);
   const [bl, bh, bd] = SIGNAL_BOX;
   const center = along(p, d, Math.max(bl / 2, arm - bl / 2));
   const y0 = y - 0.07 - bh;
   addBox(mb, center, d, bl / 2, bd / 2, y0, y - 0.07, c.signalBox);
-  // 三個燈:沿懸臂排列,貼在燈箱前後兩面(稍微浮出,避免和燈箱面重疊閃爍)
-  const lamp = bh * 0.55;
-  for (let i = 0; i < 3; i++) {
-    const lc = along(center, d, (i - 1) * bl * 0.31);
-    for (const side of [1, -1]) {
-      const fc: Pt = [lc[0] + n[0] * side * (bd / 2 + 0.01), lc[1] + n[1] * side * (bd / 2 + 0.01)];
-      const ym = y0 + bh / 2;
-      const q: [number, number, number][] = [
-        [fc[0] - d[0] * lamp / 2, ym - lamp / 2, fc[1] - d[1] * lamp / 2],
-        [fc[0] + d[0] * lamp / 2, ym - lamp / 2, fc[1] + d[1] * lamp / 2],
-        [fc[0] + d[0] * lamp / 2, ym + lamp / 2, fc[1] + d[1] * lamp / 2],
-        [fc[0] - d[0] * lamp / 2, ym + lamp / 2, fc[1] - d[1] * lamp / 2],
-      ];
-      const code0 = mb.code;
-      mb.code = GLOW_CODE; // 夜裡號誌燈發光(0042)
-      quad(mb, q, [n[0] * side, 0, n[1] * side], c.lamps[i]);
-      mb.code = code0;
+  // 共用一片遮陽板，八邊形燈面延用原發光材質。
+  addBox(mb, center, d, bl / 2 + 0.035, bd / 2 + 0.15, y - 0.1, y - 0.05, shade(c.signalBox, 0.8));
+  const r = bh * 0.36, code = mb.code;
+  // 同向與反向共用一個靜態燈色，正交方向相反。裝飾狀態不控制 AI 或計分。
+  const active = Math.abs(d[0]) >= Math.abs(d[1]) ? 2 : 0;
+  for (const side of [1, -1]) {
+    const front = along(center, n, side * (bd / 2 + 0.01));
+    for (let i = 0; i < 3; i++) {
+      mb.code = i === active ? GLOW_CODE : code;
+      const lens = i === active ? c.lamps[i] : shade(c.lamps[i], 0.26);
+      const fc = along(front, d, side * (i - 1) * bl * 0.31);
+      const k = mb.vertexCount;
+      for (const [u, v] of lensRim) {
+        const [x, z] = along(fc, d, side * u * r);
+        mb.vertex(x, y0 + bh / 2 + v * r, z, n[0] * side, 0, n[1] * side, lens);
+      }
+      for (let j = 1; j < lensRim.length - 1; j++) mb.tri(k, k + j, k + j + 1);
     }
   }
+  mb.code = code;
 }
 
 /**

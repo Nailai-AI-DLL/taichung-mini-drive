@@ -91,7 +91,7 @@ export const SCOOTER_SKIP_HIGHWAYS = ['motorway', 'trunk', 'service', 'motorway_
 
 /**
  * 推論:直式招牌(Cooper 2026-11-01 拍板要做)。掛在店面建築(第三批的 s 旗標)面向道路的外牆上,二樓以上,
- * 垂直於外牆伸出;沿外牆每 SIGN_SPACING 一個位置,SIGN_CHANCE 的機率掛。字用淺色方塊代表(不用貼圖,方向 A)。
+ * 垂直於外牆伸出;沿外牆每 SIGN_SPACING 一個位置,SIGN_CHANCE 的機率掛。雙面共用店名字圖。
  */
 /** Cooper 2026-11-01:「少一點」→ 從每 4 m、70% 改成每 5 m、45%(密度約一半;0015 §11.11) */
 export const SIGN_SPACING = 5;

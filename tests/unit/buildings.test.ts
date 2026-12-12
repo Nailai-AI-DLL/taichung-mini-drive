@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildingKind, hasShopTags, kindHeight, nearWideRoad, touchingCorners } from '../../tools/map-build/lib/buildings';
 import { FLOOR_HEIGHT, KIND, SHOP_KINDS, TEMPLE_EST_FLOORS, type BuildingKind } from '../../src/config/buildings';
-import { CODE_SEED, CODE_SHOP, MeshBuilder, packBuildingCode, unpackBuildingCode } from '../../src/world/gen/mesh';
+import { CODE_SEED, CODE_SHOP, GLOW_CODE, MeshBuilder, packBuildingCode, unpackBuildingCode } from '../../src/world/gen/mesh';
 import { extrude, PLAIN_CODE, roundCorners } from '../../src/world/gen/extrude';
 import { addRoofProps } from '../../src/world/gen/roof-props';
 import { pointInPolygon, type Pt } from '../../src/world/gen/geom';
@@ -341,7 +341,16 @@ describe('範圍 A 實際資料', () => {
   it('分塊輸出的附加物網格有牆面屬性,頂點數與牆面屬性長度一致;附加物全用不畫窗的代碼;碰撞體不含附加物', () => {
     const c = [...world.chunks.values()].sort((a, b) => b.buildings.length - a.buildings.length)[0];
     const m = buildChunk(c);
-    for (let i = 1; i < m.roofProps.wall!.length; i += 3) expect(m.roofProps.wall![i]).toBe(PLAIN_CODE);
+    const walls = m.roofProps.wall!;
+    for (let i = 1; i < walls.length; i += 3) {
+      if (walls[i - 1] < -0.5) {
+        expect(walls[i]).toBe(GLOW_CODE);
+        expect(walls[i - 1]).toBeLessThan(-1);
+        expect(walls[i - 1]).toBeGreaterThan(-2);
+        expect(walls[i + 1]).toBeGreaterThan(0);
+        expect(walls[i + 1]).toBeLessThan(0.5);
+      } else expect(walls[i]).toBe(PLAIN_CODE);
+    }
     const col = colliderMeshes(m);
     expect(col).not.toContain(m.roofProps);
     expect(col).toEqual([m.buildings, ...m.landmarkSolids]);

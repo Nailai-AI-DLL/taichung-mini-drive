@@ -1,4 +1,4 @@
-// 建築材質:頂點色 + 著色器畫的窗格、一樓店面、牆腳壓暗(decisions/0015 第三批)。不增加任何幾何、不用貼圖。
+// 建築材質:頂點色 + 著色器畫的窗格、一樓店面、牆腳壓暗(decisions/0015 第三批)。招牌共用一張圖集。
 // 每個頂點帶 aWall = [沿牆距離 u(公尺), 建築代碼](src/world/gen/mesh.ts 的 packBuildingCode):
 //   窗格 = 依細分類的橫向週期 × 層高 3.2 m 的格子,每扇窗的玻璃明暗由 (欄, 樓層, 建築種子) 雜湊決定;
 //   窗台線、玻璃反光(0023,參考台中七期 FPS 專案的立面):住宅類窗下一條淺色線、每扇窗上方一段較亮;
@@ -6,7 +6,8 @@
 // 遠處窗格小於幾個像素時,改畫「平均覆蓋率」的均勻色,避免摩爾紋。
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
-import { CODE_SEED, CODE_SHOP } from '../world/gen/mesh';
+import { shopAtlas } from './shop-atlas';
+import { CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { NIGHT } from '../config/look';
 import {
   FACADE_DETAIL, SILL_DROP, SILL_H, SILL_LIGHTEN, SILL_OVERHANG, WINDOW_GLINT_FRAC, WINDOW_STYLE_OLD, type BuildingLook,
@@ -21,7 +22,11 @@ export const AO_STRENGTH = 0.22;
 /** 片段著色器(匯出給測試檢查拆代碼的寫法和 packBuildingCode 一致) */
 export const FRAGMENT = /* glsl */ `
   #include <color_fragment>
-  {
+  if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
+    vec3 ink = texture2D(uShopSigns, vec2(-1.0 - vWall.x, vBandY)).rgb;
+    diffuseColor.rgb = ink;
+    totalEmissiveRadiance += ink * (0.12 + uNight * 0.85);
+  } else {
     float y = vBandY;
     float u = vWall.x;
     float code = floor(vWall.y + 0.5);
@@ -213,6 +218,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
   const color = (hex: string) => new THREE.Color(hex);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
+      uShopSigns: { value: shopAtlas() },
       uFloor: { value: FLOOR_HEIGHT },
       uAoHeight: { value: AO_HEIGHT },
       uAoStrength: { value: AO_STRENGTH },
@@ -244,6 +250,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         varying vec2 vWall;
         varying float vBandY;
         varying float vUp;
+        uniform sampler2D uShopSigns;
         uniform float uFloor, uAoHeight, uAoStrength, uToneMin, uToneMax, uStrength, uShopH, uPillarW, uPillarGap, uFrameW;
         uniform vec3 uFrameColor;
         uniform vec4 uWinStyle[${KIND_COUNT}];
