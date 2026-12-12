@@ -90,6 +90,47 @@ describe('台灣路緣與街道設施', () => {
     expect(generate(c).count.stalls).toBe(0);
   });
 
+  it('以樹幹碰撞半徑檢查格線外角，裁掉一個端格，保留其餘格線與機車中心', () => {
+    const c = block();
+    setFurnitureShow({ trees: true, scooters: true });
+    const poses = buildFurniture(c).scooters;
+    const row = furnitureCollision(c).boxes[0];
+    c.furniture.trees[0] = [39.45, 108.38];
+    const { count, mb } = generate(c);
+    expect(count.stalls).toBe(5);
+    expect(mb.pos[0]).toBeCloseTo(40.4);
+    expect(count.red).toBe(2);
+    expect(count.yellow).toBe(1);
+    expect(buildFurniture(c).scooters).toEqual(poses);
+    expect(furnitureCollision(c).boxes[0]).toEqual(row);
+    for (let i = 1; i < 6; i++) expect(Math.abs(poses[4 * i] - 40 - 0.8 * i)).toBeLessThan(0.11);
+    setFurnitureShow({ trees: true, scooters: false });
+    expect(generate(c).mb.pos).toEqual(mb.pos);
+    setFurnitureShow({ trees: false, scooters: false });
+    expect(generate(c).count.stalls).toBe(6);
+  });
+
+  it('內側障礙保留最長連續段，窄於三格不畫。號誌、路燈及站牌也排除', () => {
+    const c = block();
+    c.furniture.lights[0].p = [41.6, 107.4];
+    expect(generate(c).count.stalls).toBe(3);
+    c.furniture.busStops[0].p = [44, 107.4];
+    expect(generate(c).count.stalls).toBe(0);
+    c.furniture.lights = [];
+    c.furniture.signals[0].p = [40, 107.4];
+    expect(generate(c).count.stalls).toBe(4);
+  });
+
+  it('旋轉車列仍在原格距上裁剪，稍離圓柱的相鄰格不受影響', () => {
+    const c = block();
+    c.roads[0].pts = [[100, 0], [100, 250]];
+    c.furniture.scooters[0] = { p: [92.6, 40], a: Math.PI / 2, n: 6, f: Math.PI };
+    c.furniture.lights[0].p = [93.79, 40];
+    expect(generate(c).count.stalls).toBe(5);
+    c.furniture.lights[0].p[0] = 93.82;
+    expect(generate(c).count.stalls).toBe(6);
+  });
+
   it('每格數量與三角形有上限，沒有資料線索就不加裝飾', () => {
     const c = block(), f = c.furniture;
     f.trees = []; f.signals = []; f.signs = []; f.scooters = []; f.busStops = [];

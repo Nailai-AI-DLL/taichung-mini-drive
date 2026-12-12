@@ -1,6 +1,9 @@
 // 台灣街景的局部細節。紅黃線與停車格是依街道物件推估的視覺效果，並非實測停車規定。
 // 全部加在原標線批次，一般路面、高架與碰撞體均不因這些裝飾改變。
-import { furnitureShow, SCOOTER_GROUP_MAX, SCOOTER_GROUP_MIN, SCOOTER_LEN, SCOOTER_MIN_SIDEWALK, SCOOTER_SLOT } from '../../config/furniture';
+import {
+  BUS_POLE_HIT_R, LIGHT_HIT_R, SIGNAL_HIT_R, TREE_HIT_R, furnitureShow, SCOOTER_GROUP_MAX,
+  SCOOTER_GROUP_MIN, SCOOTER_LEN, SCOOTER_MIN_SIDEWALK, SCOOTER_SLOT,
+} from '../../config/furniture';
 import { hexToRgb, PALETTE } from '../../config/palette';
 import { propsMode } from '../../config/props';
 import { BAR_LEN, CURB_W } from '../../config/street';
@@ -51,6 +54,35 @@ function nearest(p: Pt, edges: Edge[]) {
     best = { edge, offset, s, side: Math.sign(lateral) };
   }
   return best;
+}
+
+/** 以遊戲圓柱碰撞半徑檢查整個白線外框。只裁剪畫線，不移動選配機車的模型或碰撞盒。 */
+function parkingRun(f: ChunkSrc['furniture'], p: Pt, d: Pt, count: number, depth: number) {
+  const half = SCOOTER_SLOT / 2, paint = 0.04;
+  let blocked = 0;
+  const check = ([x, z]: Pt, radius: number) => {
+    const dx = x - p[0], dz = z - p[1];
+    const v = Math.max(0, Math.abs(d[0] * dz - d[1] * dx) - depth / 2 - paint);
+    if (v > radius) return;
+    const u = dx * d[0] + dz * d[1];
+    if (u < -radius - paint || u > count * SCOOTER_SLOT + radius + paint) return;
+    for (let i = 0; i < count; i++) {
+      const gap = Math.max(0, Math.abs(u - i * SCOOTER_SLOT - half) - half - paint);
+      if (gap * gap + v * v <= radius * radius) blocked |= 1 << i;
+    }
+  };
+  if (furnitureShow.trees) for (const t of f.trees) check(t, TREE_HIT_R);
+  for (const l of f.lights) check(l.p, LIGHT_HIT_R);
+  for (const s of f.signals) check(s.p, SIGNAL_HIT_R);
+  for (const b of f.busStops) if (!b.shelter) check(b.p, BUS_POLE_HIT_R);
+  if (!blocked) return { first: 0, slots: count };
+  // 保留最長連續段，兩側仍沿用原車列格距，不能用偏移整排的方式避開柱子。
+  let first = 0, slots = 0, start = 0;
+  for (let i = 0; i < count; i++) {
+    if (blocked & (1 << i)) start = i + 1;
+    else if (i - start + 1 > slots) { first = start; slots = i - start + 1; }
+  }
+  return { first, slots };
 }
 
 export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surface?: ElevationSampler) {
@@ -126,8 +158,11 @@ export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surfac
     if (rows === 2) break;
     if (row.n < SCOOTER_GROUP_MIN || row.n > SCOOTER_GROUP_MAX) continue;
     const d: Pt = [Math.cos(row.a), Math.sin(row.a)], n = right(d);
-    const len = SCOOTER_SLOT * row.n, depth = SCOOTER_LEN + 0.14;
-    const p = along(row.p, d, -SCOOTER_SLOT / 2);
+    const depth = SCOOTER_LEN + 0.14;
+    const origin = along(row.p, d, -SCOOTER_SLOT / 2);
+    const { first, slots } = parkingRun(f, origin, d, row.n, depth);
+    if (slots < SCOOTER_GROUP_MIN) continue;
+    const p = along(origin, d, first * SCOOTER_SLOT), len = SCOOTER_SLOT * slots;
     const found = nearest(along(p, d, len / 2), edges);
     if (!found || found.edge.road.sidewalk < SCOOTER_MIN_SIDEWALK) continue;
     const { edge, s, offset } = found;
@@ -135,19 +170,19 @@ export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surfac
     const reach = depth / 2 + Math.abs(dot(n, edge.d)) * halfSpan + 0.04;
     if (Math.min(s, edge.len - s) < halfSpan || offset < reach + CURB_W || offset + reach > edge.road.sidewalk) continue;
     let ok = true;
-    for (let i = 0; i <= row.n && ok; i++) {
+    for (let i = 0; i <= slots && ok; i++) {
       const q = along(p, d, i * SCOOTER_SLOT);
       ok = clear(q, depth / 2 + 0.2, edge);
     }
     if (!ok) continue;
     for (const side of [-1, 1]) strip(along(p, n, depth / 2 * side), d, len, 0.08, white);
-    for (let i = 0; i <= row.n; i++) strip(along(along(p, d, i * SCOOTER_SLOT), n, -depth / 2), n, depth, 0.08, white);
+    for (let i = 0; i <= slots; i++) strip(along(along(p, d, i * SCOOTER_SLOT), n, -depth / 2), n, depth, 0.08, white);
     blocked.push({ p, d, len, radius: depth / 2 + 0.18 });
     // 即使人行道很寬，紅黃線也不與同一排停車格並列。
     const curb = along(along(edge.p, edge.d, s - len / 2), right(edge.d), found.side * (edge.radius + CURB_W / 2));
     blocked.push({ p: curb, d: edge.d, len, radius: 0.32 });
     rows++;
-    count.stalls += row.n;
+    count.stalls += slots;
   }
 
   // 優先保留號誌、公車站旁的紅線。黃線只出現在店面招牌附近，避開已保留的停車格。

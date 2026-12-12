@@ -1,7 +1,9 @@
+import R from '@dimforge/rapier3d-compat';
+import { addStaticTrimesh } from '../../src/physics/world';
 import { describe, expect, it } from 'vitest';
 import { Ray, Vector3 } from 'three';
 import { KIND } from '../../src/config/buildings';
-import { buildChunk, buildingCode, colliderMeshes, decodeWorld, extrudeBuilding, type ChunkSrc } from '../../src/world/chunks';
+import { buildChunk, buildingCode, colliderMeshes, decodeWorld, extrudeBuilding, planBuildings, type ChunkSrc } from '../../src/world/chunks';
 import { FRONTAGE_LIMIT, FrontageIndex } from '../../src/world/gen/frontage';
 import { MeshBuilder, unpackBuildingCode } from '../../src/world/gen/mesh';
 import type { Pt } from '../../src/world/gen/geom';
@@ -36,8 +38,18 @@ describe('街道斷面與一樓騎樓', () => {
   it('一般車道有完整人行道時採深騎樓，已留退縮的街屋採淺門廊', () => {
     const index = new FrontageIndex([street]);
     expect(index.select(house.rings, code, house.h)).toMatchObject({ edge: 0, depth: 1.75, gap: 0.5, bays: 3, roadId: 1234 });
-    expect(index.select([box(0, 10, 12, 20)], code, house.h)).toMatchObject({ depth: 1.05, gap: 2.5 });
+    expect(index.select([box(0, 10, 12, 20)], code, house.h)).toMatchObject({ depth: 1.55, gap: 2.5 });
     expect(index.select([box(0, 14, 12, 24)], code, house.h)).toBeUndefined();
+  });
+
+  it('加深後仍須完整落在外框內，不占用後牆、內院或重疊鄰棟', () => {
+    const index = new FrontageIndex([street]);
+    expect(index.select([box(0, 10, 12, 11.3)], code, house.h)?.depth).toBe(1.05);
+    expect(index.select([box(0, 10, 12, 20), box(1, 11.4, 4, 13)], code, house.h)?.depth).toBe(1.05);
+    const houses = [{ ...house, rings: [box(0, 10, 12, 20)] }, { ...house, id: 110, rings: [box(5, 11.4, 7, 18)] }];
+    const streets = new FrontageIndex([street], houses);
+    planBuildings(houses, streets);
+    expect(streets.shopfronts[0].depth).toBe(1.05);
   });
 
   it('有限路段、高架、背向街牆、低附屬建物與廟宇不做店面騎樓', () => {
@@ -105,5 +117,67 @@ describe('街道斷面與一樓騎樓', () => {
     expect(colliderMeshes(low)).toContain(low.buildings);
     const steep = buildChunk(c, false, { sampleY: (x: number) => 0.2 * x, sampleNormal: () => [0, 1, 0] });
     expect(steep.shopfronts).toBeUndefined();
+  });
+});
+
+
+const shop = (id: number, left: number, z = 10) =>
+  ({ ...house, id, rings: [box(left, z, left + 12, z + 10)] });
+
+function shops(batch: ChunkSrc['buildings'], roads = [street], slope = 0) {
+  const index = new FrontageIndex(roads, batch);
+  const mb = new MeshBuilder({ wall: true });
+  const terrain = slope ? { sampleY: (x: number) => x * slope, sampleNormal: (): [number, number, number] => [0, 1, 0] } : undefined;
+  for (const { bd, plan } of planBuildings(batch, index, terrain)) extrudeBuilding(mb, bd, plan);
+  return { mb, fronts: index.shopfronts };
+}
+
+describe('同一街廓的共有壁', () => {
+  it('三棟商店相接只開通內側兩處，膠囊穿過兩條共有壁，柱、後牆、外側和樓上仍可碰撞', async () => {
+    await R.init();
+    const { mb, fronts } = shops([shop(1, 0), shop(2, 12), shop(3, 24)]);
+    expect(fronts.map(f => [!!f.openStart, !!f.openEnd])).toEqual([[false, true], [true, true], [true, false]]);
+    expect(firstSurface(mb, 11.9, 1.1)).toBeCloseTo(10);
+    expect(firstSurface(mb, 11.9, 3.5)).toBeCloseTo(10);
+    expect(firstSurface(mb, 15, 1.1)).toBeCloseTo(11.55);
+    const mesh = mb.toArrays();
+    const world = new R.World({ x: 0, y: 0, z: 0 });
+    try {
+      addStaticTrimesh({ R, world }, mesh.position, mesh.index);
+      world.step();
+      const capsule = new R.Capsule(0.55, 0.30);
+      const blocked = (x: number, y: number, z: number, dx: number, dz = 0) => !!world.castShape(
+        { x, y, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: dx, y: 0, z: dz }, capsule, 0, 1, true);
+      expect(blocked(0.6, 0.9, 10.775, 34.8)).toBe(false);
+      expect(blocked(35.4, 0.9, 10.775, -34.8)).toBe(false);
+      expect(blocked(0.6, 0.9, 10.775, -1.2)).toBe(true);
+      expect(blocked(35.4, 0.9, 10.775, 1.2)).toBe(true);
+      expect(blocked(11.4, 0.9, 10.2, 1.2)).toBe(true);
+      expect(blocked(11.9, 0.9, 10.9, 0, 1)).toBe(true);
+      expect(blocked(11.4, 3.5, 10.9, 1.2)).toBe(true);
+      const up = new R.Ray({ x: 12.1, y: 1, z: 10.8 }, { x: 0, y: 1, z: 0 });
+      expect(world.castRay(up, 3, true)?.timeOfImpact).toBeCloseTo(1.32);
+    } finally { world.free(); }
+  });
+
+  it('順序、反向外環與小高差不阻斷有效共有壁，不依賴 id 排序', () => {
+    const a = shop(4, 0), b = shop(3, 12);
+    b.rings[0].reverse();
+    const { fronts } = shops([b, a], [street], 0.005);
+    expect(fronts[0].openStart).toBe(true);
+    expect(fronts[1].openEnd).toBe(true);
+  });
+
+  it('住宅、空隙、斜交、異路、高差、第三棟或未取得雙方預算時保留完整側牆', () => {
+    const a = shop(1, 0), b = shop(2, 12);
+    const noLink = (...args: Parameters<typeof shops>) =>
+      expect(shops(...args).fronts.some(f => f.openStart || f.openEnd)).toBe(false);
+    noLink([a, { ...b, s: false }]);
+    noLink([a, shop(2, 12.1)]);
+    noLink([a, { ...b, rings: [[[12, 10], [24, 10], [24, 20], [11.5, 20]]] }]);
+    noLink([a, b], [{ ...street, pts: [[0, 0], [12, 0]] }, { ...street, osmId: 90, pts: [[12, 0], [30, 0]] }]);
+    noLink([a, b], [street], 0.03);
+    noLink([a, b, { ...shop(3, 12), rings: [box(11.9, 10.35, 12.1, 10.55)] }]);
+    noLink([...Array.from({ length: FRONTAGE_LIMIT - 1 }, (_, i) => shop(i + 30, 49)), a, b]);
   });
 });

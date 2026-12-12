@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import R from '@dimforge/rapier3d-compat';
 import { fetchWorld } from '../../src/map/load.ts';
 import { addStaticTrimesh, addStaticFurniture, addStaticRoadDeck, removeBody } from '../../src/physics/world.ts';
-import { buildChunk, colliderMeshes, furnitureCollision } from '../../src/world/chunks.ts';
+import { buildChunk, buildFurniture, colliderMeshes, furnitureCollision } from '../../src/world/chunks.ts';
 import { sunkHolesOf } from '../../src/world/surface.ts';
 import { terrainSurface } from '../../src/world/gen/terrain.ts';
 import { signedArea } from '../../src/world/gen/geom.ts';
@@ -40,13 +40,14 @@ const count = {
   wallSectionM2: 0, upperSectionM2: 0, residentialPortals: 0, sourceSigns: 0,
   buildingColliderTriangles: 0, fronts: 0, bays: 0, pillars: 0, pillarFaceHit: 0,
   ownChunkRearHit: 0, ownChunkPillarHit: 0, bayRearHit: 0, soffitHit: 0, bayEnter: 0, insideSweep: 0, throughSweep: 0, behindPillars: 0, eitherSweep: 0,
+  openEnds: 0, sharedWalls: 0, sharedSweep: 0, twoOpenEnds: 0,
   horizontal: { faces: 0, clear: 0 }, vertical: { faces: 0, clear: 0 },
   scooterRows: 0, scooterSlots: 0, paintedRows: 0, paintedSlots: 0, occupiedSlots: 0,
-  byDepth: {},
+  paintedWithModel: 0, paintedWithScooterBox: 0, byDepth: {},
 };
 const widths = [], clearance = [], depths = [], stallSizes = [];
 const sections = ['cx,cz,buildings,footprint_m2,wallSection_m2,upperSection_m2,residentialPortals,shops'];
-const fronts = ['cx,cz,building,roadId,x,z,width_m,depth_m,bays,rearHits,pillarHits,entries,insideSweep,throughSweep,behindPillars,normalX,normalZ'];
+const fronts = ['cx,cz,building,roadId,x,z,width_m,depth_m,bays,rearHits,pillarHits,entries,insideSweep,throughSweep,behindPillars,normalX,normalZ,openStart,openEnd,sharedSweepAtEnd'];
 const parking = ['cx,cz,x,z,width_m,depth_m,blocked,colliderKind'];
 const obscured = ['cx,cz,orientation,x,y,z,nx,nz'];
 const round = n => Math.round(n * 1000) / 1000;
@@ -96,6 +97,15 @@ function inspectShop(c, surface, f, building) {
   const behind = s => point(s,(f.depth + (f.bays>1 ? 0.34 : 0))/2);
   const alternative = sweep(behind(0.60),behind(len-0.60));
   const through = sweep(along(-0.50),along(len+0.50));
+  // 每條已配對的共有壁只由前一棟的終點計數。穿越一條共有壁不代表整棟兩端皆通。
+  count.openEnds += Number(!!f.openStart) + Number(!!f.openEnd);
+  if (f.openStart && f.openEnd) count.twoOpenEnds++;
+  let shared = '';
+  if (f.openEnd) {
+    count.sharedWalls++;
+    shared = sweep(along(len-0.6),along(len+0.6));
+    count.sharedSweep += shared;
+  }
   const bin = count.byDepth[f.depth] ??= { fronts:0,bays:0,pillars:0,pillarFaceHit:0,
     bayRearHit:0,bayEnter:0,insideSweep:0,throughSweep:0,behindPillars:0,eitherSweep:0 };
   for (const tally of [bin,count]) {
@@ -106,7 +116,7 @@ function inspectShop(c, surface, f, building) {
   }
   widths.push(len);
   fronts.push([c.cx,c.cz,f.id,f.roadId,round(x+dx/2),round(z+dz/2),round(len),f.depth,
-    f.bays,rear,pillar,entry,inside,through,alternative,...f.normal.map(round)].join(','));
+    f.bays,rear,pillar,entry,inside,through,alternative,...f.normal.map(round),Number(!!f.openStart),Number(!!f.openEnd),shared].join(','));
 }
 
 // 由實際網格找出圖集文字四邊形，直招的正反兩面分開量測。
@@ -212,6 +222,26 @@ function homePortals({wall,normal,index}) {
   return n/2;
 }
 
+// 預設隱藏機車，另行驗證選配模式實際生成的模型中心及車列碰撞盒。
+function inspectScooters(c,slots) {
+  if (!slots.length) return;
+  setFurnitureShow({ ...show, scooters:true });
+  try {
+    const { scooters } = buildFurniture(c,w.elevation);
+    const boxes = furnitureCollision(c,w.elevation).boxes.slice(0,c.furniture.scooters.length);
+    for (const {x,z} of slots) {
+      for (let i=0; i<scooters.length; i+=4) {
+        // scooterPoses 的前後錯位上限 10 cm，加 1 cm 浮點容差。
+        if (Math.hypot(x-scooters[i],z-scooters[i+1]) < 0.11) { count.paintedWithModel++; break; }
+      }
+      if (boxes.some(b => {
+        const dx=x-b.x, dz=z-b.z, u=Math.cos(b.a), v=Math.sin(b.a);
+        return Math.abs(dx*u+dz*v)<b.hx && Math.abs(dz*u-dx*v)<b.hz;
+      })) count.paintedWithScooterBox++;
+    }
+  } finally { setFurnitureShow(show); }
+}
+
 function prepare(c) {
   count.chunks++;
   const start = count.footprintM2;
@@ -237,7 +267,9 @@ function prepare(c) {
   count.buildingColliderTriangles += m.buildings.index.length/3;
   if (m.roadDeckCollision) bodies.push(addStaticRoadDeck(pw,m.roadDeck.position,m.roadDeckCollision));
   bodies.push(addStaticFurniture(pw,furnitureCollision(c,w.elevation)));
-  return { c,surface,bodies, shops:m.shopfronts ?? [], slots:stalls(c,surface,m.roadMarks),
+  const slots = stalls(c,surface,m.roadMarks);
+  inspectScooters(c,slots);
+  return { c,surface,bodies, shops:m.shopfronts ?? [], slots,
     signs:signFaces(m.roofProps,'horizontal').concat(signFaces(m.furniture,'vertical')) };
 }
 
@@ -265,6 +297,7 @@ count.wallSectionM2 = round(count.wallSectionM2);
 count.upperSectionM2 = round(count.upperSectionM2);
 assert.ok(count.wallSectionM2 > 0 && count.upperSectionM2 > 0);
 assert.equal(count.vertical.faces,2*count.sourceSigns);
+assert.equal(count.openEnds,count.sharedWalls*2);
 count.percentilesM = { p:[0,5,50,95,100],frontWidth:quantiles(widths),rearHitDepth:quantiles(depths),
   headroom:quantiles(clearance),slotWidth:quantiles(stallSizes.map(s=>s.width)),slotDepth:quantiles(stallSizes.map(s=>s.depth)) };
 assert.equal(count.chunks,w.chunks.size);

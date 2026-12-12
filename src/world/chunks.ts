@@ -16,7 +16,7 @@ import { addRibbon } from './gen/ribbon';
 import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/elevated-road';
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
-import { extrude, PLAIN_CODE } from './gen/extrude';
+import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrude';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
 import { addRoofProps } from './gen/roof-props';
 import { addBox, addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
@@ -564,12 +564,34 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
   };
 }
 
-/** 擠出一棟建築(代碼、配色、相接轉角;廟宇加斜屋頂所以不做女兒牆),回傳屋頂面 */
-export function extrudeBuilding(mb: MeshBuilder, bd: ChunkSrc['buildings'][number], streets?: FrontageSource) {
+type Building = ChunkSrc['buildings'][number];
+
+function buildingPlan(bd: Building, street?: FrontageSource) {
   const base = bd.col ?? buildingRgb(bd.id, bd.t);
   const local = !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
-  mb.code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
-  return extrude(mb, bd.rings[0], bd.h, local?.color ?? base, buildingRoofRgb(bd.t), bd.rings.slice(1), bd.sharp, bd.t !== KIND.Temple, streets);
+  const code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
+  const walls = prepareWalls(bd.rings[0], bd.rings.slice(1), bd.sharp, bd.h, code, street);
+  return { code, color: local?.color ?? base, walls };
+}
+
+/** 先確定同一批的開口、高程與預算，才有足夠資訊配對共有壁。順序按建物紀錄，不以可能重複的 id 查找。 */
+export function planBuildings(buildings: readonly Building[], streets: FrontageIndex, elevation?: ElevationSampler) {
+  const plans = buildings.map(bd => {
+    const terrain = elevation && buildingElevationRange(bd.rings[0], elevation, centroid(bd.rings[0]));
+    // 坡地基座高差大時不挖水平門廊，避免低側懸高與高側入口被埋住。
+    const street = (!terrain || terrain.maxY - terrain.minY <= 0.65) && (bd.s || bd.t === KIND.House)
+      ? { index: streets, owner: bd, id: bd.id, baseY: terrain?.maxY ?? 0 } : undefined;
+    return { bd, terrain, plan: buildingPlan(bd, street) };
+  });
+  streets.connectShops();
+  return plans;
+}
+
+/** 擠出一棟建築，可單棟生成或沿用整格規劃。 */
+export function extrudeBuilding(mb: MeshBuilder, bd: Building, source?: FrontageSource | ReturnType<typeof buildingPlan>) {
+  const plan = source && 'walls' in source ? source : buildingPlan(bd, source);
+  mb.code = plan.code;
+  return extrudePrepared(mb, plan.walls, bd.h, plan.color, buildingRoofRgb(bd.t), bd.t !== KIND.Temple);
 }
 
 /** 生成一個格子的網格(提供 elevation 時啟用 3D DTM 地形起伏與全面貼地) */
@@ -724,14 +746,11 @@ export function buildChunk(
   props.code = PLAIN_CODE;
   const propColors = { shed: PALETTE.roofShed.map(hexToRgb), tank: hexToRgb(PALETTE.roofTank) };
   const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
-  for (const bd of c.buildings) {
+  const plans = streets ? planBuildings(c.buildings, streets, elevation) : [];
+  for (const { bd, terrain, plan } of plans) {
     const bv0 = b.vertexCount;
     const pv0 = props.vertexCount;
-    const terrain = elevation && buildingElevationRange(bd.rings[0], elevation, centroid(bd.rings[0]));
-    // 坡地基座高差大時不挖水平門廊，避免低側懸高與高側入口被埋住。
-    const street = streets && (!terrain || terrain.maxY - terrain.minY <= 0.65) && (bd.s || bd.t === KIND.House)
-      ? { index: streets, id: bd.id, baseY: terrain?.maxY ?? 0 } : undefined;
-    const roof = extrudeBuilding(b, bd, street);
+    const roof = extrudeBuilding(b, bd, plan);
     if (roof) addRoofProps(props, roof, bd.t, bd.h / FLOOR_HEIGHT, bd.id, { ...propColors, wall: buildingRgb(bd.id, bd.t), roof: buildingRoofRgb(bd.t) });
     if (terrain) {
       // 建築以基地外框最高地表高程為一樓基準,裙腳往下延伸超過最低點 2.5 m(高坡側不被地形埋沒、低坡側不懸空)

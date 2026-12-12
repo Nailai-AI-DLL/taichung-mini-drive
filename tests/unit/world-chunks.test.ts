@@ -14,7 +14,7 @@ import { isInterchangeRampEnabled } from '../../src/map/elevated';
 import { QUANT } from '../../src/map/types';
 import { resolveWidth, runsAlongside, sidewalkForGov, splitWidth } from '../../tools/map-build/lib/roads';
 import { MeshBuilder } from '../../src/world/gen/mesh';
-import { chunkKey, extrudeBuilding, sharpFlags } from '../../src/world/chunks';
+import { chunkKey, extrudeBuilding, planBuildings, sharpFlags } from '../../src/world/chunks';
 import type { BuildingKind } from '../../src/config/buildings';
 import { centroid, type Pt } from '../../src/world/gen/geom';
 import { FrontageIndex } from '../../src/world/gen/frontage';
@@ -254,7 +254,7 @@ describe('平行 way 判定(政府路寬平分、沿河排除)', () => {
 describe('分塊生成 = 直接生成(0012 §4)', () => {
   it('所有格子的建築網格頂點總數,等於逐棟直接擠出的總數', () => {
     // 依原始資料順序獨立解碼。兩條路徑都必須套用相同的臨街條件、鄰格道路和每格立面預算。
-    const indexes = new Map<string, FrontageIndex>();
+    const batches = new Map<string, ChunkSrc['buildings']>();
     let directVertices = 0, directTris = 0;
     for (const b of world.json.buildings) {
       const rings = b.rings.map((r) => {
@@ -265,18 +265,20 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
       const t = b.t as BuildingKind;
       const [x, z] = centroid(rings[0]);
       const key = chunkKey(Math.floor(x / world.chunkSize), Math.floor(z / world.chunkSize));
-      let index = indexes.get(key);
-      if (!index) {
-        const c = world.chunks.get(key)!;
-        index = new FrontageIndex(c.roads.concat(c.frontageContext ?? []), c.buildings);
-        indexes.set(key, index);
+      let batch = batches.get(key);
+      if (!batch) batches.set(key, batch = []);
+      batch.push({ id: b.id, h: b.h / 10, t, s: b.s === 1, rings, sharp: b.c && sharpFlags(rings[0].length, b.c) });
+    }
+    for (const [key, batch] of batches) {
+      const c = world.chunks.get(key)!;
+      const index = new FrontageIndex(c.roads.concat(c.frontageContext ?? []), batch);
+      // 相鄰兩棟的共有壁必須同時規劃。每棟仍直接擠出及計數，不常駐全圖頂點。
+      for (const { bd, plan } of planBuildings(batch, index)) {
+        const direct = new MeshBuilder({ wall: true });
+        extrudeBuilding(direct, bd, plan);
+        directVertices += direct.vertexCount;
+        directTris += direct.idx.length / 3;
       }
-      // 每棟計數後即可釋放暫存網格，不常駐全圖頂點。
-      const direct = new MeshBuilder({ wall: true });
-      extrudeBuilding(direct, { id: b.id, h: b.h / 10, t, s: b.s === 1, rings, sharp: b.c && sharpFlags(rings[0].length, b.c) },
-        { index, id: b.id, baseY: 0 });
-      directVertices += direct.vertexCount;
-      directTris += direct.idx.length / 3;
     }
     let chunked = 0;
     let chunkedTris = 0;

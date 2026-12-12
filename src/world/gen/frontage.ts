@@ -32,10 +32,14 @@ export interface ShopFront {
   roadId?: number;
   depth: number;
   bays: number;
+  /** 只記錄已經雙向配對的共有壁開口。 */
+  openStart?: true;
+  openEnd?: true;
 }
 
 export interface FrontageSource {
   index: FrontageIndex;
+  owner?: Block;
   id: number;
   baseY: number;
 }
@@ -49,7 +53,17 @@ export interface Frontage {
   depth: number;
   bays: number;
   shop: boolean;
+  left?: Opening;
+  right?: Opening;
 }
+
+interface Opening { post: Pt; back: Pt }
+interface Candidate { front: Frontage; shop: ShopFront; ring: Pt[]; owner?: Block }
+
+export const SHOP_HEAD = 2.32;
+const POST = 0.34;
+const CONSTRAINED = 1.05;
+const SHALLOW = 1.55; // 方柱後淨深 1.21 m，保留與 1.75 m 深騎樓的差異。
 
 /** 每 250 m 格只為有限數量的近街開口增加三角形，保留原本合併的建築材質與 draw call。 */
 export const FRONTAGE_LIMIT = 48;
@@ -69,10 +83,8 @@ function indexBox<T>(grid: Map<number, T[]>, x0: number, z0: number, x1: number,
 }
 
 // 把其他牆線投影到開口局部座標。矩形和任何牆相交就不挖，保護狹長屋、凹口與內院。
-function contained(rings: Pt[][], i: number, depth: number): boolean {
-  const ring = rings[0], a = ring[i], b = ring[(i + 1) % ring.length];
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+function clearBox(rings: Pt[][], a: Pt, ux: number, uz: number, left: number, right: number,
+  near: number, far: number, skipEdge = -1): boolean {
   for (const r of rings) {
     let x = r[0][0] - a[0], z = r[0][1] - a[1];
     let u = x * ux + z * uz, v = z * ux - x * uz;
@@ -80,14 +92,14 @@ function contained(rings: Pt[][], i: number, depth: number): boolean {
       const next = r[(j + 1) % r.length];
       x = next[0] - a[0]; z = next[1] - a[1];
       const s = x * ux + z * uz, t = z * ux - x * uz;
-      if (!(r === ring && i === j) && Math.min(v, t) <= depth + 0.15 && Math.max(v, t) >= -1e-5 &&
-          Math.min(u, s) <= len - JAMB && Math.max(u, s) >= JAMB) {
+      if (!(r === rings[0] && skipEdge === j) && Math.min(v, t) <= far && Math.max(v, t) >= near &&
+          Math.min(u, s) <= right && Math.max(u, s) >= left) {
         // 線段沿牆的參數範圍先裁到左右門框，再檢查內縮深度。
-        const q0 = (JAMB - u) / (s - u), q1 = (len - JAMB - u) / (s - u);
+        const q0 = (left - u) / (s - u), q1 = (right - u) / (s - u);
         const lo = u === s ? 0 : Math.max(0, Math.min(q0, q1));
         const hi = u === s ? 1 : Math.min(1, Math.max(q0, q1));
         const d0 = v + (t - v) * lo, d1 = v + (t - v) * hi;
-        if (Math.min(d0, d1) <= depth + 0.15 && Math.max(d0, d1) >= -1e-5) return false;
+        if (Math.min(d0, d1) <= far && Math.max(d0, d1) >= near) return false;
       }
       u = s; v = t;
     }
@@ -103,6 +115,7 @@ export class FrontageIndex {
   private blocks = new Map<number, Block[]>();
   private used = 0;
   readonly shopfronts: ShopFront[] = [];
+  private candidates: Candidate[] = [];
 
   constructor(roads: readonly Street[], buildings: readonly Block[] = []) {
     for (const road of roads) {
@@ -138,7 +151,27 @@ export class FrontageIndex {
     return false;
   }
 
-  select(rings: Pt[][], code: number, height: number, origin?: Pick<FrontageSource, 'id' | 'baseY'>): Frontage | undefined {
+  /** 只有新增的通道才額外檢查其他建物。空間索引含整個斜向開口，不只取中心點。 */
+  private occupied(a: Pt, ux: number, uz: number, left: number, right: number, near: number, far: number,
+    owner?: Block, adjacent?: Block) {
+    const x = a[0] + (ux * (left + right) - uz * (near + far)) / 2;
+    const z = a[1] + (uz * (left + right) + ux * (near + far)) / 2;
+    const dx = (Math.abs(ux) * (right - left) + Math.abs(uz) * (far - near)) / 2;
+    const dz = (Math.abs(uz) * (right - left) + Math.abs(ux) * (far - near)) / 2;
+    for (let i = Math.floor((x - dx) / CELL); i <= Math.floor((x + dx) / CELL); i++) {
+      for (let j = Math.floor((z - dz) / CELL); j <= Math.floor((z + dz) / CELL); j++) {
+        const rows = this.blocks.get(key(i, j));
+        if (!rows) continue;
+        for (const b of rows) {
+          if (b === owner || b === adjacent) continue;
+          if (!clearBox(b.rings, a, ux, uz, left, right, near, far) || pointInPolygon([x, z], b.rings[0])) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  select(rings: Pt[][], code: number, height: number, origin?: Omit<FrontageSource, 'index'>): Frontage | undefined {
     if (this.used >= FRONTAGE_LIMIT || height < FLOOR_HEIGHT * 1.9) return;
     const { kind, shop } = unpackBuildingCode(code);
     if (kind !== KIND.House && !(shop && (kind === KIND.Generic || kind === KIND.Apartment || kind === KIND.Commercial))) return;
@@ -164,8 +197,14 @@ export class FrontageIndex {
         const score = Math.min(s.road.width, 24) * 0.12 + Math.min(len, 12) * 0.3 - gap - Math.abs(normalDot) * 4;
         if (score <= bestScore || this.blocked(x, z, nx, nz, curb, rings)) continue;
         // 緊鄰人行道的商店採較深騎樓，已有開放退縮則採較淺的門廊；不改用地範圍。
-        const depth = shop ? (s.road.sidewalk >= 1 && gap < 1.5 ? 1.75 : 1.05) : 0.68;
-        if (!contained(rings, i, depth)) continue;
+        let depth = shop ? (s.road.sidewalk >= 1 && gap < 1.5 ? 1.75 : SHALLOW) : 0.68;
+        if (!clearBox(rings, a, dx / len, dz / len, JAMB, len - JAMB, -1e-5, depth + 0.15, i) ||
+            (depth === SHALLOW && origin?.owner &&
+              this.occupied(a, dx / len, dz / len, JAMB, len - JAMB, CONSTRAINED - 0.35, depth, origin.owner))) {
+          // 狹窄基地只保留原有門廊，不為加深而挖穿後牆或內院。
+          if (depth !== SHALLOW || !clearBox(rings, a, dx / len, dz / len, JAMB, len - JAMB, -1e-5, CONSTRAINED + 0.15, i)) continue;
+          depth = CONSTRAINED;
+        }
         const bays = shop ? Math.max(1, Math.min(5, Math.round(len / SHOP_PILLAR_GAP))) : 1;
         best = { edge: i, depth, gap, bays, shop, roadId: s.road.osmId };
         bestScore = score;
@@ -176,13 +215,59 @@ export class FrontageIndex {
       if (origin && best.shop) {
         const a = r[best.edge], b = r[(best.edge + 1) % r.length];
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        this.shopfronts.push({
+        const shop: ShopFront = {
           id: origin.id, code, a, b, normal: [(b[1] - a[1]) / len, (a[0] - b[0]) / len],
           baseY: origin.baseY, roadId: best.roadId, depth: best.depth, bays: best.bays,
-        });
+        };
+        this.shopfronts.push(shop);
+        if (rings.length === 1 && best.depth >= SHALLOW) {
+          this.candidates.push({ shop, front: best, ring: r, owner: origin.owner });
+        }
       }
     }
     return best;
+  }
+
+  /** 一個端點只接受一對相鄰商店。兩側必須同格、同路、同深，沿同一條實際共有壁。
+   * 不跨格猜測未載入的鄰棟，也不在牆間有空隙或重疊時加橋接面。 */
+  connectShops() {
+    const points = new Map<string, { start?: Candidate; end?: Candidate; ambiguous?: boolean }>();
+    for (const c of this.candidates) {
+      for (const end of ['start', 'end'] as const) {
+        const [x, z] = end === 'start' ? c.shop.a : c.shop.b;
+        const k = x + ',' + z;
+        const pair = points.get(k) ?? {};
+        if (pair[end]) pair.ambiguous = true;
+        pair[end] = c;
+        points.set(k, pair);
+      }
+    }
+    this.candidates.length = 0;
+    for (const { start, end, ambiguous } of points.values()) {
+      if (ambiguous || !start || !end) continue;
+      const l = end.shop, r = start.shop;
+      if (l.roadId === undefined || l.roadId !== r.roadId || l.id === r.id || l.depth !== r.depth ||
+          Math.abs(l.baseY - r.baseY) > 0.15 ||
+          l.normal[0] * r.normal[0] + l.normal[1] * r.normal[1] < 0.995) continue;
+      const [x, z] = l.b;
+      const side = (c: Candidate, delta: number): Pt | undefined => {
+        const n = c.ring.length;
+        const q = c.ring[(c.front.edge + delta + n) % n];
+        const dx = q[0] - x, dz = q[1] - z, len = Math.hypot(dx, dz);
+        if (len < l.depth + 0.25) return;
+        const [nx, nz] = c.shop.normal;
+        // 側牆偏離法線太多會穿過門框，尤其銳角、轉角和圓角一律保留。
+        if ((dx * nx + dz * nz) / len > -0.996) return;
+        return [dx / len, dz / len];
+      };
+      const u = side(end, 2), v = side(start, -1);
+      if (!u || !v || Math.hypot(u[0] - v[0], u[1] - v[1]) > 1e-6) continue;
+      const at = (d: number): Pt => [x + u[0] * d, z + u[1] * d];
+      // 第三棟建物若侵入共用通道，保留兩側的原牆。
+      if (this.occupied(l.b, u[1], -u[0], -0.85, 0.85, POST, l.depth, start.owner, end.owner)) continue;
+      start.front.left = end.front.right = { post: at(POST), back: at(l.depth) };
+      l.openEnd = r.openStart = true;
+    }
   }
 }
 
@@ -193,7 +278,7 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
   const a = r[f.edge], b = r[(f.edge + 1) % r.length];
   const width = Math.hypot(b[0] - a[0], b[1] - a[1]), depth = f.depth;
   const ux = (b[0] - a[0]) / width, uz = (b[1] - a[1]) / width;
-  const head = f.shop ? 2.32 : 2.48;
+  const head = f.shop ? SHOP_HEAD : 2.48;
   const light = tint(wall, 1.1), shade = tint(wall, 0.67);
   const oldCode = mb.code;
   // u 從左至右、v 向建物內部。所有底端 y=0 的點與外牆一同做坡地裙腳。
@@ -201,7 +286,7 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
     // 柱子、門框及簷底不畫窗。以未用的 u = -3 - 反光量編碼營業店格漏光，
     // 越往騎樓內側越亮，臨街外緣較暗。住宅與關店時不加光。
     if (f.shop && mb.code === PLAIN) {
-      const bay = Math.min(f.bays - 1, Math.floor(f.bays * u / width));
+      const bay = Math.max(0, Math.min(f.bays - 1, Math.floor(f.bays * u / width)));
       tex = -3 - shopBrightness(code, bay) * (0.24 + 0.76 * v / depth);
     }
     return mb.vertex(a[0] + ux * u - uz * v, y, a[1] + uz * u + ux * v, nx, ny, nz, color, tex);
@@ -209,7 +294,9 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
   function wallFace(u0: number, v0: number, u1: number, v1: number, low: number, high: number,
     color: Rgb, material = PLAIN, tex0 = 0, tex1 = 0) {
     mb.code = material;
-    const du = Math.sign(u1 - u0), dv = Math.sign(v1 - v0);
+    const length = Math.hypot(u1 - u0, v1 - v0);
+    if (length < 1e-6) return;
+    const du = (u1 - u0) / length, dv = (v1 - v0) / length;
     const nx = uz * du + ux * dv, nz = -ux * du + uz * dv;
     const p = vertex(u0, v0, low, nx, 0, nz, color, tex0);
     vertex(u0, v0, high, nx, 0, nz, color, tex0);
@@ -221,15 +308,34 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
   const pitch = f.bays * SHOP_PILLAR_GAP;
   wallFace(0, 0, width, 0, head, top, wall, code, 0, f.shop ? pitch : width);
   wallFace(0, 0, JAMB, 0, 0, head, light);
-  wallFace(JAMB, 0, JAMB, depth, 0, head, shade);
-  wallFace(width - JAMB, depth, width - JAMB, 0, 0, head, shade);
-  wallFace(width - JAMB, 0, width, 0, 0, head, light);
   const end = width - JAMB;
+  wallFace(end, 0, width, 0, 0, head, light);
+  wallFace(JAMB, 0, JAMB, f.left ? POST : depth, 0, head, shade);
+  wallFace(end, f.right ? POST : depth, end, 0, 0, head, shade);
+  // 開通後兩端仍有實柱。補齊柱背、櫥窗側邊和下向簷底，精確接到另一棟的同一組端點。
+  function join(open: Opening, left: boolean) {
+    const local = ([x, z]: Pt): Pt => [(x - a[0]) * ux + (z - a[1]) * uz, (z - a[1]) * ux - (x - a[0]) * uz];
+    const p = local(open.post), q = local(open.back);
+    if (left) {
+      wallFace(JAMB, POST, ...p, 0, head, shade);
+      wallFace(...q, JAMB, depth, 0, head, shade);
+    } else {
+      wallFace(...p, end, POST, 0, head, shade);
+      wallFace(end, depth, ...q, 0, head, shade);
+    }
+    const side: Pt[] = left ? [p, [JAMB, POST], [JAMB, depth], q] : [[end, POST], p, q, [end, depth]];
+    const k = mb.vertexCount;
+    for (const [u, v] of side) vertex(u, v, head, 0, -1, 0, shade);
+    mb.tri(k, k + 1, k + 2);
+    mb.tri(k, k + 2, k + 3);
+  }
+  if (f.left) join(f.left, true);
+  if (f.right) join(f.right, false);
   if (f.shop) {
     wallFace(JAMB, depth, end, depth, 0, head, shade, code, SHOP_PILLAR_W, pitch);
     // 中間獨立方柱；兩端的實牆兼作邊柱，避免連棟重複。
     for (let j = 1; j < f.bays; j++) {
-      const x = width * j / f.bays, h = 0.17;
+      const x = width * j / f.bays, h = POST / 2;
       wallFace(x - h, 0, x + h, 0, 0, head, light);
       wallFace(x + h, 0, x + h, 2 * h, 0, head, wall);
       wallFace(x + h, 2 * h, x - h, 2 * h, 0, head, shade);

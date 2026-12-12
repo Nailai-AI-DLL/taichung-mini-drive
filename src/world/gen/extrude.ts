@@ -1,7 +1,7 @@
 // 建築擠出:圓角、外牆、屋頂、女兒牆。建置端與執行端共用。
 import { signedArea, type Pt } from './geom';
 import { CODE_SHOP, packBuildingCode, type MeshBuilder } from './mesh';
-import { addFrontage, type Frontage, type FrontageSource } from './frontage';
+import { addFrontage, SHOP_HEAD, type Frontage, type FrontageSource } from './frontage';
 import { FLOOR_HEIGHT, KIND } from '../../config/buildings';
 
 /** 不畫窗、不畫店面的建築代碼:女兒牆、最上面不滿一層的那段牆(否則窗會被屋頂線切半或畫在女兒牆上) */
@@ -90,6 +90,19 @@ function leftNormal(a: Pt, b: Pt): Pt {
   return [-dz / l, dx / l];
 }
 
+/** 臨街配對與最終擠出共用同一份繞向、圓角及內院。 */
+export function prepareWalls(ring0: Pt[], holes0: Pt[][], sharp0: readonly boolean[] | undefined,
+  height: number, code: number, streets?: FrontageSource) {
+  const flip = signedArea(ring0) <= 0;
+  const ccw = flip ? [...ring0].reverse() : ring0;
+  const sharp = sharp0 && flip ? [...sharp0].reverse() : sharp0;
+  // 窄中庭的內外牆分別圓角可能互穿。沿用建圖時已驗證的整組輪廓，中庭繞向使法線朝內。
+  const ring = holes0.length ? ccw : roundCorners(ccw, CORNER_RADIUS, CORNER_SEGMENTS, sharp);
+  const holes = holes0.map((h) => signedArea(h) < 0 ? h : [...h].reverse());
+  const rings = [ring, ...holes];
+  return { rings, holes, front: streets?.index.select(rings, code, height, streets) };
+}
+
 /**
  * 擠出建築:轉角圓角 → 外牆 → 屋頂(女兒牆內縮處為屋頂色)→ 女兒牆。
  * holes 是中庭(OSM multipolygon 的內環):中庭牆面朝向中庭內側,屋頂挖空;有中庭時不做女兒牆。
@@ -110,20 +123,21 @@ export function extrude(
   parapet = true,
   streets?: FrontageSource,
 ) {
-  const flip = signedArea(ring0) <= 0;
-  const ccw = flip ? [...ring0].reverse() : ring0;
-  const sharp = sharp0 && flip ? [...sharp0].reverse() : sharp0;
-  // 窄中庭的內外牆分別圓角可能互穿。沿用建圖時已驗證的整組輪廓，中庭繞向使法線朝內。
-  const ring = holes0.length ? ccw : roundCorners(ccw, CORNER_RADIUS, CORNER_SEGMENTS, sharp);
-  const holes = holes0.map((h) => signedArea(h) < 0 ? h : [...h].reverse());
+  const walls = prepareWalls(ring0, holes0, sharp0, height, mb.code, streets);
+  return extrudePrepared(mb, walls, height, rgb, roofRgb, parapet);
+}
+
+/** 已完成整格配對時直接使用規劃的外環，避免重做圓角與門面選擇。 */
+export function extrudePrepared(mb: MeshBuilder, walls: ReturnType<typeof prepareWalls>, height: number,
+  rgb: [number, number, number], roofRgb: [number, number, number], parapet: boolean) {
+  const { rings, holes, front } = walls;
+  const ring = rings[0];
   const area = signedArea(ring);
   const inner = parapet && !holes.length && area > 150 && height > 5 ? insetRing(ring, PARAPET_INSET) : null;
   const top = inner ? height + PARAPET_HEIGHT : height;
   const code = mb.code;
   const fullTop = Math.floor(height / FLOOR_HEIGHT + 1e-6) * FLOOR_HEIGHT;
   const split = fullTop >= FLOOR_HEIGHT && height - fullTop > 0.01;
-  const rings = [ring, ...holes];
-  const front = streets?.index.select(rings, code, height, streets);
   for (const r of rings) {
     // 只有確認臨街的牆段保留店招，中庭不畫沿街店面。廟宇的柱廊維持原本代碼。
     mb.code = (front || r !== ring) && code % CODE_SHOP !== KIND.Temple ? code & ~CODE_SHOP : code;
@@ -200,6 +214,28 @@ function addWalls(
       continue;
     }
     const [nx, nz] = en[i];
+    const fromStart = front !== undefined && i === (front.edge + 1) % n;
+    const seam = fromStart ? front?.right : front && (i + 1) % n === front.edge ? front.left : undefined;
+    if (seam) {
+      // 共有壁只在柱背至櫥窗間開通。保留柱側、上層、後段的完整外牆和原本的 u 座標。
+      const a = r[i], b = r[(i + 1) % n];
+      const u0 = mb.wall?.[bs[i] * 3] ?? 0;
+      const face = (p: Pt, q: Pt, low: number, high: number) => {
+        const u = u0 + Math.hypot(p[0] - a[0], p[1] - a[1]);
+        const v = u0 + Math.hypot(q[0] - a[0], q[1] - a[1]);
+        const k = mb.vertex(p[0], low, p[1], nx, 0, nz, wall, u);
+        mb.vertex(p[0], high, p[1], nx, 0, nz, wall, u);
+        mb.vertex(q[0], high, q[1], nx, 0, nz, wall, v);
+        mb.vertex(q[0], low, q[1], nx, 0, nz, wall, v);
+        mb.tri(k, k + 1, k + 2);
+        mb.tri(k, k + 2, k + 3);
+      };
+      const p = fromStart ? seam.post : seam.back, q = fromStart ? seam.back : seam.post;
+      face(a, p, y0, y1);
+      face(p, q, SHOP_HEAD, y1);
+      face(q, b, y0, y1);
+      continue;
+    }
     pushFacing(mb, bs[i], be[i], te[i], nx, nz);
     pushFacing(mb, bs[i], te[i], ts[i], nx, nz);
   }
