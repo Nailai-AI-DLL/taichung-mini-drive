@@ -21,6 +21,7 @@ export interface Profile {
   after: [number, number];
   shift?: number; // 順 OSM 行進方向，右側為正
   oneway?: boolean;
+  runs?: Parameters<typeof transitionLine>[2]; // 連續街廓可分別控制偏移，R0002 起訖點以公尺表示
 }
 export const mixedStreets: Profile[] = [
   // 向上南橋入口及五權西側之後的寬段維持原斷面。三站 R0003 約 10.0、10.0、10.2。
@@ -95,9 +96,16 @@ export function applySectionProfiles<T extends Source>(
           p.before[0] !== r.width ||
           p.before[1] !== r.sidewalk ||
           !p.refs.length ||
-          !(p.after[0] >= 2.6 * (r.lanes ?? 1) * (r.oneway ? 1 : 2)) ||
-          p.after[1] < 0 ||
-          Math.abs(p.shift ?? 0) > 5,
+          !(p.after[0] >= 2.5 * (r.lanes ?? 1) * (r.oneway ? 1 : 2)) ||
+          !(p.after[1] >= 0) ||
+          (p.runs &&
+            (p.shift !== undefined ||
+              !p.runs.length ||
+              p.runs.some(
+                ([ref, u, v, d]) =>
+                  !p.refs.includes(ref) || !(Math.hypot(v[0] - u[0], v[1] - u[1]) > 0) || !(Math.abs(d) <= 5),
+              ))) ||
+          !(Math.abs(p.shift ?? 0) <= 5),
       )
     )
       continue;
@@ -106,13 +114,13 @@ export function applySectionProfiles<T extends Source>(
       if (a >= b) return;
       const line = w.line.slice(a, b + 1),
         nodes = w.nodes.slice(a, b + 1);
-      const shape = p?.shift
-        ? transitionLine(line, nodes, [[p.refs[0], line[0], line.at(-1)!, p.shift]], fixed, next)
-        : { line, nodes };
+      const runs =
+        p?.runs ?? (p?.shift ? ([[p.refs[0], line[0], line.at(-1)!, p.shift]] as Profile['runs']) : undefined);
+      const shape = runs ? transitionLine(line, nodes, runs, fixed, next) : { line, nodes };
       const road = { ...r, pts: shape.line.flatMap(([x, z]) => [Math.round(x * QUANT), Math.round(z * QUANT)]) };
       if (p) {
         [road.width, road.sidewalk] = p.after;
-        road.widthFrom = 'gov';
+        if (road.width !== r.width) road.widthFrom = 'gov';
       }
       parts.push({ ...w, ...shape, pieces: [road] });
     };

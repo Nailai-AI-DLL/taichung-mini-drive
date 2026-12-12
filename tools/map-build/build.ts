@@ -31,6 +31,7 @@ import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
 import { refineMarkings } from './lib/mark-refine';
 import { alignServiceWays } from './lib/service-alignments';
+import { setbackProfiles } from './lib/setback-profiles';
 import { applySectionProfiles, mixedStreets } from './lib/section-profiles';
 import { buildBoulevardVerges } from './lib/boulevard-verges';
 import { applyCorridorTransitions } from './lib/corridor-transitions';
@@ -484,7 +485,7 @@ function main() {
     const laneExclusions = new Set(roads.filter(r => roadExtra.get(r.osmId)?.bridge).map(r => r.osmId));
     for (const id of alignedServices.keys()) laneExclusions.add(id);
     const laneFits = calibrateLaneProportions(roads, dirname(join(ROOT, cfg.govLanes)), origin, rect, laneExclusions);
-    const profiles = areaName === 'range-a' ? applySectionProfiles(roads, streetWays, crossings, mixedStreets, laneExclusions) : [];
+    const profiles = areaName === 'range-a' ? applySectionProfiles(roads, streetWays, crossings, [...mixedStreets, ...setbackProfiles], laneExclusions) : [];
     stats.sectionProfiles = profiles.length;
     writeFileSync(join(dir, `section-profiles-${areaName}.json`), JSON.stringify(profiles));
     stats.laneProportionsCalibrated = laneFits.length;

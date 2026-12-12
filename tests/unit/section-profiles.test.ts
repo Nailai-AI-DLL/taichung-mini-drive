@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { QUANT, type WorldRoad } from '../../src/map/types';
 import type { Pt } from '../../src/world/gen/geom';
 import { applySectionProfiles, mixedStreets } from '../../tools/map-build/lib/section-profiles';
+import { setbackProfiles } from '../../tools/map-build/lib/setback-profiles';
 import { lanePlan } from '../../tools/map-build/lib/street';
 import { readMapJson } from '../helpers/load-map';
 
@@ -72,4 +73,31 @@ it('真實圖資的寬窄段與量化接點可重播', () => {
   const raw = structuredClone(roads);
   applySectionProfiles(roads, ways, [], [rule]);
   expect(actual).toEqual(actual.length === 1 ? raw : roads);
+});
+
+it('同步退縮處理的 47 段均可由原軸套用，發布後能對回量化路段', () => {
+  const planned = [...mixedStreets, ...setbackProfiles];
+  const all = readMapJson('range-a', 'index.json').roads;
+  const ids = new Set(planned.map((p) => p.osmId));
+  expect(ids.size).toBe(43);
+  expect(planned).toHaveLength(47);
+  const roads = all.filter((r) => ids.has(r.osmId));
+  if (roads.length === ids.size && roads.find((r) => r.osmId === rule.osmId)!.pts.length === 14) {
+    let n = 0;
+    const ways = roads.map((r) => ({
+      id: r.osmId,
+      pieces: [r],
+      line: Array.from({ length: r.pts.length / 2 }, (_, i): Pt => [r.pts[i * 2] / QUANT, r.pts[i * 2 + 1] / QUANT]),
+      nodes: Array.from({ length: r.pts.length / 2 }, () => ++n),
+    }));
+    const records = applySectionProfiles(roads, ways, [], planned);
+    expect(records.flatMap((t) => t.rules)).toHaveLength(47);
+  }
+  for (const p of planned) {
+    const pieces = roads.filter((r) => r.osmId === p.osmId);
+    const part = pieces.find((r) => r.pts[0] === p.start[0] && r.pts[1] === p.start[1]);
+    expect(part, p.name).toMatchObject({ width: p.after[0], sidewalk: p.after[1] });
+    expect(part!.pts.slice(-2)).toEqual(p.end);
+    for (let j = 1; j < pieces.length; j++) expect(pieces[j].pts.slice(0, 2)).toEqual(pieces[j - 1].pts.slice(-2));
+  }
 });
