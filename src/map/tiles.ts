@@ -50,6 +50,8 @@ export interface WorldTileCatalog {
   tileSize: number;
   /** index.json 列出的所有有效 Tile 鍵值 */
   available: Set<string>;
+  /** 永久失敗的區域仍可沿道路行駛，但禁止快速移動到缺少碰撞的街區。 */
+  unavailable?: Set<string>;
   /** 目前已套用進 world.chunks 的 Tile 鍵值 */
   loaded: Set<string>;
   /** 下載單一 Tile 的非同步函式 */
@@ -483,6 +485,7 @@ export interface TileStreamerHooks {
  * - 自動卸載超過 unloadRadius 的 Tile 釋放記憶體。
  */
 export class TileStreamer {
+  origin: { x: number; z: number } | null = null;
   readonly inFlight = new Set<string>();
   /** 下載失敗的分區:失敗次數與下次可重試的時間(decisions/0057,指數退避 2 s → 60 s) */
   readonly failures = new Map<string, { count: number; retryAt: number }>();
@@ -511,7 +514,8 @@ export class TileStreamer {
     let unloaded = 0;
     for (const key of [...cat.loaded]) {
       const [tx, tz] = parseTileKey(key);
-      if (distToTile(tx, tz, x, z, tileSize) > unloadRadius) {
+      if (distToTile(tx, tz, x, z, tileSize) > unloadRadius &&
+          (!this.origin || distToTile(tx, tz, this.origin.x, this.origin.z, tileSize) > 350)) {
         cat.loaded.delete(key);
         const affected = unloadWorldTile(this.world, tx, tz, tileSize);
         this.hooks.onChunksChanged?.(affected);
@@ -568,6 +572,7 @@ export class TileStreamer {
             if (err instanceof HttpError && err.permanent) {
               console.warn(`分區 Tile ${key} 不存在,只顯示道路骨架`, err);
               cat.available.delete(key);
+              (cat.unavailable ??= new Set()).add(key);
               this.failures.delete(key);
               return;
             }

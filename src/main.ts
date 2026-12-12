@@ -14,6 +14,10 @@ import { PoseInterpolator } from './core/pose-interpolator';
 import { PerfTracker } from './core/perf-tracker';
 import { CarMesh, createRenderer, createScene, followSun, isNight, propLayer, setLook, setNight } from './render/scene';
 import { fxFromUrl, PostFx } from './render/post';
+import { DriveSound } from './audio/drive-sound';
+import { initialQuality, setupPreferences } from './ui/preferences';
+import { mapDestinations } from './game/destinations';
+import { QUALITY_PRESETS, renderDpr, setShadowQuality, type GraphicsQuality } from './render/quality';
 import { createMiniCar } from './render/mini-car';
 import { toonifyCar } from './render/car-style';
 import { createFpHood } from './render/fp-hood';
@@ -25,7 +29,7 @@ import { furnitureShowFromSearch, setFurnitureShow } from './config/furniture';
 import { Hud } from './ui/hud';
 import { Minimap } from './ui/minimap';
 import { prepareMapData } from './ui/minimap-core';
-import { BigMap, type BigMapPointInfo, type BigMapShortcut } from './ui/bigmap';
+import { BigMap, type BigMapPointInfo } from './ui/bigmap';
 import { createTuningPanel } from './debug/tuning-panel';
 import { TrafficSystem } from './traffic/traffic-system';
 import { PickupSession } from './game/pickup-session';
@@ -68,9 +72,9 @@ async function boot() {
   const overlay = document.getElementById('overlay')!;
   const hudRoot = document.getElementById('hud')!;
 
-  const [world, skyline] = await Promise.all([
+  const skylineReady = loadSkyline(AREA);
+  const [world] = await Promise.all([
     fetchWorld(AREA, { onStatus: (t) => (status.textContent = t) }),
-    loadSkyline(AREA),
     R.init(),
   ]);
 
@@ -84,14 +88,28 @@ async function boot() {
   const tracker = new RoadNameTracker(0.5);
   const perf = new PerfTracker();
 
-  const renderer = createRenderer(document.getElementById('game') as HTMLCanvasElement);
+  const sound = new DriveSound();
+  let quality: GraphicsQuality = initialQuality();
+  const renderer = createRenderer(document.getElementById('game') as HTMLCanvasElement, quality);
   const world3d = createScene(world.json.meta.bounds, surface.sunkHoles(), hasTerrain, world.elevation);
   const { scene, sun } = world3d;
   const horizonSkirt = createHorizonSkirt();
   scene.add(horizonSkirt);
-  const mountains = skyline ? createMountains(skyline) : null;
-  if (mountains) scene.add(mountains);
-  world3d.onLightChange = (L) => setMountainsHorizon(mountains, horizonSkirt, L.skyHorizon);
+  let mountains: THREE.Group | null = null;
+  let mountainsVisible = true;
+  let horizon: string | undefined;
+  world3d.onLightChange = (L) => {
+    horizon = L.skyHorizon;
+    setMountainsHorizon(mountains, horizonSkirt, horizon);
+  };
+  void skylineReady.then(skyline => {
+    if (!skyline) return;
+    mountains = createMountains(skyline);
+    mountains.visible = mountainsVisible;
+    if (horizon) setMountainsHorizon(mountains, horizonSkirt, horizon);
+    if (isNight()) setCloudsNight(mountains, NIGHT.mountains);
+    scene.add(mountains);
+  });
 
   const chunks = new WorldChunkManager(world, scene, pw, perf.work);
   chunks.loadAll(spawn.x, spawn.z);
@@ -141,19 +159,13 @@ async function boot() {
 
   const pose = new PoseInterpolator();
   const teleport = (x: number, z: number, headingDeg: number, surfaceY?: number) => {
-    let y = surfaceY;
-    let isElevated = false;
-    if (y === undefined) {
-      const hits = roadIndex.near(x, z, 8).filter((h) => h.distance <= h.way.width / 2 + 0.5);
-      // hits 已按中心線距離由近到遠排序;若最近命中的車道為高架/匝道(h.y > 0.1),疊加到地表高程之上
-      const relY = hits.length > 0 && hits[0].y > 0.1 ? hits[0].y : 0;
-      isElevated = relY > 0.1;
-      y = surface.terrainY(x, z) + relY;
-    } else {
-      isElevated = y > surface.terrainY(x, z) + 0.5;
-    }
+    const y = surfaceY ?? surface.landingY(x, z);
+    const isElevated = y > surface.terrainY(x, z) + 0.1;
     if (isElevated || hasTerrain) chunks.loadAll(x, z);
     vehicle.reset(x, z, headingDeg, y);
+    if (x >= minX + 3 && x <= maxX - 3 && z >= minZ + 3 && z <= maxZ - 3 && Number.isFinite(y) && y >= surface.terrainY(x, z) - 0.5) {
+      safe = { x, z, heading: headingDeg, y };
+    }
     pickupSys.resetImpact();
     pose.snap(vehicle.position(), vehicle.body.rotation());
     cam.snap();
@@ -162,7 +174,10 @@ async function boot() {
 
   const resetToRoad = () => {
     const vp = vehicle.position();
-    const snap = surface.snapToRoad({ x: vp.x, y: vp.y - surface.terrainY(vp.x, vp.z), z: vp.z }, vehicle.heading());
+    // 車身中心與輪胎接觸面不同高。使用接地點或靜態支撐面，空中則回到最近的穩定位置。
+    const support = vehicle.supportY();
+    const from = support === undefined ? safe : { x: vp.x, y: support, z: vp.z };
+    const snap = surface.snapToRoad({ x: from.x, y: from.y - surface.terrainY(from.x, from.z), z: from.z }, vehicle.heading());
     teleport(snap.x, snap.z, snap.headingDeg, snap.y);
     if (snap.onRoad) hud.showToast('回到路面');
   };
@@ -174,109 +189,27 @@ async function boot() {
     // 預載遠方分區可能已卸載原地碰撞，恢復物理前先補齊。
     const origin = vehicle.position();
     chunks.loadAll(origin.x, origin.z);
+    chunks.retainOrigin(null);
     pendingTravel = null;
     bigMap.setLoading(null);
   };
-  const nearestGroundHit = (wx: number, wz: number, radius = 300) => {
-    const hits = roadIndex.near(wx, wz, radius);
-    if (!hits.length) return null;
-    const bestDist = hits[0].distance;
-    const ground = hits.find((h) => h.y <= 0.1 && h.distance <= bestDist + 20);
-    return ground ?? hits[0];
-  };
-  // 高架快速道路／國道專屬快速移動捷徑（直接降落在 8.5 m / 6.0 m 高架主線車道上）
-  const highwayShortcuts: BigMapShortcut[] = [];
-  const findElevatedShortcut = (
-    highway: 'trunk' | 'motorway',
-    nearX: number,
-    nearZ: number,
-    shortLabel: string,
-    fullLabel: string,
-    glyph: string,
-    color: string,
-    preferDir: 'N' | 'S' | 'E' | 'W' = 'N',
-  ) => {
-    let best: { d: number; x: number; z: number; elevY: number; headingDeg: number } | null = null;
-    for (const w of world.roads) {
-      if (w.highway !== highway || !w.elev?.length) continue;
-      for (let i = 0; i + 3 < w.points.length; i += 2) {
-        const ax = w.points[i], az = w.points[i + 1];
-        const bx = w.points[i + 2], bz = w.points[i + 3];
-        const dx = bx - ax, dz = bz - az;
-        if (preferDir === 'N' && dz >= 0) continue;
-        if (preferDir === 'S' && dz <= 0) continue;
-        if (preferDir === 'E' && dx <= 0) continue;
-        if (preferDir === 'W' && dx >= 0) continue;
-        const idx = i / 2;
-        const my = ((w.elev[idx] ?? 0) + (w.elev[idx + 1] ?? 0)) * 0.5;
-        if (my < 5.0) continue;
-        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
-        const d = Math.hypot(mx - nearX, mz - nearZ);
-        if (!best || d < best.d) {
-          const headingDeg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
-          best = { d, x: mx, z: mz, elevY: my, headingDeg };
-        }
-      }
-    }
-    if (best) {
-      highwayShortcuts.push({
-        label: shortLabel,
-        glyph,
-        color,
-        target: { x: best.x, z: best.z, elevY: best.elevY, headingDeg: best.headingDeg, label: fullLabel },
-      });
-    }
-  };
-  findElevatedShortcut('trunk', -3750, 2200, '南屯段', '台 74 線高架（南屯段）', '74', '#C92A2A', 'N');
-  findElevatedShortcut('trunk', -2850, -1400, '西屯段', '台 74 線高架（西屯段）', '74', '#C92A2A', 'N');
-  findElevatedShortcut('trunk', -120, -3850, '中清段', '台 74 線高架（中清段）', '74', '#C92A2A', 'E');
-  findElevatedShortcut('trunk', 2600, -3880, '潭子段', '台 74 線高架（潭子段）', '74', '#C92A2A', 'E');
-  findElevatedShortcut('trunk', 6250, -3150, '潭興段', '台 74 線高架（潭興段）', '74', '#C92A2A', 'S');
-  findElevatedShortcut('trunk', 6165, 45, '太原段', '台 74 線高架（太原段）', '74', '#C92A2A', 'N');
-  findElevatedShortcut('trunk', 5100, 2700, '太平大里段', '台 74 線高架（太平大里段）', '74', '#C92A2A', 'N');
-  findElevatedShortcut('motorway', -2900, -1070, '國一台中段', '國道一號主線（台中段）', '1', '#0E6B42', 'N');
+  const { highwayShortcuts, describePoint } = mapDestinations(world, roadIndex);
   bigMap.setShortcuts(highwayShortcuts);
-
-  bigMap.describePoint = (wx, wz, hitRadiusM) => {
-    for (const sc of highwayShortcuts) {
-      if (Math.hypot(sc.target.x - wx, sc.target.z - wz) <= hitRadiusM * 1.25) {
-        return sc.target;
-      }
-    }
-    let bestPlace: { x: number; z: number; label: string; d: number } | null = null;
-    for (const pl of world.json.places ?? []) {
-      const d = Math.hypot(pl.x - wx, pl.z - wz);
-      if (d <= hitRadiusM && (!bestPlace || d < bestPlace.d)) {
-        const hit = nearestGroundHit(pl.px, pl.pz, 120);
-        bestPlace = { x: hit?.x ?? pl.px, z: hit?.z ?? pl.pz, label: pl.name, d };
-      }
-    }
-    if (bestPlace) return { x: bestPlace.x, z: bestPlace.z, label: bestPlace.label };
-    let bestLm: { x: number; z: number; label: string; d: number } | null = null;
-    for (const lm of world.json.landmarks) {
-      const d = Math.hypot(lm.x - wx, lm.z - wz);
-      if (d <= hitRadiusM && (!bestLm || d < bestLm.d)) {
-        const hit = nearestGroundHit(lm.x, lm.z, 200);
-        if (hit) bestLm = { x: hit.x, z: hit.z, label: lm.name, d };
-      }
-    }
-    if (bestLm) return { x: bestLm.x, z: bestLm.z, label: bestLm.label };
-    const hit = nearestGroundHit(wx, wz, 300);
-    if (!hit) return null;
-    return { x: hit.x, z: hit.z, label: hit.way.name || '道路' };
-  };
+  bigMap.describePoint = describePoint;
   const finishFastTravel = (t: NonNullable<typeof pendingTravel>) => {
+    chunks.retainOrigin(null);
     pendingTravel = null;
     bigMap.setLoading(null);
-    bigMap.setOpen(false);
+    toggleMap(false);
     teleport(t.x, t.z, t.headingDeg, t.surfaceY);
     hud.showToast(t.label ? `已抵達：${t.label}` : '已快速移動');
   };
   const startFastTravel = (info: BigMapPointInfo) => {
-    const snap =
-      info.elevY !== undefined && info.elevY > 0.1
-        ? surface.snapToRoad({ x: info.x, y: info.elevY, z: info.z }, [0, -1])
-        : surface.snapToRoad({ x: info.x, y: 0, z: info.z }, [0, -1]);
+    const snap = surface.snapToRoad({ x: info.x, y: info.elevY ?? 0, z: info.z }, [0, -1]);
+    if (!snap.onRoad || snap.x < minX || snap.x >= maxX || snap.z < minZ || snap.z >= maxZ) {
+      hud.showToast('附近沒有可抵達的路面');
+      return;
+    }
     const travel = {
       x: snap.x,
       z: snap.z,
@@ -289,6 +222,8 @@ async function boot() {
       finishFastTravel(travel);
       return;
     }
+    const origin = vehicle.position();
+    chunks.retainOrigin({ x: origin.x, z: origin.z });
     pendingTravel = travel;
     bigMap.setLoading({ x: travel.x, z: travel.z, label: travel.label });
   };
@@ -300,9 +235,24 @@ async function boot() {
     post.setFx(fx);
     if (fx.light !== undefined) setLook(world3d, fx.light);
     if (fx.clouds !== undefined) world3d.clouds.visible = fx.clouds;
-    if (fx.mountains !== undefined && mountains) mountains.visible = fx.mountains;
+    if (fx.mountains !== undefined) {
+      mountainsVisible = fx.mountains;
+      if (mountains) mountains.visible = mountainsVisible;
+    }
   };
-  setFx(fxFromUrl(location.search, FX_NAMES));
+  const fxOverrides = fxFromUrl(location.search, FX_NAMES);
+  const setQuality = (next: GraphicsQuality) => {
+    quality = next;
+    const dpr = renderDpr(quality, window.devicePixelRatio);
+    if (renderer.getPixelRatio() !== dpr) {
+      renderer.setPixelRatio(dpr);
+      post.setSize(window.innerWidth, window.innerHeight);
+    }
+    setShadowQuality(sun, quality);
+    setFx({ ...QUALITY_PRESETS[quality].fx, ...fxOverrides });
+  };
+  setQuality(quality);
+  const enableSound = setupPreferences(overlay, setQuality, on => sound.setEnabled(on));
 
   const setNightMode = (on: boolean) => {
     setNight(world3d, on);
@@ -322,8 +272,27 @@ async function boot() {
     for (const o of hidden) o.visible = false;
   }
 
+  const canvas = document.getElementById('game')!;
+  const showOverlay = (visible: boolean) => {
+    overlay.inert = !visible;
+    hudRoot.inert = visible;
+    overlay.classList.toggle('hidden', !visible);
+    if (visible) {
+      sound.quiet();
+      overlay.querySelector<HTMLElement>(started ? '[data-action="pause"]' : '[data-play="free"]')?.focus();
+    } else canvas.focus({ preventScroll: true });
+  };
+  const toggleMap = (on: boolean) => {
+    if (!on) cancelFastTravel();
+    bigMap.setOpen(on);
+    hudRoot.inert = on || !started || paused;
+    if (on) sound.quiet();
+    else if (!overlay.inert) return;
+    else canvas.focus({ preventScroll: true });
+  };
   const onAction = (a: string) => {
-    if (a === 'reset') {
+    if (a === 'horn' && started && !paused && !bigMap.open) sound.horn();
+    if (a === 'reset' && started && !bigMap.open) {
       resetToRoad();
       pickupSys.onPlayerReset(started);
     }
@@ -332,19 +301,18 @@ async function boot() {
       hud.showToast(`視角:${cam.modeName}`);
     }
     if (a === 'pause' && bigMap.open) {
-      cancelFastTravel();
-      bigMap.setOpen(false);
+      toggleMap(false);
       return;
     }
     if (a === 'pause' && started) {
       paused = !paused;
       overlay.dataset.mode = 'pause';
-      overlay.classList.toggle('hidden', !paused);
+      showOverlay(paused);
     }
     if (a === 'title' && started) backToTitle();
     if (a === 'map' && started) {
-      if (bigMap.open) cancelFastTravel();
-      bigMap.toggle();
+      if (paused) onAction('pause');
+      toggleMap(!bigMap.open);
     }
     if (a === 'night') setNightMode(!isNight());
     if (a === 'traffic') setTrafficEnabled(!trafficSys.enabled, true);
@@ -369,11 +337,19 @@ async function boot() {
   const start = (mode: PlayMode = defaultMode) => {
     if (started) return;
     started = true;
-    overlay.classList.add('hidden');
+    enableSound();
+    showOverlay(false);
     overlay.dataset.mode = 'pause';
     bigMap.setTravelEnabled(mode === 'free');
     const p = vehicle.position();
-    pickupSys.start({ x: p.x, z: p.z }, mode === 'pickup');
+    pickupSys.start({ x: p.x, z: p.z, surfaceY: vehicle.supportY() ?? safe.y }, mode === 'pickup');
+    // 保留自由探索的位置，只有目前路層找不到可達訂單時才改由惠來路出發。
+    if (mode === 'pickup' && !pickupSys.game.target) {
+      teleport(spawn.x, spawn.z, spawn.headingDeg, spawnY);
+      pickupSys.start({ x: spawn.x, z: spawn.z, surfaceY: spawnY }, true);
+      hud.showToast('附近沒有可達的接送點，已回到起點接單');
+      return;
+    }
     hud.showToast(mode === 'free' ? '自由探索:按 M 開地圖可快速移動' : '接送慈慈:跟著箭頭去接她');
   };
   for (const b of modeButtons) {
@@ -383,17 +359,17 @@ async function boot() {
   // 暫停選單「回到標題」:結束目前玩法，車子停在原地附近的路面，重新選玩法
   backToTitle = () => {
     cancelFastTravel();
-    bigMap.setOpen(false);
+    toggleMap(false);
     pickupSys.stop();
     autoInput = null;
     resetToRoad();
     paused = false;
     started = false;
     overlay.dataset.mode = 'title';
-    overlay.classList.remove('hidden');
+    showOverlay(true);
   };
   const onTitleKey = (e: KeyboardEvent) => {
-    if (started) return;
+    if (started || (e.target as HTMLElement)?.closest?.('.drive-settings')) return;
     if (e.key === '1') start('free');
     if (e.key === '2') start('pickup');
   };
@@ -401,6 +377,8 @@ async function boot() {
   status.textContent = '選擇玩法';
 
   window.addEventListener('resize', () => {
+    const dpr = renderDpr(quality, window.devicePixelRatio);
+    if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     post.setSize(window.innerWidth, window.innerHeight);
     cam.camera.aspect = window.innerWidth / window.innerHeight;
@@ -418,14 +396,10 @@ async function boot() {
       return;
     }
     if (margin < 3 || vehicle.upY() < 0.9) return;
-    let height = -Infinity;
-    for (let i = 0; i < 4; i++) {
-      if (!vehicle.controller.wheelIsInContact(i)) return;
-      const contact = vehicle.controller.wheelContactPoint(i);
-      if (!contact) return;
-      height = Math.max(height, contact.y);
-    }
+    const height = vehicle.contactY(4);
+    if (height === undefined) return;
     safe = { x, z, heading: vehicle.headingDeg(), y: height };
+    vehicle.rememberSupport(x, z, height);
   };
 
   let acc = 0;
@@ -440,11 +414,14 @@ async function boot() {
       acc += dt;
       let steps = 0;
       const input = autoInput ?? keyboard.read();
+      sound.drive(vehicle.speedKmh(), input.throttle, input.handbrake, pickupSys.enabled ? pickupSys.game.phase : '');
       while (acc >= FIXED_DT && steps < 5) {
         const autoRight = vehicle.autoRightCount;
         vehicle.update(input, FIXED_DT);
         const vp = vehicle.position();
-        trafficSys.stepPhysics(FIXED_DT, inspectView ? { x: inspectView.lx, z: inspectView.lz } : vp);
+        trafficSys.stepPhysics(FIXED_DT, inspectView ? { x: inspectView.lx, z: inspectView.lz } : {
+          x: vp.x, y: vp.y, z: vp.z, velocity: vehicle.body.linvel(), heading: vehicle.heading(), halfExtents: vehicle.params.halfExtents,
+        });
         pw.world.step();
         checkPosition();
         if (vehicle.autoRightCount !== autoRight) {
@@ -453,7 +430,7 @@ async function boot() {
         } else {
           pose.push(vehicle.position(), vehicle.body.rotation());
         }
-        pickupSys.stepPhysics(FIXED_DT, vehicle.position(), vehicle.body.linvel(), vehicle.speedKmh(), trafficSys);
+        pickupSys.stepPhysics(FIXED_DT, vehicle.position(), vehicle.body.linvel(), vehicle.speedKmh(), trafficSys, vehicle);
         acc -= FIXED_DT;
         steps++;
       }
@@ -470,8 +447,8 @@ async function boot() {
     pickupSys.syncRender(dt, p, hx, hz);
 
     cam.update(dt, carPos, fwd, vehicle.speedKmh());
-    car.group.visible = !cam.isFirstPerson || !!inspectView;
-    fpHood.visible = !car.group.visible;
+    fpHood.visible = cam.isFirstPerson && !inspectView;
+    car.setFirstPerson(fpHood.visible);
     if (fpHood.visible) {
       fpHood.position.copy(p);
       fpHood.quaternion.set(q.x, q.y, q.z, q.w);
@@ -529,11 +506,17 @@ async function boot() {
     teleport,
     setCamera: (i: number) => cam.setMode(i),
     setFx,
+    setQuality,
     setNight: setNightMode,
     setCameraSmoothing: (s: Smoothing) => cam.setSmoothing(s),
-    inspect: (v: typeof inspectView) => (inspectView = v),
+    inspect: (v: typeof inspectView) => {
+      if (pendingTravel) return;
+      const p = vehicle.position();
+      chunks.retainOrigin(v ? { x: p.x, z: p.z } : null);
+      inspectView = v;
+    },
     perf: () => perf.reportWorst(),
-    setBigMap: (on: boolean) => bigMap.setOpen(on),
+    setBigMap: toggleMap,
     trafficCars: () => trafficSys.cars.map((c) => ({ x: c.x, y: c.y ?? 0, z: c.z, heading: c.heading, kind: c.kind, color: c.color })),
     setMinimapLabels: (on: boolean) => (minimap.showLabels = on),
     state: () => {
@@ -550,7 +533,17 @@ async function boot() {
         avgFps: perf.avgFps(),
         p1LowFps: perf.p1LowFps(),
         p95FrameMs: perf.p95FrameMs(),
+        quality,
+        dpr: renderer.getPixelRatio(),
+        shadowSize: sun.shadow.mapSize.x,
+        shadowAutoUpdate: sun.shadow.autoUpdate,
+        gtao: post.isOn('gtao'),
+        bloom: post.isOn('bloom'),
+        headlightIntensity: car.group.visible && car.headlight.visible ? car.headlight.intensity : 0,
+        firstPerson: fpHood.visible,
         drawCalls: renderer.info.render.calls,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
         triangles: renderer.info.render.triangles,
         autoRight: vehicle.autoRightCount,
         carModelLoaded,
@@ -566,6 +559,9 @@ async function boot() {
         cameraPos: cam.camera.position.toArray(),
         minimapMode: minimap.mode,
         bigMapOpen: bigMap.open,
+        paused,
+        travelling: pendingTravel !== null,
+        skylinesLoaded: mountains !== null,
         minimapRedraws: minimap.redraws,
         propCounts: propLayer()?.counts() ?? [],
         minimapMaxRedrawMs,

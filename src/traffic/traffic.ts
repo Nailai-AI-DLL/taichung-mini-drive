@@ -8,6 +8,16 @@ import { wayPointY } from '../map/road-index';
 import { TRAFFIC } from '../config/traffic';
 import { EDGE_INSET, LANE_MAX, LANE_MIN } from '../config/street';
 
+/** 未給車速和車頭向量的定位預覽視為靜止的一般車。 */
+export interface TrafficPlayer {
+  x: number;
+  y?: number;
+  z: number;
+  velocity?: { x: number; z: number };
+  heading?: readonly [number, number];
+  halfExtents?: readonly [number, number, number];
+}
+
 export interface TrafficCar {
   id: number;
   x: number;
@@ -274,41 +284,69 @@ export class Traffic {
    * 前進一步。player = 玩家車的位置(用來煞車讓路、決定生成與消失)。
    * 回傳這一步消失的車(id),給畫面 / 物理端移除。
    */
-  update(dt: number, player: { x: number; y?: number; z: number }): number[] {
+  update(dt: number, player: TrafficPlayer): number[] {
     const cfg = this.cfg;
-    const py = player.y ?? 0;
+    const stop = Math.max(0, cfg.stopGap - cfg.body[0]);
+    const playerHalf = player.halfExtents;
+    const delay = dt + 1 / cfg.follow;
+    const brakeDelay = cfg.brake * delay;
     const gone: number[] = [];
     for (const c of this.cars) {
-      // ---- 前方有沒有東西 ----
       const hx = Math.cos(c.heading), hz = Math.sin(c.heading);
-      let gap = Infinity;
-      let byPlayer = false;
-      // 距離用「車頭到對方車尾」換算回兩台一般車的中心距離(lookAhead / stopGap 原本以兩台一般車調的):
-      // ahead − (自己半長 + 對方半長) + 一般車長;公車比較長、比較寬,看得遠一點、寬一點
       const me = carSize(c.kind, cfg);
-      const base = cfg.body[0];
-      const look = (ox: number, oy: number, oz: number, isPlayer: boolean, other: { len: number; width: number }) => {
-        // 高架橋上下的車不互相煞車讓路
-        if (Math.abs(oy - (c.y ?? 0)) > 3.5) return;
-        const rx = ox - c.x, rz = oz - c.z;
-        const raw = rx * hx + rz * hz;
-        const ahead = raw - (me.len + other.len) / 2 + base;
+      let want = c.cruise;
+      let available = Infinity;
+      let byPlayer = false;
+      // 最壞情形是前車已經停下。以此先剔除遠處物件，再依實際相對速度求安全速度。
+      const v = Math.max(c.speed, c.cruise);
+      const horizon = Math.max(cfg.lookAhead, stop + v * (cfg.headway + delay) + v * v / (2 * cfg.brake));
+      const look = (x: number, y: number, z: number, other?: TrafficCar) => {
+        const rx = x - c.x, rz = z - c.z;
+        const ahead = rx * hx + rz * hz;
+        if (ahead <= 0.5 || ahead > horizon + me.len / 2 + cfg.bus.size[0]) return;
         const side = Math.abs(-rx * hz + rz * hx);
-        const sideMax = cfg.lookSide + (me.width + other.width) / 2 - cfg.body[2];
-        if (raw > 0.5 && ahead < cfg.lookAhead && side < sideMax && ahead < gap) {
-          gap = ahead;
-          byPlayer = isPlayer;
+        if (side > cfg.bus.size[0]) return;
+        // 坡道上兩車相距數十公尺時，高差可能大於一層。比較沿目前車道投影到前車處的高度。
+        const roadY = (c.y ?? 0) + ahead * Math.tan(c.pitch ?? 0);
+        if (Math.abs(y - roadY) > 3.5) return;
+        const ox = other ? Math.cos(other.heading) : player.heading?.[0] ?? hx;
+        const oz = other ? Math.sin(other.heading) : player.heading?.[1] ?? hz;
+        const cos = hx * ox + hz * oz, sin = Math.abs(-hz * ox + hx * oz);
+        const size = other?.kind === 'bus' ? cfg.bus.size : cfg.body;
+        const hl = !other && playerHalf ? playerHalf[0] : size[0] / 2;
+        const hw = !other && playerHalf ? playerHalf[2] : size[2] / 2;
+        // 用車頭方向投影對方車盒。斜停或橫越車道的長車也須讓行。
+        if (side >= Math.max(cfg.lookSide, me.width / 2 + hw * Math.abs(cos) + hl * sin)) return;
+        const room = ahead - me.len / 2 - hl * Math.abs(cos) - hw * sin - stop;
+        if (room > horizon) return;
+        if (room < available) {
+          available = Math.max(0, room);
+          byPlayer = !other;
         }
+        const forward = other ? other.speed * cos : (player.velocity?.x ?? 0) * hx + (player.velocity?.z ?? 0) * hz;
+        const lead = Math.max(0, forward);
+        const free = room - Math.min(c.speed, lead) * cfg.headway;
+        // 解相對前進量 v * delay + v² / (2 * brake) <= free，延遲涵蓋目標點平滑和一步離散誤差。
+        const safe = free > 0
+          ? lead + Math.sqrt(brakeDelay * brakeDelay + 2 * cfg.brake * free) - brakeDelay
+          : Math.max(0, lead + free / cfg.headway);
+        want = Math.min(want, safe);
       };
-      look(player.x, py, player.z, true, carSize('car', cfg));
-      for (const o of this.cars) if (o !== c) look(o.x, o.y ?? 0, o.z, false, carSize(o.kind, cfg));
-      const want = gap <= cfg.stopGap ? 0 : gap < cfg.lookAhead ? c.cruise * ((gap - cfg.stopGap) / (cfg.lookAhead - cfg.stopGap)) : c.cruise;
+      look(player.x, player.y ?? 0, player.z);
+      for (const o of this.cars) if (o !== c) look(o.x, o.y ?? 0, o.z, o);
       c.speed = want > c.speed ? Math.min(want, c.speed + cfg.accel * dt) : Math.max(want, c.speed - cfg.brake * dt);
       c.stuck = c.speed < 0.3 && !byPlayer ? c.stuck + dt : 0;
 
       // ---- 沿道路前進 ----
       let alive = true;
-      c.s += c.speed * dt;
+      // 路徑游標通常領先可見車身。停止時兩者都要守住車距，避免下一幀平滑把車推到前車裡。
+      let move = c.speed * dt;
+      if (available < Infinity) {
+        const aim = this.target(c);
+        const lag = Math.max(0, (aim.x - c.x) * hx + (aim.z - c.z) * hz);
+        move = Math.min(move, Math.max(0, available - lag));
+      }
+      c.s += move;
       for (let guard = 0; guard < 8; guard++) {
         const len = this.seg(c).len;
         if (c.s < len) break;
@@ -320,7 +358,8 @@ export class Traffic {
       }
       if (alive) {
         const t = this.target(c);
-        const k = Math.min(1, cfg.follow * dt);
+        const forward = (t.x - c.x) * hx + (t.z - c.z) * hz;
+        const k = Math.min(1, cfg.follow * dt, forward > 0 ? available / forward : 1);
         const nx = c.x + (t.x - c.x) * k, nz = c.z + (t.z - c.z) * k;
         if (Math.hypot(nx - c.x, nz - c.z) > 1e-4 && c.speed > 0.5) {
           // 車頭轉向移動方向(限制轉速,不會瞬間轉頭)
@@ -330,9 +369,10 @@ export class Traffic {
           c.heading += Math.max(-3 * dt, Math.min(3 * dt, d));
         }
         c.x = nx;
-        c.y = t.y;
+        // 高度以實際車身進度插值，斜坡上不能先跳到路徑游標的高度。
+        c.y = c.y === undefined ? t.y : c.y + (t.y - c.y) * k;
         c.z = nz;
-        c.pitch = t.pitch;
+        c.pitch = c.pitch === undefined ? t.pitch : c.pitch + (t.pitch - c.pitch) * k;
       }
       if (!alive || c.stuck > cfg.stuckSeconds || Math.hypot(c.x - player.x, c.z - player.z) > cfg.despawn) gone.push(c.id);
     }

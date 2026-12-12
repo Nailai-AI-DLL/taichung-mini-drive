@@ -29,6 +29,8 @@ export class Keyboard {
 
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.code !== 'Escape' && (tag === 'SELECT' || tag === 'INPUT' || (tag === 'BUTTON' && e.code === 'Space'))) return;
       if (PREVENT.has(e.code)) e.preventDefault();
       this.anyKeyPressed = true;
       if (!e.repeat && ACTIONS[e.code]) this.listeners.forEach((l) => l(ACTIONS[e.code]));

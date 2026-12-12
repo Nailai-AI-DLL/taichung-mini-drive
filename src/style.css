@@ -198,3 +198,20 @@ body:has(.overlay[data-mode='title']:not(.hidden)) #hud { opacity: 0; }
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
 }
 .bigmap-loading.hidden { display: none; }
+
+.drive-settings {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  position: absolute; bottom: max(16px, 4vh); padding: 7px 16px;
+  border-radius: 14px; background: rgba(19, 41, 71, .92); color: white;
+  font: 800 15px var(--font); box-shadow: 0 3px 0 rgba(16, 35, 64, .6);
+}
+.drive-settings label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.drive-settings select { font: inherit; border: 0; border-radius: 7px; color: #1d2a40; padding: 3px 6px; }
+.drive-settings input { width: 18px; height: 18px; margin: 0; accent-color: #ffc83c; }
+.overlay :focus-visible { outline: 3px solid #ffce42; outline-offset: 4px; }
+@media (max-height: 660px), (max-width: 640px) {
+  .overlay { flex-direction: column; gap: 20px; justify-content: safe center; overflow-y: auto; }
+  .drive-settings { position: static; margin-bottom: 16px; }
+  .title-screen { gap: 14px; padding: 20px 10px 0; }
+  .logo h1 { font-size: min(10vw, 62px); -webkit-text-stroke-width: 3px; }
+}

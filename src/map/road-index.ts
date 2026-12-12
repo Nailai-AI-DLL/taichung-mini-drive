@@ -29,9 +29,37 @@ export interface RoadHit {
   pitch: number;
   /** 道路立體層級(0 = 地面,1+ = 高架,-1 = 地下道) */
   layer: number;
+  /** 路段首點與內插量，用於還原橋面橫斷面的共用地形基準。 */
+  segment: number;
+  fraction: number;
+}
+
+// Flatbush 只保證命中集合。距離相同時以來源 ID、線段、座標排序，跨格重建仍可重現。
+function stableOrder(a: RoadHit, b: RoadHit) {
+  return a.way.osmId - b.way.osmId || a.segment - b.segment || a.x - b.x || a.z - b.z || a.y - b.y ||
+    a.dirX - b.dirX || a.dirZ - b.dirZ;
+}
+
+function closer(a: RoadHit, b: RoadHit | null) {
+  return !b || a.distance < b.distance || (a.distance === b.distance && stableOrder(a, b) < 0);
+}
+
+/** 地圖選點：先找真正最近的道路，再在額外 20 m 的容許範圍內優先地面。 */
+export function nearestGroundHit(hits: readonly RoadHit[], tolerance = 20): RoadHit | null {
+  let nearest: RoadHit | null = null, ground: RoadHit | null = null;
+  for (const hit of hits) {
+    if (closer(hit, nearest)) nearest = hit;
+    if (Math.abs(hit.y) <= 0.1 && closer(hit, ground)) ground = hit;
+  }
+  return ground && nearest && ground.distance <= nearest.distance + tolerance ? ground : nearest;
+}
+
+function distanceAt(distance: number, relY: number, targetY?: number) {
+  return targetY === undefined ? distance : Math.hypot(distance, 3 * (targetY - relY));
 }
 
 interface Seg {
+  segment: number;
   wayIdx: number;
   ax: number;
   ay: number;
@@ -54,7 +82,7 @@ export class RoadIndex {
       for (let i = 0; i + 3 < p.length; i += 2) {
         const ptIdx = i / 2;
         this.segs.push({
-          wayIdx,
+          wayIdx, segment: ptIdx,
           ax: p[i],
           ay: wayPointY(w, ptIdx),
           az: p[i + 1],
@@ -73,7 +101,7 @@ export class RoadIndex {
   }
 
   /** 半徑內所有路段的命中結果(每條道路只保留最近的一段) */
-  near(x: number, z: number, radius = this.radius): RoadHit[] {
+  near(x: number, z: number, radius = this.radius, relativeY?: number): RoadHit[] {
     const ids = this.tree.search(x - radius, z - radius, x + radius, z + radius);
     const best = new Map<number, RoadHit>();
     for (const id of ids) {
@@ -90,10 +118,12 @@ export class RoadIndex {
       const d = Math.hypot(x - px, z - pz);
       if (d > radius) continue;
       const prev = best.get(s.wayIdx);
-      if (!prev || d < prev.distance) {
+      const py = s.ay + (s.by - s.ay) * t;
+      const score = distanceAt(d, py, relativeY);
+      const old = prev ? distanceAt(prev.distance, prev.y, relativeY) : Infinity;
+      if (!prev || score < old || (score === old && s.segment < prev.segment)) {
         const len = Math.sqrt(len2);
         const way = this.ways[s.wayIdx];
-        const py = s.ay + (s.by - s.ay) * t;
         const pitch = Math.atan2(s.by - s.ay, len);
         best.set(s.wayIdx, {
           way,
@@ -104,7 +134,7 @@ export class RoadIndex {
           dirX: vx / len,
           dirZ: vz / len,
           pitch,
-          layer: way.layer ?? 0,
+          layer: way.layer ?? 0, segment: s.segment, fraction: t,
         });
       }
     }
@@ -126,7 +156,7 @@ export class RoadIndex {
       const offRoad = Math.max(0, h.distance - h.way.width / 2);
       const elevDiff = y !== undefined ? Math.abs(y - h.y) * ELEV_PENALTY : 0;
       const score = offRoad + 8 * (1 - align) + (h.way.name ? 0 : 3) + elevDiff;
-      if (score < bestScore) {
+      if (score < bestScore || (score === bestScore && bestHit && stableOrder(h, bestHit) < 0)) {
         bestScore = score;
         bestHit = h;
       }
@@ -136,12 +166,19 @@ export class RoadIndex {
 
   /** 最近的道路點(不論方向),給「回到路面」用;有給 y 時優先選同高程/同層級的道路 */
   nearest(x: number, z: number, maxRadius = 400, y?: number): RoadHit | null {
-    const distScore = (h: RoadHit) => (y !== undefined ? Math.hypot(h.distance, (y - h.y) * 3) : h.distance);
-    for (let r = 20; r <= maxRadius; r *= 2) {
-      const hits = this.near(x, z, r);
-      if (hits.length) return hits.reduce((a, b) => (distScore(a) <= distScore(b) ? a : b));
+    if (!Number.isFinite(maxRadius) || maxRadius < 0) return null;
+    // 空間查詢只按水平距離。若垂直加權分數大於目前半徑，外圈仍可能有更好的同層道路。
+    for (let radius = Math.min(20, maxRadius); ; radius = Math.min(maxRadius, radius * 2)) {
+      let best: RoadHit | null = null, bestScore = Infinity;
+      for (const h of this.near(x, z, radius, y)) {
+        const score = distanceAt(h.distance, h.y, y);
+        if (score < bestScore || (score === bestScore && best && stableOrder(h, best) < 0)) {
+          best = h;
+          bestScore = score;
+        }
+      }
+      if (radius >= maxRadius || bestScore <= radius) return best;
     }
-    return null;
   }
 }
 

@@ -5,9 +5,14 @@ import type { RoadWay } from '../map/types';
 import { LINES, PICKUP, type LineKey } from '../config/pickup';
 
 export type Phase = 'pickup' | 'dropoff' | 'success' | 'failed';
-export interface Spot {
+export interface StopPosition {
   x: number;
   z: number;
+  /** 世界絕對高度。未指定時為純平面規則，用於無地形的模擬。 */
+  surfaceY?: number;
+  layer?: number;
+}
+export interface Spot extends StopPosition {
   /** 顯示用的地點名稱(路名或地標) */
   label: string;
 }
@@ -46,7 +51,8 @@ export function pickSpot(
     const i = Math.floor(rand() * (w.points.length / 2 - 1));
     const ax = w.points[i * 2], az = w.points[i * 2 + 1], bx = w.points[i * 2 + 2], bz = w.points[i * 2 + 3];
     const len = Math.hypot(bx - ax, bz - az);
-    if (len < 1) continue;
+    // 乘客要站在平面路緣，避免把高速匝道或橋上的路肩當成地面接送點。
+    if (len < 1 || (w.layer ?? 0) !== 0 || Math.abs(w.elev?.[i] ?? 0) > 0.1 || Math.abs(w.elev?.[i + 1] ?? 0) > 0.1) continue;
     const t = rand();
     const dx = (bx - ax) / len, dz = (bz - az) / len;
     // 雙向道隨機選一側;單行道在行車方向右側(右側 = (−dz, dx))
@@ -90,16 +96,19 @@ export class PickupGame {
   rate = 0;
   /** 這一局成功 / 失敗後還要停幾秒 */
   private resultLeft = 0;
+  private retryIn = 0;
   private hitLeft = 0;
   private nagged = 0;
   /** 最近一句台詞(HUD 顯示) */
   line = '';
 
   constructor(
-    private readonly spot: (from: { x: number; z: number }) => Spot | null,
+    private readonly spot: (from: StopPosition) => Spot | null,
     private readonly rand: Rand = Math.random,
     respect = 0,
     readonly cfg = PICKUP,
+    // 輕量位置來源可每步重試，整張路網的最短路徑搜尋則由呼叫方設定最短間隔。
+    private readonly retrySeconds = 0,
   ) {
     this.respect = Math.max(0, Math.floor(respect));
   }
@@ -111,12 +120,14 @@ export class PickupGame {
   }
 
   /** 開新的一局:慈慈出現在一個地點 */
-  start(player: { x: number; z: number }): PickupEvent[] {
+  start(player: StopPosition): PickupEvent[] {
     const s = this.spot(player);
     this.phase = 'pickup';
+    this.hitLeft = this.resultLeft = 0;
     this.impatience = 0;
     this.nagged = 0;
     this.target = s;
+    this.retryIn = s ? 0 : this.retrySeconds;
     if (!s) return [];
     this.rate = impatienceRate(Math.hypot(s.x - player.x, s.z - player.z), this.respect, this.cfg);
     return [{ type: 'round', phase: 'pickup', spot: s }, this.say('call', s.label)];
@@ -141,7 +152,7 @@ export class PickupGame {
     return ev;
   }
 
-  update(dt: number, player: { x: number; z: number; speedKmh: number }): PickupEvent[] {
+  update(dt: number, player: StopPosition & { speedKmh: number }): PickupEvent[] {
     const ev: PickupEvent[] = [];
     this.hitLeft = Math.max(0, this.hitLeft - dt);
     if (this.phase === 'success' || this.phase === 'failed') {
@@ -149,7 +160,10 @@ export class PickupGame {
       if (this.resultLeft <= 0) ev.push(...this.start(player));
       return ev;
     }
-    if (!this.target) return this.start(player);
+    if (!this.target) {
+      this.retryIn -= dt;
+      return this.retryIn <= 0 ? this.start(player) : [];
+    }
     this.impatience = Math.min(100, this.impatience + this.rate * dt);
     if (this.impatience >= 100) {
       this.phase = 'failed';
@@ -166,11 +180,20 @@ export class PickupGame {
       ev.push(this.say('nag50'));
     }
     const d = Math.hypot(this.target.x - player.x, this.target.z - player.z);
-    if (d <= this.cfg.arriveDist && Math.abs(player.speedKmh) <= this.cfg.arriveKmh) {
+    const sameHeight = this.target.surfaceY === undefined ||
+      (player.surfaceY !== undefined && Math.abs(this.target.surfaceY - player.surfaceY) <= this.cfg.arriveHeight);
+    const sameLayer = this.target.layer === undefined || player.layer === this.target.layer;
+    if (sameHeight && sameLayer && d <= this.cfg.arriveDist && Math.abs(player.speedKmh) <= this.cfg.arriveKmh) {
       if (this.phase === 'pickup') {
+        this.retryIn -= dt;
+        if (this.retryIn > 0) return ev;
         const from = this.target;
         const dest = this.spot(from);
-        if (!dest) return ev;
+        if (!dest) {
+          this.retryIn = this.retrySeconds;
+          return ev;
+        }
+        this.retryIn = 0;
         this.phase = 'dropoff';
         this.impatience *= this.cfg.pickupKeep;
         this.nagged = this.impatience >= 80 ? 2 : this.impatience >= 50 ? 1 : 0;

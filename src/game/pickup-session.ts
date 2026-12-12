@@ -1,5 +1,6 @@
 // 「接送慈慈」遊戲階段協調器(decisions/0029、0031):整合 PickupGame 狀態機、撞擊偵測、3D 人形與光柱(含地形高程)、知名地點招牌、HUD 與小地圖/大地圖標記。
 import type * as THREE from 'three';
+import { DirectedRoutes } from './routes';
 import { PICKUP } from '../config/pickup';
 import { TRAFFIC } from '../config/traffic';
 import { Beacon, createCici, MARKER_COLORS } from '../render/pickup-markers';
@@ -9,8 +10,9 @@ import type { BigMap } from '../ui/bigmap';
 import type { Hud } from '../ui/hud';
 import type { Minimap } from '../ui/minimap';
 import { PickupHud } from '../ui/pickup-hud';
+import type { Vehicle } from '../vehicle/vehicle';
 import type { WorldSurface } from '../world/surface';
-import { ImpactDetector, PickupGame, pickPlace, pickSpotWithFallback, type PickupEvent } from './pickup';
+import { ImpactDetector, PickupGame, pickPlace, pickSpotWithFallback, type PickupEvent, type StopPosition } from './pickup';
 
 const RESPECT_STORAGE_KEY = 'cici-respect';
 
@@ -51,13 +53,26 @@ export class PickupSession {
     const places = world.json.places ?? [];
     const spotValid = (x: number, z: number) => surface.isSpotValid(x, z);
 
+    let routes: DirectedRoutes | undefined;
     this.game = new PickupGame(
-      (from) =>
-        (Math.random() < PICKUP.placeShare ? pickPlace(places, from, Math.random) : null) ??
-        pickSpotWithFallback(world.roads, from, Math.random, landmarkSpots, PICKUP, spotValid) ??
-        pickPlace(places, from, Math.random, [PICKUP.range[0] * 0.5, PICKUP.range[1] * 3]),
+      (from) => {
+        routes ??= new DirectedRoutes(surface.roadIndex);
+        const y = surface.terrainY(from.x, from.z);
+        const distance = routes.from({ ...from, relativeY: (from.surfaceY ?? y) - y });
+        const accessible = places.filter(p => {
+          if (Math.hypot(p.px - from.x, p.pz - from.z) > PICKUP.range[1] * 3) return false;
+          return Number.isFinite(distance({ x: p.px, z: p.pz }));
+        });
+        const valid = (x: number, z: number) => spotValid(x, z) && Number.isFinite(distance({ x, z }));
+        const spot = (Math.random() < PICKUP.placeShare ? pickPlace(accessible, from, Math.random) : null) ??
+          pickSpotWithFallback(world.roads, from, Math.random, landmarkSpots, PICKUP, valid) ??
+          pickPlace(accessible, from, Math.random, [PICKUP.range[0] * 0.5, PICKUP.range[1] * 3]);
+        return spot && { ...spot, layer: 0, surfaceY: surface.terrainY(spot.x, spot.z) };
+      },
       Math.random,
       loadRespect(),
+      PICKUP,
+      1,
     );
 
     // 建立全區知名地點招牌(樓頂或路邊,高度跟隨 WorldSurface)
@@ -83,11 +98,13 @@ export class PickupSession {
   }
 
   /** 開始第一局接送;enabled 由開始畫面選的玩法決定(decisions/0056) */
-  start(pos: { x: number; z: number }, enabled = this.enabled) {
+  start(pos: StopPosition, enabled = this.enabled) {
     this.enabled = enabled;
     this.pickupHud.setVisible(enabled);
     if (!this.enabled) return;
-    this.handleEvents(this.game.start(pos));
+    this.impact.reset();
+    const surfaceY = pos.surfaceY ?? this.surface.landingY(pos.x, pos.z);
+    this.handleEvents(this.game.start({ ...pos, surfaceY, layer: this.layerAt(pos.x, pos.z, surfaceY) }));
   }
 
   /** 回到標題時結束接送:藏起慈慈、光柱、目標標記與 HUD(decisions/0056) */
@@ -112,6 +129,11 @@ export class PickupSession {
     }
   }
 
+  private layerAt(x: number, z: number, surfaceY: number) {
+    const dy = surfaceY - this.surface.terrainY(x, z);
+    return Math.abs(dy) <= PICKUP.arriveHeight ? 0 : Math.sign(dy);
+  }
+
   /** 固定物理時間步:檢查撞車/撞牆與接送距離 */
   stepPhysics(
     dt: number,
@@ -119,6 +141,7 @@ export class PickupSession {
     linvel: { x: number; z: number },
     speedKmh: number,
     trafficSys: TrafficSystem,
+    vehicle: Pick<Vehicle, 'contactY'>,
   ) {
     if (!this.enabled) return;
     if (this.impact.step(linvel.x, linvel.z)) {
@@ -126,7 +149,9 @@ export class PickupSession {
       const nearCar = trafficSys.hasCarNear(pos.x, pos.z, edgeRange, pos.y);
       this.handleEvents(this.game.hit(nearCar ? 'car' : 'wall'));
     }
-    this.handleEvents(this.game.update(dt, { x: pos.x, z: pos.z, speedKmh }));
+    const surfaceY = vehicle.contactY();
+    const layer = surfaceY === undefined ? undefined : this.layerAt(pos.x, pos.z, surfaceY);
+    this.handleEvents(this.game.update(dt, { x: pos.x, z: pos.z, surfaceY, layer, speedKmh }));
   }
 
   /** 渲染幀:轉動光柱、讓慈慈面向車子並更新接送 HUD 方向箭頭 */
@@ -165,14 +190,14 @@ export class PickupSession {
   private handleEvents(events: PickupEvent[]) {
     for (const e of events) {
       if (e.type === 'round') {
-        const spotY = this.surface.terrainY(e.spot.x, e.spot.z);
+        const spotY = e.spot.surfaceY ?? this.surface.terrainY(e.spot.x, e.spot.z);
         this.cici.position.set(e.spot.x, spotY, e.spot.z);
         this.cici.visible = true;
         this.beacon.set(e.spot.x, e.spot.z, 'pickup');
         this.beacon.group.position.y = spotY;
         this.minimap.target = this.bigMap.target = { x: e.spot.x, z: e.spot.z, color: MARKER_COLORS.pickup };
       } else if (e.type === 'picked') {
-        const spotY = this.surface.terrainY(e.spot.x, e.spot.z);
+        const spotY = e.spot.surfaceY ?? this.surface.terrainY(e.spot.x, e.spot.z);
         this.cici.visible = false;
         this.beacon.set(e.spot.x, e.spot.z, 'dropoff');
         this.beacon.group.position.y = spotY;

@@ -22,6 +22,9 @@ export class Vehicle {
   params: VehicleParams;
   private steerAngle = 0;
   private flippedTime = 0;
+  /** 完整四輪接地時記錄，找不到支撐面時連同水平座標一起復原。 */
+  private stable!: { x: number; y: number; z: number };
+  private freshReset = false;
   /** 最近一次自動扶正的次數(測試與除錯用) */
   autoRightCount = 0;
 
@@ -94,6 +97,38 @@ export class Vehicle {
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steerAngle = 0;
     this.flippedTime = 0;
+    this.rememberSupport(x, z, surfaceY);
+    this.freshReset = true;
+  }
+
+  rememberSupport(x: number, z: number, y: number) {
+    this.stable = { x, y, z };
+  }
+
+  /** 回傳輪胎接觸面的世界高度。瞬移後第一次控制器更新前，接觸資料仍屬於原位置。 */
+  contactY(required = 2): number | undefined {
+    if (this.freshReset || this.upY() < 0.5) return;
+    let count = 0, height = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      if (!this.controller.wheelIsInContact(i)) continue;
+      const contact = this.controller.wheelContactPoint(i);
+      if (!contact || !Number.isFinite(contact.y)) continue;
+      height = Math.max(height, contact.y);
+      count++;
+    }
+    return count >= required ? height : undefined;
+  }
+
+  /** 翻車時輪胎朝上，改從車身向下找最近靜態表面。短射線不會從橋邊一路吸到橋下。 */
+  supportY(): number | undefined {
+    if (this.freshReset) return this.stable.y;
+    const y = this.contactY();
+    if (y !== undefined) return y;
+    const { R, world } = this.pw;
+    const position = this.position();
+    const ray = new R.Ray(position, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(ray, 2.4, false, R.QueryFilterFlags.ONLY_FIXED);
+    return hit ? position.y - hit.timeOfImpact : undefined;
   }
 
   /** 車頭方向(世界座標,水平單位向量) */
@@ -173,11 +208,14 @@ export class Vehicle {
     else this.flippedTime = 0;
     if (this.flippedTime > 1.5) {
       const pos = this.position();
-      this.reset(pos.x, pos.z, this.headingDeg());
+      const support = this.supportY();
+      const target = support === undefined ? this.stable : { x: pos.x, z: pos.z, y: support };
+      this.reset(target.x, target.z, this.headingDeg(), target.y);
       this.autoRightCount++;
     }
 
     c.updateVehicle(dt);
+    this.freshReset = false;
   }
 
   /** 第 i 個輪子的懸吊長度、轉向、轉動角(渲染用) */

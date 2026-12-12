@@ -1,11 +1,16 @@
 // Tripo 街道物件(decisions/0020):行道樹、路燈用 GLB 樣板 + InstancedMesh 畫。
 // 每種樣板(例如 3 棵不同的松樹、1 支路燈)一個 InstancedMesh;所有已載入格子共用。
 // 每格只帶 [種類, x, z, 朝向, 大小] 的陣列(src/world/chunks.ts 的 ChunkMeshes.props),格子載入 / 卸載時整批重寫。
-// 樣板還沒載入完成時先記下擺放,載入後補畫。
+// 先用程式生成樣板，GLB 載入後按種類替換，慢載或缺件期間仍看得見碰撞物。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PROP_KIND, PROP_LIGHT_STYLE, PROP_MODELS } from '../config/props';
+import { TREE_REF_HEIGHT } from '../config/furniture';
+import { furnitureColors } from '../world/chunks';
+import { addStreetLight, treeTemplate } from '../world/gen/furniture';
+import { MeshBuilder } from '../world/gen/mesh';
+import { toGeometry } from './geometry';
 import { CAR_TOON, outlineMaterial, toonMapMaterial, toonVertexColorMaterial } from './car-style';
 
 export type Variant = {
@@ -60,10 +65,27 @@ export function pickVariant(x: number, z: number, n: number) {
   return (h >>> 0) % n;
 }
 
+/** 每一種替身各自擁有幾何與材質，可在對應模型就緒時單獨釋放。 */
+function fallbackVariant(treeKind: number | null): Variant {
+  const colors = furnitureColors();
+  let geometry: THREE.BufferGeometry;
+  if (treeKind === null) {
+    const mb = new MeshBuilder();
+    addStreetLight(mb, [0, 0], 0, colors);
+    geometry = toGeometry(mb.toArrays());
+  } else {
+    geometry = toGeometry(treeTemplate(treeKind, colors));
+    geometry.computeBoundingBox();
+    // 與 GLB 同樣以樹幹底為原點，依同一基準樹高套用每棵的縮放。
+    geometry.scale(1, TREE_REF_HEIGHT / geometry.boundingBox!.max.y, 1);
+  }
+  return { geometry, material: new THREE.MeshLambertMaterial({ vertexColors: true }), mesh: null };
+}
+
 export class PropLayer {
   private readonly chunks = new Map<object, Float32Array>();
   /** 依種類(PROP_KIND)的樣板清單 */
-  private variants: Variant[][] | null = null;
+  private variants: Variant[][] = [];
 
   /** 程式生成樹(0044):直接給樣板(依種類 = 樹形 0–4,每種一個),不載 GLB */
   static fromVariants(scene: THREE.Scene, variants: Variant[][], names: string[]) {
@@ -76,6 +98,7 @@ export class PropLayer {
   /** 低多邊形樹(0045):GLB 裡依名稱取節點,每個樹形一個樣板;頂點色、平面陰影 */
   static fromGlbNodes(scene: THREE.Scene, url: string, nodes: readonly string[], yAt?: (x: number, z: number) => number) {
     const l = new PropLayer(scene, null, yAt);
+    l.variants = nodes.map((_, k) => [fallbackVariant(k)]);
     l.names = nodes.map((n, k) => `tree${k}-${n}`);
     new GLTFLoader()
       .loadAsync(url)
@@ -87,10 +110,13 @@ export class PropLayer {
           const m = o as THREE.Mesh;
           if (m.isMesh) geo.set(o.name || o.parent?.name || '', m.geometry.clone().applyMatrix4(m.matrixWorld));
         });
-        l.variants = nodes.map((n) => {
+        nodes.forEach((n, k) => {
           const g = geo.get(n);
-          if (!g) throw new Error(`低多邊形樹缺節點 ${n}`);
-          return [{ geometry: g, material, mesh: null }];
+          if (!g?.getAttribute('position')?.count || !g.getAttribute('color')) {
+            console.warn(`低多邊形樹缺節點或頂點色 ${n}，保留程式生成樹`);
+            return;
+          }
+          l.replaceFallback(k, [{ geometry: g, material, mesh: null }]);
         });
         l.rebuild();
       })
@@ -103,21 +129,36 @@ export class PropLayer {
   constructor(private readonly scene: THREE.Scene, base: string | null, private readonly yAt?: (x: number, z: number) => number) {
     if (base === null) return;
     const kinds = [PROP_MODELS.tree, PROP_MODELS.light];
-    Promise.all(kinds.map((u, k) => loadVariants(base + u, k === PROP_KIND.Light)))
-      .then((v) => {
-        this.variants = v;
-        this.rebuild();
-      })
-      .catch((e) => console.warn('街道物件樣板載入失敗', e));
+    this.variants = [[fallbackVariant(0)], [fallbackVariant(null)]];
+    kinds.forEach((url, kind) => {
+      loadVariants(base + url, kind === PROP_KIND.Light)
+        .then((variants) => {
+          if (!variants.length) throw new Error('樣板沒有網格');
+          this.replaceFallback(kind, variants);
+          this.rebuild();
+        })
+        .catch((e) => console.warn(`街道物件樣板載入失敗 ${url}，保留程式生成模型`, e));
+    });
+  }
+
+  private replaceFallback(kind: number, variants: Variant[]) {
+    const [fallback] = this.variants[kind];
+    if (fallback.mesh) {
+      this.scene.remove(fallback.mesh);
+      fallback.mesh.dispose();
+    }
+    fallback.geometry.dispose();
+    fallback.material.dispose();
+    this.variants[kind] = variants;
   }
 
   /** 目前畫出的數量(依種類) */
   counts() {
-    return (this.variants ?? []).map((vs) => vs.reduce((t, v) => t + (v.mesh?.count ?? 0), 0));
+    return this.variants.map((vs) => vs.reduce((t, v) => t + (v.mesh?.count ?? 0), 0));
   }
 
   set(key: object, poses: Float32Array) {
-    if (!poses.length) return;
+    if (!poses.length) return this.delete(key);
     this.chunks.set(key, poses);
     this.rebuild();
   }
@@ -127,7 +168,6 @@ export class PropLayer {
   }
 
   private rebuild() {
-    if (!this.variants) return;
     // 先數每個樣板要畫幾個
     const need = this.variants.map((vs) => vs.map(() => 0));
     for (const p of this.chunks.values())
@@ -138,6 +178,7 @@ export class PropLayer {
     this.variants.forEach((vs, kind) =>
       vs.forEach((v, j) => {
         const n = need[kind][j];
+        if (!v.mesh && n === 0) return;
         if (!v.mesh || v.mesh.instanceMatrix.count < n) {
           if (v.mesh) {
             this.scene.remove(v.mesh);
@@ -201,7 +242,7 @@ async function loadVariants(url: string, light = false): Promise<Variant[]> {
   const out: Variant[] = [];
   gltf.scene.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
+    if (!m.isMesh || !m.geometry.getAttribute('position')?.count) return;
     const geometry = m.geometry.clone().applyMatrix4(m.matrixWorld);
     const src = m.material as THREE.MeshStandardMaterial;
     if (light) {

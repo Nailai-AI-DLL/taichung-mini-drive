@@ -2,7 +2,9 @@
 // 驗證 index.json + tiles/<tx>_<tz>.json 組合後的每一個 Chunk 與單一 world.json 100% 一致,
 // 且在未載入任何 Tile 時,全區知名地點的樓頂招牌仍能準確定位。
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { fetchWorld } from '../../src/map/load';
 import { RoadIndex } from '../../src/map/road-index';
 import {
@@ -85,13 +87,26 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
   const fullJson = readMapJson<WorldJson>('range-a', 'world.json');
   const indexJson = readMapJson<WorldIndexJson>('range-a', 'index.json');
 
-  it('index.json 體積 < 2 MB,且所有列出的 tiles/<tx>_<tz>.json 檔案皆存在', () => {
+  it('索引原始大小 < 4 MiB、gzip < 1 MiB，所有分區檔案皆存在', () => {
+    const data = readFileSync(mapFilePath('range-a', 'index.json'));
+    expect(data.length).toBeLessThan(4 * 1024 ** 2);
+    expect(gzipSync(data).length).toBeLessThan(1024 ** 2);
     expect(indexJson.buildings).toHaveLength(0);
     expect(indexJson.tiles.length).toBeGreaterThan(30);
     for (const k of indexJson.tiles) {
       expect(existsSync(mapFilePath('range-a', `tiles/${k}.json`)), `缺少 tiles/${k}.json`).toBe(true);
     }
   });
+
+  it('整圖重切後，索引與每個分區逐位元組匹配發行圖資', () => {
+    const { index, tiles } = splitWorldIntoTiles(fullJson, indexJson.tileSize);
+    const verify = (path: string, generated: unknown) => {
+      const sha = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
+      expect(sha(JSON.stringify(generated)), path).toBe(sha(readFileSync(mapFilePath('range-a', path))));
+    };
+    verify('index.json', index);
+    for (const [k, tile] of tiles) verify(`tiles/${k}.json`, tile);
+  }, 30_000);
 
   it('所有分區檔的建築、行道樹、路燈、號誌桿總數與單一 world.json 完全相等(零遺漏、零重複)', () => {
     let bld = 0, trees = 0, lights = 0, signals = 0, scooters = 0, signs = 0, busStops = 0;
@@ -124,7 +139,7 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
     expect(computePlaceSignSpecs(indexWorld, roadIndex)).toEqual(computePlaceSignSpecs(fullWorld, roadIndex));
   });
 
-  it('執行端 fetchWorld:開場只下載 index.json 與出生點周圍 Tile(遠少於全區 48 區),開車到遠處時由 TileStreamer 按需下載並卸載舊區', async () => {
+  it('執行端 fetchWorld:開場只下載 index.json 與出生點周圍 Tile(少於全區總數),開車到遠處時由 TileStreamer 按需下載並卸載舊區', async () => {
     const fetchedUrls: string[] = [];
     const localFetch = (async (url: string) => {
       fetchedUrls.push(url);

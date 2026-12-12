@@ -3,22 +3,27 @@
 /** 單一請求逾時(毫秒);手機網路慢時 1 MB 分區也應在這之內下載完 */
 export const FETCH_TIMEOUT_MS = 15000;
 
-/** HTTP 錯誤(帶狀態碼;4xx 視為永久失敗,不重試) */
+/** HTTP 錯誤(帶狀態碼;限流和暫時逾時應退避重試) */
 export class HttpError extends Error {
   constructor(readonly status: number, readonly url: string, message?: string) {
     super(message ?? `HTTP ${status}: ${url}`);
   }
   get permanent(): boolean {
-    return this.status >= 400 && this.status < 500;
+    return this.status >= 400 && this.status < 500 && ![408, 425, 429].includes(this.status);
   }
 }
 
 /** 加上逾時的 fetch:超過 timeoutMs 就中止並丟出錯誤 */
-export async function fetchWithTimeout(
+export function fetchWithTimeout(doFetch: typeof fetch, url: string, timeoutMs?: number) {
+  return request(doFetch, url, timeoutMs, async r => r);
+}
+
+async function request<T>(
   doFetch: typeof fetch,
   url: string,
   timeoutMs = FETCH_TIMEOUT_MS,
-): Promise<Response> {
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -28,7 +33,7 @@ export async function fetchWithTimeout(
     }, timeoutMs);
   });
   try {
-    return await Promise.race([doFetch(url, ctrl ? { signal: ctrl.signal } : undefined), timeout]);
+    return await Promise.race([doFetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(read), timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -46,9 +51,18 @@ export interface RetryOptions {
 
 /**
  * 逾時 + 重試的 fetch,回傳 ok 的 Response。
- * 網路錯誤、逾時、5xx 會重試;4xx 直接丟 HttpError(不重試)。
+ * 網路錯誤、逾時、限流、5xx 會重試。
  */
-export async function fetchRetry(doFetch: typeof fetch, url: string, opts: RetryOptions = {}): Promise<Response> {
+export function fetchRetry(doFetch: typeof fetch, url: string, opts: RetryOptions = {}) {
+  return retry(doFetch, url, opts, async r => r);
+}
+
+/** 計時器包含等待標頭、下載本體和 JSON 讀取，發生中斷時整份重試。 */
+export function fetchJson<T>(doFetch: typeof fetch, url: string, opts: RetryOptions = {}): Promise<T> {
+  return retry(doFetch, url, opts, r => r.json() as Promise<T>);
+}
+
+async function retry<T>(doFetch: typeof fetch, url: string, opts: RetryOptions, read: (r: Response) => Promise<T>): Promise<T> {
   const retries = opts.retries ?? 2;
   const base = opts.baseDelayMs ?? 1000;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
@@ -56,11 +70,11 @@ export async function fetchRetry(doFetch: typeof fetch, url: string, opts: Retry
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0) await sleep(base * 2 ** (attempt - 1));
     try {
-      const res = await fetchWithTimeout(doFetch, url, opts.timeoutMs);
-      if (res.ok) return res;
-      const err = new HttpError(res.status, url);
-      if (err.permanent) throw err;
-      lastErr = err;
+      return await request(doFetch, url, opts.timeoutMs, async r => {
+        if (r.ok) return read(r);
+        void r.body?.cancel().catch(() => {});
+        throw new HttpError(r.status, url);
+      });
     } catch (e) {
       if (e instanceof HttpError && e.permanent) throw e;
       lastErr = e;

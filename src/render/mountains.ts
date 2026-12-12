@@ -5,6 +5,7 @@
 // 低多邊形:每 1° 一段、中間加一排抖動的頂點,平面著色出稜面;不受霧影響,顏色自己往天空色混(空氣透視)。
 import * as THREE from 'three';
 import { LOOK_LIGHT, LOOK_MOUNTAINS } from '../config/look';
+import { fetchJson } from '../map/fetch-retry';
 import { mapAssetUrl, type MapUrlOptions } from '../map/load';
 
 export interface Skyline {
@@ -198,8 +199,10 @@ export function followMountains(m: THREE.Object3D, camera: THREE.Camera) {
 
 export async function loadSkyline(area: string, opts?: MapUrlOptions): Promise<Skyline | null> {
   try {
-    const r = await fetch(mapAssetUrl(area, 'skyline.json', opts));
-    return r.ok ? ((await r.json()) as Skyline) : null;
+    const sky = await fetchJson<Skyline>(fetch, mapAssetUrl(area, 'skyline.json', opts), { timeoutMs: 6000, retries: 0 });
+    if (!Number.isFinite(sky.azStep) || sky.azStep <= 0 || !Array.isArray(sky.bands) ||
+        !sky.bands.every(b => Array.isArray(b.angle) && b.angle.length > 2 && b.angle.every(a => a === null || Number.isFinite(a)))) return null;
+    return sky;
   } catch {
     return null;
   }

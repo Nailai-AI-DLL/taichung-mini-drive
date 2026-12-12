@@ -12,7 +12,7 @@ import {
 } from './tiles';
 import { decodeWorld, type World } from '../world/chunks';
 import { GridElevationSampler, type ElevationSampler } from '../world/surface';
-import { fetchRetry, fetchWithTimeout, HttpError, type RetryOptions } from './fetch-retry';
+import { fetchJson, HttpError, type RetryOptions } from './fetch-retry';
 
 /** 程式能讀的地圖資料格式版本(world.json / index.json 的 version);改格式時兩邊一起加 1(decisions/0057) */
 export const MAP_FORMAT_VERSION = 2;
@@ -40,18 +40,19 @@ export interface WorldElevationJson {
 /** 選用載入 DTM 地形高程網格(elevation.json);檔案不存在或設 ?terrain=off 時回傳 undefined(退回平面模式) */
 export async function fetchElevation(
   area: string,
-  opts: MapUrlOptions & { fetchFn?: typeof fetch } = {},
+  opts: MapUrlOptions & { fetchFn?: typeof fetch; retry?: RetryOptions } = {},
 ): Promise<ElevationSampler | undefined> {
   const search = opts.search ?? (typeof location !== 'undefined' ? location.search : '');
   if (new URLSearchParams(search).get('terrain') === 'off') return undefined;
   const doFetch: typeof fetch = opts.fetchFn ?? ((u, i) => fetch(u, i)); // 每次呼叫時才取全域 fetch(方便除錯時模擬斷線)
   const url = mapAssetUrl(area, 'elevation.json', opts);
   try {
-    const res = await fetchRetry(doFetch, url, { retries: 1 }).catch(() => null);
-    if (!res) return undefined;
-    const raw = (await res.json()) as WorldElevationJson;
-    if (!Array.isArray(raw.heights) || raw.cols < 2 || raw.rows < 2) return undefined;
+    const raw = await fetchJson<WorldElevationJson>(doFetch, url, { retries: 1, ...opts.retry });
     const q = raw.quant ?? 1;
+    if (!Array.isArray(raw.heights) || !Number.isInteger(raw.cols) || !Number.isInteger(raw.rows) ||
+        raw.cols < 2 || raw.rows < 2 || raw.cols * raw.rows !== raw.heights.length ||
+        ![q, raw.step, raw.minX, raw.minZ].every(Number.isFinite) || q <= 0 || raw.step <= 0 ||
+        !raw.heights.every(Number.isFinite)) return undefined;
     const heights = new Float32Array(raw.heights.length);
     for (let i = 0; i < raw.heights.length; i++) heights[i] = raw.heights[i] / q;
     return new GridElevationSampler({
@@ -104,12 +105,26 @@ export function resolveMapBaseUrl(opts: MapUrlOptions = {}): string {
 /** 組合指定區域的地圖資源網址(例如 world.json、skyline.json) */
 export function mapAssetUrl(area: string, file = 'world.json', opts: MapUrlOptions = {}): string {
   const cleanFile = file.replace(/^\/+/, '');
-  return `${resolveMapBaseUrl(opts)}/${encodeURIComponent(area)}/${cleanFile}`;
+  const revision = import.meta.env?.VITE_MAP_REVISION;
+  const suffix = revision && area === 'range-a' ? '?rev=' + encodeURIComponent(revision) : '';
+  return `${resolveMapBaseUrl(opts)}/${encodeURIComponent(area)}/${cleanFile}${suffix}`;
 }
 
 /** 組合未來大範圍分區(Region Tile)的雲端網址 */
 export function regionTileUrl(area: string, rx: number, rz: number, opts: MapUrlOptions = {}): string {
   return mapAssetUrl(area, `tiles/${rx}_${rz}.json`, opts);
+}
+
+function validateWorld(json: WorldJson, area: string, url: string) {
+  assertMapVersion(json, url);
+  const b = json.meta?.bounds;
+  const size = json.meta?.chunkSize;
+  if (json.meta?.area !== area || !Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite) ||
+      b[2] <= b[0] || b[3] <= b[1] || !(size > 0) || !Number.isFinite(size) ||
+      Math.ceil((b[2] - b[0]) / size) * Math.ceil((b[3] - b[1]) / size) > 100_000 ||
+      ![json.spawn?.x, json.spawn?.z, json.spawn?.headingDeg].every(Number.isFinite) ||
+      !Array.isArray(json.roads) || !Array.isArray(json.buildings) || !Array.isArray(json.areas) ||
+      !Array.isArray(json.waterways)) throw new Error('地圖資料結構或範圍錯誤 ' + url);
 }
 
 export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Promise<World> {
@@ -120,74 +135,78 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
 
   if (useTiles) {
     const indexUrl = mapAssetUrl(area, 'index.json', opts);
-    const [indexRes, elevation] = await Promise.all([
+    const [indexJson, elevation] = await Promise.all([
       // 逾時 + 重試;404(沒有分區版)才退回 world.json,其他失敗直接回報網路問題
-      fetchRetry(doFetch, indexUrl, opts.retry).catch((e: unknown) => {
-        if (e instanceof HttpError && e.permanent) return null;
+      fetchJson<WorldIndexJson>(doFetch, indexUrl, opts.retry).then(json => {
+        if (!json) throw new Error("地圖索引為空");
+        return json;
+      }).catch((e: unknown) => {
+        if (e instanceof HttpError && e.status === 404) return null;
         throw new Error(`網路不穩，地圖骨架下載失敗，請重新整理(${indexUrl}):${e instanceof Error ? e.message : String(e)}`);
       }),
       fetchElevation(area, opts),
     ]);
-    if (indexRes) {
-      const indexJson = (await indexRes.json()) as WorldIndexJson;
-      assertMapVersion(indexJson, indexUrl);
-      if (Array.isArray(indexJson.tiles)) {
-        const tileSize = indexJson.tileSize ?? DEFAULT_TILE_SIZE;
-        const available = new Set(indexJson.tiles);
-        const loaded = new Set<string>();
-        // 單一分區只做逾時;失敗的重試交給 TileStreamer(指數退避)
-        const fetchTile = async (tx: number, tz: number): Promise<WorldTileJson> => {
-          const u = regionTileUrl(area, tx, tz, opts);
-          const r = await fetchWithTimeout(doFetch, u, opts.retry?.timeoutMs);
-          if (!r.ok) throw new HttpError(r.status, u, `分區載入失敗 (${r.status}): ${u}`);
-          return (await r.json()) as WorldTileJson;
-        };
+    if (indexJson !== null) {
+      validateWorld(indexJson, area, indexUrl);
+      const tileSize = indexJson.tileSize ?? DEFAULT_TILE_SIZE;
+      if (!Array.isArray(indexJson.tiles) || !indexJson.tiles.every(k => /^-?\d+_-?\d+$/.test(k)) ||
+          new Set(indexJson.tiles).size !== indexJson.tiles.length ||
+          !(tileSize > 0) || !Number.isInteger(tileSize / indexJson.meta.chunkSize) ||
+          tileSize / indexJson.meta.chunkSize > 64) throw new Error('地圖分區索引錯誤 ' + indexUrl);
+      const available = new Set(indexJson.tiles);
+      const loaded = new Set<string>();
+      // 單一分區只做逾時;失敗的重試交給 TileStreamer(指數退避)
+      const fetchTile = async (tx: number, tz: number): Promise<WorldTileJson> => {
+        const u = regionTileUrl(area, tx, tz, opts);
+        const tile = await fetchJson<WorldTileJson>(doFetch, u, { timeoutMs: opts.retry?.timeoutMs, retries: 0 });
+        if (tile.tx !== tx || tile.tz !== tz || !Array.isArray(tile.buildings))
+          throw new Error('地圖分區內容或座標錯誤 ' + u);
+        return tile;
+      };
 
-        const world = decodeWorld(indexJson);
-        world.elevation = elevation;
-        world.tiles = { area, tileSize, available, loaded, fetchTile };
+      const world = decodeWorld(indexJson);
+      world.elevation = elevation;
+      world.tiles = { area, tileSize, available, loaded, fetchTile };
 
-        const initRadius = opts.initialTileRadius ?? 1500;
-        const sp = indexJson.spawn;
-        const initialKeys = indexJson.tiles.filter((k) => {
-          const [tx, tz] = parseTileKey(k);
-          return distToTile(tx, tz, sp.x, sp.z, tileSize) <= initRadius;
-        });
+      const initRadius = opts.initialTileRadius ?? 1500;
+      const sp = indexJson.spawn;
+      const initialKeys = indexJson.tiles.filter((k) => {
+        const [tx, tz] = parseTileKey(k);
+        return distToTile(tx, tz, sp.x, sp.z, tileSize) <= initRadius;
+      });
 
-        if (initialKeys.length > 0) {
-          opts.onStatus?.(`載入出生點周圍街區 (${initialKeys.length} 區)…`);
-          // 任一區失敗不擋開場:沒載到的留給 TileStreamer 進遊戲後重試
-          const results = await Promise.allSettled(
-            initialKeys.map((k) => {
-              const [tx, tz] = parseTileKey(k);
-              return fetchTile(tx, tz);
-            }),
-          );
-          for (const r of results) {
-            if (r.status === 'rejected') {
-              console.warn('開場分區載入失敗,進遊戲後重試', r.reason);
-              continue;
-            }
-            applyWorldTile(world, r.value, tileSize);
-            loaded.add(tileKey(r.value.tx, r.value.tz));
+      if (initialKeys.length > 0) {
+        opts.onStatus?.(`載入出生點周圍街區 (${initialKeys.length} 區)…`);
+        // 任一區失敗不擋開場:沒載到的留給 TileStreamer 進遊戲後重試
+        const results = await Promise.allSettled(
+          initialKeys.map((k) => {
+            const [tx, tz] = parseTileKey(k);
+            return fetchTile(tx, tz);
+          }),
+        );
+        for (const r of results) {
+          if (r.status === 'rejected') {
+            console.warn('開場分區載入失敗,進遊戲後重試', r.reason);
+            continue;
           }
+          applyWorldTile(world, r.value, tileSize);
+          loaded.add(tileKey(r.value.tx, r.value.tz));
         }
-        return world;
       }
+      return world;
     }
   }
 
   const url = mapAssetUrl(area, 'world.json', opts);
-  const [res, elevation] = await Promise.all([
-    fetchRetry(doFetch, url, { timeoutMs: 120000, ...opts.retry }).catch((e: unknown) => {
+  const [json, elevation] = await Promise.all([
+    fetchJson<WorldJson>(doFetch, url, { timeoutMs: 120000, ...opts.retry }).catch((e: unknown) => {
       if (e instanceof HttpError) throw new Error(`地圖載入失敗 (${e.status}): ${url}`);
       throw new Error(`網路不穩，地圖下載失敗，請重新整理(${url}):${e instanceof Error ? e.message : String(e)}`);
     }),
     fetchElevation(area, opts),
   ]);
   opts.onStatus?.('解析地圖資料…');
-  const json = (await res.json()) as WorldJson;
-  assertMapVersion(json, url);
+  validateWorld(json, area, url);
   const world = decodeWorld(json);
   world.elevation = elevation;
   return world;

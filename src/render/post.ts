@@ -48,7 +48,8 @@ export const GRADE_SHADER = {
  * 環境光遮蔽用這張深度貼圖重建法向量,不用再畫一次整個場景的法向量(GTAOPass 預設會,draw call 加倍,
  * 而且每種新材質第一次出現時要編譯法向量著色器,實測造成 100–250 ms 的卡頓;0016 §7)。
  */
-class SceneDepthPass extends Pass {
+export class SceneDepthPass extends Pass {
+  needsDepthTexture = true;
   readonly target: THREE.WebGLRenderTarget;
   private copy = new FullScreenQuad(new THREE.ShaderMaterial(CopyShader));
 
@@ -65,6 +66,13 @@ class SceneDepthPass extends Pass {
   }
 
   render(renderer: THREE.WebGLRenderer, _write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget) {
+    // 只有 GTAO 會讀取場景深度。其餘模式直接畫入後製鏈，省下一次全解析度複製。
+    if (!this.needsDepthTexture) {
+      renderer.setRenderTarget(this.renderToScreen ? null : read);
+      renderer.clear();
+      renderer.render(this.scene, this.camera);
+      return;
+    }
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(this.scene, this.camera);
@@ -114,6 +122,7 @@ export class PostFx {
   setFx(fx: Partial<Record<FxName, boolean>>) {
     Object.assign(this.enabled, fx);
     this.gtao.enabled = this.enabled.gtao !== false;
+    this.scenePass.needsDepthTexture = this.gtao.enabled;
     this.bloom.enabled = this.enabled.bloom !== false;
     this.grade.enabled = this.enabled.grade !== false;
     this.smaa.enabled = this.enabled.smaa !== false;

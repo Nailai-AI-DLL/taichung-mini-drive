@@ -145,6 +145,27 @@ describe('挑不到地點', () => {
     expect(tick(g, 0.1).some((e) => e.type === 'round')).toBe(true);
   });
 
+  it('路網找不到接人點或目的地時，依設定限制搜尋次數，保留原本的接人狀態', () => {
+    let calls = 0;
+    const g = new PickupGame(() => {
+      calls++;
+      return calls === 2 ? A : calls === 4 ? B : null;
+    }, mulberry32(1), 0, PICKUP, 1);
+    g.start(far);
+    tick(g, 0.8);
+    expect(calls).toBe(1);
+    tick(g, 0.3);
+    expect(g.target).toEqual(A);
+    const arrived = { x: A.x, z: A.z, speedKmh: 0 };
+    tick(g, 0.8, arrived);
+    expect(calls).toBe(3);
+    expect(g.phase).toBe('pickup');
+    tick(g, 0.3, arrived);
+    expect(calls).toBe(4);
+    expect(g.target).toEqual(B);
+    expect(g.phase).toBe('dropoff');
+  });
+
   it('上一局成功後,下一局實際漲得比較慢', () => {
     const g = game();
     g.start(far);

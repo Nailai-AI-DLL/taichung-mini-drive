@@ -1,0 +1,33 @@
+name: Check driving game
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run map:pull
+      - run: npm run map:verify
+      - run: npm test -- --maxWorkers=2
+      - name: Build and smoke test the Pages path
+        env:
+          VITE_BASE: /taichung-mini-drive/
+        run: |
+          export VITE_MAP_REVISION="$(sed -n 's/^id=//p' map-data.lock)"
+          npm run build
+          node tests/e2e/map-baseline.mjs

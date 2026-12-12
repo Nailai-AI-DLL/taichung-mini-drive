@@ -61,7 +61,7 @@ export class ChaseCamera {
     return MODES[this.mode].name;
   }
 
-  /** 第一人稱時 main.ts 會把整台車藏起來(車內看出去很亂) */
+  /** 第一人稱只顯示獨立引擎蓋，保留車燈照明 */
   get isFirstPerson() {
     return !!MODES[this.mode].firstPerson;
   }

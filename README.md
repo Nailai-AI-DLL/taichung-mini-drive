@@ -39,8 +39,14 @@ There are two modes. In **Free explore** you drive anywhere and can fast-travel 
 | C | Cycle camera: chase / close chase / first person / top-down |
 | M | Open the full map (in Free explore, click a spot to fast-travel there) |
 | N | Toggle night mode |
+| T | Toggle traffic |
+| H | Horn (enable sound first) |
 | ` | Handling tuning panel |
 | Esc | Pause (the pause menu also has **Back to title** to switch modes) |
+
+Choose graphics and sound on the title or pause screen. Balanced keeps bloom and limits pixel density to 2. Low caps it at 1 and uses smaller shadows. High enables GTAO. Sound starts off. Preferences are stored in the browser when available.
+
+Pickup mode checks the active directed road network within 6 km. If the current road has no reachable order when entering the mode, the car returns to the starting street. Arrivals need a low speed and the correct road level. Fast travel in Free explore keeps the original area loaded until arrival or cancellation.
 
 URL options:
 
@@ -88,8 +94,16 @@ The data sources, dataset IDs and download steps are listed in `docs/research/da
 
 ```bash
 npm test           # unit tests (vitest)
-npm run test:e2e   # browser smoke and performance test (opens Chrome)
+npm run test:e2e   # browser smoke and performance test (set HEADLESS=1 for headless Chrome)
+npm run build      # build once before the following production checks
+node --import tsx tests/e2e/route-audit.mjs    # 82 places and 30 pickup rounds
+node --import tsx tests/e2e/traffic-audit.mjs  # stationary and braking scenarios
+node tests/e2e/map-baseline.mjs
+node tests/e2e/modes.mjs
+node tests/e2e/drive-route.mjs 300  # 5 minutes on Highway 74, no traffic, toggles night every 50 s
 ```
+
+See [December QA results](docs/qa/2026-12-12-game.md) for the machine, test conditions, and frame timings.
 
 ## Project layout
 

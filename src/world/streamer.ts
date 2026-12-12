@@ -34,6 +34,7 @@ export function distToChunk(c: ChunkSrc, x: number, z: number): number {
 }
 
 export class ChunkStreamer {
+  origin: { x: number; z: number } | null = null;
   readonly loaded = new Set<string>();
   /** 最近一次 update 的生成耗時與格數(效能量測用) */
   lastStats = { generated: 0, unloaded: 0, ms: 0 };
@@ -93,7 +94,7 @@ export class ChunkStreamer {
     let unloaded = 0;
     for (const key of this.loaded) {
       const c = this.world.chunks.get(key);
-      if (!c || distToChunk(c, x, z) > this.opts.unloadRadius) {
+      if (!c || (distToChunk(c, x, z) > this.opts.unloadRadius && (!this.origin || distToChunk(c, this.origin.x, this.origin.z) > 350))) {
         this.hooks.onUnload(c ?? ({ key } as ChunkSrc));
         this.loaded.delete(key);
         this.dirty.delete(key);

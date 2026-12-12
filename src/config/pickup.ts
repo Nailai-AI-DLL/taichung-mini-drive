@@ -31,6 +31,8 @@ export const PICKUP = {
   /** 接到 / 送到的判定:離目標 ≤ arriveDist 公尺、車速 ≤ arriveKmh */
   arriveDist: 8,
   arriveKmh: 5,
+  /** 目標地面與輪胎支撐面的容許高差，保留坡面與路緣落差，不跨橋層接送。 */
+  arriveHeight: 1.8,
   /** 成功 / 失敗畫面停留(秒),之後自動開下一局 */
   resultSeconds: 4,
   /** 拍板(2026-11-14):接送點「知名地點 + 一般路邊」混合;挑知名地點的機率(附近沒有知名地點時用路邊) */

@@ -20,11 +20,11 @@ const SECONDS = arg('seconds', 60);
 const DPR = arg('dpr', 1);
 const STREAM_SECONDS = arg('stream', 20);
 
-const server = await createServer({ root: ROOT, server: { port: 5174, strictPort: true }, logLevel: 'error' });
+const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port: 0, strictPort: true }, logLevel: 'error' });
 await server.listen();
-const url = 'http://localhost:5174/';
+const url = server.resolvedUrls.local[0];
 
-const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1920,1160'] });
+const browser = await chromium.launch({ channel: 'chrome', headless: process.env.HEADLESS === '1', args: ['--window-size=1920,1160'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: DPR });
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} @ ${m.location()?.url ?? ''}`));
@@ -54,7 +54,8 @@ try {
   // 冒煙:油門 3 秒要有速度
   await page.evaluate(() => window.__game.setInput({ throttle: 1, brake: 0, steer: 0, handbrake: false }));
   await page.waitForTimeout(3000);
-  const s1 = await page.evaluate(() => window.__game.state());
+  const sample = () => page.evaluate(() => ({ ...window.__game.state(), measuredAt: performance.now() }));
+  const s1 = await sample();
   check('油門 3 秒後車速 > 20 km/h', s1.speedKmh > 20, `${s1.speedKmh.toFixed(1)} km/h`);
   check('路名牌有顯示路名', !!s1.roadName, s1.roadName);
   check('分區按需載入:只載入附近分區(遠少於全區總數)', s1.tilesLoaded > 0 && s1.tilesLoaded < s1.tilesTotal, `已載入 ${s1.tilesLoaded} / ${s1.tilesTotal} 區`);
@@ -79,22 +80,23 @@ try {
     // 「持續移動」的距離就看剛好撞到哪棟樓(2026-11-13 建築退出車道後從 304 m 掉到 176 m,車子本身沒問題)
     if (t % (pattern.length * 2) === 0 && t > 0) await page.evaluate(() => window.__game.reset());
     await page.waitForTimeout(2000);
-    const s = await page.evaluate(() => window.__game.state());
-    report.samples.push({ t, fps: s.fps, avgFps: s.avgFps, p1LowFps: s.p1LowFps, maxFrameMs: s.maxFrameMs, drawCalls: s.drawCalls, triangles: s.triangles, speedKmh: s.speedKmh, roadName: s.roadName });
+    const s = await sample();
+    const intervalFps = (s.frames - lastFrames) * 1000 / (s.measuredAt - lastPos.measuredAt);
+    report.samples.push({ t, fps: s.fps, avgFps: intervalFps, rollingFps: s.avgFps, p1LowFps: s.p1LowFps, maxFrameMs: s.maxFrameMs, drawCalls: s.drawCalls, triangles: s.triangles, speedKmh: s.speedKmh, roadName: s.roadName });
     if (s.frames === lastFrames) frozen++;
     distance += Math.hypot(s.x - lastPos.x, s.z - lastPos.z);
     lastFrames = s.frames;
     lastPos = s;
   }
   const fpsList = report.samples.map((s) => s.avgFps);
-  const avg = fpsList.reduce((a, b) => a + b, 0) / fpsList.length;
+  const avg = (lastFrames - s1.frames) * 1000 / (lastPos.measuredAt - s1.measuredAt);
   const minAvg = Math.min(...fpsList);
   const maxDraw = Math.max(...report.samples.map((s) => s.drawCalls));
   const maxFrameMs = Math.max(...report.samples.map((s) => s.maxFrameMs));
   report.summary = { avgFps: avg, minWindowAvgFps: minAvg, maxFrameMs, maxDrawCalls: maxDraw, distanceM: distance, frozenSamples: frozen, autoRight: lastPos.autoRight };
   check('畫面持續更新(沒有凍結)', frozen === 0, `凍結取樣 ${frozen} 次`);
   check('車子持續移動', distance > SECONDS * 3, `${distance.toFixed(0)} m`);
-  check('平均 fps ≥ 58', avg >= 58, `平均 ${avg.toFixed(1)},最差取樣(最近 600 幀)${minAvg.toFixed(1)},最長單幀 ${maxFrameMs.toFixed(1)} ms`);
+  check('平均 fps ≥ 58', avg >= 58, `平均 ${avg.toFixed(1)},最差取樣(每 2 秒)${minAvg.toFixed(1)},最長單幀 ${maxFrameMs.toFixed(1)} ms`);
   check('draw calls < 300', maxDraw < 300, `最多 ${maxDraw}`);
   // 分塊串流:以 2 倍極速(72 m/s)由西往東穿越範圍 A,量最長單幀(docs/decisions/0012)
   if (STREAM_SECONDS > 0) {
@@ -105,7 +107,13 @@ try {
       const z = s0.z;
       const x0 = -3200;
       const frameMs = [];
-      let last = performance.now();
+      // 起點離前一測試約 1.3 km。另記首次瞬移與落地所需時間，串流從起點開始量。
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      const setup = await frame();
+      g.teleport(x0, z, 90);
+      await frame();
+      let last = await frame();
+      const repositionMs = last - setup;
       const t0 = last;
       await new Promise((done) => {
         const step = (now) => {
@@ -121,6 +129,7 @@ try {
       const s = g.state();
       frameMs.sort((a, b) => a - b);
       return {
+        repositionMs,
         distanceM: 72 * secs,
         worstFrameMs: frameMs[frameMs.length - 1],
         p99FrameMs: frameMs[Math.floor(frameMs.length * 0.99)],
@@ -139,6 +148,7 @@ try {
       };
     }, { secs: STREAM_SECONDS });
     report.stream = st;
+    console.log('高速穿越前移動到起點與落地', st.repositionMs.toFixed(1), 'ms');
     check('高速穿越:沒有超過 33 ms 的卡頓幀', st.over33ms === 0, `${st.frames} 幀中 ${st.over33ms} 幀;最長 ${st.worstFrameMs.toFixed(1)} ms、p99 ${st.p99FrameMs.toFixed(1)} ms、單格生成最長 ${st.chunkMaxMs.toFixed(1)} ms、載入 ${st.chunksLoaded}/${st.chunksTotal} 格、draw calls ${st.drawCalls}`);
     if (st.over33ms) console.log('  最慢幀分項:', JSON.stringify(st.worst));
     check('高速穿越:小地圖快取重畫 < 8 ms', st.minimapRedraws > 1 && st.minimapMaxRedrawMs < 8, `重畫 ${st.minimapRedraws} 次，最長 ${st.minimapMaxRedrawMs.toFixed(1)} ms`);
@@ -302,17 +312,18 @@ try {
   });
   check('撞到路燈會被擋下', hit.along < -0.5, `路燈 (${hit.tree.map((v) => v.toFixed(1)).join(', ')}),車子停在路燈前 ${(-hit.along).toFixed(1)} m(負值 = 穿過去)`);
   // 「接送慈慈」(decisions/0029)與其他車輛(0028):單元測試管不到 main.ts 有沒有把邏輯接上,這裡實際跑一局
+  await page.goto(url);
+  await page.click('[data-play="pickup"]');
+  await page.waitForFunction(() => window.__game.state().pickup.target);
   const pk = await page.evaluate(async () => {
     const g = window.__game;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     g.setInput({ throttle: 0, brake: 1, steer: 0, handbrake: false });
-    // 等目前這一局是「去接」狀態(前面的盲開可能剛好失敗在結算畫面)
-    for (let i = 0; i < 40 && g.state().pickup.phase !== 'pickup'; i++) await sleep(250);
     const a = g.state().pickup;
-    g.teleport(a.target.x, a.target.z, 0);
+    g.teleport(a.target.x, a.target.z, 0, a.target.surfaceY);
     await sleep(1500);
     const b = g.state().pickup;
-    g.teleport(b.target.x, b.target.z, 0);
+    g.teleport(b.target.x, b.target.z, 0, b.target.surfaceY);
     await sleep(1500);
     const c = g.state().pickup;
     return { a, b, c, cars: g.state().trafficCars };

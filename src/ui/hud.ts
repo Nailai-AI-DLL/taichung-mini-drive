@@ -40,7 +40,7 @@ export class Hud {
     const credit = el('div', 'credit');
     credit.innerHTML =
       '地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' +
-      '、<a href="https://data.gov.tw/dataset/158889" target="_blank" rel="noopener">臺中市政府</a>(道路寬度、建物、行道樹;政府資料開放授權條款第 1 版)';
+      '、<a href="https://data.gov.tw/dataset/158889" target="_blank" rel="noopener">臺中市建物</a>、<a href="https://data.gov.tw/dataset/83822" target="_blank" rel="noopener">路寬</a>、<a href="https://data.gov.tw/dataset/162899" target="_blank" rel="noopener">道路圖</a>、<a href="https://data.gov.tw/dataset/109853" target="_blank" rel="noopener">行道樹</a>、內政部 20 m DTM（政府資料開放授權條款第 1 版）';
     root.append(this.sign, this.speed, help, credit, this.fps, this.toast);
   }
 

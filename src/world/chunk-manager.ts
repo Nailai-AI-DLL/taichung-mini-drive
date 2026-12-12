@@ -83,6 +83,11 @@ export class WorldChunkManager {
     });
   }
 
+  /** 遠距預載與切換目的地時，原地地形、街景資料及碰撞都留在車旁。 */
+  retainOrigin(origin: { x: number; z: number } | null) {
+    this.streamer.origin = this.tileStreamer.origin = origin;
+  }
+
   /** 開場載入出生點周圍所有格子 */
   loadAll(x: number, z: number) {
     return this.streamer.loadAll(x, z);
@@ -117,6 +122,10 @@ export class WorldChunkManager {
   isAreaReady(x: number, z: number, radius = 350): boolean {
     const cat = this.world.tiles;
     if (cat) {
+      for (const tk of cat.unavailable ?? []) {
+        const [tx, tz] = parseTileKey(tk);
+        if (distToTile(tx, tz, x, z, cat.tileSize) <= radius) return false;
+      }
       for (const tk of cat.available) {
         const [tx, tz] = parseTileKey(tk);
         if (distToTile(tx, tz, x, z, cat.tileSize) <= radius && !cat.loaded.has(tk)) return false;

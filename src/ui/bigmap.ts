@@ -72,6 +72,8 @@ export class BigMap {
 
   constructor(private data: MapData, private bounds: readonly number[]) {
     this.el.className = 'bigmap hidden';
+    this.el.inert = true;
+    this.el.tabIndex = -1;
     const panel = document.createElement('div');
     panel.className = 'bigmap-panel';
     const head = document.createElement('div');
@@ -197,11 +199,13 @@ export class BigMap {
 
   setOpen(on: boolean) {
     this.open = on;
+    this.el.inert = !on;
     this.el.classList.toggle('hidden', !on);
     if (!on) {
       this.hover = null;
       this.tip.classList.add('hidden');
     } else {
+      this.el.focus({ preventScroll: true });
       this.layout();
     }
   }

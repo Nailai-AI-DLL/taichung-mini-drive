@@ -128,6 +128,7 @@ describe('TileStreamer 失敗重試(不再永久放棄)', () => {
     streamer.update(0, 0);
     await new Promise((r) => setTimeout(r, 0));
     expect(world.tiles.available.has('0_0')).toBe(false);
+    expect(world.tiles.unavailable?.has('0_0')).toBe(true);
   });
 });
 
@@ -176,5 +177,46 @@ describe('fetchWorld 網路容錯與版本檢查', () => {
   it('目前的 range-a 地圖格式與程式一致', () => {
     expect(readMapJson<{ version: number }>('range-a', 'index.json').version).toBe(MAP_FORMAT_VERSION);
     expect(readMapJson<WorldTileJson & { version?: number }>('m0', 'world.json').version).toBe(MAP_FORMAT_VERSION);
+  });
+});
+
+describe('整份 JSON 的截止時間與備援', () => {
+  const options = { baseUrl: '/', search: '?terrain=off', retry: { ...noSleep, timeoutMs: 25 } };
+  it('標頭已到但本體停住，取消每一次請求', async () => {
+    let aborted = 0;
+    const fetchFn: typeof fetch = async (_url, init) => {
+      init?.signal?.addEventListener('abort', () => aborted++);
+      return { ok: true, json: () => new Promise(() => {}) } as Response;
+    };
+    await expect(fetchWorld('m0', { ...options, fetchFn })).rejects.toThrow(/逾時/);
+    expect(aborted).toBe(3);
+  });
+
+  it('408、429 重試後恢復，不會轉抓整圖', async () => {
+    const { index } = splitWorldIntoTiles(readMapJson<WorldJson>('m0', 'world.json'));
+    const requests: string[] = [];
+    const f: typeof fetch = async u => {
+      requests.push(String(u));
+      if (requests.length < 3) return status(requests.length === 1 ? 408 : 429);
+      return ok(index);
+    };
+    const world = await fetchWorld('m0', { ...options, initialTileRadius: -1, fetchFn: f });
+    expect(world.tiles).toBeDefined();
+    expect(requests).toEqual(Array(3).fill('/map/m0/index.json'));
+  });
+
+  it('權限錯誤、無效索引及分區座標錯配都不能被當成可用資料', async () => {
+    const { index } = splitWorldIntoTiles(readMapJson<WorldJson>('m0', 'world.json'));
+    for (const bad of [status(403), ok({ ...index, tiles: ['bad'] }), ok({ ...index, meta: {} })]) {
+      const requests: string[] = [];
+      await expect(fetchWorld('m0', { ...options, fetchFn: async u => {
+        requests.push(String(u));
+        return bad;
+      } })).rejects.toThrow();
+      expect(requests).toEqual(['/map/m0/index.json']);
+    }
+    const world = await fetchWorld('m0', { ...options, initialTileRadius: -1, fetchFn: async u =>
+      String(u).endsWith('index.json') ? ok(index) : ok({ tx: 2, tz: 3, buildings: [] }) });
+    await expect(world.tiles!.fetchTile(1, 1)).rejects.toThrow(/座標/);
   });
 });

@@ -1,0 +1,280 @@
+{
+  "seconds": 20,
+  "viewport": "1920x1080",
+  "dpr": 1,
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "checks": {
+    "載入時間 < 10 秒(本機)": {
+      "pass": true,
+      "detail": "1342 ms"
+    },
+    "油門 3 秒後車速 > 20 km/h": {
+      "pass": true,
+      "detail": "56.5 km/h"
+    },
+    "路名牌有顯示路名": {
+      "pass": true,
+      "detail": "惠來路二段"
+    },
+    "分區按需載入:只載入附近分區(遠少於全區總數)": {
+      "pass": true,
+      "detail": "已載入 14 / 134 區"
+    },
+    "畫面持續更新(沒有凍結)": {
+      "pass": true,
+      "detail": "凍結取樣 0 次"
+    },
+    "車子持續移動": {
+      "pass": true,
+      "detail": "228 m"
+    },
+    "平均 fps ≥ 58": {
+      "pass": true,
+      "detail": "平均 60.0,最差取樣(每 2 秒)59.7,最長單幀 16.8 ms"
+    },
+    "draw calls < 300": {
+      "pass": true,
+      "detail": "最多 232"
+    },
+    "高速穿越:沒有超過 33 ms 的卡頓幀": {
+      "pass": true,
+      "detail": "721 幀中 0 幀;最長 16.8 ms、p99 16.8 ms、單格生成最長 15.7 ms、載入 54/1676 格、draw calls 273"
+    },
+    "高速穿越:小地圖快取重畫 < 8 ms": {
+      "pass": true,
+      "detail": "重畫 5 次，最長 4.0 ms"
+    },
+    "小地圖固定北朝上": {
+      "pass": true,
+      "detail": "north"
+    },
+    "大地圖:開啟時遊戲暫停": {
+      "pass": true,
+      "detail": "移動 0.000 m"
+    },
+    "大地圖:整張地圖在畫面內": {
+      "pass": true,
+      "detail": "1313×824"
+    },
+    "大地圖:車子位置畫出車子箭頭(移動後跟著移動)": {
+      "pass": true,
+      "detail": ""
+    },
+    "小地圖對齊(北朝上):道路點畫在道路上、鏡射點不是道路": {
+      "pass": true,
+      "detail": "(-1808, 401):道路點 是道路色、鏡射點不是道路色"
+    },
+    "撞到路燈會被擋下": {
+      "pass": true,
+      "detail": "路燈 (-1918.3, 446.9),車子停在路燈前 1.8 m(負值 = 穿過去)"
+    },
+    "接送:停在慈慈旁邊就接到,不耐煩值降一半以下、換成目的地": {
+      "pass": true,
+      "detail": "pickup → dropoff,不耐煩 0% → 1%,目的地 麥當勞"
+    },
+    "接送:停在目的地就成功,尊敬 +1": {
+      "pass": true,
+      "detail": "success,尊敬 0 → 1"
+    },
+    "路上有其他車輛": {
+      "pass": true,
+      "detail": "30 輛"
+    },
+    "沒有 console error": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "samples": [
+    {
+      "t": 0,
+      "fps": 60.00774293457214,
+      "avgFps": 59.7609561752988,
+      "rollingFps": 50.92363164095352,
+      "p1LowFps": 20,
+      "maxFrameMs": 16.800000000000182,
+      "drawCalls": 199,
+      "triangles": 4864369,
+      "speedKmh": 91.00579833984375,
+      "roadName": "惠來路二段"
+    },
+    {
+      "t": 2,
+      "fps": 60.00774293457214,
+      "avgFps": 60.03770963562675,
+      "rollingFps": 53.250301836395856,
+      "p1LowFps": 59.52380952380888,
+      "maxFrameMs": 16.800000000000182,
+      "drawCalls": 231,
+      "triangles": 4839944,
+      "speedKmh": 30.355897521972658,
+      "roadName": ""
+    },
+    {
+      "t": 4,
+      "fps": 59.999999999999986,
+      "avgFps": 60.27997808054496,
+      "rollingFps": 54.62767195068075,
+      "p1LowFps": 59.52380952380888,
+      "maxFrameMs": 16.80000000000109,
+      "drawCalls": 226,
+      "triangles": 4853705,
+      "speedKmh": -0.309008663892746,
+      "roadName": ""
+    },
+    {
+      "t": 6,
+      "fps": 59.99999999999997,
+      "avgFps": 59.683676513765555,
+      "rollingFps": 60.002400096003726,
+      "p1LowFps": 59.52380952380565,
+      "maxFrameMs": 16.80000000000109,
+      "drawCalls": 225,
+      "triangles": 4852803,
+      "speedKmh": 0.28819702863693236,
+      "roadName": ""
+    },
+    {
+      "t": 8,
+      "fps": 59.99999999999997,
+      "avgFps": 59.99900828120952,
+      "rollingFps": 60.00240009600377,
+      "p1LowFps": 59.52380952380565,
+      "maxFrameMs": 16.80000000000109,
+      "drawCalls": 222,
+      "triangles": 4849778,
+      "speedKmh": 0.28405135273933413,
+      "roadName": ""
+    },
+    {
+      "t": 10,
+      "fps": 60.00774293457216,
+      "avgFps": 60.23796485324742,
+      "rollingFps": 60.00240009600381,
+      "p1LowFps": 59.52380952380565,
+      "maxFrameMs": 16.80000000000109,
+      "drawCalls": 224,
+      "triangles": 4849706,
+      "speedKmh": -0.2733433306217194,
+      "roadName": ""
+    },
+    {
+      "t": 12,
+      "fps": 60.00774293457238,
+      "avgFps": 60.13617613367439,
+      "rollingFps": 60.002400096003804,
+      "p1LowFps": 59.52380952380565,
+      "maxFrameMs": 16.799999999999272,
+      "drawCalls": 188,
+      "triangles": 4848867,
+      "speedKmh": 40.40150756835938,
+      "roadName": "惠來路二段"
+    },
+    {
+      "t": 14,
+      "fps": 60.00774293457238,
+      "avgFps": 59.81159348106939,
+      "rollingFps": 60.00240009600378,
+      "p1LowFps": 59.52380952380565,
+      "maxFrameMs": 16.80000000000291,
+      "drawCalls": 232,
+      "triangles": 4856455,
+      "speedKmh": 68.7183219909668,
+      "roadName": "惠來路二段"
+    },
+    {
+      "t": 16,
+      "fps": 59.9845201238391,
+      "avgFps": 60.184033822432234,
+      "rollingFps": 60.00180005400155,
+      "p1LowFps": 59.52380952380565,
+      "maxFrameMs": 16.799999999999272,
+      "drawCalls": 232,
+      "triangles": 4976388,
+      "speedKmh": 103.66707458496094,
+      "roadName": ""
+    },
+    {
+      "t": 18,
+      "fps": 59.98800239951984,
+      "avgFps": 60.013887510627356,
+      "rollingFps": 60.003000150007395,
+      "p1LowFps": 59.5238095238121,
+      "maxFrameMs": 16.799999999999272,
+      "drawCalls": 161,
+      "triangles": 5007372,
+      "speedKmh": 2.4124635457992554,
+      "roadName": ""
+    }
+  ],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+  "summary": {
+    "avgFps": 60.014518839650584,
+    "minWindowAvgFps": 59.683676513765555,
+    "maxFrameMs": 16.80000000000291,
+    "maxDrawCalls": 232,
+    "distanceM": 228.2278766427558,
+    "frozenSamples": 0,
+    "autoRight": 0
+  },
+  "stream": {
+    "repositionMs": 249.90000000000146,
+    "distanceM": 864,
+    "worstFrameMs": 16.80000000000291,
+    "p99FrameMs": 16.80000000000291,
+    "over33ms": 0,
+    "frames": 721,
+    "chunksLoaded": 54,
+    "chunksTotal": 1676,
+    "chunkMaxMs": 15.699999988079071,
+    "drawCalls": 273,
+    "minimapRedraws": 5,
+    "minimapMaxRedrawMs": 4,
+    "worst": [
+      {
+        "ms": 216.6,
+        "at": 1387,
+        "prev": {
+          "physics": 1.2,
+          "stream": 0.2,
+          "build": 0,
+          "meshes": 0,
+          "colliders": 0,
+          "minimap": 0.3,
+          "render": 1.1,
+          "chunks": 0
+        }
+      },
+      {
+        "ms": 33.3,
+        "at": 1388,
+        "prev": {
+          "physics": 14.1,
+          "stream": 1.1,
+          "build": 0,
+          "meshes": 0,
+          "colliders": 0,
+          "minimap": 4.7,
+          "render": 11.7,
+          "chunks": 0
+        }
+      },
+      {
+        "ms": 16.8,
+        "at": 1061,
+        "prev": {
+          "physics": 1.3,
+          "stream": 0.3,
+          "build": 0,
+          "meshes": 0,
+          "colliders": 0,
+          "minimap": 0.2,
+          "render": 1.1,
+          "chunks": 0
+        }
+      }
+    ]
+  },
+  "errors": [],
+  "pass": true
+}

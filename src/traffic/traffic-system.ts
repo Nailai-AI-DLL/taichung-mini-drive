@@ -5,7 +5,8 @@ import { TRAFFIC } from '../config/traffic';
 import type { RoadWay } from '../map/types';
 import type { PhysicsWorld } from '../physics/world';
 import { TrafficLayer } from '../render/traffic';
-import { distToCar, Traffic, type TrafficCar } from './traffic';
+import { distToCar, Traffic, type TrafficCar, type TrafficPlayer } from './traffic';
+import { TRAFFIC_PARTS, trafficPose } from './traffic-pose';
 
 /** 將 AI 車輛列表同步為 Rapier 運動學剛體(不依賴 Three.js,可在 Node 測試) */
 export class TrafficPhysicsSync {
@@ -20,22 +21,25 @@ export class TrafficPhysicsSync {
       if (b) world.removeRigidBody(b);
       this.bodies.delete(id);
     }
-    const [bl, bh, bw] = TRAFFIC.body;
-    const [ul, uh, uw] = TRAFFIC.bus.size;
     for (const c of cars) {
-      let b = this.bodies.get(c.id);
-      const rot = { x: 0, y: Math.sin(-c.heading / 2), z: 0, w: Math.cos(-c.heading / 2) };
-      const bus = c.kind === 'bus';
-      const baseY = c.y ?? 0;
-      const y = baseY + (bus ? TRAFFIC.bus.clearance + uh / 2 : TRAFFIC.clearance + (bh + TRAFFIC.cabin[1]) / 2);
+      const { rotation, center } = trafficPose(c);
+      const b = this.bodies.get(c.id);
       if (!b) {
-        b = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(c.x, y, c.z).setRotation(rot));
-        const half = bus ? [ul / 2, uh / 2, uw / 2] : [bl / 2, (bh + TRAFFIC.cabin[1]) / 2, bw / 2];
-        world.createCollider(R.ColliderDesc.cuboid(half[0], half[1], half[2]).setFriction(0.4).setRestitution(0.2), b);
-        this.bodies.set(c.id, b);
+        const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()
+          .setTranslation(center.x, center.y, center.z).setRotation(rotation));
+        const attach = ({ size: [l, h, w], x, y }: typeof TRAFFIC_PARTS[keyof typeof TRAFFIC_PARTS]) =>
+          world.createCollider(R.ColliderDesc.cuboid(l / 2, h / 2, w / 2).setTranslation(x, y, 0)
+            .setFriction(0.4).setRestitution(0.2), body);
+        if (c.kind === 'bus') attach(TRAFFIC_PARTS.bus);
+        else {
+          attach(TRAFFIC_PARTS.body);
+          attach(TRAFFIC_PARTS.cabin);
+          if (c.color === TRAFFIC.taxiColor) attach(TRAFFIC_PARTS.sign);
+        }
+        this.bodies.set(c.id, body);
       } else {
-        b.setNextKinematicTranslation({ x: c.x, y, z: c.z });
-        b.setNextKinematicRotation(rot);
+        b.setNextKinematicTranslation(center);
+        b.setNextKinematicRotation(rotation);
       }
     }
   }
@@ -80,7 +84,7 @@ export class TrafficSystem {
   }
 
   /** 固定物理時間步更新車流與剛體 */
-  stepPhysics(dt: number, playerPos: { x: number; y?: number; z: number }) {
+  stepPhysics(dt: number, playerPos: TrafficPlayer) {
     if (!this._enabled) return;
     const gone = this.traffic.update(dt, playerPos);
     this.physics.sync(this.traffic.cars, gone);

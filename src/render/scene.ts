@@ -13,16 +13,18 @@ import type { MiniCar } from './mini-car';
 import { HEADLIGHT, LOOK_LIGHT, LOOK_LIGHT_OLD, LOOK_NIGHT } from '../config/look';
 import { ScooterLayer } from './scooters';
 import { PropLayer } from './props';
+import { toGeometry } from './geometry';
+import { DEFAULT_QUALITY, renderDpr, setNightShadow, setShadowQuality, type GraphicsQuality } from './quality';
 import { LOWPOLY_TREE_NODES, PROP_MODELS, propsMode } from '../config/props';
 import { scooterTemplate } from '../world/gen/furniture';
 import { hexToRgb } from '../config/palette';
 
-export function createRenderer(canvas: HTMLCanvasElement) {
+export function createRenderer(canvas: HTMLCanvasElement, quality: GraphicsQuality = DEFAULT_QUALITY) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(renderDpr(quality, window.devicePixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // 色調映射(decisions/0015 第二批):受光面不再直接爆成白色,保留牆面原本的淡色;
   // Neutral 對 0.8 以下的顏色幾乎不改,方案丙色票維持原樣
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -53,8 +55,7 @@ export function setLook(w: World3D, on: boolean) {
 export function setNight(w: World3D, on: boolean) {
   nightOn = on;
   applyLight(w, on ? LOOK_NIGHT : lookOn ? LOOK_LIGHT : LOOK_LIGHT_OLD);
-  // 不切 castShadow(會讓所有材質重新編譯、卡一下;0042 驗收),改成陰影強度 0
-  w.sun.shadow.intensity = on ? 0 : 1;
+  setNightShadow(w.sun, on);
   setBuildingNight(on);
 }
 
@@ -161,7 +162,7 @@ export function createScene(
   const sun = new THREE.DirectionalLight(LOOK_LIGHT.sunColor, LOOK_LIGHT.sunIntensity);
   sun.position.set(...LOOK_LIGHT.sunOffset);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  setShadowQuality(sun, DEFAULT_QUALITY);
   const sc = sun.shadow.camera;
   sc.left = -90;
   sc.right = 90;
@@ -214,27 +215,6 @@ function skyGradient(top: string, horizon: string): THREE.Texture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
-}
-
-function toGeometry(m: MeshArrays): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
-  // 頂點色存的是 sRGB 0–255,轉成線性空間給 three.js
-  const lin = new Float32Array(m.color.length);
-  const c = new THREE.Color();
-  for (let i = 0; i < m.color.length; i += 3) {
-    c.setRGB(m.color[i] / 255, m.color[i + 1] / 255, m.color[i + 2] / 255, THREE.SRGBColorSpace);
-    lin[i] = c.r;
-    lin[i + 1] = c.g;
-    lin[i + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(lin, 3));
-  if (m.wall) geo.setAttribute('aWall', new THREE.BufferAttribute(m.wall, 3));
-  if (m.layer) geo.setAttribute('aLayer', new THREE.BufferAttribute(m.layer, 1));
-  geo.setIndex(new THREE.BufferAttribute(m.index, 1));
-  geo.computeBoundingSphere();
-  return geo;
 }
 
 /** 地面類每高 1 m 往鏡頭方向的深度偏移(NDC)。各層只差幾毫米,靠這個決定前後,遠處才不會閃爍 */
@@ -481,6 +461,7 @@ export function addLandmark(scene: THREE.Scene, lm: { model: string; x: number; 
  */
 export class CarMesh {
   readonly group = new THREE.Group();
+  private readonly exterior = new THREE.Group();
   readonly wheels: THREE.Object3D[] = [];
   private spinners: THREE.Object3D[] = [];
   private placeholder: THREE.Object3D[] = [];
@@ -493,7 +474,7 @@ export class CarMesh {
     this.headlight.name = 'car-headlight';
     this.headlight.position.set(...HEADLIGHT.pos);
     this.headlight.target.position.set(HEADLIGHT.pos[0] + HEADLIGHT.aim, HEADLIGHT.pos[1] - HEADLIGHT.drop, 0);
-    this.group.add(this.headlight, this.headlight.target);
+    this.group.add(this.exterior, this.headlight, this.headlight.target);
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2),
       new THREE.MeshLambertMaterial({ color: '#2A2D33' }), // 黑車身(F55 60 週年,黑車身白車頂)
@@ -508,7 +489,7 @@ export class CarMesh {
     // 車頭方向標記(淺色前燈條),M0 方便辨識前後
     const nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, hz * 1.6), new THREE.MeshLambertMaterial({ color: '#fff7d6' }));
     nose.position.set(hx + 0.02, 0.05, 0);
-    this.group.add(body, cabin, nose);
+    this.exterior.add(body, cabin, nose);
     this.placeholder.push(body, cabin, nose);
 
     const wheelGeo = new THREE.CylinderGeometry(p.wheelRadius, p.wheelRadius, 0.26, 16).rotateX(Math.PI / 2);
@@ -525,7 +506,7 @@ export class CarMesh {
       const w = new THREE.Mesh(wheelGeo, wheelMat);
       w.castShadow = true;
       pivot.add(w);
-      this.group.add(pivot);
+      this.exterior.add(pivot);
       this.wheels.push(pivot);
       this.spinners.push(w);
     }
@@ -533,15 +514,16 @@ export class CarMesh {
 
   /** 換成程式生成的 MINI(decisions/0016 §12;src/render/mini-car.ts) */
   useModel(car: MiniCar) {
-    for (const o of this.placeholder) this.group.remove(o);
+    for (const o of this.placeholder) this.exterior.remove(o);
     this.placeholder = [];
-    this.group.add(car.body);
+    this.exterior.add(car.body);
     this.spinners.forEach((old, i) => {
       const w = car.makeWheel();
       this.wheels[i].remove(old);
       this.wheels[i].add(w);
       this.spinners[i] = w;
     });
+    if (this.headlight.intensity) this.setHeadlights(true);
   }
 
   /**
@@ -559,9 +541,9 @@ export class CarMesh {
       });
     const body = bodyGltf.scene;
     castShadow(body);
-    for (const o of this.placeholder) this.group.remove(o);
+    for (const o of this.placeholder) this.exterior.remove(o);
     this.placeholder = [];
-    this.group.add(body);
+    this.exterior.add(body);
     this.spinners.forEach((old, i) => {
       if (!wheelGltf) {
         // 空節點:sync 照樣設轉動角度,但沒有東西可看
@@ -581,6 +563,12 @@ export class CarMesh {
       this.wheels[i].add(w);
       this.spinners[i] = w;
     });
+    if (this.headlight.intensity) this.setHeadlights(true);
+  }
+
+  /** 第一人稱只藏車殼和輪子，光源與照射目標繼續跟隨車體姿態。 */
+  setFirstPerson(on: boolean) {
+    this.exterior.visible = !on;
   }
 
   /** 夜景開大燈(0043):聚光燈 + 車燈玻璃發光 */

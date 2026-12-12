@@ -20,15 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Pull map data from map-data branch
-        run: bash tools/map-build/sync-map-branch.sh pull
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run map:pull
+      - run: npm run map:verify
       - run: npm test
-      - run: npm run build
+      - name: Build with the pinned map revision
+        run: |
+          export VITE_MAP_REVISION="$(sed -n 's/^id=//p' map-data.lock)"
+          npm run build
         env:
           VITE_BASE: /taichung-mini-drive/
       - uses: actions/upload-pages-artifact@v3

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TRAFFIC } from '../config/traffic';
 import type { TrafficCar } from '../traffic/traffic';
+import { TRAFFIC_PARTS, trafficPose } from '../traffic/traffic-pose';
 import { toonMaterial } from './car-style';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TRAFFIC_LAMPS } from '../config/look';
@@ -26,18 +27,16 @@ export class TrafficLayer {
   private colors = TRAFFIC.colors.map((c) => new THREE.Color(c));
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
-  private eul = new THREE.Euler(0, 0, 0, 'YZX');
   private p = new THREE.Vector3();
   private one = new THREE.Vector3(1, 1, 1);
 
   constructor(scene: THREE.Scene, max = TRAFFIC.count + 8) {
-    const [bl, bh, bw] = TRAFFIC.body, [cl, ch, cw] = TRAFFIC.cabin;
-    const s = TRAFFIC.taxiSign, [ul, uh, uw] = TRAFFIC.bus.size;
+    const { body, cabin, sign, bus } = TRAFFIC_PARTS;
     // 局部 +x = 車頭
-    this.body = new THREE.InstancedMesh(new THREE.BoxGeometry(bl, bh, bw), toonMaterial(0xffffff), max);
-    this.cabin = new THREE.InstancedMesh(new THREE.BoxGeometry(cl, ch, cw), toonMaterial(0xffffff), max);
-    this.sign = new THREE.InstancedMesh(new THREE.BoxGeometry(s.size, s.height, s.size), toonMaterial(s.color), max);
-    this.bus = new THREE.InstancedMesh(new THREE.BoxGeometry(ul, uh, uw), toonMaterial(TRAFFIC.bus.color), max);
+    this.body = new THREE.InstancedMesh(new THREE.BoxGeometry(...body.size), toonMaterial(0xffffff), max);
+    this.cabin = new THREE.InstancedMesh(new THREE.BoxGeometry(...cabin.size), toonMaterial(0xffffff), max);
+    this.sign = new THREE.InstancedMesh(new THREE.BoxGeometry(...sign.size), toonMaterial(TRAFFIC.taxiSign.color), max);
+    this.bus = new THREE.InstancedMesh(new THREE.BoxGeometry(...bus.size), toonMaterial(TRAFFIC.bus.color), max);
     for (const mesh of [this.body, this.cabin, this.sign, this.bus]) {
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -77,55 +76,41 @@ export class TrafficLayer {
 
   sync(cars: readonly TrafficCar[]) {
     const max = this.body.instanceMatrix.count;
-    const [, bh] = TRAFFIC.body, [, ch] = TRAFFIC.cabin;
-    const uh = TRAFFIC.bus.size[1];
+    const { cabin, sign } = TRAFFIC_PARTS;
     let nc = 0, ns = 0, nb = 0;
     for (const c of cars) {
-      const baseY = c.y ?? 0;
-      const pitch = c.pitch ?? 0;
-      // 繞 y 轉 θ 把局部 +x 轉到 (cos θ, 0, −sin θ);要轉到 (cos h, 0, sin h),所以 θ = −h;再繞局部 z 仰起 pitch
-      this.q.setFromEuler(this.eul.set(0, -c.heading, pitch, 'YZX'));
-      if (c.kind === 'bus') {
-        if (nb >= max) continue;
-        this.p.set(c.x, baseY + TRAFFIC.bus.clearance + uh / 2, c.z);
+      const bus = c.kind === 'bus', i = bus ? nb : nc;
+      if (i >= max) continue;
+      const { center, rotation } = trafficPose(c);
+      this.q.copy(rotation);
+      this.p.copy(center);
+      if (bus) {
         this.bus.setMatrixAt(nb++, this.m.compose(this.p, this.q, this.one));
-        continue;
+      } else {
+        const color = this.colors[c.color % this.colors.length];
+        this.body.setMatrixAt(nc, this.m.compose(this.p, this.q, this.one));
+        this.body.setColorAt(nc, color);
+        this.p.set(cabin.x, cabin.y, 0).applyQuaternion(this.q).add(center);
+        this.cabin.setMatrixAt(nc, this.m.compose(this.p, this.q, this.one));
+        this.cabin.setColorAt(nc++, color);
+        if (c.color === TRAFFIC.taxiColor) {
+          this.p.set(sign.x, sign.y, 0).applyQuaternion(this.q).add(center);
+          this.sign.setMatrixAt(ns++, this.m.compose(this.p, this.q, this.one));
+        }
       }
-      if (nc >= max) continue;
-      const color = this.colors[c.color % this.colors.length];
-      this.p.set(c.x, baseY + TRAFFIC.clearance + bh / 2, c.z);
-      this.body.setMatrixAt(nc, this.m.compose(this.p, this.q, this.one));
-      this.body.setColorAt(nc, color);
-      // 車廂稍微靠後
-      const cx = c.x - Math.cos(c.heading) * 0.25, cz = c.z - Math.sin(c.heading) * 0.25;
-      const cy = baseY - Math.sin(pitch) * 0.25;
-      this.p.set(cx, cy + TRAFFIC.clearance + bh + ch / 2, cz);
-      this.cabin.setMatrixAt(nc, this.m.compose(this.p, this.q, this.one));
-      this.cabin.setColorAt(nc, color);
-      nc++;
-      if (c.color === TRAFFIC.taxiColor) {
-        this.p.set(cx, cy + TRAFFIC.clearance + bh + ch + TRAFFIC.taxiSign.height / 2, cz);
-        this.sign.setMatrixAt(ns++, this.m.compose(this.p, this.q, this.one));
-      }
-    }
-    // 車燈:和車身同一個位置與朝向(只有夜裡看得到;白天不畫,省得每幀多算)
-    if (this.lamps[0].head.visible) {
-      const n = [0, 0];
-      for (const c of cars) {
-        const k = c.kind === 'bus' ? 1 : 0;
-        const l = this.lamps[k];
-        if (n[k] >= max) continue;
-        this.q.setFromEuler(this.eul.set(0, -c.heading, c.pitch ?? 0, 'YZX'));
+      // 車燈的頂點已含離地高度，套用同一組朝向與路面原點。
+      const l = this.lamps[bus ? 1 : 0];
+      if (l.head.visible) {
         this.p.set(c.x, c.y ?? 0, c.z);
         this.m.compose(this.p, this.q, this.one);
-        l.head.setMatrixAt(n[k], this.m);
-        l.tail.setMatrixAt(n[k], this.m);
-        n[k]++;
+        l.head.setMatrixAt(i, this.m);
+        l.tail.setMatrixAt(i, this.m);
       }
-      this.lamps.forEach((l, k) => {
-        l.head.count = l.tail.count = n[k];
-        l.head.instanceMatrix.needsUpdate = l.tail.instanceMatrix.needsUpdate = true;
-      });
+    }
+    for (const l of this.lamps) {
+      if (!l.head.visible) continue;
+      l.head.count = l.tail.count = l.bus ? nb : nc;
+      l.head.instanceMatrix.needsUpdate = l.tail.instanceMatrix.needsUpdate = true;
     }
     this.body.count = this.cabin.count = nc;
     this.sign.count = ns;

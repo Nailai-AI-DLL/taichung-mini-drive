@@ -1,7 +1,7 @@
 // 世界高程與路面空間查詢層:集中管理地表高度(DTM 地形插值)、高架路面定位、接送點合法性與招牌 3D 座標。
 // 不依賴 DOM 與 three.js,可在 Node 單元測試中使用。
 import { QUANT, type WorldLandmark } from '../map/types';
-import type { RoadIndex } from '../map/road-index';
+import { nearestGroundHit, type RoadHit, type RoadIndex } from '../map/road-index';
 import type { PlaceSignSpec } from '../render/place-signs';
 import { chunkKey, type World } from './chunks';
 import { pointInPolygon } from './gen/geom';
@@ -139,6 +139,14 @@ export function computePlaceSignSpecs(world: World, roadIndex: RoadIndex, elevat
   return specs;
 }
 
+/** 高架使用建橋時同一對橋軸折點的地形樣本。橫坡上若直接採車道腳下的地形，會把車放進橋板。 */
+export function roadSurfaceY(hit: RoadHit, elevation: ElevationSampler) {
+  const a = hit.way.bridge?.[hit.segment], b = hit.way.bridge?.[hit.segment + 1];
+  if (!a || !b) return elevation.sampleY(hit.x, hit.z) + hit.y;
+  const ay = elevation.sampleY(...a.anchor), by = elevation.sampleY(...b.anchor);
+  return ay + (by - ay) * hit.fraction + hit.y;
+}
+
 export interface RoadSnapPose {
   x: number;
   y: number;
@@ -177,7 +185,7 @@ export function snapToRoad(
   const dz = hit.dirZ * flip;
   const headingDeg = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
   const pitchDeg = (hit.pitch * flip * 180) / Math.PI;
-  const y = elevation.sampleY(hit.x, hit.z) + hit.y;
+  const y = roadSurfaceY(hit, elevation);
   return { x: hit.x, y, z: hit.z, headingDeg, pitchDeg, onRoad: true };
 }
 
@@ -191,6 +199,13 @@ export class WorldSurface {
 
   terrainY(x: number, z: number): number {
     return this.elevation.sampleY(x, z);
+  }
+
+  /** 任意座標瞬移。只用實際覆蓋該點的路面，同點多層時選地面，指定橋面由呼叫端傳入。 */
+  landingY(x: number, z: number) {
+    const hits = this.roadIndex.near(x, z).filter((h) => h.distance <= h.way.width / 2 + 0.5);
+    const hit = nearestGroundHit(hits);
+    return hit && Math.abs(hit.y) > 0.1 ? roadSurfaceY(hit, this.elevation) : this.terrainY(x, z);
   }
 
   terrainNormal(x: number, z: number): [number, number, number] {

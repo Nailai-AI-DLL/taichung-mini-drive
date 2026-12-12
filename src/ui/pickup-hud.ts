@@ -22,6 +22,7 @@ export class PickupHud {
   private bubble = el('div', 'cici-bubble');
   private banner = el('div', 'cici-banner');
   private bubbleTimer = 0;
+  private bannerTimer = 0;
   /** 上次寫進畫面的值:只有變了才寫(每幀都改 DOM 會讓瀏覽器每幀重新排版,2026-11-13 e2e 量到掉幀) */
   private last: Record<string, string> = {};
   private put(key: string, value: string, write: (v: string) => void) {
@@ -80,10 +81,21 @@ export class PickupHud {
     this.banner.innerHTML = '';
     this.banner.append(el('b', '', title), el('span', '', sub));
     this.banner.classList.add('show');
-    window.setTimeout(() => this.banner.classList.remove('show'), seconds * 1000);
+    clearTimeout(this.bannerTimer);
+    this.bannerTimer = window.setTimeout(() => this.banner.classList.remove('show'), seconds * 1000);
   }
 
   setVisible(v: boolean) {
     this.root.style.display = v ? '' : 'none';
+    if (!v) {
+      clearTimeout(this.bubbleTimer);
+      clearTimeout(this.bannerTimer);
+      this.banner.classList.remove('show');
+      this.bubble.classList.remove('show');
+      this.banner.replaceChildren();
+      this.bubble.textContent = '';
+      this.goalText.textContent = '';
+      this.last = {};
+    }
   }
 }
