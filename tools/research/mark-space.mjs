@@ -14,7 +14,7 @@ import { clipPolyline } from '../../src/world/gen/geom.ts';
 import { offsetLine, cumLength, pointAt, dashes } from '../../src/world/gen/polyline.ts';
 import { DASH_ON, DASH_OFF } from '../../src/config/street.ts';
 import { buildChunk, decodeWorld } from '../../src/world/chunks.ts';
-import { isInterchangeRampEnabled } from '../../src/map/elevated.ts';
+import { playableRoads } from '../../src/map/elevated.ts';
 import { roadWayOf } from '../../src/map/types.ts';
 import { subdivideLine2D } from '../../src/world/gen/terrain.ts';
 import { sunkHolesOf } from '../../src/world/surface.ts';
@@ -551,7 +551,8 @@ stats.gaps.pavedBlank = gaps.filter((g) => g.pavedBlank).length;
 // Counterfactual: isolated road surfaces for disabled zero-height link ways only.
 // A neutral highway value bypasses the name gate on temporary in-memory copies.
 // The production ground mesh uses dimensions + centerline only, no road metadata.
-const inactive = w.json.roads.filter((r) => !isInterchangeRampEnabled(r.highway, r.name));
+const available = new Set(playableRoads(w.json.roads));
+const inactive = w.json.roads.filter((r) => !available.has(r));
 const flat = inactive.filter((r) => !r.elev?.some((y) => y > 0));
 const disabledIndex = new RoadIndex(flat.map(roadWayOf));
 const shadowWorld = decodeWorld({

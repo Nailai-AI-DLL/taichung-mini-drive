@@ -15,13 +15,80 @@ export const MAX_RAMP_SLOPE_M = 180;
 /** 匝道坡段細分間距(公尺):讓垂直 S 曲線(緩坡進出)平滑不跳車 */
 export const RAMP_SUBDIV_M = 12;
 
-/**
- * 階段式交流道啟用清單：
- * - `[]`（階段一）：暫時隱藏所有上下匝道（trunk_link / motorway_link），專注呈現與驗收台 74 及國道一號主線本體；
- * - `['太原交流道']`（階段二）：單點啟用並打磨太原交流道；
- * - `null`：啟用全圖所有交流道。
- */
+// 建圖時使用的基礎路網。新開的高架仍以保留廊帶建圖，不在其下重複配置地面標線或傢俱。
 export const ENABLED_INTERCHANGES: readonly string[] | null = ['太原交流道'];
+
+// 每條驗收路線包含前後的實際承接道路。OSM 編號及方向與鎖定的圖資一致。
+export const rampChains = [
+  { name: '西屯三交流道', from: 372351409, ids: [103304770], to: 336263361 },
+  { name: '西屯三交流道', from: 336263387, ids: [957916754, 103304778], to: 225251875 },
+  { name: '西屯三交流道', from: 336263362, ids: [203965419], to: 372351409 },
+  { name: '西屯三交流道', from: 225251875, ids: [256953422], to: 336263373 },
+  { name: '南屯一交流道', from: 103110510, ids: [103110495, 958643106, 958643105, 1051964752], to: 258520238 },
+  { name: '南屯一交流道', from: 1089439179, ids: [1051964753, 335590938], to: 1007392077 },
+] as const;
+const reviewed = new Set<number>(rampChains.flatMap((c) => [c.from, ...c.ids, c.to]));
+
+/** 以下判定在完整骨架、分塊前執行。原始座標及高度皆以分米計，共點可能落在主線中段。 */
+function connects(r: WorldRoad, ramp: WorldRoad, enter: boolean) {
+  const k = enter ? 0 : ramp.pts.length - 2;
+  for (let j = 0; j < r.pts.length; j += 2) {
+    if (r.oneway && j === (enter ? 0 : r.pts.length - 2)) continue;
+    if (r.pts[j] === ramp.pts[k] && r.pts[j + 1] === ramp.pts[k + 1] && (r.elev?.[j / 2] ?? 0) === ramp.elev![k / 2])
+      return true;
+  }
+  return false;
+}
+
+/** 遊戲只開完整的單向鏈。任一段缺失、改向或高程不連續時，整條匝道保持關閉。 */
+export function playableRoads(roads: readonly WorldRoad[]): WorldRoad[] {
+  const links = new Map<number, WorldRoad[]>();
+  for (const r of roads)
+    if (reviewed.has(r.osmId)) {
+      const list = links.get(r.osmId) ?? [];
+      list.push(r);
+      links.set(r.osmId, list);
+    }
+  const base = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name);
+  const enabled = new Set<WorldRoad>();
+  for (const chain of rampChains) {
+    const parts = chain.ids.flatMap((id) => links.get(id) ?? []);
+    if (
+      parts.length !== chain.ids.length ||
+      !parts.every(
+        (r, i) =>
+          r.osmId === chain.ids[i] &&
+          r.name === chain.name &&
+          r.highway === 'trunk_link' &&
+          r.oneway &&
+          r.width === 5.5 &&
+          r.lanes === 1 &&
+          r.pts.length >= 4 &&
+          r.elev?.length === r.pts.length / 2 &&
+          r.elev.some((y) => y > 0),
+      )
+    )
+      continue;
+    if (
+      !parts
+        .slice(1)
+        .every(
+          (r, j) =>
+            r.pts[0] === parts[j].pts.at(-2) &&
+            r.pts[1] === parts[j].pts.at(-1) &&
+            r.elev![0] === parts[j].elev!.at(-1),
+        )
+    )
+      continue;
+    if (
+      !links.get(chain.from)?.some((r) => base(r) && connects(r, parts[0], true)) ||
+      !links.get(chain.to)?.some((r) => base(r) && connects(r, parts.at(-1)!, false))
+    )
+      continue;
+    for (const r of parts) enabled.add(r);
+  }
+  return roads.filter((r) => base(r) || enabled.has(r));
+}
 
 /** 判斷一條道路是否屬於交流道上下匝道（含 OSM 誤標為 trunk/motorway 但名稱含「交流道」的匝道，如太平交流道 osm=205582594） */
 export function isInterchangeRampWay(highway?: string, name?: string): boolean {

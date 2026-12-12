@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import Flatbush from 'flatbush';
 import { decodeWorld, buildChunk } from '../../src/world/chunks.ts';
 import { GridElevationSampler } from '../../src/world/surface.ts';
-import { isInterchangeRampEnabled } from '../../src/map/elevated.ts';
+import { playableRoads } from '../../src/map/elevated.ts';
 import { PALETTE } from '../../src/config/palette.ts';
 import { ELEVATED_ROAD_CFG as cfg } from '../../src/world/gen/elevated-road.ts';
 import { TRAFFIC } from '../../src/config/traffic.ts';
@@ -78,7 +78,8 @@ const osmBridge = (o) => !!o?.bridge && o.bridge !== 'no';
 const elevated = (r) => r.elev?.some((v) => v > 0.05);
 const nameGate = (r) => !!r.name?.includes('橋') && !r.name?.includes('陸橋');
 const active = w.roads.filter(elevated),
-  inactive = idx.roads.filter((r) => !isInterchangeRampEnabled(r.highway, r.name));
+  available = new Set(playableRoads(idx.roads)),
+  inactive = idx.roads.filter((r) => !available.has(r));
 const inactiveList = inactive.map((r) => ({
   osmId: r.osmId,
   highway: r.highway,

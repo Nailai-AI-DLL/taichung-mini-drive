@@ -1,0 +1,1180 @@
+{
+  "builtAt": "2026-12-12T17:21:28.317Z",
+  "indexSha256": "a47251d9299a5a57cd887b0361bad40d0c256d1573a758b2921e90bf482387df",
+  "baseline": 175,
+  "inactive": 164,
+  "opened": 11,
+  "groups": {
+    "南屯一交流道": {
+      "ways": 6,
+      "ramp": {
+        "runs": 18,
+        "samples": 2958,
+        "blocked": 0,
+        "missing": 0
+      },
+      "connection": {
+        "runs": 21,
+        "samples": 459,
+        "blocked": 0,
+        "missing": 0
+      }
+    },
+    "西屯三交流道": {
+      "ways": 5,
+      "ramp": {
+        "runs": 15,
+        "samples": 4467,
+        "blocked": 0,
+        "missing": 0
+      },
+      "connection": {
+        "runs": 24,
+        "samples": 528,
+        "blocked": 0,
+        "missing": 0
+      }
+    }
+  },
+  "disconnected": [],
+  "shortApproaches": [],
+  "method": {
+    "rightOffsets": [
+      0,
+      -0.35,
+      0.35
+    ],
+    "maxStep": 1,
+    "reach": 20,
+    "halfWidth": 0.85,
+    "halfHeight": 0.55,
+    "halfLen": 1.63,
+    "lift": 0.92,
+    "alignment": "road axis, horizontal box, each incident tangent separately; no dynamic steering"
+  },
+  "total": {
+    "runs": 78,
+    "samples": 8412,
+    "blocked": 0,
+    "missing": 0
+  },
+  "connections": [
+    {
+      "ramp": 103110495,
+      "part": "before",
+      "options": [
+        {
+          "road": 103110510,
+          "turn": 5.586,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 103110495,
+      "part": "after",
+      "options": [
+        {
+          "road": 958643106,
+          "turn": 6.7489,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 103304770,
+      "part": "before",
+      "options": [
+        {
+          "road": 372351409,
+          "turn": 6.6113,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 103304770,
+      "part": "after",
+      "options": [
+        {
+          "road": 336263361,
+          "turn": 4.5777,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 103304778,
+      "part": "before",
+      "options": [
+        {
+          "road": 957916754,
+          "turn": 0.0721,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 103304778,
+      "part": "after",
+      "options": [
+        {
+          "road": 225251875,
+          "turn": 11.6559,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 203965419,
+      "part": "before",
+      "options": [
+        {
+          "road": 336263362,
+          "turn": 2.0325,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 203965419,
+      "part": "after",
+      "options": [
+        {
+          "road": 372351409,
+          "turn": 24.0007,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 256953422,
+      "part": "before",
+      "options": [
+        {
+          "road": 225251875,
+          "turn": 25.6824,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 256953422,
+      "part": "after",
+      "options": [
+        {
+          "road": 336263373,
+          "turn": 0.0614,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 335590938,
+      "part": "before",
+      "options": [
+        {
+          "road": 1051964753,
+          "turn": 0.9128,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 335590938,
+      "part": "after",
+      "options": [
+        {
+          "road": 1007392077,
+          "turn": 10.9391,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 957916754,
+      "part": "before",
+      "options": [
+        {
+          "road": 336263387,
+          "turn": 3.4299,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 957916754,
+      "part": "after",
+      "options": [
+        {
+          "road": 103304778,
+          "turn": 0.0721,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 958643105,
+      "part": "before",
+      "options": [
+        {
+          "road": 958643106,
+          "turn": 30.9406,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 958643105,
+      "part": "after",
+      "options": [
+        {
+          "road": 1051964752,
+          "turn": 11.0105,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 958643106,
+      "part": "before",
+      "options": [
+        {
+          "road": 103110495,
+          "turn": 6.7489,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 958643106,
+      "part": "after",
+      "options": [
+        {
+          "road": 958643105,
+          "turn": 30.9406,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 1051964752,
+      "part": "before",
+      "options": [
+        {
+          "road": 958643105,
+          "turn": 11.0105,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "options": [
+        {
+          "road": 258520238,
+          "turn": 28.2978,
+          "dy": 0
+        },
+        {
+          "road": 992473414,
+          "turn": 117.8409,
+          "dy": 0
+        },
+        {
+          "road": 232291835,
+          "turn": 120.4206,
+          "dy": 0
+        },
+        {
+          "road": 1089439180,
+          "turn": 134.5732,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 1051964753,
+      "part": "before",
+      "options": [
+        {
+          "road": 1089439179,
+          "turn": 2.9516,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "ramp": 1051964753,
+      "part": "after",
+      "options": [
+        {
+          "road": 335590938,
+          "turn": 0.9128,
+          "dy": 0
+        }
+      ]
+    }
+  ],
+  "scans": [
+    {
+      "ramp": 103110495,
+      "part": "ramp",
+      "road": 103110495,
+      "offset": 0,
+      "length": 240.4065,
+      "samples": 258,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.2753
+    },
+    {
+      "ramp": 103110495,
+      "part": "ramp",
+      "road": 103110495,
+      "offset": -0.35,
+      "length": 240.4065,
+      "samples": 258,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.2701
+    },
+    {
+      "ramp": 103110495,
+      "part": "ramp",
+      "road": 103110495,
+      "offset": 0.35,
+      "length": 240.4065,
+      "samples": 258,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.2805
+    },
+    {
+      "ramp": 103110495,
+      "part": "before",
+      "road": 103110510,
+      "offset": 0,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0816
+    },
+    {
+      "ramp": 103110495,
+      "part": "before",
+      "road": 103110510,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0789
+    },
+    {
+      "ramp": 103110495,
+      "part": "before",
+      "road": 103110510,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0841
+    },
+    {
+      "ramp": 103304770,
+      "part": "ramp",
+      "road": 103304770,
+      "offset": 0,
+      "length": 375.2166,
+      "samples": 410,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.156
+    },
+    {
+      "ramp": 103304770,
+      "part": "ramp",
+      "road": 103304770,
+      "offset": -0.35,
+      "length": 375.2166,
+      "samples": 410,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1527
+    },
+    {
+      "ramp": 103304770,
+      "part": "ramp",
+      "road": 103304770,
+      "offset": 0.35,
+      "length": 375.2166,
+      "samples": 410,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1593
+    },
+    {
+      "ramp": 103304770,
+      "part": "before",
+      "road": 372351409,
+      "offset": 0,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1151
+    },
+    {
+      "ramp": 103304770,
+      "part": "before",
+      "road": 372351409,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1115
+    },
+    {
+      "ramp": 103304770,
+      "part": "before",
+      "road": 372351409,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1186
+    },
+    {
+      "ramp": 103304770,
+      "part": "after",
+      "road": 336263361,
+      "offset": 0,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0116
+    },
+    {
+      "ramp": 103304770,
+      "part": "after",
+      "road": 336263361,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0118
+    },
+    {
+      "ramp": 103304770,
+      "part": "after",
+      "road": 336263361,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0113
+    },
+    {
+      "ramp": 103304778,
+      "part": "ramp",
+      "road": 103304778,
+      "offset": 0,
+      "length": 153.4344,
+      "samples": 165,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0732
+    },
+    {
+      "ramp": 103304778,
+      "part": "ramp",
+      "road": 103304778,
+      "offset": -0.35,
+      "length": 153.4344,
+      "samples": 165,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0719
+    },
+    {
+      "ramp": 103304778,
+      "part": "ramp",
+      "road": 103304778,
+      "offset": 0.35,
+      "length": 153.4344,
+      "samples": 165,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0746
+    },
+    {
+      "ramp": 103304778,
+      "part": "after",
+      "road": 225251875,
+      "offset": 0,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0076
+    },
+    {
+      "ramp": 103304778,
+      "part": "after",
+      "road": 225251875,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0091
+    },
+    {
+      "ramp": 103304778,
+      "part": "after",
+      "road": 225251875,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0061
+    },
+    {
+      "ramp": 203965419,
+      "part": "ramp",
+      "road": 203965419,
+      "offset": 0,
+      "length": 389.1808,
+      "samples": 422,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.3948
+    },
+    {
+      "ramp": 203965419,
+      "part": "ramp",
+      "road": 203965419,
+      "offset": -0.35,
+      "length": 389.1808,
+      "samples": 422,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.3886
+    },
+    {
+      "ramp": 203965419,
+      "part": "ramp",
+      "road": 203965419,
+      "offset": 0.35,
+      "length": 389.1808,
+      "samples": 422,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.4004
+    },
+    {
+      "ramp": 203965419,
+      "part": "before",
+      "road": 336263362,
+      "offset": 0,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0043
+    },
+    {
+      "ramp": 203965419,
+      "part": "before",
+      "road": 336263362,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0059
+    },
+    {
+      "ramp": 203965419,
+      "part": "before",
+      "road": 336263362,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0027
+    },
+    {
+      "ramp": 203965419,
+      "part": "after",
+      "road": 372351409,
+      "offset": 0,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1026
+    },
+    {
+      "ramp": 203965419,
+      "part": "after",
+      "road": 372351409,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1002
+    },
+    {
+      "ramp": 203965419,
+      "part": "after",
+      "road": 372351409,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 23,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1053
+    },
+    {
+      "ramp": 256953422,
+      "part": "ramp",
+      "road": 256953422,
+      "offset": 0,
+      "length": 310.9769,
+      "samples": 334,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.3645
+    },
+    {
+      "ramp": 256953422,
+      "part": "ramp",
+      "road": 256953422,
+      "offset": -0.35,
+      "length": 310.9769,
+      "samples": 334,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.3563
+    },
+    {
+      "ramp": 256953422,
+      "part": "ramp",
+      "road": 256953422,
+      "offset": 0.35,
+      "length": 310.9769,
+      "samples": 334,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.3727
+    },
+    {
+      "ramp": 256953422,
+      "part": "before",
+      "road": 225251875,
+      "offset": 0,
+      "length": 20,
+      "samples": 24,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0485
+    },
+    {
+      "ramp": 256953422,
+      "part": "before",
+      "road": 225251875,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 24,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0454
+    },
+    {
+      "ramp": 256953422,
+      "part": "before",
+      "road": 225251875,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 24,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0517
+    },
+    {
+      "ramp": 256953422,
+      "part": "after",
+      "road": 336263373,
+      "offset": 0,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.006
+    },
+    {
+      "ramp": 256953422,
+      "part": "after",
+      "road": 336263373,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0065
+    },
+    {
+      "ramp": 256953422,
+      "part": "after",
+      "road": 336263373,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0054
+    },
+    {
+      "ramp": 335590938,
+      "part": "ramp",
+      "road": 335590938,
+      "offset": 0,
+      "length": 304.8108,
+      "samples": 336,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1191
+    },
+    {
+      "ramp": 335590938,
+      "part": "ramp",
+      "road": 335590938,
+      "offset": -0.35,
+      "length": 304.8108,
+      "samples": 336,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1178
+    },
+    {
+      "ramp": 335590938,
+      "part": "ramp",
+      "road": 335590938,
+      "offset": 0.35,
+      "length": 304.8108,
+      "samples": 336,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1204
+    },
+    {
+      "ramp": 335590938,
+      "part": "after",
+      "road": 1007392077,
+      "offset": 0,
+      "length": 20,
+      "samples": 25,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0298
+    },
+    {
+      "ramp": 335590938,
+      "part": "after",
+      "road": 1007392077,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 25,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0273
+    },
+    {
+      "ramp": 335590938,
+      "part": "after",
+      "road": 1007392077,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 25,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0323
+    },
+    {
+      "ramp": 957916754,
+      "part": "ramp",
+      "road": 957916754,
+      "offset": 0,
+      "length": 148.6659,
+      "samples": 158,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0281
+    },
+    {
+      "ramp": 957916754,
+      "part": "ramp",
+      "road": 957916754,
+      "offset": -0.35,
+      "length": 148.6659,
+      "samples": 158,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0304
+    },
+    {
+      "ramp": 957916754,
+      "part": "ramp",
+      "road": 957916754,
+      "offset": 0.35,
+      "length": 148.6659,
+      "samples": 158,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0261
+    },
+    {
+      "ramp": 957916754,
+      "part": "before",
+      "road": 336263387,
+      "offset": 0,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0031
+    },
+    {
+      "ramp": 957916754,
+      "part": "before",
+      "road": 336263387,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0029
+    },
+    {
+      "ramp": 957916754,
+      "part": "before",
+      "road": 336263387,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0033
+    },
+    {
+      "ramp": 958643105,
+      "part": "ramp",
+      "road": 958643105,
+      "offset": 0,
+      "length": 225.6356,
+      "samples": 244,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0987
+    },
+    {
+      "ramp": 958643105,
+      "part": "ramp",
+      "road": 958643105,
+      "offset": -0.35,
+      "length": 225.6356,
+      "samples": 244,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0972
+    },
+    {
+      "ramp": 958643105,
+      "part": "ramp",
+      "road": 958643105,
+      "offset": 0.35,
+      "length": 225.6356,
+      "samples": 244,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1001
+    },
+    {
+      "ramp": 958643106,
+      "part": "ramp",
+      "road": 958643106,
+      "offset": 0,
+      "length": 62.7633,
+      "samples": 67,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1614
+    },
+    {
+      "ramp": 958643106,
+      "part": "ramp",
+      "road": 958643106,
+      "offset": -0.35,
+      "length": 62.7633,
+      "samples": 67,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1584
+    },
+    {
+      "ramp": 958643106,
+      "part": "ramp",
+      "road": 958643106,
+      "offset": 0.35,
+      "length": 62.7633,
+      "samples": 67,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.1644
+    },
+    {
+      "ramp": 1051964752,
+      "part": "ramp",
+      "road": 1051964752,
+      "offset": 0,
+      "length": 15.8413,
+      "samples": 19,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0276
+    },
+    {
+      "ramp": 1051964752,
+      "part": "ramp",
+      "road": 1051964752,
+      "offset": -0.35,
+      "length": 15.8413,
+      "samples": 19,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0283
+    },
+    {
+      "ramp": 1051964752,
+      "part": "ramp",
+      "road": 1051964752,
+      "offset": 0.35,
+      "length": 15.8413,
+      "samples": 19,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0265
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 258520238,
+      "offset": 0,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0091
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 258520238,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.009
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 258520238,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0092
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 992473414,
+      "offset": 0,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0095
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 992473414,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0092
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 992473414,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 21,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0099
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 232291835,
+      "offset": 0,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0106
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 232291835,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0107
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 232291835,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0104
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 1089439180,
+      "offset": 0,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0109
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 1089439180,
+      "offset": -0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.011
+    },
+    {
+      "ramp": 1051964752,
+      "part": "after",
+      "road": 1089439180,
+      "offset": 0.35,
+      "length": 20,
+      "samples": 22,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0108
+    },
+    {
+      "ramp": 1051964753,
+      "part": "ramp",
+      "road": 1051964753,
+      "offset": 0,
+      "length": 55.9379,
+      "samples": 62,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0299
+    },
+    {
+      "ramp": 1051964753,
+      "part": "ramp",
+      "road": 1051964753,
+      "offset": -0.35,
+      "length": 55.9379,
+      "samples": 62,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0299
+    },
+    {
+      "ramp": 1051964753,
+      "part": "ramp",
+      "road": 1051964753,
+      "offset": 0.35,
+      "length": 55.9379,
+      "samples": 62,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0298
+    },
+    {
+      "ramp": 1051964753,
+      "part": "before",
+      "road": 1089439179,
+      "offset": 0,
+      "length": 16.2926,
+      "samples": 18,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0034
+    },
+    {
+      "ramp": 1051964753,
+      "part": "before",
+      "road": 1089439179,
+      "offset": -0.35,
+      "length": 16.2926,
+      "samples": 18,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0032
+    },
+    {
+      "ramp": 1051964753,
+      "part": "before",
+      "road": 1089439179,
+      "offset": 0.35,
+      "length": 16.2926,
+      "samples": 18,
+      "blocked": 0,
+      "missing": 0,
+      "maxHeightError": 0.0035
+    }
+  ]
+}

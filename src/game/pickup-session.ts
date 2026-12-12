@@ -53,16 +53,20 @@ export class PickupSession {
     const spotValid = (x: number, z: number) => surface.isSpotValid(x, z);
 
     let routes: DirectedRoutes | undefined;
+    let canReturn: ReturnType<DirectedRoutes['canReach']> | undefined;
     this.game = new PickupGame(
       (from) => {
         routes ??= new DirectedRoutes(surface.roadIndex);
+        // 能抵達地圖邊界的單行斷頭路，不代表接到乘客後還有路去下一站。
+        const back = canReturn ??= routes.canReach(world.json.spawn);
         const y = surface.terrainY(from.x, from.z);
         const distance = routes.from({ ...from, relativeY: (from.surfaceY ?? y) - y });
+        const connected = (p: { x: number; z: number }) => Number.isFinite(distance(p)) && back(p);
         const accessible = places.filter(p => {
           if (Math.hypot(p.px - from.x, p.pz - from.z) > PICKUP.range[1] * 3) return false;
-          return Number.isFinite(distance({ x: p.px, z: p.pz }));
+          return connected({ x: p.px, z: p.pz });
         });
-        const valid = (x: number, z: number) => spotValid(x, z) && Number.isFinite(distance({ x, z }));
+        const valid = (x: number, z: number) => spotValid(x, z) && connected({ x, z });
         const spot = (Math.random() < PICKUP.placeShare ? pickPlace(accessible, from, Math.random) : null) ??
           pickSpotWithFallback(world.roads, from, Math.random, landmarkSpots, PICKUP, valid) ??
           pickPlace(accessible, from, Math.random, [PICKUP.range[0] * 0.5, PICKUP.range[1] * 3]);

@@ -5,7 +5,7 @@ import { addShopHeaders } from './gen/shop-signs';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { ensureBridgeClearance } from '../map/bridge-profile';
 import { fitBridgeGrades } from '../map/bridge-grade';
-import { isInterchangeRampEnabled } from '../map/elevated';
+import { playableRoads } from '../map/elevated';
 import { QUANT, roadWayOf, type MeshArrays, type RoadWay, type WorldJson, type WorldStreet } from '../map/types';
 import type { WorldTileCatalog } from '../map/tiles';
 import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, MEDIAN_CURB, MEDIAN_MIN, PAVE_OVERLAP } from '../config/street';
@@ -225,7 +225,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   for (const patch of spacesFor(json.meta)) {
     each(patch[2][0], 0, c => (c.openSpaces ??= []).push(patch));
   }
-  const activeRoads = json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
+  const activeRoads = playableRoads(json.roads);
   const roads = activeRoads.map(roadWayOf);
   ensureBridgeClearance(roads);
   const approaches: { way: RoadWay; c: ChunkSrc; road: ElevatedRoadPiece }[] = [];
@@ -873,10 +873,13 @@ export function buildChunk(
 
   const deckMb = new MeshBuilder({ wall: true });
   const barrierMb = new MeshBuilder({ wall: true });
+  // 高架接縫和建築附加物共用純顯示批次，不加入車輪或車身碰撞。
+  const props = new MeshBuilder({ wall: true });
+  props.code = PLAIN_CODE;
   let roadDeckCollision: Uint32Array | undefined;
   if (elevatedRoads.length) {
     const lowerRoads = c.pierContext ? groundRoads.concat(c.pierContext) : groundRoads;
-    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation, surface);
+    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation, surface, props);
   }
   const riverStart = barrierMb.pos.length;
   addRiverBridgeRailings(barrierMb, groundRoads, c.waterways, c.areas);
@@ -888,9 +891,6 @@ export function buildChunk(
   }
 
   const b = new MeshBuilder({ wall: true });
-  const props = new MeshBuilder({ wall: true });
-  // 附加物不畫窗:代碼用「低矮建築」
-  props.code = PLAIN_CODE;
   const propColors = { shed: PALETTE.roofShed.map(hexToRgb), tank: hexToRgb(PALETTE.roofTank) };
   for (const { bd, terrain, plan } of plans) {
     const bv0 = b.vertexCount;

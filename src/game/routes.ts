@@ -89,6 +89,31 @@ export class DirectedRoutes {
     return hit && this.endpoint(hit);
   }
 
+  /** 反向走訪一次，讓接送點能沿合法車向回到市區。玩家本身仍可從城外或匝道出發。 */
+  canReach(destination: Point): (origin: Point) => boolean {
+    const end = this.nearest(destination);
+    if (!end) return () => false;
+    const incoming = this.graph.map(() => [] as number[]);
+    this.graph.forEach((edges, from) => {
+      for (const e of edges) incoming[e.to].push(from);
+    });
+    const seen = new Uint8Array(incoming.length);
+    const queue = [end.a];
+    if (end.both || end.s === end.length) queue.push(end.b);
+    for (let i = 0; i < queue.length; i++) {
+      const node = queue[i];
+      if (seen[node]) continue;
+      seen[node] = 1;
+      for (const prev of incoming[node]) if (!seen[prev]) queue.push(prev);
+    }
+    return (origin: Point) => {
+      const start = this.nearest(origin);
+      if (!start) return false;
+      if (start.a === end.a && start.b === end.b && (end.both || start.s <= end.s)) return true;
+      return !!seen[start.b] || ((start.both || start.s === 0) && !!seen[start.a]);
+    };
+  }
+
   /** 每次挑訂單只展開一次，沿單行方向量到路段內位置，不能逆向從同一段折返。 */
   from(origin: Point, limit = 6000) {
     const start = this.nearest(origin);

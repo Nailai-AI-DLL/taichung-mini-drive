@@ -7,7 +7,7 @@ import { roadWayOf, type RoadWay } from '../../src/map/types';
 import { WorldSurface, snapToRoad, type ElevationSampler } from '../../src/world/surface';
 import { PickupGame, pickSpot } from '../../src/game/pickup';
 import { PICKUP } from '../../src/config/pickup';
-import { isInterchangeRampEnabled } from '../../src/map/elevated';
+import { playableRoads } from '../../src/map/elevated';
 import { readMapJson } from '../helpers/load-map';
 
 function way(osmId: number, z: number, y = 0): RoadWay {
@@ -40,7 +40,7 @@ describe('大地圖、路層與道路重置', () => {
 
   it('全體景點同一停止點正序、反序與獨立排序結果相同', () => {
     const world = readMapJson('range-a');
-    const roadIndex = new RoadIndex(world.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name)).map(roadWayOf));
+    const roadIndex = new RoadIndex(playableRoads(world.roads).map(roadWayOf));
     expect(world.places?.length).toBeGreaterThanOrEqual(82);
     for (const p of world.places ?? []) {
       const hits = roadIndex.near(p.px, p.pz, 120);

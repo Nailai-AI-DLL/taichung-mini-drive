@@ -6,6 +6,7 @@ import { bridgeLaneOffset, bridgeProfile, type BridgeStation } from '../../map/b
 import type { ElevationSampler } from '../surface';
 import type { RoadWay } from '../../map/types';
 import { PLAIN_CODE } from './extrude';
+import { addBridgeSkirt, addPierTrim, addWebEnd } from './bridge-seams';
 import { addBox, quad } from './furniture';
 import type { Pt } from './geom';
 import type { MeshBuilder } from './mesh';
@@ -542,6 +543,25 @@ interface JerseyProfile {
   rail: [number, number, number][];
 }
 
+// 主線外側護欄已在匯出區開口時，原本承托護欄的 46 cm 翼板不能伸進下降中的匝道。
+// 用未裁切的同向道路找鄰接點，跨格兩端都取柏油邊界，不調整承載面或外側護欄。
+function besideExit(edge: Pt, direction: Pt, elevation: number, context: readonly ElevatedRoadPiece[]) {
+  for (const other of context) {
+    if (!other.highway?.endsWith('_link') || !other.oneway) continue;
+    for (let i = 1; i < other.pts.length; i++) {
+      const a = other.pts[i - 1], b = other.pts[i];
+      const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+      if (length < 1e-3 || dx * direction[0] + dz * direction[1] < length * 0.9) continue;
+      const x = edge[0] - a[0], z = edge[1] - a[1];
+      const t = Math.max(0, Math.min(1, (x * dx + z * dz) / (length * length)));
+      if (Math.hypot(x - t * dx, z - t * dz) >= other.width * 0.4) continue;
+      const drop = elevation - (other.elev[i - 1] + t * (other.elev[i] - other.elev[i - 1]));
+      if (drop > 0.05 && drop < 2.5) return true;
+    }
+  }
+  return false;
+}
+
 const JERSEY_FOOT_INSET = 0.14;
 
 function jerseySection(
@@ -819,6 +839,7 @@ function deckProfile(r: ElevatedRoadPiece, contextPieces: readonly ElevatedRoadP
  * 生成一格內所有高架道路與匝道的 3D 網格:
  * - deckMb:3D 路面 + 標線(也供物理 addStaticRoadDeck 使用);
  * - barrierMb:梯形斜腹箱梁 + 立體紐澤西防撞護欄(含封端與中央分隔島防眩板) + 橋墩(也供物理 addStaticTrimesh 碰撞使用)。
+ * - trim:斷面封口、低段及柱腳收邊，僅供顯示。
  */
 export function addElevatedRoads(
   deckMb: MeshBuilder,
@@ -830,10 +851,12 @@ export function addElevatedRoads(
   worldBounds?: readonly [number, number, number, number],
   terrain?: ElevationSampler,
   surface?: ElevationSampler,
+  trim?: MeshBuilder,
 ): Uint32Array {
   const collision: number[] = [];
   deckMb.code = PLAIN_CODE;
   barrierMb.code = PLAIN_CODE;
+  if (trim) trim.code = PLAIN_CODE;
 
   const roadRgb = hexToRgb(PALETTE.road);
   const whiteRgb = hexToRgb(PALETTE.markWhite);
@@ -866,6 +889,10 @@ export function addElevatedRoads(
   const shieldBlueRgb = hexToRgb(cfg.colors.shieldBlue);
 
   const placedPiers: Pt[] = [];
+  const onWorldEdge = ([x, z]: Pt) => worldBounds && (
+    Math.abs(x - worldBounds[0]) < 2 || Math.abs(x - worldBounds[2]) < 2 ||
+    Math.abs(z - worldBounds[1]) < 2 || Math.abs(z - worldBounds[3]) < 2
+  );
 
   for (const r of pieces) {
     if (r.pts.length < 2 || r.elev.length < r.pts.length) continue;
@@ -1080,8 +1107,11 @@ export function addElevatedRoads(
         const lOff1 = vertexGap[i + 1] !== null && vertexGap[i + 1]! < 0 ? Math.min(halfW + deckOuterExt, innerHalfW[i + 1] + 0.14) : halfW + deckOuterExt;
         const L0: Pt = [a[0] + miters[i][0] * lOff0, a[1] + miters[i][1] * lOff0];
         const L1: Pt = [b[0] + miters[i + 1][0] * lOff1, b[1] + miters[i + 1][1] * lOff1];
-        const R0: Pt = [a[0] - miters[i][0] * (halfW + deckOuterExt), a[1] - miters[i][1] * (halfW + deckOuterExt)];
-        const R1: Pt = [b[0] - miters[i + 1][0] * (halfW + deckOuterExt), b[1] - miters[i + 1][1] * (halfW + deckOuterExt)];
+        const exit = isHighwayMain && r.oneway && !sideActive[-1][i];
+        const R0: Pt = exit && !sideActive[-1][i - 1] && besideExit(right[i], dir, e0, contextPieces)
+          ? right[i] : [a[0] - miters[i][0] * (halfW + deckOuterExt), a[1] - miters[i][1] * (halfW + deckOuterExt)];
+        const R1: Pt = exit && !sideActive[-1][i + 1] && besideExit(right[i + 1], dir, e1, contextPieces)
+          ? right[i + 1] : [b[0] - miters[i + 1][0] * (halfW + deckOuterExt), b[1] - miters[i + 1][1] * (halfW + deckOuterExt)];
 
         const inL = abutment0 && abutment1 ? 0 : webInset;
         const bLOff0 = Math.min(halfW - inL, lOff0 - 0.08);
@@ -1090,6 +1120,36 @@ export function addElevatedRoads(
         const BL1: Pt = [b[0] + miters[i + 1][0] * bLOff1, b[1] + miters[i + 1][1] * bLOff1];
         const BR0: Pt = [a[0] - miters[i][0] * (halfW - inL), a[1] - miters[i][1] * (halfW - inL)];
         const BR1: Pt = [b[0] - miters[i + 1][0] * (halfW - inL), b[1] - miters[i + 1][1] * (halfW - inL)];
+
+        if (trim) {
+          const back: Pt = [-dir[0], -dir[1]];
+          // 升降交界由箱梁一側補，包含低端正好位於分塊邊界的情形。
+          if (abutment0 !== abutment1) {
+            const k = abutment0 ? i : i + 1;
+            const toward = abutment0 ? dir : back;
+            const bottom = abutment0 ? b0 : b1, top = abutment0 ? f0 : f1;
+            const offset = Math.min(halfW, (abutment0 ? lOff0 : lOff1) - 0.08);
+            const base: Pt = [pts[k][0] + miters[k][0] * offset, pts[k][1] + miters[k][1] * offset];
+            addWebEnd(trim, abutment0 ? L0 : L1, abutment0 ? BL0 : BL1, base, bottom, top, toward, slabWebRgb);
+            addWebEnd(trim, abutment0 ? R0 : R1, abutment0 ? BR0 : BR1, right[k], bottom, top, toward, slabWebRgb);
+          }
+          // 只有整段落地的擋土牆需要裙邊，跨到懸空箱梁的斜段下方必須留空。
+          if (abutment0 && abutment1) {
+            addBridgeSkirt(trim, BL0, BL1, b0, b1, sn, surface ?? terrain, slabWebRgb);
+            addBridgeSkirt(trim, BR0, BR1, b0, b1, [-sn[0], -sn[1]], surface ?? terrain, slabWebRgb);
+          }
+          // 只封地圖外框被裁斷的實體端面。分格接點和內部匯流口不重複封板。
+          for (const start of [true, false]) {
+            if (start ? i !== 0 || !onWorldEdge(a) : i + 1 !== segCount || !onWorldEdge(b)) continue;
+            const normal: Corner3 = start ? [back[0], 0, back[1]] : [dir[0], 0, dir[1]];
+            const point = (p: Pt, y: number): Corner3 => [p[0], y, p[1]];
+            const l = start ? L0 : L1, r = start ? R0 : R1;
+            const y = start ? y0 : y1, f = start ? f0 : f1, base = start ? b0 : b1;
+            quad(trim, [point(l, y), point(r, y), point(r, f), point(l, f)], normal, slabSideRgb);
+            if (f > base + 0.02)
+              quad(trim, [point(l, f), point(r, f), point(start ? BR0 : BR1, base), point(start ? BL0 : BL1, base)], normal, slabWebRgb);
+          }
+        }
 
         // 懸空箱梁底板(朝下)
         if (!abutment0 || !abutment1) {
@@ -1123,6 +1183,10 @@ export function addElevatedRoads(
             orientedQuad(barrierMb, [[I1[0], f1, I1[1]], [I1[0], y1 - 0.015, I1[1]], [M1[0], y1 - 0.015, M1[1]], [M1[0], f1, M1[1]]], [dir[0], 0, dir[1]], slabSideRgb);
           }
         }
+      } else if (trim && maxE > 0.05) {
+        // 低於箱梁起點的引道仍有高度，側面從原斜接柏油邊及橫坡接回地表。
+        addBridgeSkirt(trim, leftDeck[i], leftDeck[i+1], y0 + (bank?.[i][0] ?? 0), y1 + (bank?.[i+1][0] ?? 0), sn, surface ?? terrain, slabSideRgb);
+        addBridgeSkirt(trim, right[i], right[i+1], y0 + (bank?.[i][1] ?? 0), y1 + (bank?.[i+1][1] ?? 0), [-sn[0], -sn[1]], surface ?? terrain, slabSideRgb);
       }
 
       // 3c. 立體紐澤西防撞護欄（含斜腳、厚實頂帽、外側隔音遮擋牆、防眩板、高架路燈與開口封端）
@@ -1171,6 +1235,13 @@ export function addElevatedRoads(
           const nextOn = i + 1 < segCount && sideActive[side][i + 1];
           if (!prevOn) emitJerseyEndCap(barrierMb, s0, [-dir[0], 0, -dir[1]], barrierOuterRgb, activeRailRgb);
           if (!nextOn) emitJerseyEndCap(barrierMb, s1, [dir[0], 0, dir[1]], barrierOuterRgb, activeRailRgb);
+          // 共用中央護欄切回單側時，前後段都 active 卻實際分離。只封露出的斷面，不橫跨分流口。
+          if (trim && side === 1) {
+            if (prevOn && isMedianSide !== (medianGap[i - 1] !== null) && Math.abs(vertexOutShift[i]) > 0.60)
+              emitJerseyEndCap(trim, s0, [-dir[0], 0, -dir[1]], barrierOuterRgb, activeRailRgb);
+            if (nextOn && isMedianSide !== (medianGap[i + 1] !== null) && Math.abs(vertexOutShift[i + 1]) > 0.60)
+              emitJerseyEndCap(trim, s1, [dir[0], 0, dir[1]], barrierOuterRgb, activeRailRgb);
+          }
 
           // 外側高架隔音遮擋牆（單行高架主線嚴格只畫在右側外側 side=-1，左側永遠為中央分隔帶不長隔音牆）
           const isOuterSide = r.oneway ? side === -1 : !isMedianSide;
@@ -1298,18 +1369,14 @@ export function addElevatedRoads(
           placedPiers.push(mid);
           addBox(barrierMb, mid, dir, cfg.pierHalf[0], cfg.pierHalf[1], foot, midY - cfg.capH, pierRgb, false);
           addBox(barrierMb, mid, [-dir[1], dir[0]], capHalf, cfg.pierHalf[0] + 0.15, midY - cfg.capH, midY, pierRgb);
+          if (trim) addPierTrim(trim, mid, dir, cfg.pierHalf, foot, surface ?? terrain, pierRgb,
+            midY, capHalf, halfW - webInset, segLen, y1 - y0);
         }
       }
     }
 
     // 5. 世界邊界高架端點橫向封閉護欄（BUG-006）：防止國道／台 74 觸及地圖邊界敞開墜落
     if (worldBounds) {
-      const [bMinX, bMinZ, bMaxX, bMaxZ] = worldBounds;
-      const onWorldEdge = (p: Pt) =>
-        Math.abs(p[0] - bMinX) < 2.0 ||
-        Math.abs(p[0] - bMaxX) < 2.0 ||
-        Math.abs(p[1] - bMinZ) < 2.0 ||
-        Math.abs(p[1] - bMaxZ) < 2.0;
       const emitEndBarricade = (endIdx: number, inDir: Pt) => {
         const ep = pts[endIdx];
         const ee = elev[endIdx];
