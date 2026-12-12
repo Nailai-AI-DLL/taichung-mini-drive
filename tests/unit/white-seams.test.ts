@@ -9,6 +9,33 @@ const solid = { ...dash, d: 0 } as const;
 const path = (line: Pt[]) => dashes(offsetLine(line, 3.95), 4, 6);
 
 describe('白線銜接與匯流退讓', () => {
+  it('柳川東路獨立白線與停止線接合，正反向皆保留五公分搭接，不改原線', () => {
+    const m = { ...solid, o: 0 };
+    const bar = {
+      line: [
+        [511, 3555.5],
+        [505.5, 3550.9],
+      ] as Pt[],
+      m: [{ ...m, w: 40 }],
+    };
+    const line: Pt[] = [
+      [508.2, 3553.2],
+      [512.1, 3548],
+      [515.7, 3543.1],
+    ];
+    for (const reversed of [false, true]) {
+      const a = { line: reversed ? [...line].reverse() : line, m: [m] };
+      const join = whiteSeams([a, bar]);
+      const result = join(a, m, [a.line])[0];
+      const [x, z] = result[reversed ? 2 : 0];
+      expect((4.6 * (x - 511) - 5.5 * (z - 3555.5)) / Math.hypot(4.6, 5.5)).toBeCloseTo(0.15, 6);
+      expect(result[1]).toEqual(line[1]);
+      expect(a.line[reversed ? 2 : 0]).toEqual([508.2, 3553.2]);
+      expect(join(bar, bar.m[0], [bar.line])[0]).toBe(bar.line);
+      expect(join(a, { ...m, d: 1 }, [a.line])[0]).toBe(a.line);
+      expect(whiteSeams([a])(a, m, [a.line])[0]).toBe(a.line);
+    }
+  });
   it('文心二段兩節虛線共用接點，維持相位，兩種載入順序相同', () => {
     const a = {
       line: [

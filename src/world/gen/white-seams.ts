@@ -57,7 +57,9 @@ export function whiteSeams(strips: readonly Strip[]) {
     }
   }
   return (s: Strip, m: Mark, runs: Pt[][]): Pt[][] => {
-    if (!white(m) || !runs.length || s.line.length < 2) return runs;
+    // 有些快慢車道線在建圖時已轉為獨立折線 (o=0)，仍須與橫向停止線銜接。
+    const independent = !m.c && !m.d && !m.o && m.w < EDGE_W * 100;
+    if ((!white(m) && !independent) || !runs.length || s.line.length < 2) return runs;
     let out = runs;
     function replace(i: number, head: boolean, p: Pt) {
       if (out === runs) out = runs.slice();
@@ -65,7 +67,7 @@ export function whiteSeams(strips: readonly Strip[]) {
       path[head ? 0 : path.length - 1] = p;
       out[i] = path;
     }
-    for (const head of [true, false]) {
+    if (!independent) for (const head of [true, false]) {
       const group = ends.get(key(head ? s.line[0] : s.line.at(-1)!));
       if (!group || group.length < 2) continue;
       for (const e of group) {

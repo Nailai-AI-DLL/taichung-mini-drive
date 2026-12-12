@@ -14,6 +14,8 @@ import { miterNormals } from './gen/polyline';
 import { paintedLines } from './gen/painted-lines';
 import { CODE_DISTRICT, MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addStreetDetails } from './gen/street-details';
+import { addJunctionSymbols, isJunctionSymbolMap } from './gen/junction-symbols';
+import { addMedianNoses } from './gen/median-noses';
 import { addRibbon } from './gen/ribbon';
 import { addElevatedRoads, bridgeStations, indexApproach, ELEVATED_ROAD_CFG, type ElevatedRoadPiece } from './gen/elevated-road';
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
@@ -78,6 +80,7 @@ interface StreetSrc {
 }
 
 export interface ChunkSrc {
+  junctionSymbols?: boolean;
   key: string;
   cx: number;
   cz: number;
@@ -201,6 +204,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
     if (!c) {
       const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
       c = { key, cx, cz, rect, roads: [], waterways: [], areas: [], buildings: [], street: { junctions: [], strips: [], crosswalks: [], medians: [] }, landmarks: [], furniture: { trees: [], treeKinds: [], lights: [], signals: [], scooters: [], signs: [], busStops: [] } };
+      c.junctionSymbols = isJunctionSymbolMap(json.meta);
       chunks.set(key, c);
     }
     return c;
@@ -837,7 +841,12 @@ export function buildChunk(
   }
 
   // 3. 分隔島、斑馬線與車道標線(renderOrder = 3, depthWrite = false):永遠清晰浮在路面上方
+  if (surface && gRoad.idx.length) drapePavement(gRoad, surface, Y_ROAD);
+  const roadSurfaceArr = gRoad.toArrays();
   const gMarks = new MeshBuilder();
+  // 路口符號直接取已細分的柏油三角面高程。其餘批次再一次貼合地形。
+  if (c.junctionSymbols && c.street.strips.length) addJunctionSymbols(gMarks, c.rect, roadSurfaceArr, surface, Y_MARK);
+  const symbolEnd = gMarks.pos.length;
   const quadStyle: [number, Rgb][] = [
     [Y_MARK, white],
     [Y_MEDIAN, curb],
@@ -847,6 +856,7 @@ export function buildChunk(
   // 先畫分隔島(底緣 → 植栽),再畫枕木紋斑馬線,最後畫白/黃車道標線
   for (const q of st.quads) if (q.k === QuadKind.MedianCurb) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const q of st.quads) if (q.k === QuadKind.MedianTop) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
+  if (c.street.medians.length) addMedianNoses(gMarks, c, gRoad, Y_MARK, surface);
   for (const q of st.quads) if (q.k === QuadKind.Bar) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const m of st.marks) {
     // 雙黃實線沿用設計寬與間距，避免兩筆靠近後黏合。白線維持原本的遠距加寬。
@@ -865,11 +875,8 @@ export function buildChunk(
       drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(0, patchStart) }, elevation);
       drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(patchEnd) }, elevation);
     }
-    if (gRoad.idx.length) drapePavement(gRoad, surface, Y_ROAD);
-    if (roadMarksArr.index.length) drapeMeshArrays(roadMarksArr, surface);
+    if (roadMarksArr.position.length > symbolEnd) drapeMeshArrays({ ...roadMarksArr, position: roadMarksArr.position.subarray(symbolEnd) }, surface);
   }
-
-  const roadSurfaceArr = gRoad.toArrays();
 
   const deckMb = new MeshBuilder({ wall: true });
   const barrierMb = new MeshBuilder({ wall: true });

@@ -15,6 +15,7 @@ import {
 } from '../world/chunks';
 import { centroid, type Pt, type Rect } from '../world/gen/geom';
 import { replaceArcadeTile } from '../world/gen/arcade-links';
+import { isJunctionSymbolMap } from '../world/gen/junction-symbols';
 import {
   QUANT,
   type WorldBuilding,
@@ -253,6 +254,7 @@ function ensureChunk(world: World, cx: number, cz: number): ChunkSrc {
   if (!c) {
     const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
     c = {
+      junctionSymbols: isJunctionSymbolMap(world.json.meta),
       key,
       cx,
       cz,

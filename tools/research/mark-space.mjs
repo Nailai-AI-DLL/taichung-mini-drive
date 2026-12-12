@@ -297,6 +297,7 @@ const curbRgb = hexToRgb(PALETTE.curb);
 // src/render/scene.ts 的視覺地形比實體地形低 20 cm。此位移與雙黃線的間距無關。
 const terrainDrop = 0.2;
 const stores = { road: [], terrain: [], bar: [], median: [], curb: [] };
+const junctions = process.argv.includes('--junctions') ? (await import('./junction-audit.mjs')).junctionAudit() : undefined;
 const holes = sunkHolesOf(w.json.landmarks);
 const seen = new Set();
 let maxErr = 0,
@@ -351,6 +352,7 @@ for (const c of w.chunks.values()) {
     if (i % 3 !== 1 && Math.fround(details.pos[i]) !== pos[pos.length - details.pos.length + i])
       throw Error('details mismatch');
   let start = pos.length / 3 - vCount - details.vertexCount;
+  junctions?.record(c, mesh, w.elevation, start);
   stores.road.push(mesh.roadSurface);
   if (mesh.terrain) stores.terrain.push(mesh.terrain);
   const curbIndex = [];
@@ -469,6 +471,7 @@ stats.render.triangles = {
   medianGreen: green.count,
   curb: curb.count,
 };
+if (junctions) stats.junctions = junctions.summarize({ triQuery, bar, green, road, terrain, terrainDrop, write });
 const segIndex = new Flatbush(actual.length);
 for (const { a, b } of actual)
   segIndex.add(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]));

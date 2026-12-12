@@ -1,0 +1,233 @@
+{
+  "builtAt": "2026-12-12T17:21:28.317Z",
+  "osmTimestamp": "2026-11-20T02:01:07Z",
+  "signalTimestamp": "2026-11-29T02:34:58Z",
+  "hashes": {
+    "index": "a47251d9299a5a57cd887b0361bad40d0c256d1573a758b2921e90bf482387df",
+    "world": "d63288636907cb6d3815e1ad8decb431e2986c5cc65cf323718d810d8181c8f0",
+    "osm": "ae2cea3d894d462c49fbb3ad54443deeda9545ff038a2e197e58f6f40c1852e0",
+    "signals": "3c8536cc14d3ab8065745898e1f1f8ec54ccc832491f194d5cc479a233742056",
+    "elevation": "bff8da0fdddbcea210d3f3aa6fdb4b488780bfe2bba707fb8e9930147982ee5f",
+    "output": "33fdedaf9c164728b978467f8267e17f343eff0b9ce7c76ecd7a0621c47f3d92"
+  },
+  "bytes": 19616,
+  "heads": 4988,
+  "matchedStops": 4037,
+  "unpairedHeads": 951,
+  "arrows": {
+    "taggedWays": 42,
+    "taggedDirections": 69,
+    "matchedStops": 27,
+    "acceptedStops": 25,
+    "symbols": 50,
+    "rejectedStops": {
+      "missingDirectionOrLaneMismatch": 2
+    },
+    "byMask": {
+      "2": 30,
+      "3": 4,
+      "6": 16
+    },
+    "sources": [
+      {
+        "osmId": 314151556,
+        "key": "turn:lanes:backward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 314151556,
+        "key": "turn:lanes:forward",
+        "value": "left;through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 339759633,
+        "key": "turn:lanes:backward",
+        "value": "left;through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 523540545,
+        "key": "turn:lanes:forward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610889767,
+        "key": "turn:lanes:backward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610889767,
+        "key": "turn:lanes:forward",
+        "value": "left;through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610889780,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610889780,
+        "key": "turn:lanes:forward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610892281,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610892281,
+        "key": "turn:lanes:forward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610893063,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 610894792,
+        "key": "turn:lanes:forward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 642616703,
+        "key": "turn:lanes:backward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160543,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160543,
+        "key": "turn:lanes:forward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160552,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160552,
+        "key": "turn:lanes:forward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160558,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160560,
+        "key": "turn:lanes:forward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160590,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160590,
+        "key": "turn:lanes:forward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160610,
+        "key": "turn:lanes:backward",
+        "value": "through|through;right",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160610,
+        "key": "turn:lanes:forward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160619,
+        "key": "turn:lanes:backward",
+        "value": "through|through",
+        "back": 8.5,
+        "count": 2
+      },
+      {
+        "osmId": 1317160636,
+        "key": "turn:lanes:forward",
+        "value": "left;through|through;right",
+        "back": 8.5,
+        "count": 2
+      }
+    ]
+  },
+  "boxes": {
+    "candidates": 4037,
+    "illustrative": 312,
+    "rejectedStops": {
+      "outsideMainRoads": 1691,
+      "noSlowLane": 1613,
+      "unsuitableSlowWidth": 201,
+      "structureOrJunction": 15,
+      "solid": 21,
+      "pavement": 5,
+      "specialLane": 150,
+      "access": 19,
+      "boundary": 1,
+      "missingPaintedDivider": 2,
+      "roadFit": 7
+    }
+  },
+  "notes": [
+    "方向位元依序為 1 左、2 直、4 右，可複合。每筆方向對應 OSM 車道順序，寬 1.9m，長 5m。",
+    "箭頭只採 OSM 同向 turn:lanes、車道數吻合且有號誌及停止線的進口。未核實現地劃設或交通限制。",
+    "機車框為遊戲示意。須有 OSM 號誌、停止線、機慢車道白實線及可用寬度。未增設道路、車道、停止線或 AI 規則。",
+    "格界核對以實際柏油切片投影對比完整符號，面積差需小於 0.01 平方公尺與完整面積的千分之一。",
+    "淘汰以進口計，依第一項未通過的原因分類。矩形避讓現有漆線、行穿線、分隔島及其他候選。"
+  ]
+}
