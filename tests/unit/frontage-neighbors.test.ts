@@ -56,13 +56,14 @@ it('同磚跨格雙向開通，依 DTM、重新掛載和生成順序保持碰撞
   expect(buildChunk(b, false).buildings).toEqual(right.buildings);
 });
 
-it('跨磚即使都已載入也不能開單側洞，負座標仍依 floor 歸磚', () => {
+it('負座標仍依 floor 歸磚，缺磚時保留牆，齊磚才雙向開通', () => {
   const { world, cells: [a,b], tile } = fixture(0);
   applyWorldTile(world, { ...tile, tx:-1 });
-  applyWorldTile(world, tile);
   expect(buildChunk(a,false).shopfronts?.[0].openEnd).toBeUndefined();
-  expect(buildChunk(b,false).shopfronts?.[0].openStart).toBeUndefined();
-  unloadWorldTile(world, -1, 0);
+  expect(applyWorldTile(world, tile)).toContain(a.key);
+  expect(buildChunk(a,false).shopfronts?.[0].openEnd).toBe(true);
+  expect(buildChunk(b,false).shopfronts?.[0].openStart).toBe(true);
+  expect(unloadWorldTile(world, -1, 0)).toContain(b.key);
   expect(buildChunk(b,false).shopfronts?.[0].openStart).toBeUndefined();
 });
 

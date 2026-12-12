@@ -78,6 +78,8 @@ export class ChunkStreamer {
   }
 
   private readonly dirty = new Set<string>();
+  /** 只存場上實際開通的跨磚格子鍵，讓原有牆與新牆能一起替換。 */
+  private readonly arcadePeers = new Map<string, Set<string>>();
 
   isReady(key: string, includeFurniture = false) {
     return this.loaded.has(key) && !this.dirty.has(key) && (!includeFurniture || !this.furniturePending.has(key));
@@ -100,16 +102,20 @@ export class ChunkStreamer {
   update(x: number, z: number, budgetMs = this.opts.budgetMs, allowGenerate = true, radius = this.opts.loadRadius) {
     const t0 = this.now();
     let unloaded = 0;
+    const close = new Set<string>();
     for (const key of this.loaded) {
       const c = this.world.chunks.get(key);
-      if (!c || (distToChunk(c, x, z) > this.opts.unloadRadius &&
+      const missingTile = c && this.dirty.has(key) && !this.isChunkReady(c);
+      if (!c || (missingTile && !this.world.elevation && !this.hasElevatedDeck(c)) || (distToChunk(c, x, z) > this.opts.unloadRadius &&
           (!this.origin || distToChunk(c, this.origin.x, this.origin.z) > (this.origin.radius ?? 350)))) {
+        for (const peer of this.arcadePeers.get(key) ?? []) close.add(peer);
+        this.arcadePeers.delete(key);
         this.hooks.onUnload(c ?? ({ key } as ChunkSrc));
         this.loaded.delete(key);
         this.dirty.delete(key);
         this.furniturePending.delete(key);
         unloaded++;
-      }
+      } else if (missingTile && this.arcadePeers.has(key)) close.add(key);
     }
     const missing: [number, ChunkSrc][] = [];
     const hasTerrain = !!this.world.elevation;
@@ -120,7 +126,8 @@ export class ChunkStreamer {
       if (!this.isChunkReady(c) && !(d <= LANDING_RADIUS && (hasTerrain || this.hasElevatedDeck(c)))) continue;
       missing.push([d, c]);
     }
-    if (!allowGenerate) {
+    for (const key of close) if (!this.loaded.has(key)) close.delete(key);
+    if (!allowGenerate && !close.size) {
       this.lastStats = { generated: 0, unloaded, ms: this.now() - t0 };
       return { ...this.lastStats, pending: missing.length, furniturePending: this.furniturePending.size };
     }
@@ -128,20 +135,50 @@ export class ChunkStreamer {
     const split = !!this.hooks.onFurniture;
     let generated = 0;
     let furnished = 0;
+    const wanted = new Set(missing.map(([, c]) => c.key));
+    const canJoin = (key: string) => this.loaded.has(key) || (allowGenerate && wanted.has(key));
+    const replace = (key: string) => {
+      // 先完成整組網格再一起切換。新開通的夥伴也可能已在場上，當時鄰磚仍未下載。
+      const group = new Set([key]);
+      const staged = new Map<ChunkSrc, { m: ChunkMeshes; buildMs: number }>();
+      for (const k of group) {
+        const c = this.world.chunks.get(k)!;
+        const s = this.now();
+        const m = buildChunk(c, !split, this.world.elevation, this.sunkHoles, this.world.json.meta.bounds, canJoin);
+        const buildMs = this.now() - s;
+        this.totalBuildMs += buildMs;
+        staged.set(c, { m, buildMs });
+        const before = this.arcadePeers.get(k);
+        for (const peer of before ?? []) {
+          if (this.loaded.has(peer) && (!m.arcadePeers?.has(peer) || this.dirty.has(peer))) group.add(peer);
+        }
+        for (const peer of m.arcadePeers ?? []) {
+          if (!before?.has(peer) || !this.isReady(peer)) group.add(peer);
+        }
+      }
+      for (const [c, { m, buildMs }] of staged) {
+        const start = this.now();
+        const k = c.key;
+        close.delete(k);
+        this.dirty.delete(k);
+        if (this.loaded.has(k)) this.hooks.onUnload(c);
+        this.hooks.onLoad(c, m);
+        this.maxChunkMs = Math.max(this.maxChunkMs, buildMs + (this.now() - start));
+        if (m.arcadePeers) this.arcadePeers.set(k, m.arcadePeers);
+        else this.arcadePeers.delete(k);
+        this.loaded.add(k);
+        if (split) this.furniturePending.add(k);
+        generated++;
+      }
+    };
+    // 距離卸載或缺磚時，留在畫面內的另一端要在本次物理步驟前封回。
+    for (const key of close) replace(key);
     for (const [, c] of missing) {
-      if (generated > 0 && this.now() - t0 >= budgetMs) break;
-      const s = this.now();
-      const meshes = buildChunk(c, !split, this.world.elevation, this.sunkHoles, this.world.json.meta.bounds);
-      this.totalBuildMs += this.now() - s;
-      if (this.dirty.delete(c.key)) this.hooks.onUnload(c);
-      this.hooks.onLoad(c, meshes);
-      this.maxChunkMs = Math.max(this.maxChunkMs, this.now() - s);
-      this.loaded.add(c.key);
-      if (split) this.furniturePending.add(c.key);
-      generated++;
+      if (!allowGenerate || (generated > 0 && this.now() - t0 >= budgetMs)) break;
+      if (!this.isReady(c.key)) replace(c.key);
     }
     // 街道傢俱:這一幀沒生成格子就至少做一格;有生成格子就只在預算還有剩時做
-    if (split && this.furniturePending.size) {
+    if (allowGenerate && split && this.furniturePending.size) {
       // 降落、預載只補近處，不能因為 Infinity 順帶清空整個遠景佇列。
       const pend = [...this.furniturePending]
         .map((k) => this.world.chunks.get(k)!)
@@ -159,7 +196,7 @@ export class ChunkStreamer {
       }
     }
     this.lastStats = { generated, unloaded, ms: this.now() - t0 };
-    return { ...this.lastStats, pending: missing.length - generated, furniturePending: this.furniturePending.size };
+    return { ...this.lastStats, pending: missing.filter(([, c]) => !this.isReady(c.key)).length, furniturePending: this.furniturePending.size };
   }
 
   /** 開場用:不限時間,把半徑內的格子全部生成 */

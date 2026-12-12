@@ -1,6 +1,8 @@
 // node --import tsx tools/research/frontage-space.mjs [輸出資料夾] [地圖根目錄] [舊 fronts.csv]
 // 量測遊戲幾何，非地籍、法規或螢幕像素。全圖含 DTM，使用遊戲預設的街道物件設定。
 // Rapier 取目標區塊所在整列與左右鄰列，排除地形自身和動態車輛。過大的跨區物件可能漏測。
+import { obstacleSurvey } from './entry-obstacles.mjs';
+import { entrySearch } from './entry-paths.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,6 +36,10 @@ await R.init();
 const pw = { R, world: new R.World({ x: 0, y: 0, z: 0 }) };
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 const walker = new R.Capsule(0.55, 0.30);
+const findPath = process.argv.includes('--plan') ? entrySearch(w) : undefined;
+const obstacles=obstacleSurvey(w,pw.world,walker,identity);
+const routes = [];
+const probe = new R.Capsule(.53,.32);
 const scooter = new R.Cuboid(0.39, 0.5, 0.95);
 const count = {
   tiles: w.tiles.loaded.size, show, chunks: 0, buildings: 0, shopTagged: 0, footprintM2: 0,
@@ -42,14 +48,14 @@ const count = {
   buildingColliderTriangles: 0, fronts: 0, bays: 0, pillars: 0, pillarFaceHit: 0,
   ownChunkRearHit: 0, ownChunkPillarHit: 0, bayRearHit: 0, soffitHit: 0, bayEnter: 0, insideSweep: 0, throughSweep: 0, behindPillars: 0, eitherSweep: 0,
   openEnds: 0, sharedWalls: 0, sharedSweep: 0, twoOpenEnds: 0,
-  entryGuides: 0, guideSweep: 0, recoveredEntries: 0, shopPanels: 0, homePaths: 0,
+  pathCandidates: 0, pathPass: 0, pathRecovered: 0, entryGuides: 0, guideSweep: 0, recoveredEntries: 0, shopPanels: 0, homePaths: 0,
   horizontal: { faces: 0, clear: 0 }, vertical: { faces: 0, clear: 0 },
   scooterRows: 0, scooterSlots: 0, paintedRows: 0, paintedSlots: 0, occupiedSlots: 0,
   paintedWithModel: 0, paintedWithScooterBox: 0, byDepth: {},
 };
 const widths = [], clearance = [], depths = [], stallSizes = [];
 const sections = ['cx,cz,buildings,footprint_m2,wallSection_m2,upperSection_m2,residentialPortals,shops'];
-const entries = ['cx,cz,building,roadId,bay,x,z,centerPass,offsetM,offsetPass'];
+const entries = ['cx,cz,building,roadId,bay,x,z,centerPass,offsetM,offsetPass,via,sourceBay,pathPass,sourceId,firstObstacle,obstacleChunk,obstacleBuildings'];
 const fronts = ['cx,cz,building,roadId,x,z,width_m,depth_m,bays,rearHits,pillarHits,entries,insideSweep,throughSweep,behindPillars,normalX,normalZ,openStart,openEnd,sharedSweepAtEnd'];
 const parking = ['cx,cz,x,z,width_m,depth_m,blocked,colliderKind'];
 const obscured = ['cx,cz,orientation,x,y,z,nx,nz'];
@@ -67,7 +73,7 @@ function sweep(p, q) {
   return Number(!pw.world.castShape(p, identity, delta, walker, 0, 1, true));
 }
 
-function inspectShop(c, surface, f, building) {
+function inspectShop(c, surface, f, building, shops) {
   const [x,z] = f.a, dx = f.b[0]-x, dz = f.b[1]-z, len = Math.hypot(dx,dz);
   const inward = { x: -f.normal[0], y: 0, z: -f.normal[1] };
   function point(s, d, height = 0.90) {
@@ -98,8 +104,24 @@ function inspectShop(c, surface, f, building) {
     if (offset) count.entryGuides++;
     count.guideSweep += diverted;
     if (!straight) count.recoveredEntries += diverted;
+    // 避免把只走到其他開間、或只能單向穿過的走道算成可進入。
+    const clear = pts => {
+      const line = pts.map(([x,z])=>({x,z,y:surface.sampleY(x,z)+.9}));
+      const pass = (p,q) => !pw.world.castShape(p,identity,{x:q.x-p.x,y:q.y-p.y,z:q.z-p.z},probe,0,1,true);
+      return line.every((q,i)=> !i || (pass(line[i-1],q) && pass(q,line[i-1])));
+    };
+    if (findPath && !straight && !diverted) {
+      const plan = findPath(f,i,shops,clear);
+      if (plan) routes.push(plan);
+    }
+    const route = f.entryRoutes?.[i];
+    const pathPass = route ? Number(clear(route.points)) : 0;
+    if (route) count.pathCandidates++;
+    count.pathPass+=pathPass;
+    if (!straight && !diverted) count.pathRecovered+=pathPass;
+    const cause = !straight && !diverted ? obstacles.scan(point(s,-0.7),point(s,f.depth-0.35),f.id) : ['','',''];
     const origin = point(s,0);
-    entries.push([c.cx,c.cz,f.id,f.roadId,i+1,round(origin.x),round(origin.z),straight,round(offset),offset?diverted:''].join(','));
+    entries.push([c.cx,c.cz,f.id,f.roadId,i+1,round(origin.x),round(origin.z),straight,round(offset),offset?diverted:'',route?.via??'',route?route.sourceBay+1:'',route?pathPass:'',route?.sourceId??'',...cause].join(','));
   }
   // 1.70 m 高、Ø0.60 m 膠囊。內部掃掠與穿越兩端牆的掃掠是不同問題。
   const along = s => point(s,f.depth/2);
@@ -286,6 +308,7 @@ function prepare(c) {
   count.buildingColliderTriangles += m.buildings.index.length/3;
   if (m.roadDeckCollision) bodies.push(addStaticRoadDeck(pw,m.roadDeck.position,m.roadDeckCollision));
   bodies.push(addStaticFurniture(pw,furnitureCollision(c,w.elevation)));
+  obstacles.bind(c,bodies,m.buildings.index.length>0);
   const slots = stalls(c,surface,m.roadMarks);
   inspectScooters(c,slots);
   return { c,surface,bodies, shops:m.shopfronts ?? [], slots,
@@ -341,11 +364,11 @@ for (let cx=Math.min(...columns.keys()); cx<=Math.max(...columns.keys())+1; cx++
   pw.world.step();
   for (const { c,surface,shops,slots,signs,bodies } of cache.get(cx-1) ?? []) {
     if (previous.size) replay(c,surface,shops);
-    for (const f of shops) inspectShop(c,surface,f,bodies[0].collider(0));
+    for (const f of shops) inspectShop(c,surface,f,bodies[0].collider(0),shops);
     for (const slot of slots) inspectSlot(c,surface,slot);
     for (const sign of signs) inspectSign(c,sign);
   }
-  for (const {bodies} of cache.get(cx-2) ?? []) for (const body of bodies) removeBody(pw,body);
+  for (const {bodies} of cache.get(cx-2) ?? []) for (const body of bodies) { if(body) obstacles.release(body); removeBody(pw,body); }
   cache.delete(cx-2);
   if (cx%8 === 0) console.error('Chunks:',count.chunks,'fronts:',count.fronts);
 }
@@ -364,6 +387,7 @@ mkdirSync(out,{recursive:true});
 for (const [name,rows] of Object.entries({...(count.pinned?{pinned}:{}),entries,fronts,parking,obscured,sections})) {
   writeFileSync(join(out,name+'.csv'),rows.join('\n')+'\n');
 }
+if (findPath) writeFileSync(join(out,'routes.json'),JSON.stringify(routes,null,2)+'\n');
 const summary = JSON.stringify(count,null,2);
 writeFileSync(join(out,'summary.json'),summary+'\n');
 console.log(summary);

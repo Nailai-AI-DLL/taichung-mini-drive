@@ -2,9 +2,20 @@
 // 此處是平面候選篩選，跨格障礙與實際高差由 frontage-space 的 Rapier 掃掠另行驗證。
 import type { ChunkSrc } from '../chunks';
 import { BUS_POLE_HIT_R, LIGHT_HIT_R, SIGNAL_HIT_R, TREE_HIT_R, furnitureShow } from '../../config/furniture';
+import { routePoints, signature, type RoutePlan } from './entry-routes';
+import arcadeRoutes from './arcade-routes.json';
 import { clearBox, type ShopFront } from './frontage';
 import { inRect, pointInPolygon, type Pt } from './geom';
 import type { MeshBuilder } from './mesh';
+
+// 由 frontage-space.mjs --plan 的靜態碰撞掃掠產生。避免逐格遍歷整張地圖的所有門面。
+const byBuilding = new Map<number, RoutePlan[]>();
+for (const row of arcadeRoutes as RoutePlan[]) {
+  const id = Number(row.target.split('/')[0]);
+  const rules = byBuilding.get(id) ?? [];
+  rules.push(row);
+  byBuilding.set(id, rules);
+}
 
 export function addEntryGuides(
   m: MeshBuilder,
@@ -81,6 +92,46 @@ export function addEntryGuides(
           );
           break search;
         }
+    }
+  }
+
+  // 不改動直行或偏移量。鋪設導引磚的範圍僅限簷下，其他側的牆尚未開通時不復原。
+  const inlays = new Set<string>();
+  for (const shop of fronts) {
+    const plans = byBuilding.get(shop.id);
+    if (!plans) continue;
+    for (const plan of plans) {
+      if (signature(shop) !== plan.target) continue;
+      const source = plan.source === plan.target ? shop : fronts.find((s) => signature(s) === plan.source);
+      if (!source || Math.abs(source.baseY - shop.baseY) > 0.15) continue;
+      const points = routePoints(shop, source, plan);
+      // 建物依中心分格，輪廓與實體可能跨過格界。導引跟隨同一棟的網格及卸載週期。
+      if (!points) continue;
+      (shop.entryRoutes ??= {})[plan.bay] = { via: plan.via, sourceId: source.id, sourceBay: plan.sourceBay, points };
+      for (let i = 1; i < points.length; i++) {
+        const [x, z] = points[i - 1],
+          dx = points[i][0] - x,
+          dz = points[i][1] - z;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.01) continue;
+        const u = dx / len,
+          v = dz / len;
+        const at = (t: number, w: number): Pt => [x + u * t - v * w, z + v * t + u * w];
+        const entry =
+          i === 1 ? (1.5 * len) / (source.depth - (plan.via === 'offset' ? 0.35 : source.depth / 2) + 1.5) : 0;
+        for (let t = entry + 0.16; t + 0.12 < len; t += 0.34) {
+          const key = at(t, 0)
+            .map((n) => Math.round(10 * n))
+            .join('/');
+          if (inlays.has(key)) continue;
+          inlays.add(key);
+          m.flatPolygon(
+            [at(t - 0.12, -0.11), at(t - 0.12, 0.11), at(t + 0.12, 0.11), at(t + 0.12, -0.11)],
+            y + 0.002,
+            [172, 151, 120],
+          );
+        }
+      }
     }
   }
 }

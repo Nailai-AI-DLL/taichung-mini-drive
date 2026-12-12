@@ -14,6 +14,7 @@ import {
   type World,
 } from '../world/chunks';
 import { centroid, type Pt, type Rect } from '../world/gen/geom';
+import { replaceArcadeTile } from '../world/gen/arcade-links';
 import {
   QUANT,
   type WorldBuilding,
@@ -332,6 +333,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
     const rings = b.rings.map(toPts);
     const c = atInTile(centroid(rings[0]));
     if (!c) continue;
+    if (!c.buildings.length && !c.frontageContext) c.frontageContext = world.frontageAtEmpty?.get(c.key);
     c.buildings.push({
       id: b.id,
       h: b.h / 10,
@@ -425,8 +427,10 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
       else touched.push(key);
     }
   }
-  bindFrontageTiles(touched.map(key => world.chunks.get(key)!), size, tileSize);
-  return touched;
+  const cells = touched.map(key => world.chunks.get(key)!);
+  bindFrontageTiles(cells, size, tileSize);
+  const adjacent = replaceArcadeTile(world, tileSize, tile.tx, tile.tz, cells);
+  return [...new Set([...touched, ...adjacent])];
 }
 
 /**
@@ -462,7 +466,8 @@ export function unloadWorldTile(world: World, tx: number, tz: number, tileSize =
       if (!world.elevation && isChunkEmpty(c)) world.chunks.delete(key);
     }
   }
-  return affected;
+  const adjacent = replaceArcadeTile(world, tileSize, tx, tz);
+  return [...new Set([...affected, ...adjacent])];
 }
 
 export interface TileStreamerOptions {

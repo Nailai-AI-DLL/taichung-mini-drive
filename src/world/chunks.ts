@@ -22,6 +22,7 @@ import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrud
 import { addEntryGuides } from './gen/entry-guides';
 import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
+import { connectArcadeLinks, registerArcadeWorld } from './gen/arcade-links';
 import { addRoofProps } from './gen/roof-props';
 import { addBox, addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
 import { PROP_TREE_SCALE, propsMode } from '../config/props';
@@ -130,6 +131,7 @@ export interface ChunkMeshes {
   roofProps: MeshArrays;
   /** 經街道與建築輪廓檢查的可用店面。只供近景立面配件使用。 */
   shopfronts?: ShopFront[];
+  arcadePeers?: Set<string>;
   /** 街道傢俱(行道樹、路燈、號誌桿、機車):和建築同材質一起畫;碰撞不用這個網格,改用 furnitureCollision 的簡單形狀(0015 §11.6) */
   furniture: MeshArrays;
   /** 各桿六個燈片在傢俱網格內的起始頂點，順序對應 furniture.signals。 */
@@ -159,6 +161,8 @@ export interface World {
   roads: RoadWay[];
   chunkSize: number;
   chunks: Map<string, ChunkSrc>;
+  /** 骨架中本身空白的格子。只保留它引用的骨架路段，等建物磚抵達時還原臨街條件。 */
+  frontageAtEmpty?: Map<string, RoadPiece[]>;
   /** 分區按需載入目錄(從 index.json 載入時啟用;單檔 world.json 模式為 undefined) */
   tiles?: WorldTileCatalog;
   /** 3D 地形高程取樣器(從 elevation.json 載入時啟用;未提供時為平面模式 y = 0) */
@@ -367,11 +371,17 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
       at(p).furniture.scooters.push({ p, a: fu.scooters[i + 2] / 1000, n: fu.scooters[i + 3], f: fu.scooters[i + 4] / 1000 });
     }
   }
-  // 沒有任何內容的格子不保留
+  // 沒有任何內容的格子不保留。外圍建物形心可能落在圖框外的空格，須保留其鄰路。
+  const frontageAtEmpty = new Map<string, RoadPiece[]>();
   for (const [k, c] of chunks)
-    if (!c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
+    if (!c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
+      if (c.frontageContext) frontageAtEmpty.set(k, c.frontageContext);
+      chunks.delete(k);
+    }
   bindFrontageTiles(chunks.values(), size);
-  return { json, roads, chunkSize: size, chunks, elevation };
+  const world = { json, roads, chunkSize: size, chunks, elevation, frontageAtEmpty };
+  if (json.buildings.length) registerArcadeWorld(world, FRONTAGE_TILE_SIZE);
+  return world;
 }
 
 /** 街道細節分格:依包圍盒放進經過的每一格(標線平移 ≤ 半個路寬、分隔島半寬、枕木紋範圍都在 pad 內) */
@@ -659,7 +669,8 @@ function buildingPlan(bd: Building, street?: FrontageSource) {
 }
 
 /** 先確定同一批的開口、高程與預算，才有足夠資訊配對共有壁。順序按建物紀錄，不以可能重複的 id 查找。 */
-export function planBuildings(buildings: readonly Building[], streets: FrontageIndex, elevation?: ElevationSampler, cell?: ChunkSrc) {
+export function planBuildings(buildings: readonly Building[], streets: FrontageIndex, elevation?: ElevationSampler,
+  cell?: ChunkSrc, canJoin?: false | ((key: string) => boolean)) {
   const plans = buildings.map(bd => {
     const terrain = elevation && buildingElevationRange(bd.rings[0], elevation, centroid(bd.rings[0]));
     // 坡地基座高差大時不挖水平門廊，避免低側懸高與高側入口被埋住。
@@ -669,6 +680,15 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
   });
   streets.connectShops();
   if (cell) connectTileShops(cell, buildings, streets, elevation);
+  if (cell && canJoin !== false && streets.shopfronts.length) {
+    connectArcadeLinks(cell, buildings, streets, other => {
+      const roads = other.roads.filter(r => !r.elev?.some(y => y > 0.05));
+      const index = new FrontageIndex(roads.concat(other.frontageContext ?? []), other.buildings);
+      // 保留另一側同格、同磚的既有配對，不遞迴探索下一張圖磚。
+      planBuildings(other.buildings, index, elevation, other, false);
+      return index;
+    }, furnitureCollision, canJoin);
+  }
   return plans;
 }
 
@@ -686,6 +706,7 @@ export function buildChunk(
   elevation?: ElevationSampler,
   sunkHoles: readonly Pt[][] = [],
   worldBounds?: readonly [number, number, number, number],
+  canJoin?: (key: string) => boolean,
 ): ChunkMeshes {
   const road = hexToRgb(PALETTE.road);
   const sidewalk = hexToRgb(PALETTE.sidewalk);
@@ -720,7 +741,7 @@ export function buildChunk(
 
   // 1. 地面底層(renderOrder = 1, depthWrite = false):嚴格依 綠地/球場 → 水面/水道 → 人行道 → 路緣石 繪製（確保公園內湖泊如日月湖永遠浮於草坪上方）
   const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
-  const plans = streets ? planBuildings(c.buildings, streets, elevation, c) : [];
+  const plans = streets ? planBuildings(c.buildings, streets, elevation, c, canJoin) : [];
   const gBase = new MeshBuilder();
   // 先鋪入口，公園、水面、步道與道路維持原有繪製優先序。
   if (streets) addForecourts(gBase, streets.forecourts, c.rect, Y_AREA);
@@ -881,6 +902,7 @@ export function buildChunk(
     buildings: b.toArrays(),
     roofProps: props.toArrays(),
     ...(streets?.shopfronts.length && { shopfronts: streets.shopfronts }),
+    ...(streets?.arcadePeers && { arcadePeers: streets.arcadePeers }),
     landmarkSolids,
     roadDeck: roadDeckArr,
     roadDeckCollision,

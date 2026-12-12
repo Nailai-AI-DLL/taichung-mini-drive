@@ -37,6 +37,8 @@ export interface ShopFront {
   openStart?: true;
   /** 每開間從中點往 b 的入口候選偏移量（公尺），0 表示未另鋪入口。 */
   entryOffsets?: number[];
+  /** 雙向掃掠通過的補充路線。可由同店其他開間或已開通的共有壁進入。 */
+  entryRoutes?: Record<number, { via: 'offset' | 'sibling' | 'shared'; sourceId: number; sourceBay: number; points: Pt[] }>;
   openEnd?: true;
 }
 
@@ -119,6 +121,8 @@ export class FrontageIndex {
   private used = 0;
   readonly forecourts: Forecourt[] = [];
   readonly shopfronts: ShopFront[] = [];
+  /** 已通過配對的跨圖磚夥伴，交由串流在同一幀切換兩側。 */
+  arcadePeers?: Set<string>;
   private candidates: Candidate[] = [];
 
   constructor(roads: readonly Street[], buildings: readonly Block[] = []) {
@@ -268,14 +272,21 @@ export class FrontageIndex {
     shared.connectShops();
   }
 
-  /** 一個端點只接受一對相鄰商店。兩側必須同磚、同路、同深，沿同一條實際共有壁。
-   * 不跨圖磚猜測未載入的鄰棟，也不在牆間有空隙或重疊時加橋接面。 */
-  connectShops() {
+  /** 跨磚只嘗試指定接點，不讓鄰棟的其他角點搶走原有配對。 */
+  connectAcross(other: FrontageIndex, blocks: readonly Block[], point: string) {
+    const shared = new FrontageIndex([], blocks);
+    shared.candidates = this.candidates.concat(other.candidates);
+    shared.connectShops(point);
+  }
+
+  /** 一個端點只接受一對相鄰商店。兩側必須同路、同深，沿同一條實際共有壁。 */
+  connectShops(only?: string) {
     const points = new Map<string, { start?: Candidate; end?: Candidate; ambiguous?: boolean }>();
     for (const c of this.candidates) {
       for (const end of ['start', 'end'] as const) {
         const [x, z] = end === 'start' ? c.shop.a : c.shop.b;
         const k = x + ',' + z;
+        if (only !== undefined && k !== only) continue;
         const pair = points.get(k) ?? {};
         if (pair[end]) pair.ambiguous = true;
         pair[end] = c;
