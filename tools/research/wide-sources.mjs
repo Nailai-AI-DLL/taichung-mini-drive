@@ -1,6 +1,7 @@
 // node --import tsx tools/research/wide-sources.mjs <current.csv> <profiles.jsonl> <out-dir>
 // 以 R0002 三站法線直接切 R0003 向量與遊戲 XZ 三角形，保留每個連續區間。
 // 僅診斷來源，不影響原斷面判準。線上正方向 (dz, -dx)，範圍 ±60 m，單位公尺。
+import { hit, interval, merge } from './mesh-cuts.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,14 +52,7 @@ assert.equal(d.readInt32LE(108), 15);
 assert.equal(d.length, 108 + d.readInt32BE(104) * 2);
 const parts = d.readInt32LE(144), count = d.readInt32LE(148), start = 152 + parts * 4;
 
-// 半開交點避免碰到頂點時重複計數。負向 60 m 外的交點仍影響第一個區間的內外關係。
-function hit(q, x, z, X, Z) {
-  const a = (x - q.x) * q.v - (z - q.z) * q.u;
-  const b = (X - q.x) * q.v - (Z - q.z) * q.u;
-  if ((a >= 0) === (b >= 0)) return;
-  const t = a / (a - b);
-  return (x - q.x + (X - x) * t) * q.u + (z - q.z + (Z - z) * t) * q.v;
-}
+// 負向 60 m 外的交點仍影響第一個區間的內外關係。
 for (let p = 0; p < parts; p++) {
   const first = d.readInt32LE(152 + 4 * p), end = p === parts - 1 ? count : d.readInt32LE(156 + 4 * p);
   let x, z;
@@ -104,20 +98,6 @@ if (existsSync(AUDIT)) {
     (id, count, iqr) => observations.set(id, {count, iqr}));
   assert.deepEqual(JSON.parse(JSON.stringify(replay)), items, '道路校正重播不一致');
 }
-function interval(q, mesh, out) {
-  if (!mesh?.index.length) return;
-  const p = mesh.position, idx = mesh.index;
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = 3 * idx[i], b = 3 * idx[i+1], c = 3 * idx[i+2];
-    const x = p[a], z = p[a+2], X = p[b], Z = p[b+2], xx = p[c], zz = p[c+2];
-    if (Math.max(x,X,xx) < q.x-60 || Math.min(x,X,xx) > q.x+60 ||
-        Math.max(z,Z,zz) < q.z-60 || Math.min(z,Z,zz) > q.z+60) continue;
-    const h = [hit(q,x,z,X,Z), hit(q,X,Z,xx,zz), hit(q,xx,zz,x,z)].filter(v => v !== undefined);
-    if (h.length !== 2) continue;
-    const lo = Math.max(-60, Math.min(...h)), hi = Math.min(60, Math.max(...h));
-    if (hi > lo) out.push([lo, hi]);
-  }
-}
 
 // 與 road-sections.mjs 相同的合成，另以原始標線重建 full，檢查雙黃補面。
 // 分別建立每條路的柏油以歸屬來源。人行道必須整格生成，否則鄰幅偵測會失效。
@@ -162,15 +142,6 @@ for (const c of w.chunks.values()) {
   }
 }
 
-// 只消除浮點數接縫，不以幹道寬度填平空地。
-function merge(arr) {
-  const out = [];
-  for (const [a,b] of arr.sort((a,b) => a[0] - b[0])) {
-    if (!out.length || out.at(-1)[1] < a - 0.003) out.push([a,b]);
-    else out.at(-1)[1] = Math.max(out.at(-1)[1], b);
-  }
-  return out;
-}
 const rows = [['id','road','ds','x','z','nominal','raster_ref','raster_game','raster_error',
   'ref_intervals','game_intervals','asphalt','sidewalk_and_curb_base','median_layer','junctions','osm_asphalt','audit_stations']];
 const fmt = a => a.map(([l,h]) => l.toFixed(2)+'..'+h.toFixed(2)).join(' | ');

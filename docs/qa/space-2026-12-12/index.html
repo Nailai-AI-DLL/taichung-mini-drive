@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中街道斷面對照｜MINI 兜風</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f2ea;color:#132e32;font:15px/1.6 system-ui,"PingFang TC",sans-serif}
+main{max-width:1250px;margin:auto;padding:32px 4% 48px}header,nav,.row,.choices,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,.row{justify-content:space-between}header{border-top:4px solid #133d40;padding:17px 0}h1,h2,p,figure{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:.04em}
+small,.meta{font-size:13px;color:#496369}header small{letter-spacing:.12em;font-weight:700}a{color:#045f60}button,select{font:inherit;color:inherit;border:1px solid #bdc9c7;background:#fff;border-radius:7px;padding:7px 12px;max-width:100%;cursor:pointer}
+select{flex:1;min-width:0}button:hover,button[aria-pressed=true]{color:white;background:#145a5b;border-color:#145a5b}
+nav{margin:15px 0 9px}.choices button{font-size:14px;padding:5px 10px}.body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin:22px 0}
+article,aside{min-width:0;border-radius:13px;border:1px solid #dde3df;background:#fff;padding:20px}h2{font-size:22px}
+#station{margin:14px 0}svg{display:block;width:100%;background:#f7f9f7;border-radius:9px}
+.legend{margin:10px 0 15px;font-size:13px}i{width:11px;height:11px;background:var(--c);display:inline-block;margin-right:4px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 1px;border-bottom:1px solid #e4e9e7;text-align:right}th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:#486269}td:last-child{font-weight:650}strong{color:#8b401d}#match{font-size:14px;padding:12px 0}
+#explain{background:#f5f1e5;border-left:3px solid #ca702c;padding:12px}aside h2{margin-bottom:12px}img{display:block;width:100%;border-radius:7px}figcaption{font-size:13px;color:#496369;margin:6px 0 12px}
+footer{border-top:1px solid #a2b0ae;padding:14px 0;color:#455c60;font-size:14px}
+@media(max-width:850px){.body{grid-template-columns:1fr}main{padding:16px 12px}article,aside{padding:14px}nav select{flex-basis:100%}nav button{flex:auto}td,th{font-size:13px}#match{font-size:13px}.legend{gap:6px}}
+</style>
+<main>
+<header><div><small>MINI 兜風　 /　台中　 /　5A ＋ 5B</small><h1>道路與建築有多近？</h1></div><a href="../2026-12-12-space.md">完整量測報告 ↗</a></header>
+<p>同一位置、同一比例，比較市府路面與建物輪廓，以及遊戲中的道路和建築。距離以公尺計。</p>
+<nav><select id="location" aria-label="選取道路與斷面"></select><button id="prev">← 前一處</button><button id="next">下一處 →</button></nav>
+<div class="choices" id="jump"></div>
+<div class="body"><article>
+<div class="row"><h2 id="name"></h2><span class="meta" id="tag"></span></div>
+<div class="meta" id="position"></div>
+<div class="row" id="station"><div class="choices"><button>−6 m</button><button>中點</button><button>＋6 m</button></div><button id="zoom">檢視左右各 60 m</button></div>
+<svg id="axis" viewBox="0 0 600 210" role="img" aria-label="沿法向由左至右的建築與路面分布"></svg>
+<div class="legend"><span><i style="--c:#21857b"></i>市府路面</span><span><i style="--c:#263c52"></i>柏油</span><span><i style="--c:#adc9d1"></i>路緣等</span><span><i style="--c:#c7945a"></i>建物</span><span><i style="--c:#c4312f"></i>投影交疊</span></div>
+<table><thead><tr><th>單站量測</th><th>市府</th><th>遊戲</th><th>遊戲 − 市府</th></tr></thead><tbody id="numbers"></tbody></table>
+<p id="match"></p><p id="explain"></p>
+</article><aside><h2>現有遊戲畫面</h2><div id="images"></div><p class="meta">機位固定在中點附近，朝向與斷面一致。切換前後站僅更新幾何資料。按照片可開原圖。</p></aside></div>
+<footer>內側兩條短線標示所選路廊的外緣，中央虛線為 R0002 中心。圖面按實際區間繪製，跨過分隔帶或空隙時，外寬可能大於各區間的長度總和。左右依道路方向判定。<br>
+兩份資料均從中心向外量至第一棟，最遠至市府外緣再加 30 m，並以中心外 60 m 為限。負間距表示平面投影交疊。來源不同時僅供定位。市府路面資料沒有獨立柏油層，建物輪廓不等於一樓騎樓內牆。<br>
+<a href="service-overlap.csv">巷道交疊 CSV</a>　<a href="spacing.csv">全圖單側 CSV</a>　<a href="wall-width.csv">雙側比例 CSV</a>　<a href="wide-vector.csv">寬路向量 CSV</a>　<a href="frontage/summary.json">騎樓與停車格</a></footer>
+</main>
+<script src="profiles.js"></script>
+<script>
+const el=id=>document.getElementById(id), select=el('location');
+const keySites=new Map([[101211,'合江街偏移'],[12471,'敦化路過窄'],[100158,'文心路側道'],[64709,'雙十路支路'],[101793,'臺灣大道巷弄'],[15791,'大福街水道']]);
+const ids=[...keySites.keys()];
+streets.sort((a,b)=>(ids.includes(a.id)?ids.indexOf(a.id):1000+a.id)-(ids.includes(b.id)?ids.indexOf(b.id):1000+b.id));
+for(const p of streets)select.add(new Option(p.road+'　'+p.district+'　#'+p.id+(p.photos.over?'　· 有圖':''),p.id));
+for(const [id,title] of keySites){
+ const b=document.createElement('button');b.textContent=title;b.value=id;b.onclick=()=>show(id);el('jump').append(b);
+}
+const buttons=Array.from(document.querySelectorAll('#station .choices button'));
+let station=1,expanded=false;
+buttons.forEach((b,i)=>b.onclick=()=>{station=i;draw()});
+el('zoom').onclick=()=>{expanded=!expanded;draw()};
+select.onchange=()=>show(select.value);
+el('prev').onclick=()=>show(streets[(select.selectedIndex-1+streets.length)%streets.length].id);
+el('next').onclick=()=>show(streets[(select.selectedIndex+1)%streets.length].id);
+function show(id){
+ select.value=streets.some(s=>s.id===+id)?+id:101211;
+ station=1;expanded=false;draw();
+ const pics=el('images'),p=streets[select.selectedIndex];pics.replaceChildren();
+ for(const [key,path] of Object.entries(p.photos)){
+  const fig=document.createElement('figure'),link=document.createElement('a'),img=document.createElement('img'),caption=document.createElement('figcaption');
+  link.href=path;link.target='_blank';link.rel='noopener';img.src=path;
+  caption.textContent=img.alt=p.road+'　'+(key==='over'?'上視':'地面視角');link.append(img);fig.append(link,caption);pics.append(fig);
+ }
+ if(!pics.children.length)pics.textContent='此處保留幾何量測，未拍攝固定視角。選單中標有「有圖」的地點可比對遊戲畫面。';
+}
+const f=x=>x===null?'—':Math.abs(x)<.005?'0.00':x.toFixed(2);
+const width=a=>a[1]-a[0];
+function draw(){
+ const p=streets[select.selectedIndex],s=p.stations[station],l=s.left,r=s.right;
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===station));
+ for(const b of el('jump').children)b.setAttribute('aria-pressed',b.value===select.value);
+ el('name').textContent=p.road;
+ el('tag').textContent=p.district+'　#'+p.id+'　'+(p.vector?'向量複驗':'光柵路面');
+ el('position').textContent='名義寬 '+p.nominal+' m　X '+f(s.x)+'　Z '+f(s.z)+(p.status==='ok'?'':'　· 寬度不穩，另列');
+ el('zoom').textContent=expanded?'回到局部':'檢視左右各 60 m';
+ const max=expanded?60:Math.min(60,Math.max(12,Math.ceil(Math.max(...[...s.ref,...s.street].map(Math.abs),l.refFace,l.gameFace,r.refFace,r.gameFace)*1.22/6)*6));
+ const x=t=>300-t*280/max;
+ let svg='<defs><clipPath id="cut"><rect x="20" y="0" width="560" height="210"/></clipPath></defs>';
+ const text=(u,y,v,anchor='middle')=>'<text x="'+u+'" y="'+y+'" text-anchor="'+anchor+'" font-size="17" fill="#2a4449">'+v+'</text>';
+ const line=(u,y,h,a='')=>'<path d="M '+u+' '+y+' v '+h+'" stroke="#38565b" stroke-width="1.4" '+a+'/>';
+ for(const [side,at] of [['左',20],['右',580]])svg+=text(at,22,side);
+ for(const step of [-2,-1,0,1,2])svg+=text(300+112*step,22,step?Number((Math.abs(step)*max*.4).toFixed(1))+' m':'0');
+ svg+='<g clip-path="url(#cut)">';
+ for(const [y,label,road,base,pave,buildings] of [[63,'市府',s.ref,s.surface,[],s.govBuildings],[148,'遊戲',s.street,s.other,s.asphalt,s.gameBuildings]]){
+  const rect=(a,b,fill)=>'<rect x="'+x(b)+'" y="'+y+'" width="'+(x(a)-x(b))+'" height="39" fill="'+fill+'"/>';
+  svg+=text(21,y-9,label,'start')+text(579,y-9,'外寬 '+f(width(road))+' m','end')+rect(-max,max,'#e6ebe7');
+  for(const [a,b] of base)svg+=rect(a,b,y===63?'#21857b':'#adc9d1');
+  for(const [a,b] of pave)svg+=rect(a,b,'#263c52');
+  for(const [a,b] of buildings)svg+=rect(a,b,'#c7945a');
+  for(const [a,b] of buildings)for(const [c,d] of [...base,...pave])if(a<d && b>c)svg+=rect(Math.max(a,c),Math.min(b,d),'#c4312f');
+  for(const t of road)svg+=line(x(t),y-5,50);
+ }
+ el('axis').innerHTML=svg+line(300,30,170,'stroke-dasharray="4 4"')+'</g>';
+ const sum=(a,b)=>a===null||b===null?null:a+b;
+ const refWidth=sum(l.refFace,r.refFace),gameWidth=sum(l.gameFace,r.gameFace);
+ const numbers=el('numbers');numbers.replaceChildren();
+ for(const [k,a,b] of [['道路外寬',width(s.ref),width(s.street)],['左側間距',l.refGap,l.gameGap],['右側間距',r.refGap,r.gameGap],['兩側樓距',refWidth,gameWidth],['道路占比 (%)',refWidth?width(s.ref)/refWidth*100:null,gameWidth?width(s.street)/gameWidth*100:null]]){
+  const tr=numbers.insertRow(),d=a===null||b===null?null:b-a;
+  for(const str of [k,f(a),f(b),(d>0.005?'+':'')+f(d)])tr.insertCell().textContent=str;
+ }
+ const names={same:'同來源',different:'不同來源',axis:'建物跨軸',referenceOnly:'僅市府有建物',gameOnly:'僅遊戲有建物',neither:'未命中建物'};
+ el('match').textContent='左側 '+names[l.category]+'　/　右側 '+names[r.category]+'。占比差以百分點計。';
+ el('explain').textContent=({
+ 101211:'中點總寬相同，路軸偏右。以三角形複驗，中點柏油與右側建物重疊 5.21 m。請對照地面視角。',
+ 100158:'右方獨立柏油為停車場通道。原量測跨過空隙，把通道計入總寬。主路外緣單獨計算時接近參照。',
+ 64709:'切到 ＋6 m 可見住宅支路被併入。此斷面已排除於整體統計。',
+ 101793:'中點左側建物與道路外緣同時移動約 3 m，單看間距容易忽略這兩項偏移。',
+ 15791:'水道分隔兩幅道路，原規則只抓到其中一幅。請勿把缺口視為應鋪柏油的面積。'
+ })[p.id]??(l.gameGap<-.5||r.gameGap<-.5?'遊戲建物與所選道路外緣有投影交疊。中點的柏油與距地 1 m 牆面複驗見下方 CSV。':
+ !refWidth||!gameWidth?'搜尋範圍內缺少一側或兩側建物，無法推算兩側樓距。':'間距變化等於建物邊界向外移動量減去路緣向外移動量。逐站比較可檢查結論是否穩定。');
+}
+show(location.hash.slice(1));
+window.onhashchange=()=>show(location.hash.slice(1));
+</script>
+</html>

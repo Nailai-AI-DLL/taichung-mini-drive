@@ -1,0 +1,114 @@
+{
+  "tiles": 134,
+  "show": {
+    "trees": true,
+    "scooters": false
+  },
+  "chunks": 1719,
+  "buildings": 283706,
+  "shopTagged": 36819,
+  "footprintM2": 28876465.245,
+  "wallSectionHeightM": 1.5,
+  "upperSectionHeightM": 2.55,
+  "wallSectionM2": 28564353.513,
+  "upperSectionM2": 28791040.178,
+  "residentialPortals": 22668,
+  "sourceSigns": 45304,
+  "buildingColliderTriangles": 8671424,
+  "fronts": 16691,
+  "bays": 26588,
+  "pillars": 9897,
+  "pillarFaceHit": 9818,
+  "ownChunkRearHit": 26340,
+  "ownChunkPillarHit": 9827,
+  "bayRearHit": 26253,
+  "soffitHit": 26572,
+  "bayEnter": 26221,
+  "insideSweep": 14586,
+  "throughSweep": 0,
+  "behindPillars": 16622,
+  "eitherSweep": 16622,
+  "horizontal": {
+    "faces": 23661,
+    "clear": 23158
+  },
+  "vertical": {
+    "faces": 90608,
+    "clear": 89626
+  },
+  "scooterRows": 32178,
+  "scooterSlots": 184007,
+  "paintedRows": 1899,
+  "paintedSlots": 10858,
+  "occupiedSlots": 10,
+  "byDepth": {
+    "1.75": {
+      "fronts": 11315,
+      "bays": 17265,
+      "pillars": 5950,
+      "pillarFaceHit": 5902,
+      "bayRearHit": 17073,
+      "bayEnter": 17061,
+      "insideSweep": 11267,
+      "throughSweep": 0,
+      "behindPillars": 11268,
+      "eitherSweep": 11268
+    },
+    "1.05": {
+      "fronts": 5376,
+      "bays": 9323,
+      "pillars": 3947,
+      "pillarFaceHit": 3916,
+      "bayRearHit": 9180,
+      "bayEnter": 9160,
+      "insideSweep": 3319,
+      "throughSweep": 0,
+      "behindPillars": 5354,
+      "eitherSweep": 5354
+    }
+  },
+  "percentilesM": {
+    "p": [
+      0,
+      5,
+      50,
+      95,
+      100
+    ],
+    "frontWidth": [
+      2.555,
+      3.2,
+      4.604,
+      16.447,
+      27.99
+    ],
+    "rearHitDepth": [
+      1.027,
+      1.05,
+      1.75,
+      1.75,
+      1.75
+    ],
+    "headroom": [
+      2.264,
+      2.332,
+      2.391,
+      2.621,
+      2.949
+    ],
+    "slotWidth": [
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "slotDepth": [
+      1.94,
+      1.94,
+      1.94,
+      1.94,
+      1.94
+    ]
+  }
+}
