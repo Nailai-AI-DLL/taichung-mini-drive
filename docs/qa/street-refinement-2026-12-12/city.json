@@ -1,0 +1,20 @@
+{
+  "sha256": "446589e01246cbbfe826a01e2ef7de7ff26292ef2a026bd364fa5caf67e38698",
+  "chunks": 1719,
+  "detailed": 1273,
+  "shops": 16675,
+  "bays": 26554,
+  "headers": 23632,
+  "boards": 45267,
+  "lights": 3328,
+  "red": 4255,
+  "yellow": 2631,
+  "stalls": 10822,
+  "pits": 7858,
+  "triangles": 199460,
+  "maxTrianglesPerChunk": 272,
+  "testedVertices": 324838,
+  "insideRoad": 0,
+  "inCrossing": 0,
+  "inJunction": 0
+}

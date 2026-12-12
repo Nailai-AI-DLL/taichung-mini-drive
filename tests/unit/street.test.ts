@@ -1,6 +1,7 @@
 // 街道細節(decisions/0015):標線規則、路口範圍、分隔島,以及範圍 A 樣張區的實際資料。
 // 實際資料的測試需要先建置:npm run map:build:range-a
 import { describe, expect, it } from 'vitest';
+import Flatbush from 'flatbush';
 import { BAR_LEN, DOUBLE_GAP, LINE_W, STOP_CLEAR, STOP_W } from '../../src/config/street';
 import { QUANT, type WorldRoad } from '../../src/map/types';
 import { clipPolyline, type Pt } from '../../src/world/gen/geom';
@@ -498,11 +499,15 @@ describe('範圍 A 街道細節(world.json,範圍 = meta.detailRect)', () => {
       const r = deq(j);
       return { r, minX: Math.min(...r.map((p) => p[0])), maxX: Math.max(...r.map((p) => p[0])), minZ: Math.min(...r.map((p) => p[1])), maxZ: Math.max(...r.map((p) => p[1])) };
     });
+    // 保留所有量化頂點與原本的點在多邊形內判斷。矩形索引只排除不含該點的路口。
+    const index = new Flatbush(js.length);
+    for (const j of js) index.add(j.minX, j.minZ, j.maxX, j.maxZ);
+    index.finish();
     let bad = 0, total = 0;
     for (const m of st.medians)
       for (const p of deq(m.pts)) {
         total++;
-        if (js.some((j) => p[0] >= j.minX && p[0] <= j.maxX && p[1] >= j.minZ && p[1] <= j.maxZ && pointInPolygon(p, j.r))) bad++;
+        if (index.search(p[0], p[1], p[0], p[1]).some(i => pointInPolygon(p, js[i].r))) bad++;
       }
     expect(total).toBeGreaterThan(1000);
     expect(bad / total).toBeLessThan(0.002);

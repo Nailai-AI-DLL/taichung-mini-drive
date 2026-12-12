@@ -1,5 +1,7 @@
 // node --import tsx tools/research/mark-space.mjs [輸出目錄] [--quick]
 // Inputs are read only. Output names start with mark-. No network or browser required.
+import { paintedLines } from '../../src/world/gen/painted-lines.ts';
+import { yellowAxis } from '../../src/world/gen/yellow-curves.ts';
 import { MeshBuilder } from '../../src/world/gen/mesh.ts';
 import { addStreetDetails } from '../../src/world/gen/street-details.ts';
 import { terrainSurface } from '../../src/world/gen/terrain.ts';
@@ -102,9 +104,27 @@ const ids = new Map();
 let doubleCount = 0,
   doubleLength = 0;
 const rough = [];
+const rawYellow = { samples: 0, stripsOver2cm: 0, samplesOver2cm: 0, maxCm: 0, curved: 0 };
+function measureRaw(line) {
+  const cum = cumLength(line);
+  let peak = 0;
+  for (let d = 1; d + 1 <= cum.at(-1); d++) {
+    const a = pointAt(line, cum, d - 1).p,
+      b = pointAt(line, cum, d + 1).p,
+      p = pointAt(line, cum, d).p;
+    const dev = Math.abs(cross(sub(p, a), dir(a, b)));
+    rawYellow.samples++;
+    if (dev >= 0.02) rawYellow.samplesOver2cm++;
+    peak = Math.max(dev, peak);
+  }
+  if (peak >= 0.02) rawYellow.stripsOver2cm++;
+  rawYellow.maxCm = Math.max(rawYellow.maxCm, r3(peak * 100));
+}
+stats.rawYellow = rawYellow;
 for (let sid = 0; sid < st.strips.length; sid++) {
   const s = st.strips[sid],
-    line = lineOf(s),
+    raw = lineOf(s),
+    line = yellowAxis(raw, s.m),
     cum = cumLength(line),
     len = cum.at(-1);
   const k = key(s.pts, s.m);
@@ -113,6 +133,8 @@ for (let sid = 0; sid < st.strips.length; sid++) {
   const y = s.m.filter((m) => m.c === 1 && !m.d),
     pair = y.length === 2;
   if (pair) {
+    measureRaw(raw);
+    if (line !== raw) rawYellow.curved++;
     doubleCount++;
     doubleLength += len;
     for (const i of [0, line.length - 1]) {
@@ -152,8 +174,9 @@ for (let sid = 0; sid < st.strips.length; sid++) {
       });
   }
   for (const [j, m] of s.m.entries()) {
-    const t = kind(m);
-    const o = m.o ? offsetLine(line, m.o / 100) : line;
+    const t = kind(m),
+      axis = m.c && !m.d ? line : raw;
+    const o = m.o ? offsetLine(axis, m.o / 100) : axis;
     const L = cumLength(o).at(-1);
     stats.types[t] ??= { n: 0, broken: 0, short: 0, length: 0 };
     stats.types[t].n++;
@@ -178,7 +201,7 @@ for (let sid = 0; sid < st.strips.length; sid++) {
     for (let i = 1; i < o.length; i++) {
       const a = o[i - 1],
         b = o[i],
-        rev = dot(b, a, [a[0] + line[i][0] - line[i - 1][0], a[1] + line[i][1] - line[i - 1][1]]);
+        rev = dot(b, a, [a[0] + axis[i][0] - axis[i - 1][0], a[1] + axis[i][1] - axis[i - 1][1]]);
       if (rev < -0.02) {
         stats.types[t].broken++;
         reversals.push({ type: t + '_reversed_m', value: r3(-rev), sid, other: j, ...where(mid(a, b), dir(a, b)) });
@@ -239,17 +262,16 @@ for (const [i, a] of ends.entries()) {
   }
 }
 const write = (name, data) => writeFileSync(join(out, 'mark-' + name + '.json'), JSON.stringify(data, null, 2) + '\n');
-const csv = (name, rows) => {
-  if (!rows.length) return;
-  const fields = [...new Set(rows.flatMap((x) => Object.keys(x)))];
+const csv = (name, rows, columns = []) => {
+  if (!rows.length && !columns.length) return;
+  const fields = rows.length ? [...new Set(rows.flatMap((x) => Object.keys(x)))] : columns;
   const quote = (s) => '"' + String(s ?? '').replaceAll('"', '""') + '"';
   writeFileSync(
     join(out, 'mark-' + name + '.csv'),
     '\ufeff' +
       fields.map(quote).join(',') +
       '\n' +
-      rows.map((r) => fields.map((k) => quote(r[k])).join(',')).join('\n') +
-      '\n',
+      rows.map((r) => fields.map((k) => quote(r[k])).join(',') + '\n').join(''),
   );
 };
 const desc = (a, b) => b.value - a.value;
@@ -286,7 +308,9 @@ for (const c of w.chunks.values()) {
   const pieces = [];
   let vCount = 0;
   const { minX, minZ, maxX, maxZ } = c.rect;
+  const paint = paintedLines(c.street.strips);
   for (const s of c.street.strips) {
+    const stroke = paint(s);
     const sid = ids.get(
       key(
         s.line.flat().map((v) => Math.round(v * 10)),
@@ -295,8 +319,8 @@ for (const c of w.chunks.values()) {
     );
     if (sid === undefined) throw Error('unmatched strip');
     for (const [j, m] of s.m.entries()) {
-      const off = m.o ? offsetLine(s.line, m.o / 100) : s.line;
-      for (const path of m.d ? dashes(off, DASH_ON, DASH_OFF) : clipPolyline(off, c.rect)) {
+      const runs = stroke(m);
+      for (const path of m.d ? runs : runs.flatMap((off) => clipPolyline(off, c.rect))) {
         if (m.d) {
           let x = 0,
             z = 0;
@@ -742,7 +766,7 @@ for (const [sid, s] of st.strips.entries()) {
   if (y.length !== 2) continue;
   const source = s.m.length === 2 ? 'paired' : 'twoWay',
     m = stats.doubleBase[source];
-  const line = lineOf(s),
+  const line = yellowAxis(lineOf(s), s.m),
     [left, right] = y.map((t) => offsetLine(line, t.o / 100));
   const row = { sid, source, ...counts() };
   let loc, first;
@@ -870,7 +894,21 @@ terrainStats.over10cm = triBad.filter((r) => r.value > 0.1).length;
 stats.terrain = terrainStats;
 csv('terrain', triBad.sort(desc));
 const sortedX = crossings.sort((a, b) => b.interior_m - a.interior_m);
-csv('crossings', sortedX);
+// 重跑結果為零也保留表頭，避免沿用上次的交叉明細。
+csv('crossings', sortedX, [
+  'type',
+  'value',
+  'sid',
+  'other',
+  'x',
+  'z',
+  'heading',
+  'road',
+  'osm',
+  'groundY',
+  'n',
+  'interior_m',
+]);
 csv('pavement', pavement.sort(desc));
 csv('double-gaps', gaps.sort(desc));
 csv('roughness', bends.sort(desc));

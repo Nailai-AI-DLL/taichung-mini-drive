@@ -7,9 +7,10 @@ import { ensureBridgeClearance } from '../map/bridge-profile';
 import { isInterchangeRampEnabled } from '../map/elevated';
 import { QUANT, roadWayOf, type MeshArrays, type RoadWay, type WorldJson, type WorldStreet } from '../map/types';
 import type { WorldTileCatalog } from '../map/tiles';
-import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB, MEDIAN_MIN, PAVE_OVERLAP } from '../config/street';
+import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, MEDIAN_CURB, MEDIAN_MIN, PAVE_OVERLAP } from '../config/street';
 import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, pointInPolygon, type Pt, type Rect } from './gen/geom';
-import { dashes, miterNormals, offsetLine } from './gen/polyline';
+import { miterNormals } from './gen/polyline';
+import { paintedLines } from './gen/painted-lines';
 import { CODE_DISTRICT, MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addStreetDetails } from './gen/street-details';
 import { addRibbon } from './gen/ribbon';
@@ -404,13 +405,15 @@ const inChunk = (p: Pt, r: Rect) => p[0] >= r.minX && p[0] < r.maxX && p[1] >= r
 function streetGeometry(c: ChunkSrc) {
   const marks: { pts: Pt[]; w: number; c: 0 | 1 }[] = [];
   const quads: { q: Pt[]; k: QuadKind }[] = [];
+  const paint = paintedLines(c.street.strips);
   for (const s of c.street.strips) {
+    const stroke = paint(s);
     for (const m of s.m) {
-      const off = m.o ? offsetLine(s.line, m.o / 100) : s.line;
+      const runs = stroke(m);
       const w = m.w / 100;
       if (m.d) {
-        for (const d of dashes(off, DASH_ON, DASH_OFF)) if (inChunk(midpoint(d), c.rect)) marks.push({ pts: d, w, c: m.c });
-      } else for (const piece of clipPolyline(off, c.rect)) marks.push({ pts: piece, w, c: m.c });
+        for (const d of runs) if (inChunk(midpoint(d), c.rect)) marks.push({ pts: d, w, c: m.c });
+      } else for (const run of runs) for (const piece of clipPolyline(run, c.rect)) marks.push({ pts: piece, w, c: m.c });
     }
   }
   for (const cw of c.street.crosswalks) {

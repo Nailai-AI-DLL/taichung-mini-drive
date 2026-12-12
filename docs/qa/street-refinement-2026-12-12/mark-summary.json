@@ -1,0 +1,497 @@
+{
+  "stats": {
+    "version": "7f1420209b1c64a1214580a9f7516d9cb5979bd9",
+    "sha256": "446589e01246cbbfe826a01e2ef7de7ff26292ef2a026bd364fa5caf67e38698",
+    "bounds": [
+      -4100,
+      -4000,
+      8650,
+      4000
+    ],
+    "chunks": 1719,
+    "loadedTiles": 134,
+    "totalTiles": 134,
+    "counts": {
+      "strips": 14380,
+      "crosswalks": 5440,
+      "medians": 1221,
+      "junctions": 21440
+    },
+    "types": {
+      "white_solid": {
+        "n": 1890,
+        "broken": 0,
+        "short": 0,
+        "length": 203445.477
+      },
+      "yellow_dash": {
+        "n": 2514,
+        "broken": 0,
+        "short": 0,
+        "length": 228876.648
+      },
+      "stop": {
+        "n": 7537,
+        "broken": 0,
+        "short": 0,
+        "length": 49161.15
+      },
+      "white_dash": {
+        "n": 4233,
+        "broken": 0,
+        "short": 0,
+        "length": 464008.665
+      },
+      "yellow_double": {
+        "n": 2712,
+        "broken": 0,
+        "short": 0,
+        "length": 210496.999
+      },
+      "edge": {
+        "n": 212,
+        "broken": 0,
+        "short": 0,
+        "length": 18341.751
+      }
+    },
+    "render": {
+      "markTriangles": 1025396,
+      "centerSegments": 153758,
+      "ribbons": 87015,
+      "maxCenterErrorMm": 0.467,
+      "stripsSeen": 14380,
+      "missing": [],
+      "triangles": {
+        "road": 1168876,
+        "terrain": 879979,
+        "bar": 106318,
+        "medianGreen": 197730,
+        "curb": 709780
+      }
+    },
+    "yellow": {
+      "count": 1356,
+      "lengthM": 105248.499,
+      "under2m": 0,
+      "samples": 103258,
+      "p50cm": 0,
+      "p95cm": 0.031,
+      "p99cm": 0.538,
+      "maxCm": 3.374,
+      "samplesOver2cm": 26,
+      "stripsOver2cm": 4,
+      "stripsOver5cm": 0,
+      "isolatedYellowPairOnly": 678
+    },
+    "crossing": {},
+    "gaps": {
+      "candidates": 3,
+      "pavedBlank": 0
+    },
+    "backward": {
+      "offsetSegments": 0,
+      "drawnReversals": 0
+    },
+    "short": {
+      "yellow_dash": {
+        "renderedDashes": 24029,
+        "tailsUnderHalfM": 0
+      },
+      "white_dash": {
+        "renderedDashes": 48327,
+        "tailsUnderHalfM": 0
+      }
+    },
+    "extra": {
+      "duplicateStrips": 0
+    },
+    "rawYellow": {
+      "samples": 103260,
+      "stripsOver2cm": 93,
+      "samplesOver2cm": 195,
+      "maxCm": 4.993,
+      "curved": 140
+    },
+    "crossingPairTypes": 0,
+    "crossingDistinctPairs": 0,
+    "crossingInterior025": {},
+    "crossingInterior025Pairs": 0,
+    "crossingSegments": 0,
+    "inactive": {
+      "inactive": 175,
+      "flat": 32,
+      "matchedStrips": 0,
+      "uniqueRoads": 0,
+      "offWithMatch": 0,
+      "recoveredStrokeM": 0,
+      "strictRecoveredStrokeM": 0
+    },
+    "coverage": {
+      "yellow_double": {
+        "lengthM": 210497,
+        "samples": 439117,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_dash": {
+        "lengthM": 94473.159,
+        "samples": 201771,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "stop": {
+        "lengthM": 49161.155,
+        "samples": 103731,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "white_dash": {
+        "lengthM": 190583.861,
+        "samples": 406458,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "white_solid": {
+        "lengthM": 203444.876,
+        "samples": 420020,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "edge": {
+        "lengthM": 18341.71,
+        "samples": 37950,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      }
+    },
+    "contiguous": {
+      "offAsphaltM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "underTerrainM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onCrosswalkM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onMedianGreenM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      }
+    },
+    "doubleBase": {
+      "paired": {
+        "strips": 678,
+        "anyBothOut": 0,
+        "samples": 87478,
+        "lenM": 43238.056,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 0,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 0
+      },
+      "twoWay": {
+        "strips": 678,
+        "anyBothOut": 0,
+        "samples": 125334,
+        "lenM": 62010.443,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 4,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 2
+      }
+    },
+    "spacing": {
+      "segmentMids": 37881,
+      "p99ErrorMM": 0.186,
+      "maxErrorMM": 0.537,
+      "over10MM": 0
+    },
+    "terrain": {
+      "roadCentroids": 1168876,
+      "roadAbove2cm": 0,
+      "allRoadsBelow2cm": 0,
+      "maxDepthM": 0,
+      "maxDepthVsTopM": 0,
+      "uniqueMMcenters": 0,
+      "over10cm": 0
+    }
+  },
+  "picks": {
+    "terrain": [],
+    "bothOut": [
+      {
+        "sid": 6,
+        "source": "twoWay",
+        "samples": 100,
+        "lenM": 49.112,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3290.811,
+        "z": 2866.358,
+        "heading": 2.632,
+        "road": "進德路",
+        "osm": 24295948,
+        "groundY": -0.237
+      },
+      {
+        "sid": 9,
+        "source": "twoWay",
+        "samples": 252,
+        "lenM": 124.814,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3291.395,
+        "z": 2807.057,
+        "heading": 358.877,
+        "road": "進德路",
+        "osm": 24295948,
+        "groundY": 0.334
+      },
+      {
+        "sid": 12,
+        "source": "twoWay",
+        "samples": 115,
+        "lenM": 52.557,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3290.104,
+        "z": 2647.555,
+        "heading": 0.996,
+        "road": "進德路",
+        "osm": 24295948,
+        "groundY": 2.57
+      },
+      {
+        "sid": 21,
+        "source": "twoWay",
+        "samples": 234,
+        "lenM": 116.704,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -506.05,
+        "z": 1373.698,
+        "heading": 270.537,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": 0.079
+      },
+      {
+        "sid": 23,
+        "source": "twoWay",
+        "samples": 151,
+        "lenM": 75.2,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -629.749,
+        "z": 1372.799,
+        "heading": 270.152,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": -0.637
+      },
+      {
+        "sid": 25,
+        "source": "twoWay",
+        "samples": 151,
+        "lenM": 75.1,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -719.749,
+        "z": 1372.499,
+        "heading": 270.153,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": -1.323
+      },
+      {
+        "sid": 27,
+        "source": "twoWay",
+        "samples": 140,
+        "lenM": 69.5,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -802.448,
+        "z": 1372.299,
+        "heading": 270.165,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": -1.841
+      },
+      {
+        "sid": 45,
+        "source": "paired",
+        "samples": 100,
+        "lenM": 49.92,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3275.71,
+        "z": 533.732,
+        "heading": 201.11,
+        "road": "北屯路",
+        "osm": 30879357,
+        "groundY": 24.086
+      }
+    ],
+    "offAsphaltM": [],
+    "underTerrainM": [],
+    "onCrosswalkM": [],
+    "onMedianGreenM": [],
+    "yellowCross": [],
+    "longitudinalWhiteCross": [],
+    "pavedBlank": [],
+    "reversals": [],
+    "bends": [
+      {
+        "type": "yellow_rough_cm",
+        "value": 3.374,
+        "sid": 14102,
+        "other": null,
+        "len": 174.726,
+        "x": 8466.72,
+        "z": 684.228,
+        "heading": 331.398,
+        "road": "太原路三段",
+        "osm": 1171450919,
+        "groundY": 85.913
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 3.046,
+        "sid": 4645,
+        "other": null,
+        "len": 86.13,
+        "x": 2548.141,
+        "z": 3993.024,
+        "heading": 352.983,
+        "road": "台中路",
+        "osm": 370043195,
+        "groundY": -12.665
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 2.416,
+        "sid": 5041,
+        "other": null,
+        "len": 68.591,
+        "x": 3637.053,
+        "z": 3451.209,
+        "heading": 278.355,
+        "road": "樂業二路",
+        "osm": 405953523,
+        "groundY": -4.493
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 2.042,
+        "sid": 11259,
+        "other": null,
+        "len": 21.659,
+        "x": 664.114,
+        "z": -3564.383,
+        "heading": 108.032,
+        "road": "崇德十九路",
+        "osm": 1286734520,
+        "groundY": 45.904
+      }
+    ]
+  }
+}

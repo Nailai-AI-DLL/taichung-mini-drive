@@ -1,0 +1,149 @@
+{
+  "tiles": 134,
+  "show": {
+    "trees": true,
+    "scooters": false
+  },
+  "chunks": 1719,
+  "buildings": 284062,
+  "shopTagged": 36819,
+  "footprintM2": 28931246.23,
+  "wallSectionHeightM": 1.5,
+  "upperSectionHeightM": 2.55,
+  "wallSectionM2": 28597854.727,
+  "upperSectionM2": 28845857.164,
+  "residentialPortals": 22670,
+  "sourceSigns": 45267,
+  "buildingColliderTriangles": 8819019,
+  "fronts": 16673,
+  "bays": 26552,
+  "pillars": 9879,
+  "pillarFaceHit": 9803,
+  "ownChunkRearHit": 26317,
+  "ownChunkPillarHit": 9812,
+  "bayRearHit": 26228,
+  "soffitHit": 26536,
+  "bayEnter": 26196,
+  "insideSweep": 16574,
+  "throughSweep": 3501,
+  "behindPillars": 16606,
+  "eitherSweep": 16606,
+  "openEnds": 12442,
+  "sharedWalls": 6221,
+  "sharedSweep": 6221,
+  "twoOpenEnds": 3501,
+  "entryGuides": 54,
+  "guideSweep": 54,
+  "recoveredEntries": 49,
+  "shopPanels": 5870,
+  "homePaths": 4269,
+  "horizontal": {
+    "faces": 23630,
+    "clear": 23135
+  },
+  "vertical": {
+    "faces": 90534,
+    "clear": 89558
+  },
+  "scooterRows": 31970,
+  "scooterSlots": 182853,
+  "paintedRows": 1897,
+  "paintedSlots": 10822,
+  "occupiedSlots": 0,
+  "paintedWithModel": 10822,
+  "paintedWithScooterBox": 10822,
+  "byDepth": {
+    "1.75": {
+      "fronts": 11284,
+      "bays": 17218,
+      "pillars": 5934,
+      "pillarFaceHit": 5887,
+      "bayRearHit": 17033,
+      "bayEnter": 17021,
+      "insideSweep": 11238,
+      "throughSweep": 2566,
+      "behindPillars": 11238,
+      "eitherSweep": 11238
+    },
+    "1.55": {
+      "fronts": 5289,
+      "bays": 9151,
+      "pillars": 3862,
+      "pillarFaceHit": 3836,
+      "bayRearHit": 9046,
+      "bayEnter": 9027,
+      "insideSweep": 5289,
+      "throughSweep": 935,
+      "behindPillars": 5289,
+      "eitherSweep": 5289
+    },
+    "1.05": {
+      "fronts": 100,
+      "bays": 183,
+      "pillars": 83,
+      "pillarFaceHit": 80,
+      "bayRearHit": 149,
+      "bayEnter": 148,
+      "insideSweep": 47,
+      "throughSweep": 0,
+      "behindPillars": 79,
+      "eitherSweep": 79
+    }
+  },
+  "pinned": {
+    "fronts": 16673,
+    "bays": 26565,
+    "oldPass": 26197,
+    "pass": 26141,
+    "sameFront": 16583,
+    "sameBays": 26408,
+    "sameOldPass": 26052,
+    "samePass": 26051,
+    "improved": 1,
+    "worse": 57
+  },
+  "percentilesM": {
+    "p": [
+      0,
+      5,
+      50,
+      95,
+      100
+    ],
+    "frontWidth": [
+      2.555,
+      3.197,
+      4.601,
+      16.447,
+      27.99
+    ],
+    "rearHitDepth": [
+      1.027,
+      1.55,
+      1.75,
+      1.75,
+      1.75
+    ],
+    "headroom": [
+      2.3,
+      2.333,
+      2.391,
+      2.621,
+      2.949
+    ],
+    "slotWidth": [
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "slotDepth": [
+      1.94,
+      1.94,
+      1.94,
+      1.94,
+      1.94
+    ]
+  }
+}

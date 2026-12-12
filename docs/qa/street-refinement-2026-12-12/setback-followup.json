@@ -1,0 +1,128 @@
+{
+  "method": {
+    "sample": "固定 526 個 R0002 編號與中站側。參照位置、外緣、建物 ID 及立面不變且新版仍為同源才比較。",
+    "driver": "舊圖中站，兩側街緣差平均為寬度分量，該側餘量為中心分量。絕對值差 ≤0.25 m 為 combined。此為幾何分解。",
+    "trend": "建物外緣絕對誤差新減舊，負為改善，正為惡化。±0.01 m 內列穩定。換棟、缺站及參照改變列 unmatched。",
+    "threshold": "corrected 為配對後 |faceDiff| ≤2 m，與 improved 可重疊。over2 中 |gapDiff| <1 m 為 stillMasked。",
+    "id": "buildingIdChanges 包括所有有新命中且 ID 不同的原始側，缺站或無新命中不計為換棟。"
+  },
+  "total": 526,
+  "matched": 526,
+  "unmatched": 0,
+  "byStatus": {
+    "matched": 526
+  },
+  "buildingIdChanges": 0,
+  "improved": 54,
+  "stable": 472,
+  "worse": 0,
+  "corrected": 54,
+  "over2": 472,
+  "stillMasked": 472,
+  "over2GapAtLeast1": 0,
+  "gapOver2": 0,
+  "edgeOver2": 291,
+  "newOverlapHalf": 0,
+  "segments": 513,
+  "byDriver": {
+    "centre": {
+      "total": 416,
+      "matched": 416,
+      "unmatched": 0,
+      "byStatus": {
+        "matched": 416
+      },
+      "buildingIdChanges": 0,
+      "improved": 24,
+      "stable": 392,
+      "worse": 0,
+      "corrected": 24,
+      "over2": 392,
+      "stillMasked": 392,
+      "over2GapAtLeast1": 0,
+      "gapOver2": 0,
+      "edgeOver2": 230,
+      "newOverlapHalf": 0
+    },
+    "width": {
+      "total": 93,
+      "matched": 93,
+      "unmatched": 0,
+      "byStatus": {
+        "matched": 93
+      },
+      "buildingIdChanges": 0,
+      "improved": 28,
+      "stable": 65,
+      "worse": 0,
+      "corrected": 28,
+      "over2": 65,
+      "stillMasked": 65,
+      "over2GapAtLeast1": 0,
+      "gapOver2": 0,
+      "edgeOver2": 53,
+      "newOverlapHalf": 0
+    },
+    "combined": {
+      "total": 17,
+      "matched": 17,
+      "unmatched": 0,
+      "byStatus": {
+        "matched": 17
+      },
+      "buildingIdChanges": 0,
+      "improved": 2,
+      "stable": 15,
+      "worse": 0,
+      "corrected": 2,
+      "over2": 15,
+      "stillMasked": 15,
+      "over2GapAtLeast1": 0,
+      "gapOver2": 0,
+      "edgeOver2": 8,
+      "newOverlapHalf": 0
+    }
+  },
+  "singleRoad": {
+    "total": 465,
+    "matched": 465,
+    "unmatched": 0,
+    "byStatus": {
+      "matched": 465
+    },
+    "buildingIdChanges": 0,
+    "improved": 54,
+    "stable": 411,
+    "worse": 0,
+    "corrected": 54,
+    "over2": 411,
+    "stillMasked": 411,
+    "over2GapAtLeast1": 0,
+    "gapOver2": 0,
+    "edgeOver2": 257,
+    "newOverlapHalf": 0
+  },
+  "multipleRoads": {
+    "total": 61,
+    "matched": 61,
+    "unmatched": 0,
+    "byStatus": {
+      "matched": 61
+    },
+    "buildingIdChanges": 0,
+    "improved": 0,
+    "stable": 61,
+    "worse": 0,
+    "corrected": 0,
+    "over2": 61,
+    "stillMasked": 61,
+    "over2GapAtLeast1": 0,
+    "gapOver2": 0,
+    "edgeOver2": 34,
+    "newOverlapHalf": 0
+  },
+  "currentMasked": 472,
+  "newlyMasked": [],
+  "worseKeys": [],
+  "unmatchedKeys": []
+}
