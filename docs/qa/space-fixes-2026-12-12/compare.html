@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中街景修正對照｜MINI 兜風</title>
+<style>
+:root{--paper:#f2f2ea;--ink:#132e32;--green:#115655;--muted:#536969;--line:#c7d1ca;--accent:#ae4a20;--mono:"SFMono-Regular","Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,figure,ol{margin:0}button,input,select{color:inherit;font:inherit}button,select{cursor:pointer}button{border:none;padding:0;background:none}
+button:disabled{opacity:.45;cursor:default}button,a,select{touch-action:manipulation}a{color:var(--green);text-underline-offset:4px}
+:focus-visible{outline:3px solid #ce6924;outline-offset:3px}svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+main{width:min(1560px,96%,max(1030px,calc(177.78svh - 105px)));margin:0 auto;padding:0 0 24px}
+header,.row,.brand,.nav,.modes,.meta,.files,.filters,.item,.tags,.help,.title{display:flex;align-items:center}
+header,.row,.help{justify-content:space-between}header{gap:12px;border-top:5px solid #123e40;padding:18px 0 17px;border-bottom:1px solid var(--line)}
+.brand{gap:12px}.brand svg{width:53px;height:37px;color:var(--green);stroke-width:2.3}.brand b{display:block;letter-spacing:.09em;font-size:14px}
+h1{font-size:clamp(18px,1.55vw,24px);letter-spacing:.035em;line-height:1.35}
+.stamp{font-size:13px;letter-spacing:.05em;color:var(--muted);text-align:right}.stamp b{display:block;color:var(--green);font:600 14px/1.5 var(--mono)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(282px,23vw,330px);gap:24px;margin:20px 0 14px}
+section,aside{min-width:0}.title{gap:14px}.title>div{min-width:0}.road{font-size:clamp(22px,2.1vw,32px);font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+
+.tags{gap:9px;flex-wrap:wrap;color:var(--green);font-size:13px;font-weight:650}.tags span+span{border-left:1px solid #9eb4ae;padding-left:9px}
+.nav{gap:6px;flex-shrink:0}.nav button,.modes button{min-height:41px;border-radius:7px;padding:0 13px;font-weight:600;font-size:14px;white-space:nowrap}
+.nav button{display:inline-flex;justify-content:center;align-items:center;gap:6px;border:1px solid #b2c4bf;background:#fffefa}
+.nav button:hover:not(:disabled),.modes button:hover{background:#dbeae4}.nav button:active{transform:translateY(1px)}
+.counter{font:500 13px var(--mono);color:var(--muted);text-align:center;padding:0 6px}.counter strong{color:var(--ink);font-size:20px}
+.topline{gap:12px;min-height:65px;margin-bottom:13px}
+.stage{position:relative;background:#163338;color:#fff;isolation:isolate;aspect-ratio:16/9;overflow:hidden;border-radius:11px;--split:50%;user-select:none;-webkit-user-select:none}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.stage[data-mode=before] #before{clip-path:none}.stage[data-mode=before] #after,.stage[data-mode=after] #before{visibility:hidden}
+.stage[data-mode=before] .new,.stage[data-mode=after] .old,.stage:not([data-mode=split]) #handle,.stage[aria-busy=true] img,.stage[aria-busy=true] #handle,.stage[aria-busy=true] .badge{display:none}
+.badge{position:absolute;top:13px;display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:5px;box-shadow:0 1px 4px #14252925;font-size:13px;font-weight:650;letter-spacing:.06em;background:#0f3033eb;pointer-events:none}
+.badge:before{content:"";width:9px;height:9px;border-radius:50%;background:#f3ae6f}.old{left:13px}.new{right:13px}.new:before{background:#76e3be}
+#handle{position:absolute;inset:0;cursor:ew-resize;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
+#handle:focus-visible{outline-offset:-4px}#handle:before{content:"";height:100%;position:absolute;left:var(--split);width:3px;transform:translateX(-50%);background:#fff;box-shadow:0 0 5px #061a1cca}
+#handle i{position:absolute;top:50%;left:clamp(21px,var(--split),100% - 21px);transform:translate(-50%,-50%);width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#14494b;box-shadow:0 2px 11px #08182b60}
+#handle i svg{width:30px;height:30px}#handle:active i{background:#fcf1d6}
+#notice{position:absolute;inset:0;text-align:center;align-content:center;padding:12px;white-space:pre-line;color:white;font-size:14px;overflow-wrap:anywhere}
+.controls{gap:12px;flex-wrap:wrap;padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.modes{padding:3px;border:1px solid var(--line);border-radius:9px;background:#fffefa;gap:2px}
+.modes button{min-height:35px;padding:0 16px;border-radius:6px}.modes [aria-pressed=true],.modes [aria-pressed=true]:hover{background:var(--green);color:#fff}
+.meta{gap:12px;color:var(--muted);font:13px/1.6 var(--mono);flex-wrap:wrap}.meta span{white-space:nowrap}.meta b{font:500 13px "PingFang TC","Microsoft JhengHei",sans-serif;color:#3c5959}
+.help{font-size:13px;gap:10px;color:var(--muted);padding-top:12px;flex-wrap:wrap}.files{gap:15px}.files a{white-space:nowrap;font-weight:600}
+kbd{font:600 12px var(--mono);border:1px solid #c2cdc6;border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:#264748;background:#fbfcf7}
+aside{position:relative;border-left:1px solid var(--line);padding-left:20px}
+.picker{position:absolute;inset:0 0 0 20px;display:flex;flex-direction:column;gap:11px}
+aside h2{font-size:18px;letter-spacing:.06em}.hits{font-size:13px;color:var(--muted)}.filters{gap:6px}
+.search{position:relative;min-width:0;flex:1}.search svg{position:absolute;left:10px;color:#60736f;top:50%;transform:translateY(-50%)}
+input,select{border:1px solid #b5c5c0;border-radius:7px;background:#fffefa;font-size:14px;min-height:41px}
+input{width:100%;padding:0 6px 0 32px}input::placeholder{color:#627473}select{padding:0 4px;max-width:42%}
+ol{min-height:0;overflow:auto;padding:0 5px 0 0;list-style:none;scrollbar-width:thin;scrollbar-color:#a2b4ab transparent;overscroll-behavior:contain}
+.item{padding:10px 8px;border-top:1px solid #d2dbd3;width:100%;text-align:left;gap:10px;position:relative}
+.item>span{display:block;min-width:0}.item .seq{font:500 12px var(--mono);color:var(--muted);flex-shrink:0}.item strong{display:block;line-height:1.4;overflow-wrap:anywhere;font-size:15px}
+.item small{display:block;color:#4e6666;font-size:12px;line-height:1.5;margin-top:2px}.item:hover{background:#e2e9df}.item:focus-visible{outline-offset:-3px}
+.item[aria-current]{border-top-color:transparent;background:#d5e6de;color:#0d4948;border-radius:6px;box-shadow:inset 4px 0 var(--green)}
+.item[aria-current] .seq,.item[aria-current] small{color:#194f50}.item .angle{white-space:nowrap;color:#365758;font-size:12px;margin-left:auto;flex-shrink:0}
+#empty{line-height:2;color:#576d68}#empty button{text-decoration:underline;color:var(--green);margin-top:8px}
+footer{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:13px}
+@media(max-width:1060px){main{width:96%}.layout{grid-template-columns:minmax(0,1fr) 268px;gap:15px}.picker{left:12px}.modes button{padding:0 11px}.meta{gap:8px}.nav button{padding:0 10px}.nav button span{display:none}}
+@media(max-width:830px){
+ main{width:100%;padding:0 15px 18px}.layout{display:block;margin-top:14px}header{padding:12px 0}.brand{gap:9px}.brand svg{width:41px;height:31px}.brand b{font-size:12px}.stamp,.stamp b{font-size:12px}
+ .topline{min-height:56px;margin-bottom:10px}.tags{gap:6px;font-size:12px}.tags span+span{padding-left:6px}.road{font-size:22px}
+ aside{border-left:none;margin:17px 0 0;border-top:1px solid var(--line);padding:13px 0 0}.picker{position:static;gap:9px}
+ ol{max-height:46svh}.item{min-height:54px}.nav{gap:4px}.nav button{min-width:39px;padding:0}.counter{padding:0 3px;font-size:12px}.counter strong{font-size:17px}
+ #handle i{width:36px;height:36px}.badge{top:8px;padding:4px 7px;font-size:12px}.old{left:8px}.new{right:8px}
+ .controls{gap:9px;padding:10px 0}.meta{font-size:12px}.meta b{font-size:12px}.keyboard{display:none}.help{padding-top:9px}
+ .modes{width:100%}.modes button{flex:1;min-height:37px}.files{gap:10px}input,select{font-size:16px}.picker select{min-width:106px}
+}
+@media(max-width:500px){main{padding-inline:11px}.brand svg{display:none}.topline{gap:5px}.road{font-size:20px}.help{font-size:12px}.tags{flex-wrap:wrap}.tags span+span{border:none;padding:0}.counter{width:40px}.counter strong{font-size:15px}.counter span{font-size:11px}}
+@media(max-width:375px){.stamp{letter-spacing:0}.stamp b{font-size:11px}.meta{row-gap:0}.meta b{display:none}.nav button{min-width:34px}.counter{width:38px}.controls{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 54 38" aria-hidden="true"><path d="M8 14 12 7Q14 4 19 4H35Q40 4 42 7L46 14M8 14Q4 16 4 19V28Q4 31 7 31H47Q50 31 50 28V19Q50 16 46 14ZM13 14H41M8 31V35H16V31M38 31V35H46V31M2 12H6M48 12H52"/><path d="M21 23H33M22 27H32"/><circle cx="12" cy="22" r="3.6"/><circle cx="42" cy="22" r="3.6"/></svg>
+  <div><b>MINI 兜風</b><h1>台中街景修正對照</h1></div>
+ </div>
+ <div class="stamp"><b>2026.12.12</b>50 組固定鏡位</div>
+</header>
+<div class="layout">
+<section id="viewer" aria-label="畫面比對">
+ <div class="row topline">
+  <div aria-live="polite" aria-atomic="true">
+   <div class="tags" id="tags"></div>
+   <h2 class="road" id="road"></h2>
+  </div>
+  <nav class="nav" aria-label="切換鏡位">
+   <button id="prev" type="button" aria-label="上一組" title="上一組（←）"><svg viewBox="0 0 20 20"><path d="M12.5 4 6.5 10 12.5 16"/></svg><span>上一組</span></button>
+   <div class="counter"><strong id="current">01</strong><span>/50</span></div>
+   <button id="next" type="button" aria-label="下一組" title="下一組（→）"><span>下一組</span><svg viewBox="0 0 20 20"><path d="m7.5 4 6 6-6 6"/></svg></button>
+  </nav>
+ </div>
+ <figure>
+  <div id="stage" class="stage" data-mode="split" aria-busy="true">
+   <img id="after" alt="修正後" draggable="false">
+   <img id="before" alt="修正前" draggable="false">
+   <span class="badge old">修正前</span><span class="badge new">修正後</span>
+   <div id="handle" tabindex="0" role="slider" aria-label="修正前畫面占比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <i><svg viewBox="0 0 30 30" aria-hidden="true"><path d="m10 10-5 5 5 5M20 10l5 5-5 5M15 7v16"/></svg></i>
+   </div>
+   <p id="notice" role="status">載入兩張原圖…</p>
+  </div>
+  <figcaption>
+   <div class="row controls">
+    <div class="modes" role="group" aria-label="對照方式">
+     <button type="button" data-view="before" aria-pressed="false">修正前</button>
+     <button type="button" data-view="split" aria-pressed="true" title="再次點選可置中分隔線">拖曳對照</button>
+     <button type="button" data-view="after" aria-pressed="false">修正後</button>
+    </div>
+    <div class="meta" id="meta"></div>
+   </div>
+   <div class="help">
+    <p>在圖上左右拖曳<span class="keyboard">　<kbd>←</kbd> <kbd>→</kbd> 切換鏡位　<kbd>空白鍵</kbd> 切換前後</span></p>
+    <div class="files">
+     <a id="rawBefore" target="_blank" rel="noopener">前圖 ↗</a>
+     <a id="rawAfter" target="_blank" rel="noopener">後圖 ↗</a>
+    </div>
+   </div>
+  </figcaption>
+ </figure>
+</section>
+<aside aria-label="鏡位清單">
+ <div class="picker">
+  <div class="row"><h2>鏡位索引</h2><span class="hits" id="hits" aria-live="polite"></span></div>
+  <div class="filters">
+   <div class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.8"/><path d="m13 13 5 5"/></svg>
+    <input type="search" id="query" aria-label="搜尋路名、區名或編號" placeholder="路名或編號" autocomplete="off"></div>
+   <select id="filter" aria-label="鏡位篩選">
+    <option value="">全部鏡位</option><option>俯視</option><option>街景</option>
+    <optgroup label="檢視主題"><option>主線道路</option><option>延伸路段</option><option>騎樓與停車格</option><option>巷道</option></optgroup>
+   </select>
+  </div>
+  <ol id="list"></ol>
+  <p id="empty" hidden>找不到相符鏡位。<br><button id="reset" type="button">清除搜尋與篩選</button></p>
+ </div>
+</aside>
+</div>
+<footer>同組照片沿用相同鏡位。圖下的 X、Z 為遊戲座標，高度為相機離地距離，方位角從正北順時針量起。</footer>
+</main>
+<script>
+'use strict';
+// 依原始 views.json、extra-views.json 與 service-views.json 固定順序，直接以 file:// 開啟。
+const data=[
+  ["views","12471-over","北屯區","敦化路一段","","俯視","主線道路",1116.63,-2562.248,56,242.51],
+  ["views","12471-street","北屯區","敦化路一段","","街景","主線道路",1109.22,-2561.324,2.65,242.51],
+  ["views","12446-over","北屯區","敦化路一段","","俯視","主線道路",1034.87,-2519.603,56,242.82],
+  ["views","12446-street","北屯區","敦化路一段","","街景","主線道路",1027.455,-2518.718,2.65,242.82],
+  ["views","100158-over","西屯區","文心路三段","","俯視","主線道路",-68.004,-557.902,56,69.39],
+  ["views","100158-street","西屯區","文心路三段","","街景","主線道路",-58.284,-551.942,2.65,69.39],
+  ["views","7197-over","北屯區","崇美路","","俯視","主線道路",2992.16,-3682.876,56,90.3],
+  ["views","7197-street","北屯區","崇美路","","街景","主線道路",2999.113,-3673.839,2.65,90.3],
+  ["views","12470-over","北屯區","榮德路","","俯視","主線道路",1346.376,-2318.17,56,142.46],
+  ["views","11586-over","北屯區","環中東路二段","","俯視","主線道路",6227.903,-1419.424,56,6.5],
+  ["views","103251-over","西屯區","文心路三段","","俯視","主線道路",-858.027,51.0,56,40.72],
+  ["views","4089-over","北區","文心路四段","","俯視","主線道路",1261.733,-880.754,56,82.01],
+  ["views","96983-over","西區","臺灣大道二段","","俯視","主線道路",1028.361,1707.642,56,134.12],
+  ["views","11621-over","北屯區","環中東路二段","","俯視","主線道路",6195.993,-1153.504,56,184.86],
+  ["views","100212-over","西屯區","文心路三段","","俯視","主線道路",-428.389,-355.682,56,50.09],
+  ["views","11463-over","北屯區","環中東路二段","","俯視","主線道路",6186.995,-773.763,56,0.92],
+  ["views","11897-over","北屯區","太原路三段","","俯視","主線道路",6716.655,529.924,56,106.3],
+  ["views","12465-over","北屯區","榮德路","","俯視","主線道路",1312.194,-2362.684,56,322.52],
+  ["views","6514-over","北屯區","環中東路二段","","俯視","主線道路",6184.11,-429.76,56,0.31],
+  ["views","6546-over","北屯區","環中東路二段","","俯視","主線道路",6188.78,-905.39,56,0.19],
+  ["views","6645-over","北屯區","洲際路","","俯視","主線道路",903.34,-3692.121,56,90.24],
+  ["views","12462-over","北屯區","榮德路","","俯視","主線道路",860.156,-3795.079,56,180.42],
+  ["views","103346-over","西屯區","文心路三段","","俯視","主線道路",-877.763,74.391,56,215.5],
+  ["views","97822-over","西屯區","臺灣大道三段","","俯視","主線道路",-2091.388,-328.85,56,129.73],
+  ["views","64709-over","東區","雙十路一段","","俯視","主線道路",2622.349,2650.246,56,358.02],
+  ["views","64709-street","東區","雙十路一段","","街景","主線道路",2628.104,2643.043,2.65,358.02],
+  ["extra","1349-over","中區","中山路","","俯視","延伸路段",2404.507,3155.939,53,119.2],
+  ["extra","2658-over","北區","北屯路47巷","","俯視","延伸路段",3208.549,605.601,35,109.73],
+  ["extra","4154-over","北區","中清路一段","","俯視","延伸路段",1816.383,1445.137,35,248.12],
+  ["extra","6712-over","北屯區","中清路二段","","俯視","延伸路段",465.42,-2087.875,53,153.02],
+  ["extra","7638-over","北屯區","豐樂北一路","","俯視","延伸路段",1782.082,-3315.611,35,91.3],
+  ["extra","11608-over","北屯區","太原路三段","","俯視","延伸路段",5313.745,168.039,53,95.47],
+  ["extra","15033-over","南屯區","文心南六路","","俯視","延伸路段",-754.115,3901.445,53,90.6],
+  ["extra","15791-over","南屯區","大福街","","俯視","延伸路段",-1571.139,1594.917,53,23.4],
+  ["extra","97803-over","西屯區","臺灣大道二段","","俯視","延伸路段",-768.229,544.524,53,300.94],
+  ["extra","98575-over","西屯區","臺灣大道二段777巷2弄","","俯視","延伸路段",-630.824,713.313,35,299.82],
+  ["extra","100168-over","西屯區","文心路三段","","俯視","延伸路段",-643.823,-170.536,53,49.15],
+  ["extra","100796-over","西屯區","臺灣大道二段740巷2弄","","俯視","延伸路段",-538.088,588.177,35,121.28],
+  ["extra","101305-over","西屯區","臺灣大道二段740巷","","俯視","延伸路段",-514.59,636.66,35,210.08],
+  ["extra","101793-over","西屯區","臺灣大道二段797巷","","俯視","延伸路段",-717.812,662.173,35,120.63],
+  ["extra","101802-over","西屯區","臺灣大道二段777巷1弄","","俯視","延伸路段",-603.84,724.298,35,120.64],
+  ["extra","fengjia-pillar","西屯區","逢甲路","淺廊與立柱","街景","騎樓與停車格",-1758.444,-1340.017,2.3,144],
+  ["extra","fengjia-blocked","西屯區","逢甲路","受阻入口","街景","騎樓與停車格",-1388.8,-1421,2.1,180],
+  ["extra","parking","","忠明路","機車格與樹木","俯視","騎樓與停車格",514.846,386.818,9,0],
+  ["service","9208-over","北屯區","東山路二段100巷12弄","","俯視","巷道",8502.409,-3584.631,32,34.79],
+  ["service","9208-street","北屯區","東山路二段100巷12弄","","街景","巷道",8502.409,-3584.631,2.2,34.79],
+  ["service","99374-over","西屯區","臺灣大道四段671巷1弄","","俯視","巷道",-4012.431,-1495.441,32,42.68],
+  ["service","99374-street","西屯區","臺灣大道四段671巷1弄","","街景","巷道",-4012.431,-1495.441,2.2,42.68],
+  ["service","101211-over","西屯區","合江街","","俯視","巷道",393.912,-598.948,32,160.71],
+  ["service","101211-street","西屯區","合江街","","街景","巷道",393.912,-598.948,2.2,160.71]
+];
+const $=id=>document.getElementById(id);
+const {stage,handle,before,after,notice,list,query,filter}=Object.fromEntries(
+ ['stage','handle','before','after','notice','list','query','filter'].map(id=>[id,$(id)])
+);
+const pad=i=>String(i+1).padStart(2,'0');
+const norm=s=>s.toLowerCase().replaceAll('台','臺');
+const shots=data.map(([folder,file,district,road,detail,angle,group,x,z,h,yaw],id)=>{
+ const location=file.match(/^\d+/)?.[0]||'';
+ const suffix=location?'#'+location:detail;
+ const search=norm([road,district,detail,file,angle,group,suffix,pad(id)].join(' '));
+ return {folder,file,district,road,detail,angle,group,x,z,h,yaw,id,suffix,search};
+});
+let active=-1,matches=shots,position=50,pointer=null,revision=0;
+const buttons=shots.map(shot=>{
+ const li=document.createElement('li'),button=document.createElement('button');
+ button.type='button';
+ button.className='item';
+ button.innerHTML='<span class="seq">'+pad(shot.id)+'</span><span><strong>'+shot.road+'</strong><small>'+
+   [shot.district,shot.suffix].filter(Boolean).join(' ・ ')+'</small></span><span class="angle">'+shot.angle+'</span>';
+ button.addEventListener('click',()=>show(shot.id,true));
+ li.append(button);list.append(li);
+ return button;
+});
+
+function locate() {
+ const value=location.hash.slice(1).split('/').pop().replace(/\.jpg$/,'');
+ return shots.findIndex(s=>s.file===value||s.file===value+'-over');
+}
+function reveal(button) {
+ const parent=list.getBoundingClientRect(),item=button.getBoundingClientRect();
+ if(item.top<parent.top) list.scrollTop+=item.top-parent.top;
+ else if(item.bottom>parent.bottom) list.scrollTop+=item.bottom-parent.bottom;
+}
+function load(img,path,label) {
+ return new Promise(resolve=>{
+   img.onload=()=>resolve('');
+   img.onerror=()=>resolve(label+'圖片無法開啟　'+path);
+   img.src=path;
+ });
+}
+async function show(id,returnToTop=false) {
+ if(id<0||id>=shots.length)return;
+ const shot=shots[id], serial=++revision;
+ if(active>=0)buttons[active].removeAttribute('aria-current');
+ active=id;
+ buttons[id].setAttribute('aria-current','true');
+ reveal(buttons[id]);
+ if(returnToTop&&matchMedia('(max-width:830px)').matches){
+  query.blur();
+  if($('viewer').getBoundingClientRect().top<0)$('viewer').scrollIntoView({block:'start'});
+ }
+ $('current').textContent=pad(id);
+ $('tags').replaceChildren(...[shot.district,shot.suffix,shot.angle].filter(Boolean).map(t=>{
+  const span=document.createElement('span');span.textContent=t;return span;
+ }));
+ $('road').textContent=shot.road;
+ $('meta').innerHTML='<span>X '+shot.x+'</span><span>Z '+shot.z+'</span><span><b>離地 </b>'+shot.h+' m</span><span><b>方位 </b>'+shot.yaw+'°</span>';
+ const name=shot.road+' '+shot.suffix+' '+shot.angle;
+ document.title=name+'｜MINI 兜風街景對照';
+ if(location.hash!=='#'+shot.file)history.replaceState(null,'','#'+shot.file);
+ const file=shot.folder+'/'+shot.file+'.jpg';
+ const left='../space-2026-12-12/'+file, right='./'+file;
+ $('rawBefore').href=left;$('rawAfter').href=right;
+ before.alt=name+'，修正前';after.alt=name+'，修正後';
+ stage.setAttribute('aria-busy','true');notice.hidden=false;notice.textContent='載入兩張原圖…';
+ const errors=(await Promise.all([load(before,left,'修正前'),load(after,right,'修正後')])).filter(Boolean);
+ if(serial!==revision)return;
+ if(!errors.length&&(before.naturalWidth!==after.naturalWidth||before.naturalHeight!==after.naturalHeight))
+  errors.push('兩張照片的尺寸不同，請開啟原圖確認。');
+ notice.textContent=errors.join('\n');
+ notice.hidden=!errors.length;
+ stage.setAttribute('aria-busy',String(!!errors.length));
+}
+function refresh() {
+ const words=norm(query.value.trim()).split(/\s+/),f=filter.value;
+ matches=shots.filter(s=>words.every(word=>s.search.includes(word))&&(!f||s.group===f||s.angle===f));
+ for(const s of shots)buttons[s.id].parentElement.hidden=!matches.includes(s);
+ $('hits').textContent=matches.length+' / '+shots.length+' 組';
+ $('empty').hidden=!!matches.length;
+ $('prev').disabled=$('next').disabled=matches.length<2;
+ if(matches.length&&!matches.includes(shots[active]))show(matches[0].id);
+ else if(matches.length)reveal(buttons[active]);
+}
+function reset() {
+ query.value='';filter.value='';refresh();
+}
+function step(direction) {
+ if(matches.length<2)return;
+ const i=matches.indexOf(shots[active]);
+ show(matches[(i+direction+matches.length)%matches.length].id);
+}
+function setSplit(v){
+ position=Math.min(100,Math.max(0,v));
+ stage.style.setProperty('--split',position+'%');
+ handle.setAttribute('aria-valuenow',Math.round(position));
+ handle.setAttribute('aria-valuetext','修正前 '+Math.round(position)+'%，修正後 '+(100-Math.round(position))+'%');
+ const hide=100*(stage.clientWidth>500?92:72)/Math.max(1,stage.clientWidth);
+ stage.querySelector('.old').style.opacity=position<hide?'0':'1';
+ stage.querySelector('.new').style.opacity=position>100-hide?'0':'1';
+}
+function mode(value) {
+ if(value==='split'&&stage.dataset.mode==='split')setSplit(50);
+ stage.dataset.mode=value;
+ for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===value));
+ if(value!=='split')for(const badge of stage.querySelectorAll('.badge'))badge.style.opacity='1';
+ else setSplit(position);
+}
+function move(e){
+ const rect=handle.getBoundingClientRect();
+ setSplit((e.clientX-rect.left)*100/rect.width);
+}
+handle.addEventListener('pointerdown',e=>{
+ if(e.button!==0||pointer!==null)return;
+ e.preventDefault();pointer=e.pointerId;handle.setPointerCapture(pointer);move(e);
+});
+handle.addEventListener('pointermove',e=>{if(e.pointerId===pointer)move(e)});
+handle.addEventListener('lostpointercapture',()=>{pointer=null});
+handle.addEventListener('keydown',e=>{
+ const changes={ArrowLeft:-2,ArrowDown:-2,ArrowRight:2,ArrowUp:2,Home:-100,End:100};
+ if(!(e.key in changes))return;
+ e.stopPropagation();e.preventDefault();setSplit(position+changes[e.key]);
+});
+for(const b of document.querySelectorAll('[data-view]'))b.addEventListener('click',()=>mode(b.dataset.view));
+$('prev').addEventListener('click',()=>step(-1));
+$('next').addEventListener('click',()=>step(1));
+query.addEventListener('input',refresh);
+filter.addEventListener('change',refresh);
+$('reset').addEventListener('click',reset);
+window.addEventListener('resize',()=>{
+ if(stage.dataset.mode==='split')setSplit(position);
+ if(matches.length)reveal(buttons[active]);
+});
+window.addEventListener('hashchange',()=>{const id=locate();if(id>=0){reset();show(id)}});
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ if(e.target===query||e.target===filter){
+  if(e.key==='Enter'&&e.target===query&&matches.length){query.blur();show(matches[0].id,true)}
+  if(e.key==='Escape'&&e.target===query){reset();query.blur()}
+  return;
+ }
+ if(['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key)){
+  e.preventDefault();step(['ArrowLeft','PageUp'].includes(e.key)?-1:1);
+ }else if(e.key===' '&&!e.repeat){
+  e.preventDefault();mode(stage.dataset.mode==='after'?'before':'after');
+ }else if(e.key==='Escape')mode('split');
+});
+show(Math.max(0,locate()));refresh();setSplit(50);
+</script>
+</body>
+</html>

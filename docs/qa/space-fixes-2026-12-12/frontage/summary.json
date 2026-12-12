@@ -1,0 +1,132 @@
+{
+  "tiles": 134,
+  "show": {
+    "trees": true,
+    "scooters": false
+  },
+  "chunks": 1719,
+  "buildings": 284045,
+  "shopTagged": 36808,
+  "footprintM2": 28922482.57,
+  "wallSectionHeightM": 1.5,
+  "upperSectionHeightM": 2.55,
+  "wallSectionM2": 28589009.128,
+  "upperSectionM2": 28837090.153,
+  "residentialPortals": 22678,
+  "sourceSigns": 45265,
+  "buildingColliderTriangles": 8812532,
+  "fronts": 16673,
+  "bays": 26565,
+  "pillars": 9892,
+  "pillarFaceHit": 9813,
+  "ownChunkRearHit": 26318,
+  "ownChunkPillarHit": 9822,
+  "bayRearHit": 26229,
+  "soffitHit": 26549,
+  "bayEnter": 26197,
+  "insideSweep": 16572,
+  "throughSweep": 3411,
+  "behindPillars": 16605,
+  "eitherSweep": 16605,
+  "openEnds": 12302,
+  "sharedWalls": 6151,
+  "sharedSweep": 6151,
+  "twoOpenEnds": 3411,
+  "horizontal": {
+    "faces": 23634,
+    "clear": 23132
+  },
+  "vertical": {
+    "faces": 90530,
+    "clear": 89554
+  },
+  "scooterRows": 32067,
+  "scooterSlots": 183401,
+  "paintedRows": 1899,
+  "paintedSlots": 10836,
+  "occupiedSlots": 0,
+  "paintedWithModel": 10836,
+  "paintedWithScooterBox": 10836,
+  "byDepth": {
+    "1.75": {
+      "fronts": 11290,
+      "bays": 17228,
+      "pillars": 5938,
+      "pillarFaceHit": 5890,
+      "bayRearHit": 17035,
+      "bayEnter": 17023,
+      "insideSweep": 11242,
+      "throughSweep": 2499,
+      "behindPillars": 11243,
+      "eitherSweep": 11243
+    },
+    "1.55": {
+      "fronts": 5283,
+      "bays": 9154,
+      "pillars": 3871,
+      "pillarFaceHit": 3843,
+      "bayRearHit": 9045,
+      "bayEnter": 9026,
+      "insideSweep": 5283,
+      "throughSweep": 912,
+      "behindPillars": 5283,
+      "eitherSweep": 5283
+    },
+    "1.05": {
+      "fronts": 100,
+      "bays": 183,
+      "pillars": 83,
+      "pillarFaceHit": 80,
+      "bayRearHit": 149,
+      "bayEnter": 148,
+      "insideSweep": 47,
+      "throughSweep": 0,
+      "behindPillars": 79,
+      "eitherSweep": 79
+    }
+  },
+  "percentilesM": {
+    "p": [
+      0,
+      5,
+      50,
+      95,
+      100
+    ],
+    "frontWidth": [
+      2.555,
+      3.2,
+      4.604,
+      16.44,
+      27.99
+    ],
+    "rearHitDepth": [
+      1.027,
+      1.55,
+      1.75,
+      1.75,
+      1.75
+    ],
+    "headroom": [
+      2.3,
+      2.333,
+      2.391,
+      2.621,
+      2.949
+    ],
+    "slotWidth": [
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "slotDepth": [
+      1.94,
+      1.94,
+      1.94,
+      1.94,
+      1.94
+    ]
+  }
+}

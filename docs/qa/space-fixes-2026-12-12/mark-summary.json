@@ -1,0 +1,688 @@
+{
+  "stats": {
+    "version": "169338e191bbc3f0fb6bcedaf8db3566e87c4d57",
+    "sha256": "6d191e73201371d41854eb68dd25a8eca4fff71cfe8be3906aed4000e052a4c2",
+    "bounds": [
+      -4100,
+      -4000,
+      8650,
+      4000
+    ],
+    "chunks": 1719,
+    "loadedTiles": 134,
+    "totalTiles": 134,
+    "counts": {
+      "strips": 14402,
+      "crosswalks": 5441,
+      "medians": 1219,
+      "junctions": 21437
+    },
+    "types": {
+      "white_solid": {
+        "n": 1890,
+        "broken": 0,
+        "short": 0,
+        "length": 203442.002
+      },
+      "yellow_dash": {
+        "n": 2521,
+        "broken": 0,
+        "short": 0,
+        "length": 229483.675
+      },
+      "stop": {
+        "n": 7552,
+        "broken": 0,
+        "short": 0,
+        "length": 49262.73
+      },
+      "white_dash": {
+        "n": 4233,
+        "broken": 0,
+        "short": 0,
+        "length": 464009.051
+      },
+      "yellow_double": {
+        "n": 2712,
+        "broken": 0,
+        "short": 0,
+        "length": 210500.809
+      },
+      "edge": {
+        "n": 212,
+        "broken": 0,
+        "short": 0,
+        "length": 18341.751
+      }
+    },
+    "render": {
+      "markTriangles": 1009916,
+      "centerSegments": 145876,
+      "ribbons": 87090,
+      "maxCenterErrorMm": 0.467,
+      "stripsSeen": 14402,
+      "missing": [],
+      "triangles": {
+        "road": 1166594,
+        "terrain": 879979,
+        "bar": 106344,
+        "medianGreen": 197782,
+        "curb": 708004
+      }
+    },
+    "yellow": {
+      "count": 1356,
+      "lengthM": 105250.405,
+      "under2m": 0,
+      "samples": 103260,
+      "p50cm": 0,
+      "p95cm": 0,
+      "p99cm": 0.686,
+      "maxCm": 4.993,
+      "samplesOver2cm": 195,
+      "stripsOver2cm": 93,
+      "stripsOver5cm": 0,
+      "isolatedYellowPairOnly": 678
+    },
+    "crossing": {
+      "white_solid+white_solid": 13,
+      "white_dash+white_dash": 4,
+      "edge+edge": 1,
+      "white_dash+white_solid": 2
+    },
+    "gaps": {
+      "candidates": 3,
+      "pavedBlank": 0
+    },
+    "backward": {
+      "offsetSegments": 0,
+      "drawnReversals": 0
+    },
+    "short": {
+      "yellow_dash": {
+        "renderedDashes": 24093,
+        "tailsUnderHalfM": 0
+      },
+      "white_dash": {
+        "renderedDashes": 48327,
+        "tailsUnderHalfM": 0
+      }
+    },
+    "extra": {
+      "duplicateStrips": 0
+    },
+    "crossingPairTypes": 20,
+    "crossingDistinctPairs": 20,
+    "crossingInterior025": {},
+    "crossingInterior025Pairs": 0,
+    "crossingSegments": 20,
+    "inactive": {
+      "inactive": 175,
+      "flat": 32,
+      "matchedStrips": 0,
+      "uniqueRoads": 0,
+      "offWithMatch": 0,
+      "recoveredStrokeM": 0,
+      "strictRecoveredStrokeM": 0
+    },
+    "coverage": {
+      "white_solid": {
+        "lengthM": 203442.003,
+        "samples": 420002,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_dash": {
+        "lengthM": 94722.791,
+        "samples": 202291,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "stop": {
+        "lengthM": 49262.736,
+        "samples": 103953,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_double": {
+        "lengthM": 210500.81,
+        "samples": 435316,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "white_dash": {
+        "lengthM": 190585.277,
+        "samples": 406466,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "edge": {
+        "lengthM": 18341.751,
+        "samples": 37950,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      }
+    },
+    "contiguous": {
+      "offAsphaltM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "underTerrainM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onCrosswalkM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onMedianGreenM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      }
+    },
+    "doubleBase": {
+      "paired": {
+        "strips": 678,
+        "anyBothOut": 0,
+        "samples": 87228,
+        "lenM": 43239.279,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 33,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 0
+      },
+      "twoWay": {
+        "strips": 678,
+        "anyBothOut": 0,
+        "samples": 124873,
+        "lenM": 62011.125,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 60,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 2
+      }
+    },
+    "spacing": {
+      "segmentMids": 29959,
+      "p99ErrorMM": 0.182,
+      "maxErrorMM": 0.546,
+      "over10MM": 0
+    },
+    "terrain": {
+      "roadCentroids": 1166594,
+      "roadAbove2cm": 0,
+      "allRoadsBelow2cm": 0,
+      "maxDepthM": 0,
+      "maxDepthVsTopM": 0,
+      "uniqueMMcenters": 0,
+      "over10cm": 0
+    }
+  },
+  "picks": {
+    "terrain": [],
+    "bothOut": [
+      {
+        "sid": 6,
+        "source": "twoWay",
+        "samples": 100,
+        "lenM": 49.112,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3290.811,
+        "z": 2866.358,
+        "heading": 2.632,
+        "road": "進德路",
+        "osm": 24295948,
+        "groundY": -0.237
+      },
+      {
+        "sid": 9,
+        "source": "twoWay",
+        "samples": 252,
+        "lenM": 124.814,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3291.395,
+        "z": 2807.057,
+        "heading": 358.877,
+        "road": "進德路",
+        "osm": 24295948,
+        "groundY": 0.334
+      },
+      {
+        "sid": 12,
+        "source": "twoWay",
+        "samples": 109,
+        "lenM": 52.56,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3290.104,
+        "z": 2647.555,
+        "heading": 0.996,
+        "road": "進德路",
+        "osm": 24295948,
+        "groundY": 2.57
+      },
+      {
+        "sid": 21,
+        "source": "twoWay",
+        "samples": 234,
+        "lenM": 116.704,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -506.05,
+        "z": 1373.698,
+        "heading": 270.537,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": 0.079
+      },
+      {
+        "sid": 23,
+        "source": "twoWay",
+        "samples": 151,
+        "lenM": 75.2,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -629.749,
+        "z": 1372.799,
+        "heading": 270.152,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": -0.637
+      },
+      {
+        "sid": 25,
+        "source": "twoWay",
+        "samples": 151,
+        "lenM": 75.1,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -719.749,
+        "z": 1372.499,
+        "heading": 270.153,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": -1.323
+      },
+      {
+        "sid": 27,
+        "source": "twoWay",
+        "samples": 140,
+        "lenM": 69.5,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": -802.448,
+        "z": 1372.299,
+        "heading": 270.165,
+        "road": "大業路",
+        "osm": 24296704,
+        "groundY": -1.841
+      },
+      {
+        "sid": 45,
+        "source": "paired",
+        "samples": 100,
+        "lenM": 49.92,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "x": 3275.71,
+        "z": 533.732,
+        "heading": 201.11,
+        "road": "北屯路",
+        "osm": 30879357,
+        "groundY": 24.086
+      }
+    ],
+    "offAsphaltM": [],
+    "underTerrainM": [],
+    "onCrosswalkM": [],
+    "onMedianGreenM": [],
+    "yellowCross": [],
+    "longitudinalWhiteCross": [
+      {
+        "type": "white_dash+white_dash",
+        "value": 4.163,
+        "sid": 8672,
+        "other": 11102,
+        "x": -1346.153,
+        "z": 856.814,
+        "heading": 181.032,
+        "road": "文心路二段",
+        "osm": 1119931051,
+        "groundY": -0.603,
+        "n": 1,
+        "interior_m": 0.143
+      },
+      {
+        "type": "white_dash+white_solid",
+        "value": 12.106,
+        "sid": 12290,
+        "other": 13889,
+        "x": 5538.135,
+        "z": 1797.12,
+        "heading": 190.729,
+        "road": "環中東路三段",
+        "osm": 205631848,
+        "groundY": 17.232,
+        "n": 1,
+        "interior_m": 0.079
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 2.233,
+        "sid": 9252,
+        "other": 11431,
+        "x": -3720.102,
+        "z": 2371.513,
+        "heading": 1.736,
+        "road": "環中路四段",
+        "osm": 642658134,
+        "groundY": -24.244,
+        "n": 1,
+        "interior_m": 0.044
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 1.467,
+        "sid": 14185,
+        "other": 14203,
+        "x": 6613.881,
+        "z": 3660.079,
+        "heading": 238.079,
+        "road": "中興東路",
+        "osm": 1305280460,
+        "groundY": 14.686,
+        "n": 1,
+        "interior_m": 0.042
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 1.304,
+        "sid": 6767,
+        "other": 11749,
+        "x": 3.147,
+        "z": 3656.201,
+        "heading": 302.067,
+        "road": "南屯路一段",
+        "osm": 575161762,
+        "groundY": -17.61,
+        "n": 1,
+        "interior_m": 0.041
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 6.123,
+        "sid": 4363,
+        "other": 5117,
+        "x": -2131.481,
+        "z": 3424.673,
+        "heading": 104.436,
+        "road": "豐樂第一號橋",
+        "osm": 426210380,
+        "groundY": -25.745,
+        "n": 1,
+        "interior_m": 0.032
+      },
+      {
+        "type": "white_dash+white_solid",
+        "value": 1.034,
+        "sid": 12031,
+        "other": 12927,
+        "x": 5211.184,
+        "z": 3531.36,
+        "heading": 292.484,
+        "road": "東平橋",
+        "osm": 305195918,
+        "groundY": -1.335,
+        "n": 1,
+        "interior_m": 0.024
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 1.232,
+        "sid": 2859,
+        "other": 11082,
+        "x": -1280.908,
+        "z": -3379.467,
+        "heading": 243.435,
+        "road": "環中路二段",
+        "osm": 1118140994,
+        "groundY": 30.445,
+        "n": 1,
+        "interior_m": 0.023
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 0.535,
+        "sid": 9016,
+        "other": 9024,
+        "x": -2708.552,
+        "z": 2834.068,
+        "heading": 193.08,
+        "road": "永春東七路",
+        "osm": 639588264,
+        "groundY": -24.788,
+        "n": 1,
+        "interior_m": 0.015
+      },
+      {
+        "type": "white_solid+white_solid",
+        "value": 0.921,
+        "sid": 3428,
+        "other": 11624,
+        "x": -3255.943,
+        "z": 451.243,
+        "heading": 206.99,
+        "road": "環中路三段",
+        "osm": 1314682260,
+        "groundY": -11.442,
+        "n": 1,
+        "interior_m": 0.015
+      }
+    ],
+    "pavedBlank": [],
+    "reversals": [],
+    "bends": [
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.993,
+        "sid": 14124,
+        "other": null,
+        "len": 174.913,
+        "x": 8452.219,
+        "z": 638.656,
+        "heading": 333.386,
+        "road": "太原路三段",
+        "osm": 1171450919,
+        "groundY": 87.861
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.99,
+        "sid": 5048,
+        "other": null,
+        "len": 68.629,
+        "x": 3639.052,
+        "z": 3451.48,
+        "heading": 284.79,
+        "road": "樂業二路",
+        "osm": 405953523,
+        "groundY": -4.489
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.77,
+        "sid": 2888,
+        "other": null,
+        "len": 188.807,
+        "x": -913.627,
+        "z": -2711.133,
+        "heading": 137.977,
+        "road": "凱旋路",
+        "osm": 258738805,
+        "groundY": 28.983
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.358,
+        "sid": 13195,
+        "other": null,
+        "len": 26.612,
+        "x": 7558.271,
+        "z": -838.435,
+        "heading": 25.202,
+        "road": "廍子路",
+        "osm": 356706170,
+        "groundY": 76.258
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.163,
+        "sid": 4652,
+        "other": null,
+        "len": 86.191,
+        "x": 2548.288,
+        "z": 3993.035,
+        "heading": 352.081,
+        "road": "台中路",
+        "osm": 370043195,
+        "groundY": -12.665
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.143,
+        "sid": 13285,
+        "other": null,
+        "len": 540.528,
+        "x": 7066.201,
+        "z": 3450.388,
+        "heading": 265.335,
+        "road": "東平路",
+        "osm": 373784545,
+        "groundY": 20.071
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.123,
+        "sid": 12593,
+        "other": null,
+        "len": 363.283,
+        "x": 5504.588,
+        "z": 358.094,
+        "heading": 20.835,
+        "road": "軍功路一段",
+        "osm": 224831379,
+        "groundY": 34.616
+      },
+      {
+        "type": "yellow_rough_cm",
+        "value": 4.116,
+        "sid": 6804,
+        "other": null,
+        "len": 41.928,
+        "x": -2925.127,
+        "z": 2326.605,
+        "heading": 257.336,
+        "road": "向上路三段",
+        "osm": 641802087,
+        "groundY": -22.146
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
 # 程式對應的地圖資料版本(由 tools/map-build/sync-map-branch.sh 產生,請勿手改)
 # npm run map:pull 會拉 refs/map-versions/<id> 並核對 commit;要更新請重新 npm run map:push
-id=20261212-055619-5195697
-commit=5195697013c88067eae8dcd5a1d5c4a387cc7fdc
+id=20261212-120130-169338e
+commit=169338e191bbc3f0fb6bcedaf8db3566e87c4d57
