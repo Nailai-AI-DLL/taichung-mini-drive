@@ -68,7 +68,10 @@ describe('街道斷面與一樓騎樓', () => {
     expect(Math.min(...mb.pos.filter((_, i) => i % 3 === 2))).toBe(8);
     expect(mb.nor.filter((_, i) => i % 3 === 1)).toContain(-1);
     expect(mb.wall!.length).toBe(mb.pos.length);
-    expect(index.shopfronts).toEqual([{ id: 100, a: [0, 8], b: [12, 8], normal: [0, -1], baseY: -12, roadId: 1234, depth: 1.75, bays: 3 }]);
+    const reflected = mb.wall!.filter((v, i) => i % 3 === 0 && v < -3);
+    expect(reflected.length).toBeGreaterThan(0);
+    expect(Math.min(...reflected)).toBeGreaterThanOrEqual(-4);
+    expect(index.shopfronts).toEqual([{ id: 100, code, a: [0, 8], b: [12, 8], normal: [0, -1], baseY: -12, roadId: 1234, depth: 1.75, bays: 3 }]);
   });
 
   it('外框繞向互換後，商店仍朝街面，內院與側牆不出現商店材質', () => {
@@ -83,6 +86,7 @@ describe('街道斷面與一樓騎樓', () => {
     const { mb, index } = fixture({ ...house, s: false });
     expect(firstSurface(mb, 2, 1.1)).toBeCloseTo(8.68);
     expect(index.shopfronts).toHaveLength(0);
+    expect(mb.wall!.some((v, i) => i % 3 === 0 && v < -3)).toBe(false);
     expect(mb.wall!.some((v, i) => i % 3 === 1 && unpackBuildingCode(v).shop)).toBe(false);
   });
 

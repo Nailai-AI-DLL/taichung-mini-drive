@@ -9,6 +9,8 @@ import { PALETTE } from '../config/palette';
 import { shopAtlas } from './shop-atlas';
 import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
+import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
+import { NIGHT_WINDOWS, NIGHT_STORES } from './night-facade';
 import { NIGHT } from '../config/look';
 import {
   FACADE_DETAIL, SILL_DROP, SILL_H, SILL_LIGHTEN, SILL_OVERHANG, WINDOW_GLINT_FRAC, WINDOW_STYLE_OLD, type BuildingLook,
@@ -25,8 +27,10 @@ export const FRAGMENT = /* glsl */ `
   #include <color_fragment>
   if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
     vec3 ink = texture2D(uShopSigns, vec2(-1.0 - vWall.x, vBandY)).rgb;
+    // 圖集招牌專用頂點色，解回商店亮度。不影響其他 GLOW_CODE 物件的發光。
+    float boardLight = 0.04 + 0.81 * sqrt(diffuseColor.r);
     diffuseColor.rgb = ink;
-    totalEmissiveRadiance += ink * (0.12 + uNight * 0.85);
+    totalEmissiveRadiance += ink * (0.12 + uNight * boardLight);
   } else {
     float y = vBandY;
     float u = vWall.x;
@@ -156,7 +160,12 @@ export const FRAGMENT = /* glsl */ `
     }
     // 騎樓柱內:隨機分為「明亮玻璃店面」與「台灣灰白鐵捲門」(約 3 成拉下鐵捲門)
     float bayHash = fract(sin(dot(vec2(bay, seed), vec2(41.3, 19.7))) * 43758.5453);
+    float trade = 0.0;
     float isShutter = (1.0 - isTemple) * step(0.68, bayHash);
+    if (uNight > 0.0 && shopFloor > 0.0 && isTemple < 0.5) {
+      trade = shopBrightness(seed, bay, district);
+      isShutter = 1.0 - step(0.01, trade);
+    }
     float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
     vec3 bayCol = mix(uShopColor, vec3(0.56, 0.58, 0.60) * shutterSlat, isShutter);
     // 騎樓在幾何上仍是可碰撞的牆。駕駛視距內用公尺尺度畫玻璃門、反光窗楣與下框。
@@ -209,15 +218,8 @@ export const FRAGMENT = /* glsl */ `
     }
     // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓營業店面與橫招牌發光 ----
     if (uNight > 0.0) {
-      float lh = fract(sin(dot(vec3(col, fl, seed), vec3(39.3468, 11.135, 83.155))) * 43758.5453);
-      float blurW = max(blurU, blurY);
-      float litW = mix(step(lh, uLit[kind]), uLit[kind], blurW);
-      vec3 wc = mix(uWinCool, uWinWarm, mix(step(fract(lh * 7.31), uWarmShare), uWarmShare, blurW));
-      diffuseColor.rgb = mix(diffuseColor.rgb, uNightGlass, uStrength * inner * vertical * (1.0 - litW) * uNight);
-      totalEmissiveRadiance += wc * uWinGlow * litW * inner * vertical * uNight;
-      // 廟宇一樓是柱廊(借用店面的畫法),夜裡不當店面發光(0042 驗收);拉下鐵捲門的店面夜裡也不亮
-      totalEmissiveRadiance += uShopGlowColor * shopLight * arcadeBand * (1.0 - pillar) * (1.0 - isShutter) * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
-      totalEmissiveRadiance += fasciaCol * 0.45 * fasciaBand * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
+      ${NIGHT_WINDOWS}
+      ${NIGHT_STORES}
       totalEmissiveRadiance += diffuseColor.rgb * uSignGlow * glow * uNight;
     }
     // 牆腳壓暗(假的環境光遮蔽):貼地處最暗,往上 AO_HEIGHT 公尺內漸亮,建築才像「站」在地上
@@ -281,6 +283,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         varying float vBandY;
         varying float vUp;
         uniform sampler2D uShopSigns;
+        ${SHOP_BRIGHTNESS_GLSL}
         uniform float uFloor, uAoHeight, uAoStrength, uToneMin, uToneMax, uStrength, uShopH, uPillarW, uPillarGap, uFrameW;
         uniform vec3 uFrameColor;
         uniform vec4 uWinStyle[${KIND_COUNT}];

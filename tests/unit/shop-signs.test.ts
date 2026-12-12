@@ -30,7 +30,7 @@ it('由道路兩端看直招都清楚正向，保留網格原本的材質代碼'
 
 it('橫招跟隨一樓高度，同牆直招優先，忽略背向的店名', () => {
   const m = new MeshBuilder({wall:true});
-  addShopHeaders(m, [{id:12, a:[0,0], b:[5,0], depth:1.5, bays:1, normal:[0,-1], baseY:12}],
+  addShopHeaders(m, [{id:12, code: 123, a:[0,0], b:[5,0], depth:1.5, bays:1, normal:[0,-1], baseY:12}],
     [{p:[2.5,0],a:Math.PI/2,c:2},{p:[3,0],a:-Math.PI/2,c:4}]);
   expect(m.pos[1]).toBeCloseTo(14.35);
   expect(m.pos[2]).toBeCloseTo(-0.025);

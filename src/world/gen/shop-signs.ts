@@ -1,6 +1,7 @@
 // 兩種招牌共用一張 2048² 圖集。上半部 16×2 直招，下半部 4×8 橫招。
 import { hash32, type Pt } from './geom';
 import type { ShopFront } from './frontage';
+import { shopBrightness } from './night-shops';
 import { GLOW_CODE, type MeshBuilder } from './mesh';
 
 export const ATLAS_SIZE = 2048;
@@ -23,15 +24,17 @@ export function shopId([x, z]: Pt, seed: number) {
 
 /** 從路人朝招牌看的方向決定左右。GLOW_CODE 且 u < -0.5 才以 [-1-u, code, v] 編碼。 */
 export function signFace(m: MeshBuilder, [x, z]: Pt, [nx, nz]: Pt, width: number, low: number, high: number,
-                         id: number, horizontal: boolean) {
+                         id: number, horizontal: boolean, brightness = 0.65 + (id * 7 % 8) * 0.05) {
   const cell = signRect(id, horizontal);
+  // 招牌原色由圖集決定。頂點紅色通道以 sRGB 位元組傳遞夜間亮度，不增材質或屬性。
+  const level = Math.round(255 * brightness);
   const code = m.code;
   m.code = GLOW_CODE;
   const corner = (right: boolean, top: boolean) => {
     const d = (right ? 0.5 : -0.5) * width;
     const u = (cell.x + (right ? cell.w - 5 : 5)) / ATLAS_SIZE;
     const v = 1 - (cell.y + (top ? 5 : cell.h - 5)) / ATLAS_SIZE;
-    const i = m.vertex(x + d * nz, top ? high : low, z - d * nx, nx, 0, nz, [1, 1, 1], -1 - u);
+    const i = m.vertex(x + d * nz, top ? high : low, z - d * nx, nx, 0, nz, [level, 1, 1], -1 - u);
     if (m.wall) m.wall[i * 3 + 2] = v;
     return i;
   };
@@ -43,7 +46,7 @@ export function signFace(m: MeshBuilder, [x, z]: Pt, [nx, nz]: Pt, width: number
 
 /** 僅在已退縮的店面上方掛橫招，不延伸到建物轉角或鄰棟。 */
 export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: Pt; a: number; c: number}[]) {
-  for (const { a, b, normal, baseY, id, bays } of fronts) {
+  for (const { a, b, normal, baseY, id, code, bays } of fronts) {
     const dx = b[0] - a[0], dz = b[1] - a[1];
     const length = Math.hypot(dx, dz);
     const count = Math.min(bays, Math.max(1, Math.round(length / 5)));
@@ -62,7 +65,8 @@ export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: 
         nearest = d;
         title = shopId(sign.p, sign.c);
       }
-      signFace(m, p, normal, width, baseY + 2.35, baseY + 2.99, title, true);
+      const bay = Math.floor(t * bays);
+      signFace(m, p, normal, width, baseY + 2.35, baseY + 2.99, title, true, shopBrightness(code, bay));
     }
   }
 }

@@ -1,7 +1,10 @@
-// 夜間路燈只照在柏油和道路標線。局部單通道照度圖跨越道路分塊，
+// 夜間路燈與店面只照在柏油、道路標線、人行道和路緣。局部單通道照度圖跨越道路分塊，
 // 由既有材質依世界 XZ 取樣，不另畫光圈平面，不增加幾何、碰撞、陰影或逐燈的光源。
 import * as THREE from 'three';
 import { LIGHT_LENS_OFFSET } from '../config/furniture';
+import { PALETTE } from '../config/palette';
+import type { ShopFront } from '../world/gen/frontage';
+import { shopBrightness } from '../world/gen/night-shops';
 import type { ChunkSrc } from '../world/chunks';
 
 type Lamps = ChunkSrc['furniture']['lights'];
@@ -12,32 +15,54 @@ const SNAP = 64; // 世界整數公尺對齊，切換覆蓋範圍時相同地點
 const LONG = 11, ACROSS = 7.5; // 沿道路、沿懸臂的半徑
 const PAD = SIZE / 2 + LONG + LIGHT_LENS_OFFSET;
 
-/** 以路燈發光面下方為中心。光照向道路縱向伸展，重合的光斑採較亮的一盞，避免過曝。 */
-function stamp(data: Uint8Array, x: number, z: number, angle: number) {
-  const dx = Math.cos(angle), dz = Math.sin(angle);
-  const cx = x + dx * LIGHT_LENS_OFFSET - 0.5, cz = z + dz * LIGHT_LENS_OFFSET - 0.5;
-  const x0 = Math.max(0, Math.ceil(cx - LONG)), x1 = Math.min(SIZE - 1, Math.floor(cx + LONG));
-  const z0 = Math.max(0, Math.ceil(cz - LONG)), z1 = Math.min(SIZE - 1, Math.floor(cz + LONG));
+/** 光斑沿道路或店面長軸伸展。重合時採較亮的一盞，避免過曝。 */
+function stamp(data: Uint8Array, cx: number, cz: number, dx: number, dz: number, depth: number, width: number, peak: number) {
+  const radius = Math.max(depth, width);
+  cx -= 0.5;
+  cz -= 0.5;
+  const x0 = Math.max(0, Math.ceil(cx - radius)), x1 = Math.min(SIZE - 1, Math.floor(cx + radius));
+  const z0 = Math.max(0, Math.ceil(cz - radius)), z1 = Math.min(SIZE - 1, Math.floor(cz + radius));
   for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
-    const u = ((i - cx) * dx + (j - cz) * dz) / ACROSS;
-    const v = ((i - cx) * dz - (j - cz) * dx) / LONG;
+    const u = ((i - cx) * dx + (j - cz) * dz) / depth;
+    const v = ((i - cx) * dz - (j - cz) * dx) / width;
     const gain = 1 - u * u - v * v;
     if (gain <= 0) continue;
     const k = j * SIZE + i;
-    data[k] = Math.max(data[k], Math.round(255 * gain * gain));
+    data[k] = Math.max(data[k], Math.round(peak * gain * gain));
   }
+}
+
+// 臨街開口最寬 28 m，外擴 6 m 涵蓋門口光暈，使用外框判斷以免斜向店面漏算。
+function covers(f: ShopFront, x: number, z: number) {
+  const pad = SIZE / 2 + 6;
+  return Math.min(f.a[0], f.b[0]) < x + pad && Math.max(f.a[0], f.b[0]) > x - pad
+    && Math.min(f.a[1], f.b[1]) < z + pad && Math.max(f.a[1], f.b[1]) > z - pad;
 }
 
 export class StreetGlow {
   readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
+  readonly pavement = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   private lamps = new Map<Owner, Lamps>();
+  private fronts = new Map<Owner, ShopFront[]>();
   private dirty = true;
   private readonly night = { value: false };
   private readonly center = { value: new THREE.Vector2() };
   private readonly mask = { value: null as THREE.DataTexture | null };
 
   constructor() {
-    const mat = this.material;
+    this.prepare(this.material, false);
+    this.prepare(this.pavement, true);
+    this.material.addEventListener('dispose', () => {
+      this.pavement.dispose();
+      this.mask.value?.dispose();
+      this.mask.value = null;
+      this.lamps.clear();
+      this.fronts.clear();
+      this.dirty = true;
+    });
+  }
+
+  private prepare(mat: THREE.MeshLambertMaterial, pavement: boolean) {
     mat.onBeforeRender = (_renderer, _scene, camera) => {
       if (!this.night.value) return;
       const e = camera.matrixWorld.elements;
@@ -45,6 +70,9 @@ export class StreetGlow {
     };
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uStreetNight = this.night;
+      shader.uniforms.uPavement = { value: pavement };
+      shader.uniforms.uWalkColor = { value: new THREE.Color(PALETTE.sidewalk) };
+      shader.uniforms.uCurbColor = { value: new THREE.Color(PALETTE.curb) };
       shader.uniforms.uStreetMask = this.mask;
       shader.uniforms.uStreetCenter = this.center;
       shader.vertexShader = shader.vertexShader
@@ -53,7 +81,8 @@ export class StreetGlow {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec2 vStreetXZ;
-          uniform bool uStreetNight;
+          uniform bool uStreetNight, uPavement;
+          uniform vec3 uWalkColor, uCurbColor;
           uniform sampler2D uStreetMask;
           uniform vec2 uStreetCenter;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -61,21 +90,30 @@ export class StreetGlow {
             vec2 delta = vStreetXZ - cameraPosition.xz;
             float d2 = dot(delta, delta);
             // 半徑 210 m 以外完全淡出。跨越 64 m 格線前仍留足邊界。
-            if (d2 < 44100.0) {
+            // 同批次中的河川、湖泊與綠地不接收照度。色票和頂點皆已轉為線性 RGB。
+            bool receive = !uPavement || distance(diffuseColor.rgb, uWalkColor) < 0.001
+                           || distance(diffuseColor.rgb, uCurbColor) < 0.001;
+            if (receive && d2 < 44100.0) {
               vec2 uv = (vStreetXZ - uStreetCenter) / ${SIZE}.0 + 0.5;
               float weight = texture2D(uStreetMask, uv).r * (1.0 - smoothstep(25600.0, 44100.0, d2));
               // 保留柏油和白線的反射率差異。光暈同樣受色調映射與遠霧影響。
-              totalEmissiveRadiance += weight * vec3(1.0, 0.72, 0.38) * (0.055 + diffuseColor.rgb * 0.61);
+              totalEmissiveRadiance += weight * vec3(1.0, 0.72, 0.38) * (0.055 + diffuseColor.rgb * (uPavement ? 0.36 : 0.61));
             }
           }`);
     };
-    mat.customProgramCacheKey = () => 'street-glow-v1';
-    mat.addEventListener('dispose', () => {
-      this.mask.value?.dispose();
-      this.mask.value = null;
-      this.lamps.clear();
-      this.dirty = true;
-    });
+    mat.customProgramCacheKey = () => 'street-glow-v2';
+  }
+
+  /** 每個真正的臨街騎樓都有與材質共享的店格。店面和道路照明分兩階段載入。 */
+  setShops(owner: Owner, fronts?: ShopFront[]) {
+    const old = this.fronts.get(owner);
+    if (old === fronts) return;
+    if (fronts?.length) this.fronts.set(owner, fronts);
+    else this.fronts.delete(owner);
+    if (this.dirty) return;
+    const { x, y: z } = this.center.value;
+    const nearby = (f: ShopFront) => covers(f, x, z);
+    if (old?.some(nearby) || fronts?.some(nearby)) this.dirty = true;
   }
 
   setNight(on: boolean) {
@@ -106,7 +144,23 @@ export class StreetGlow {
     data.fill(0);
     for (const lights of this.lamps.values()) for (const l of lights) {
       const dx = l.p[0] - x, dz = l.p[1] - z;
-      if (Math.abs(dx) < PAD && Math.abs(dz) < PAD) stamp(data, dx + SIZE / 2, dz + SIZE / 2, l.a);
+      if (Math.abs(dx) >= PAD || Math.abs(dz) >= PAD) continue;
+      const nx = Math.cos(l.a), nz = Math.sin(l.a);
+      stamp(data, dx + SIZE / 2 + nx * LIGHT_LENS_OFFSET, dz + SIZE / 2 + nz * LIGHT_LENS_OFFSET,
+        nx, nz, ACROSS, LONG, 255);
+    }
+    for (const list of this.fronts.values()) for (const f of list) {
+      if (!covers(f, x, z)) continue;
+      const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1];
+      const width = Math.min(4, Math.hypot(dx, dz) * 0.82 / f.bays);
+      for (let i = 0; i < f.bays; i++) {
+        const power = shopBrightness(f.code, i);
+        if (!power) continue;
+        const t = (i + 0.5) / f.bays;
+        const px = f.a[0] + t * dx - x + SIZE / 2 + f.normal[0] * 0.85;
+        const pz = f.a[1] + t * dz - z + SIZE / 2 + f.normal[1] * 0.85;
+        stamp(data, px, pz, f.normal[0], f.normal[1], 3.9, width, 190 * power);
+      }
     }
     tex.needsUpdate = true;
     this.dirty = false;

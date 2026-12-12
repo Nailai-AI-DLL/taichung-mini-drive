@@ -1,6 +1,7 @@
 // 臨街一樓。只使用現有建築投影、路幅、人行道及用途。以下開口、柱距和材料為美術推估，
 // 不從地圖空白推定地籍，也不向道路或人行道擴張碰撞外框。
 import { FLOOR_HEIGHT, KIND, SHOP_PILLAR_GAP, SHOP_PILLAR_W } from '../../config/buildings';
+import { shopBrightness } from './night-shops';
 import { pointInPolygon, type Pt } from './geom';
 import { packBuildingCode, unpackBuildingCode, type MeshBuilder } from './mesh';
 
@@ -22,6 +23,8 @@ interface Section {
 /** 供沿街招牌定位。a → b 為原牆外側的可用線段，baseY 是建築首層的世界高度。 */
 export interface ShopFront {
   id: number;
+  /** 與立面相同，包含區域、用途和種子，供夜間店格照明使用。 */
+  code: number;
   a: Pt;
   b: Pt;
   normal: Pt;
@@ -174,7 +177,7 @@ export class FrontageIndex {
         const a = r[best.edge], b = r[(best.edge + 1) % r.length];
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         this.shopfronts.push({
-          id: origin.id, a, b, normal: [(b[1] - a[1]) / len, (a[0] - b[0]) / len],
+          id: origin.id, code, a, b, normal: [(b[1] - a[1]) / len, (a[0] - b[0]) / len],
           baseY: origin.baseY, roadId: best.roadId, depth: best.depth, bays: best.bays,
         });
       }
@@ -194,8 +197,15 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
   const light = tint(wall, 1.1), shade = tint(wall, 0.67);
   const oldCode = mb.code;
   // u 從左至右、v 向建物內部。所有底端 y=0 的點與外牆一同做坡地裙腳。
-  const vertex = (u: number, v: number, y: number, nx: number, ny: number, nz: number, color: Rgb, tex = 0) =>
-    mb.vertex(a[0] + ux * u - uz * v, y, a[1] + uz * u + ux * v, nx, ny, nz, color, tex);
+  const vertex = (u: number, v: number, y: number, nx: number, ny: number, nz: number, color: Rgb, tex = 0) => {
+    // 柱子、門框及簷底不畫窗。以未用的 u = -3 - 反光量編碼營業店格漏光，
+    // 越往騎樓內側越亮，臨街外緣較暗。住宅與關店時不加光。
+    if (f.shop && mb.code === PLAIN) {
+      const bay = Math.min(f.bays - 1, Math.floor(f.bays * u / width));
+      tex = -3 - shopBrightness(code, bay) * (0.24 + 0.76 * v / depth);
+    }
+    return mb.vertex(a[0] + ux * u - uz * v, y, a[1] + uz * u + ux * v, nx, ny, nz, color, tex);
+  };
   function wallFace(u0: number, v0: number, u1: number, v1: number, low: number, high: number,
     color: Rgb, material = PLAIN, tex0 = 0, tex1 = 0) {
     mb.code = material;

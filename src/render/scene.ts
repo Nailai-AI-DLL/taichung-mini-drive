@@ -207,20 +207,6 @@ export function followSun(sun: THREE.DirectionalLight, x: number, z: number, y =
 /** 地面類每高 1 m 往鏡頭方向的深度偏移(NDC)。各層只差幾毫米,靠這個決定前後,遠處才不會閃爍 */
 export const GROUND_DEPTH_BIAS = 1e-3;
 
-/**
- * 地面圖層材質(綠地/人行道 → 路面/路口 → 標線/分隔島):
- * 關閉 depthWrite、保留 depthTest,並搭配嚴格的 renderOrder(1 → 2 → 3):
- * - 大樓、車輛、樹、高架橋與底層地形(renderOrder = 0, depthWrite = true)先寫入深度緩衝,遮擋關係 100% 正確;
- * - 各地面圖層之間不再互相爭搶深度緩衝,徹底消除任何坡度與距離下的破面、草地/人行道穿出路面與標線閃爍。
- */
-function createGroundMaterial(): THREE.MeshLambertMaterial {
-  return new THREE.MeshLambertMaterial({
-    vertexColors: true,
-    depthWrite: false,
-  });
-}
-
-let groundMat: THREE.Material | null = null;
 let terrainMat: THREE.Material | null = null;
 let buildingMat: THREE.Material | null = null;
 let scooters: ScooterLayer | null = null;
@@ -253,9 +239,14 @@ function concatArrays(a: MeshArrays, b: MeshArrays): MeshArrays {
   };
 }
 
-/** 一格地圖的場景物件:底層地形(0) → 綠地/人行道(1) → 路面(2) → 標線(3),以及建築/傢俱/高架(0) */
+/**
+ * 地面圖層材質(綠地/人行道 → 路面/路口 → 標線/分隔島):
+ * 關閉 depthWrite、保留 depthTest,並搭配嚴格的 renderOrder(1 → 2 → 3):
+ * - 大樓、車輛、樹、高架橋與底層地形(renderOrder = 0, depthWrite = true)先寫入深度緩衝,遮擋關係 100% 正確;
+ * - 各地面圖層之間不再互相爭搶深度緩衝,徹底消除任何坡度與距離下的破面、草地/人行道穿出路面與標線閃爍。
+ */
 export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: ElevationSampler): THREE.Object3D[] {
-  groundMat ??= createGroundMaterial();
+  const lighting = streetGlow(scene);
   buildingMat ??= createBuildingMaterial(buildingLookFromSearch(globalThis.location?.search ?? ''));
   const out: THREE.Object3D[] = [];
   if (m.terrain?.index.length) {
@@ -274,7 +265,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   }
   const addGroundLayer = (arr: MeshArrays | undefined, order: number) => {
     if (!arr?.index.length) return;
-    const mesh = new THREE.Mesh(toGeometry(arr), order === 1 ? groundMat! : streetGlow(scene).material);
+    const mesh = new THREE.Mesh(toGeometry(arr), order === 1 ? lighting.pavement : lighting.material);
     mesh.renderOrder = order;
     mesh.receiveShadow = true;
     out.push(mesh);
@@ -287,7 +278,8 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   if (m.roadBarrier?.index.length) solid = concatArrays(solid, m.roadBarrier);
   if (solid.index.length) out.push(solidMesh(toGeometry(solid)));
   scene.add(...out);
-  if (m.streetLights) streetGlow(scene).setLights(out, m.streetLights);
+  if (m.streetLights) lighting.setLights(out, m.streetLights);
+  if (m.shopfronts) lighting.setShops(out, m.shopfronts);
   addScooters(scene, out, m.scooters, elevation);
   addProps(scene, out, m.props, elevation);
   return out;
@@ -386,6 +378,7 @@ function appendGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE
 
 export function removeChunkMeshes(scene: THREE.Scene, meshes: THREE.Object3D[]) {
   streetGlow(scene).setLights(meshes);
+  streetGlow(scene).setShops(meshes);
   for (const m of meshes) {
     scene.remove(m);
     if (m.userData.scooters) scooters?.delete(m);

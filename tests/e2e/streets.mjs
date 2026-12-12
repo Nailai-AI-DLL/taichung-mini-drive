@@ -54,6 +54,11 @@ const shots = [
   ['huanzhong-drive', 6172, -636, 2.7, 181, 38, 1.8],
   ['civic', 5522, 3192, 38, 171, 32, 0],
   ['taiyuan-bridge', 4525, 144, 44, 92, 53, 0],
+  ['west-night', -1741, -1346, 2.4, 95.19443, 11.04536, 3.8, true],
+  ['west-day', -1741, -1346, 2.4, 95.19443, 11.04536, 3.8],
+  ['shop-night', -1401, -1428, 1.9, 302.47119, 13.03840, 2.5, true],
+  ['shop-day', -1401, -1428, 1.9, 302.47119, 13.03840, 2.5],
+  ['west-repeat', -1741, -1346, 2.4, 95.19443, 11.04536, 3.8, true],
 ];
 const server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:true},logLevel:'error'});
 const results = [], errors = [];
