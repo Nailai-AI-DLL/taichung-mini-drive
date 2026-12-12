@@ -107,10 +107,8 @@ export class WorldChunkManager {
   /** 每幀依目標位置更新分區 Tile 下載/卸載與 250 m 格子串流並記錄耗時 */
   update(x: number, z: number, budgetMs = this.streamer.opts.budgetMs, radius = this.streamer.opts.loadRadius) {
     const t0 = performance.now();
-    const tileState = this.tileStreamer.update(x, z);
     const built = this.streamer.totalBuildMs;
-    // 若本幀剛套用了 1 個 1 km 分區 Tile,將 3D 網格生成讓到下一幀,避免單幀耗時疊加
-    const res = this.streamer.update(x, z, budgetMs, !tileState.applied, radius);
+    const res = this.streamer.updateWithTiles(this.tileStreamer, x, z, budgetMs, radius);
     if (this.work) {
       this.work.stream = performance.now() - t0;
       this.work.build = this.streamer.totalBuildMs - built;

@@ -3,6 +3,7 @@
 import type { WorldJson } from './types';
 import {
   applyWorldTile,
+  CHUNK_LOAD_RADIUS,
   DEFAULT_TILE_SIZE,
   distToTile,
   parseTileKey,
@@ -82,7 +83,7 @@ export interface FetchWorldOptions extends MapUrlOptions {
   onStatus?: (text: string) => void;
   /** 自訂 fetch(單元測試注入用) */
   fetchFn?: typeof fetch;
-  /** 開場預先載入出生點周圍多大範圍(公尺)內的分區 Tile(預設 1500 m,涵蓋 ChunkStreamer 的 800 m 生成半徑) */
+  /** 開場預載半徑，預設涵蓋出生點 800 m 內所有格子。可傳 Infinity 載入全部分區。 */
   initialTileRadius?: number;
   /** 是否啟用分區按需載入(預設為 true;網址帶 ?tiles=off 時為 false) */
   tiled?: boolean;
@@ -167,7 +168,7 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
       const world = decodeWorld(indexJson, elevation);
       world.tiles = { area, tileSize, available, loaded, fetchTile };
 
-      const initRadius = opts.initialTileRadius ?? 1500;
+      const initRadius = opts.initialTileRadius ?? CHUNK_LOAD_RADIUS;
       const sp = indexJson.spawn;
       const initialKeys = indexJson.tiles.filter((k) => {
         const [tx, tz] = parseTileKey(k);

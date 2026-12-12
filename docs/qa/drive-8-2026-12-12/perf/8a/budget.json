@@ -1,0 +1,215 @@
+{
+  "chrome": "159.0.8154.59",
+  "errors": [],
+  "dpr": 1,
+  "boot": [
+    {
+      "menu": 1890.2000000476837,
+      "first": 2210.400000035763,
+      "car": 2323.300000011921,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 14,
+      "bytes": 6679091,
+      "startup": []
+    },
+    {
+      "menu": 1590.300000011921,
+      "first": 1766.5,
+      "car": 1845.1000000238419,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 14,
+      "bytes": 6679091,
+      "startup": []
+    },
+    {
+      "menu": 1510.5,
+      "first": 1688.8999999761581,
+      "car": 1768.300000011921,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 14,
+      "bytes": 6679091,
+      "startup": []
+    }
+  ],
+  "views": [
+    {
+      "name": "seventh",
+      "night": false,
+      "calls": 212,
+      "tri": 5404147,
+      "geometries": 228,
+      "textures": 34,
+      "chunks": 52,
+      "tiles": 14,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        9.331,
+        11.592,
+        14.598
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city",
+      "night": false,
+      "calls": 283,
+      "tri": 5721569,
+      "geometries": 274,
+      "textures": 37,
+      "chunks": 53,
+      "tiles": 14,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        9.981,
+        11.715,
+        14.642
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night",
+      "night": true,
+      "calls": 270,
+      "tri": 3152135,
+      "geometries": 278,
+      "textures": 38,
+      "chunks": 53,
+      "tiles": 14,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        10.316,
+        12.554,
+        15.138
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "arcade",
+      "night": false,
+      "calls": 164,
+      "tri": 4472457,
+      "geometries": 267,
+      "textures": 41,
+      "chunks": 56,
+      "tiles": 18,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        9.783,
+        11.55,
+        13.751
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "central",
+      "night": false,
+      "calls": 128,
+      "tri": 3995695,
+      "geometries": 207,
+      "textures": 42,
+      "chunks": 54,
+      "tiles": 23,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        8.929,
+        11.643,
+        14.314
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "market",
+      "night": true,
+      "calls": 176,
+      "tri": 2326044,
+      "geometries": 227,
+      "textures": 43,
+      "chunks": 59,
+      "tiles": 23,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        6.46,
+        8.648,
+        21.116
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "taiyuan",
+      "night": false,
+      "calls": 139,
+      "tri": 3945038,
+      "geometries": 225,
+      "textures": 43,
+      "chunks": 55,
+      "tiles": 25,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        9.39,
+        12.08,
+        14.108
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "seventh-back",
+      "night": false,
+      "calls": 212,
+      "tri": 4365305,
+      "geometries": 238,
+      "textures": 43,
+      "chunks": 46,
+      "tiles": 21,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        9.447,
+        11.893,
+        13.962
+      ],
+      "disjoint": false,
+      "samples": 48
+    }
+  ]
+}

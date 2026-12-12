@@ -1,6 +1,6 @@
 // Tripo 街道物件(decisions/0020):行道樹、路燈用 GLB 樣板 + InstancedMesh 畫。
 // 每種樣板(例如 3 棵不同的松樹、1 支路燈)一個 InstancedMesh;所有已載入格子共用。
-// 每格只帶 [種類, x, z, 朝向, 大小] 的陣列(src/world/chunks.ts 的 ChunkMeshes.props),格子載入 / 卸載時整批重寫。
+// 每格只帶 [種類, x, z, 朝向, 大小]。每幀合併格子異動，只有可見集合變動時才更新實例緩衝。
 // 先用程式生成樣板，GLB 載入後按種類替換，慢載或缺件期間仍看得見碰撞物。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -17,9 +17,76 @@ export type Variant = {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   mesh: THREE.InstancedMesh | null;
+  batch?: PropBatch;
   /** 描邊(背面外擴;和本體共用 instanceMatrix) */
   outline?: { geometry: THREE.BufferGeometry; material: THREE.Material; mesh: THREE.InstancedMesh | null };
 };
+
+/** 保留每格的原始矩陣。GPU 只接收相機或太陽看得見的實例，投影者排在前面。
+ * 太陽渲染時只需暫用較短的 count，無需第二組 draw call 或上傳第二次。 */
+class PropBatch {
+  readonly matrices: Float32Array;
+  private readonly bounds: Float32Array;
+  private readonly groups: Uint8Array;
+  private readonly sphere = new THREE.Sphere();
+  private shadows = 0;
+  private total = 0;
+  size = 0;
+
+  constructor(private readonly mesh: THREE.InstancedMesh) {
+    const capacity = mesh.instanceMatrix.count;
+    this.matrices = new Float32Array(capacity * 16);
+    this.bounds = new Float32Array(capacity * 4);
+    this.groups = new Uint8Array(capacity);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    mesh.onBeforeShadow = () => { mesh.count = this.shadows; };
+    mesh.onAfterShadow = () => { mesh.count = this.total; };
+  }
+
+  add(x: number, y: number, z: number, c: number, sn: number, s: number) {
+    const i = this.size++, m = this.matrices, o = i * 16;
+    m[o] = c; m[o + 2] = sn; m[o + 5] = s;
+    m[o + 8] = -sn; m[o + 10] = c;
+    m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
+    const { center, radius } = this.mesh.geometry.boundingSphere!;
+    const b = this.bounds, k = i * 4;
+    b[k] = x + c * center.x - sn * center.z;
+    b[k + 1] = y + s * center.y;
+    b[k + 2] = z + sn * center.x + c * center.z;
+    b[k + 3] = radius * Math.abs(s) + 0.25; // 包住描邊和浮點誤差
+  }
+
+  select(view: THREE.Frustum | null, shadow: THREE.Frustum | null, dirty: boolean) {
+    const { mesh, sphere, bounds, groups, matrices } = this;
+    let shadows = 0;
+    for (let i = 0; i < this.size; i++) {
+      sphere.center.fromArray(bounds, i * 4);
+      sphere.radius = bounds[i * 4 + 3] + (groups[i] ? 1 : 0); // 邊界預留，減少來回進出
+      const group = !view || shadow?.intersectsSphere(sphere) ? 1 : view.intersectsSphere(sphere) ? 2 : 0;
+      if (group === 1) shadows++;
+      if (groups[i] !== group) dirty = true;
+      groups[i] = group;
+    }
+    if (!dirty) return;
+    const out = mesh.instanceMatrix.array;
+    let head = 0, tail = shadows;
+    for (let i = 0; i < this.size; i++) {
+      if (!groups[i]) continue;
+      const dst = (groups[i] === 1 ? head++ : tail++) * 16;
+      for (let k = 0; k < 16; k++) out[dst + k] = matrices[i * 16 + k];
+    }
+    this.shadows = shadows;
+    this.total = mesh.count = tail;
+    mesh.castShadow = shadows > 0;
+    mesh.visible = tail > 0;
+    mesh.instanceMatrix.clearUpdateRanges();
+    if (tail) {
+      mesh.instanceMatrix.addUpdateRange(0, tail * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 
 /**
  * 路燈分色(方案 A):拆成不共用頂點的三角形,依每個面的位置與法向量塗燈桿色或燈罩色(頂點色)。
@@ -84,6 +151,10 @@ function fallbackVariant(treeKind: number | null): Variant {
 
 export class PropLayer {
   private readonly chunks = new Map<object, Float32Array>();
+  private readonly view = new THREE.Frustum();
+  private readonly projection = new THREE.Matrix4();
+  private dirty = false;
+  private streaming = false;
   /** 依種類(PROP_KIND)的樣板清單 */
   private variants: Variant[][] = [];
 
@@ -118,7 +189,7 @@ export class PropLayer {
           }
           l.replaceFallback(k, [{ geometry: g, material, mesh: null }]);
         });
-        l.rebuild();
+        l.invalidate();
       })
       .catch((e) => console.warn('低多邊形樹載入失敗', e));
     return l;
@@ -135,7 +206,7 @@ export class PropLayer {
         .then((variants) => {
           if (!variants.length) throw new Error('樣板沒有網格');
           this.replaceFallback(kind, variants);
-          this.rebuild();
+          this.invalidate();
         })
         .catch((e) => console.warn(`街道物件樣板載入失敗 ${url}，保留程式生成模型`, e));
     });
@@ -160,11 +231,56 @@ export class PropLayer {
   set(key: object, poses: Float32Array) {
     if (!poses.length) return this.delete(key);
     this.chunks.set(key, poses);
-    this.rebuild();
+    this.invalidate();
   }
 
   delete(key: object) {
-    if (this.chunks.delete(key)) this.rebuild();
+    if (this.chunks.delete(key)) this.invalidate();
+  }
+
+  /** 大批載入時等本幀所有格子到齊，再統一產生一次實例緩衝。 */
+  deferUpdates() {
+    this.streaming = true;
+    return this;
+  }
+
+  private invalidate() {
+    this.dirty = true;
+    if (!this.streaming) {
+      this.rebuild();
+      this.select(null, null);
+    }
+  }
+
+  /** 在相機和光源定位後、每次畫場景之前呼叫。夜間陰影停止更新時只保留相機視野。 */
+  updateView(camera: THREE.Camera, sun: THREE.DirectionalLight) {
+    this.streaming = true;
+    if (this.dirty) this.rebuild();
+    camera.updateWorldMatrix(true, false);
+    this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.view.setFromProjectionMatrix(this.projection, camera.coordinateSystem, camera.reversedDepth);
+    const shadow = sun.shadow;
+    const active = sun.castShadow && (shadow.autoUpdate || shadow.needsUpdate);
+    if (active) {
+      sun.updateWorldMatrix(true, false);
+      sun.target.updateWorldMatrix(true, false);
+      if (!shadow.map) shadow.camera.updateProjectionMatrix();
+      shadow.updateMatrices(sun);
+    }
+    this.select(this.view, active ? shadow.getFrustum() : null);
+  }
+
+  private select(view: THREE.Frustum | null, shadow: THREE.Frustum | null) {
+    for (const vs of this.variants)
+      for (const v of vs) {
+        if (!v.mesh || !v.batch) continue;
+        v.batch.select(view, shadow, this.dirty);
+        if (v.outline?.mesh) {
+          v.outline.mesh.count = v.mesh.count;
+          v.outline.mesh.visible = v.mesh.visible;
+        }
+      }
+    this.dirty = false;
   }
 
   private rebuild() {
@@ -191,6 +307,7 @@ export class PropLayer {
           let cap = 256;
           while (cap < n) cap *= 2;
           v.mesh = new THREE.InstancedMesh(v.geometry, v.material, cap);
+          v.batch = new PropBatch(v.mesh);
           // 分散在整個載入範圍,用樣板的包圍球剔除會錯
           v.mesh.frustumCulled = false;
           v.mesh.castShadow = true;
@@ -206,32 +323,20 @@ export class PropLayer {
             this.scene.add(o);
           }
         }
-        v.mesh.count = 0;
+        v.batch!.size = 0;
       }),
     );
     for (const p of this.chunks.values())
       for (let k = 0; k < p.length; k += 5) {
         const vs: Variant[] | undefined = this.variants[p[k]];
         if (!vs?.length) continue;
-        const mesh: THREE.InstancedMesh = vs[pickVariant(p[k + 1], p[k + 2], vs.length)].mesh!;
-        const i: number = mesh.count++;
+        const batch = vs[pickVariant(p[k + 1], p[k + 2], vs.length)].batch!;
         // 繞 y 旋轉 a(局部 +x → (cos a, 0, sin a)),再等比縮放 s;直接寫元素,不建暫時物件
         const a = p[k + 3], s = p[k + 4];
         const c = Math.cos(a) * s, sn = Math.sin(a) * s;
-        const m = mesh.instanceMatrix.array as Float32Array;
-        const o = i * 16;
         const y = this.yAt ? this.yAt(p[k + 1], p[k + 2]) : 0;
-        m[o] = c; m[o + 1] = 0; m[o + 2] = sn; m[o + 3] = 0;
-        m[o + 4] = 0; m[o + 5] = s; m[o + 6] = 0; m[o + 7] = 0;
-        m[o + 8] = -sn; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0;
-        m[o + 12] = p[k + 1]; m[o + 13] = y; m[o + 14] = p[k + 2]; m[o + 15] = 1;
+        batch.add(p[k + 1], y, p[k + 2], c, sn, s);
       }
-    for (const vs of this.variants)
-      for (const v of vs)
-        if (v.mesh) {
-          v.mesh.instanceMatrix.needsUpdate = true;
-          if (v.outline?.mesh) v.outline.mesh.count = v.mesh.count;
-        }
   }
 }
 

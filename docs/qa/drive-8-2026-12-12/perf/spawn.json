@@ -1,0 +1,18 @@
+{
+  "before": {
+    "tiles": 14,
+    "bytes": 6679091,
+    "chunks": 45,
+    "colliders": 6455,
+    "bodies": 156,
+    "hash": "cffd25e0df0d2c229ee561d272828e52e41656ac3d763b78f803a98634f40197"
+  },
+  "after": {
+    "tiles": 6,
+    "bytes": 2834390,
+    "chunks": 45,
+    "colliders": 6455,
+    "bodies": 156,
+    "hash": "cffd25e0df0d2c229ee561d272828e52e41656ac3d763b78f803a98634f40197"
+  }
+}

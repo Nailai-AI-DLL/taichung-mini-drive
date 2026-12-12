@@ -320,7 +320,7 @@ function addProps(scene: THREE.Scene, out: THREE.Object3D[], poses: Float32Array
   props ??= propsMode() === 'gen' ? PropLayer.fromGlbNodes(scene, import.meta.env.BASE_URL + PROP_MODELS.lowpolyTrees, LOWPOLY_TREE_NODES, yAt) : new PropLayer(scene, import.meta.env.BASE_URL, yAt);
   const tag = new THREE.Object3D();
   tag.userData.props = true;
-  props.set(tag, poses);
+  props.deferUpdates().set(tag, poses);
   scene.add(tag);
   out.push(tag);
 }

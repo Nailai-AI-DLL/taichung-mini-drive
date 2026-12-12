@@ -38,29 +38,42 @@ import { PickupSession } from './game/pickup-session';
 const params = new URLSearchParams(location.search);
 const AREA = params.get('area') ?? 'range-a';
 
+const bodyUrl = `${import.meta.env.BASE_URL}models/mini_ai3_body.glb`;
+
 function loadPlayerCar(car: CarMesh, renderer: THREE.WebGLRenderer, onLoaded: () => void) {
   if (params.get('car') === 'gen') {
     car.useModel(createMiniCar(renderer));
     onLoaded();
     return;
   }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const carEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
   car
-    .loadModel(`${import.meta.env.BASE_URL}models/mini_ai3_body.glb`, null)
+    .loadModel(bodyUrl, null)
     .then(() => {
       onLoaded();
       if (params.get('carstyle') !== 'pbr') {
         toonifyCar(car.group);
       } else {
+        // 只有寫實材質需要反射環境。預設卡通材質和下載失敗均不建立離屏紋理。
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const room = new RoomEnvironment();
+        const target = (() => {
+          try {
+            return pmrem.fromScene(room, 0.04);
+          } finally {
+            pmrem.dispose();
+            room.dispose();
+          }
+        })();
+        let used = false;
         car.group.traverse((o) => {
           const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
           if (m?.isMeshStandardMaterial && !m.envMap) {
-            m.envMap = carEnv;
+            m.envMap = target.texture;
+            used = true;
             m.needsUpdate = true;
           }
         });
+        if (!used) target.dispose();
       }
     })
     .catch((e) => console.warn('MINI 模型載入失敗,改用方塊車', e));
@@ -73,12 +86,23 @@ async function boot() {
   const overlay = document.getElementById('overlay')!;
   const hudRoot = document.getElementById('hud')!;
 
+  performance.mark('drive:boot');
+  if (params.get('car') !== 'gen') {
+    // 與地圖、物理引擎平行取得車模，與 GLTFLoader 的匿名請求共用快取。
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'fetch';
+    link.crossOrigin = 'anonymous';
+    link.href = bodyUrl;
+    document.head.append(link);
+  }
   const skylineReady = loadSkyline(AREA);
   const [world] = await Promise.all([
     fetchWorld(AREA, { onStatus: (t) => (status.textContent = t) }),
     R.init(),
   ]);
 
+  performance.mark('drive:world');
   const hasTerrain = !!world.elevation;
   const pw = createPhysicsWorld(R, world.json.meta.bounds, hasTerrain, world.elevation?.range);
   const roadIndex = new RoadIndex(world.roads);
@@ -114,7 +138,9 @@ async function boot() {
 
   const signals = new TrafficSignals(roadIndex);
   const chunks = new WorldChunkManager(world, scene, pw, perf.work, undefined, signals);
+  performance.mark('drive:scene');
   chunks.loadAll(spawn.x, spawn.z);
+  performance.mark('drive:chunks');
 
   const car = new CarMesh(vehicle.params);
   scene.add(car.group);
@@ -272,10 +298,12 @@ async function boot() {
   {
     const hidden = pickupSys.hiddenObjects().filter((o) => !o.visible);
     for (const o of hidden) o.visible = true;
+    propLayer()?.updateView(cam.camera, sun);
     renderer.compile(scene, cam.camera);
     for (const o of hidden) o.visible = false;
   }
 
+  performance.mark('drive:compiled');
   const canvas = document.getElementById('game')!;
   const showOverlay = (visible: boolean) => {
     overlay.inert = !visible;
@@ -501,7 +529,9 @@ async function boot() {
     renderer.info.reset();
     followMountains(horizonSkirt, cam.camera);
     if (mountains) followMountains(mountains, cam.camera);
+    propLayer()?.updateView(cam.camera, sun);
     post.render();
+    if (perf.frames === 1) performance.mark('drive:first-render');
     perf.work.render = performance.now() - tRender;
     perf.endFrame();
     requestAnimationFrame(loop);

@@ -29,6 +29,66 @@ function nearby(world: World, x: number, radius: number) {
 }
 
 describe('跨區移動與原地保留', () => {
+  it('留給建模的幀仍可卸載、補送新請求，下次套磚以最新位置為準', async () => {
+    const world = sampleWorld();
+    const requested: number[] = [];
+    world.tiles = {
+      area: 'test', tileSize: 1000, available: new Set(['0_0', '1_0', '6_0']), loaded: new Set(['6_0']),
+      fetchTile: async (tx, tz) => {
+        requested.push(tx);
+        return { tx, tz, buildings: [] };
+      },
+    };
+    const tiles = new TileStreamer(world, {}, { loadRadius: 100, unloadRadius: 2000 });
+    tiles.origin = { x: 6100, z: 100 };
+    tiles.update(100, 100);
+    await Promise.resolve();
+    tiles.origin = null;
+    expect(tiles.update(1500, 100, false)).toEqual({ applied: false, unloaded: 1, pendingFetches: 1, queued: 1 });
+    expect(requested).toEqual([0, 1]);
+    await Promise.resolve();
+    expect(tiles.update(1500, 100).applied).toBe(true);
+    expect(world.tiles.loaded).toEqual(new Set(['1_0']));
+    expect(tiles.update(1500, 100).applied).toBe(true);
+    expect(world.tiles.loaded).toEqual(new Set(['1_0', '0_0']));
+  });
+
+  it('圖磚同時抵達時，近格與街道物件不必等佇列排空，無待辦時仍可連續套磚', async () => {
+    const world = sampleWorld();
+    const requested: string[] = [];
+    world.tiles = {
+      area: 'test', tileSize: 1000, available: new Set(['-1_0', '0_-1', '0_0', '1_0']), loaded: new Set(),
+      fetchTile: async (tx, tz) => {
+        requested.push(tx + '_' + tz);
+        return { tx, tz, buildings: [] };
+      },
+    };
+    const events: string[] = [];
+    const chunks = new ChunkStreamer(world, {
+      onLoad: c => events.push('格 ' + c.key),
+      onFurniture: c => events.push('街物 ' + c.key),
+      onUnload() {},
+    });
+    const tiles = new TileStreamer(world, { onChunksChanged: keys => chunks.invalidateChunks(keys) });
+    tiles.update(125, 125);
+    await Promise.resolve();
+    const tick = () => chunks.updateWithTiles(tiles, 125, 125, 0, 10);
+    expect(tick().generated).toBe(0);
+    expect(world.tiles.loaded).toEqual(new Set(['0_0']));
+    expect(tick().generated).toBe(1);
+    expect(events).toEqual(['格 0,0']);
+    expect(world.tiles.loaded.size).toBe(1);
+    expect(tick().furniturePending).toBe(1);
+    expect(world.tiles.loaded.size).toBe(2);
+    expect(tick().furniturePending).toBe(0);
+    expect(events).toEqual(['格 0,0', '街物 0,0']);
+    expect(world.tiles.loaded.size).toBe(2);
+    tick();
+    tick();
+    expect(world.tiles.loaded).toEqual(world.tiles.available);
+    expect(requested.length).toBe(4);
+  });
+
   it('降落圈完整生成，遠景和先前排隊的遠處傢俱仍分幀完成', () => {
     const world = sampleWorld();
     let ticks = 0;

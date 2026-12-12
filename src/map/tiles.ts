@@ -25,6 +25,8 @@ import {
 
 /** 預設每個分區(Region Tile)邊長 1000 m(= 4 × 4 個 250 m Chunk) */
 export const DEFAULT_TILE_SIZE = FRONTAGE_TILE_SIZE;
+/** 出生點一次建好、行駛時持續補齊的格子半徑。圖磚按矩形最近點選取，不需要額外加一圈。 */
+export const CHUNK_LOAD_RADIUS = 800;
 
 export const tileKey = (tx: number, tz: number) => `${tx}_${tz}`;
 
@@ -516,7 +518,7 @@ export class TileStreamer {
   }
 
   /** 每幀呼叫:回傳本幀是否有套用新的 Tile(有的話 WorldChunkManager 可將網格生成讓到下一幀,避免耗時疊加) */
-  update(x: number, z: number): { applied: boolean; unloaded: number; pendingFetches: number; queued: number } {
+  update(x: number, z: number, allowApply = true): { applied: boolean; unloaded: number; pendingFetches: number; queued: number } {
     const cat = this.world.tiles;
     if (!cat) return { applied: false, unloaded: 0, pendingFetches: 0, queued: 0 };
 
@@ -538,7 +540,8 @@ export class TileStreamer {
 
     // 2. 從已完成下載的佇列中,挑離玩家最近的 1 個 Tile 套用進 world.chunks(每幀最多 1 個,分散 CPU 負擔)
     let applied = false;
-    if (this.readyQueue.length > 0) {
+    // 讓出建模幀時仍然卸載超出範圍的磚、補送請求，並保留佇列供下次依最新位置挑選。
+    if (allowApply && this.readyQueue.length > 0) {
       this.readyQueue.sort(
         (a, b) => distToTile(a.tx, a.tz, x, z, tileSize) - distToTile(b.tx, b.tz, x, z, tileSize),
       );

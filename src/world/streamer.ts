@@ -1,6 +1,6 @@
 // 分塊串流:依車子位置決定哪些格子要生成、哪些要卸載(docs/decisions/0012)。
 // 只管「哪一格、何時」;實際加進場景與物理世界由 hooks 負責,方便在 Node 測試。
-import { chunkTileKey, ensureTerrainChunks } from '../map/tiles';
+import { CHUNK_LOAD_RADIUS, chunkTileKey, ensureTerrainChunks, type TileStreamer } from '../map/tiles';
 import { buildChunk, buildFurniture, type ChunkMeshes, type ChunkSrc, type FurnitureMeshes, type World } from './chunks';
 import { sunkHolesOf } from './surface';
 
@@ -24,7 +24,7 @@ export interface StreamerHooks {
   onUnload(src: ChunkSrc): void;
 }
 
-export const DEFAULT_STREAMER: StreamerOptions = { loadRadius: 800, unloadRadius: 950, budgetMs: 4 };
+export const DEFAULT_STREAMER: StreamerOptions = { loadRadius: CHUNK_LOAD_RADIUS, unloadRadius: 950, budgetMs: 4 };
 
 /** 未下載分區時也要建置的地形與高架橋支撐範圍，含相鄰格與跨格護欄。 */
 const LANDING_RADIUS = 250;
@@ -47,6 +47,7 @@ export class ChunkStreamer {
   totalBuildMs = 0;
   /** 已載入、還沒生成街道傢俱的格子(兩段生成時) */
   private furniturePending = new Set<string>();
+  private reserveBuildFrame = false;
   private readonly sunkHoles: [number, number][][];
 
   constructor(
@@ -96,6 +97,14 @@ export class ChunkStreamer {
   /** 在物理恢復前補齊降落圈的地形、道路、建築及傢俱碰撞。遠景仍由每幀串流接續。 */
   prepareLanding(x: number, z: number) {
     return this.update(x, z, Infinity, true, LANDING_RADIUS);
+  }
+
+  /** 若套磚後仍有待建的近景，下一幀先讓最近的格子或街道物件開工。空閒時可逐幀套磚。 */
+  updateWithTiles(tiles: TileStreamer, x: number, z: number, budgetMs = this.opts.budgetMs, radius = this.opts.loadRadius) {
+    const { applied } = tiles.update(x, z, !this.reserveBuildFrame);
+    const result = this.update(x, z, budgetMs, !applied, radius);
+    this.reserveBuildFrame = applied && (result.pending > 0 || result.furniturePending > 0);
+    return result;
   }
 
   /** 每幀呼叫:卸載太遠的格子,依距離由近到遠生成缺少的格子,直到用完時間預算 */

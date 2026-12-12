@@ -41,6 +41,22 @@ describe('3D DTM 地形網格與物理爬坡', () => {
     expect(maxY).toBeCloseTo(20, 2);
   });
 
+  it('無洞樣板與逐面路徑輸出相同，反覆載入時不共用可變緩衝區', () => {
+    const rect = { minX: -110, minZ: -250, maxX: 140, maxZ: 0 };
+    // 鄰格的洞口在 200 m 初篩帶內，會觸發逐面裁切，但不改變本格三角形。
+    const neighbor: [number, number][] = [[150, -100], [190, -100], [190, -60], [150, -60]];
+    const reference = buildChunkTerrain(rect, slopedElevation, [neighbor]);
+    const first = buildChunkTerrain(rect, slopedElevation);
+    const second = buildChunkTerrain(rect, slopedElevation);
+    expect(first).toEqual(reference);
+    for (const key of ['position', 'normal', 'color', 'index'] as const) {
+      expect(first[key].buffer).not.toBe(second[key].buffer);
+      first[key].fill(0);
+    }
+    expect(second).toEqual(reference);
+    expect(buildChunkTerrain(rect, slopedElevation)).toEqual(reference);
+  });
+
   it('Rapier 物理車輛能在 8% 3D 地形斜坡上穩定加速爬升而不穿地', async () => {
     await R.init();
     const pw = createPhysicsWorld(R, [-250, -250, 250, 250], true);

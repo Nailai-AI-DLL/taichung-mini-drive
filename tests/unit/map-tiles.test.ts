@@ -9,6 +9,9 @@ import { fetchWorld } from '../../src/map/load';
 import { RoadIndex } from '../../src/map/road-index';
 import {
   applyWorldTile,
+  chunkTileKey,
+  distToTile,
+  parseTileKey,
   splitWorldIntoTiles,
   tileKey,
   TileStreamer,
@@ -18,12 +21,28 @@ import {
 } from '../../src/map/tiles';
 import type { WorldJson } from '../../src/map/types';
 import { buildChunk, decodeWorld } from '../../src/world/chunks';
-import { ChunkStreamer } from '../../src/world/streamer';
+import { ChunkStreamer, distToChunk } from '../../src/world/streamer';
 import { computePlaceSignSpecs } from '../../src/world/surface';
 import { mapFilePath, readMapJson } from '../helpers/load-map';
 
 describe('地圖分區切分與還原 (m0)', () => {
   const fullJson = readMapJson<WorldJson>('m0', 'world.json');
+
+  it('明訂開場半徑時保留零、負值、Infinity 及不分區整圖模式', async () => {
+    const { index, tiles } = splitWorldIntoTiles(fullJson);
+    const fetchFn: typeof fetch = async url => {
+      const key = String(url).split('/').at(-1)!.replace('.json', '');
+      return Response.json(key === 'index' ? index : key === 'world' ? fullJson : tiles.get(key));
+    };
+    for (const initialTileRadius of [-1, 0, Infinity]) {
+      const world = await fetchWorld('m0', { fetchFn, initialTileRadius, search: '?terrain=off' });
+      const expected = index.tiles.filter(k => distToTile(...parseTileKey(k), index.spawn.x, index.spawn.z, index.tileSize) <= initialTileRadius);
+      expect(world.tiles!.loaded).toEqual(new Set(expected));
+    }
+    const world = await fetchWorld('m0', { fetchFn, search: '?terrain=off&tiles=off', initialTileRadius: -1 });
+    expect(world.tiles).toBeUndefined();
+    expect(world.json.buildings.length).toBe(fullJson.buildings.length);
+  });
 
   it('splitWorldIntoTiles 將建築、標線、傢俱全部移入 tiles,index.json 本身不含一般建築', () => {
     const { index, tiles } = splitWorldIntoTiles(fullJson);
@@ -163,9 +182,12 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
 
     expect(world.tiles).toBeDefined();
     const initLoadedCount = world.tiles!.loaded.size;
-    // 開場只載入出生點周圍 1500 m 內的 Tile(16 區),僅佔全區 48 區的 1/3!
-    expect(initLoadedCount).toBeGreaterThanOrEqual(4);
-    expect(initLoadedCount).toBeLessThanOrEqual(18);
+    // 以實際格子矩形獨立核對，避免首批少載一個擦到出生圈邊緣的圖磚。
+    const { x, z } = world.json.spawn;
+    const near = [...world.chunks.values()].filter(c => distToChunk(c, x, z) <= 800);
+    expect(near).toHaveLength(45);
+    expect(initLoadedCount).toBe(6);
+    expect(world.tiles!.loaded).toEqual(new Set(near.map(c => chunkTileKey(c.cx, c.cz))));
     expect(world.tiles!.available.size).toBe(indexJson.tiles.length);
     expect(fetchedUrls[0]).toBe('/map/range-a/index.json');
     expect(fetchedUrls).toContain('/map/range-a/elevation.json');
@@ -174,7 +196,11 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
     // 搭配 ChunkStreamer 與 TileStreamer:出生點周圍的 250 m 格子都有完整建築可生成
     const loadedChunkMeshes = new Map<string, number>();
     const chunkStreamer = new ChunkStreamer(world, {
-      onLoad: (src, m) => loadedChunkMeshes.set(src.key, m.buildings.position.length),
+      onLoad: (src, m) => {
+        expect(m.terrain?.index.length).toBeGreaterThan(0);
+        loadedChunkMeshes.set(src.key, m.buildings.position.length);
+      },
+      onFurniture() {},
       onUnload: (src) => loadedChunkMeshes.delete(src.key),
     });
     const tileStreamer = new TileStreamer(
@@ -184,9 +210,11 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
     );
 
     chunkStreamer.loadAll(world.json.spawn.x, world.json.spawn.z);
-    expect(chunkStreamer.loaded.size).toBeGreaterThan(30);
-    // 出生點附近至少有好幾格建出了建築頂點
-    expect([...loadedChunkMeshes.values()].filter((v) => v > 0).length).toBeGreaterThan(15);
+    expect(chunkStreamer.loaded).toEqual(new Set(near.map(c => c.key)));
+    for (const c of near) {
+      expect(chunkStreamer.isReady(c.key, true)).toBe(true);
+      expect(loadedChunkMeshes.get(c.key)).toBeGreaterThan(0);
+    }
 
     // 車子瞬移到東側遠處(台中車站以東:x = 2600, z = 2500,離出生點 > 4.9 km)
     const farX = 2600, farZ = 2500;

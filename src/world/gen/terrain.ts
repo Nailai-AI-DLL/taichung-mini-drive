@@ -8,6 +8,20 @@ import type { MeshArrays } from '../../map/types';
 /** 單一 250 m 分塊地形網格細分格數(每格 250 / 16 ≈ 15.6 m,山區可能有較大曲面誤差:289 點 / 512 三角形) */
 export const TERRAIN_CHUNK_DIVS = 16;
 
+// 一般分塊共用相同的剖分對角線與底色。只保留這一份樣板，不按座標快取地形。
+const gridTemplate = (() => {
+  const n = TERRAIN_CHUNK_DIVS, side = n + 1;
+  const color = new Uint8Array(side * side * 3);
+  const rgb = hexToRgb(PALETTE.ground);
+  for (let i = 0; i < color.length; i += 3) color.set(rgb, i);
+  const index = new Uint32Array(n * n * 6);
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+    const a = z * side + x, b = a + side;
+    index.set([a, b, a + 1, a + 1, b, b + 1], (z * n + x) * 6);
+  }
+  return { color, index };
+})();
+
 /**
  * 平面道路與標線使用物理地形的同一條對角線與三角面插值。
  * 路口、路緣可跨格，故沿用鄰格規則格點，不把座標夾到本格。
@@ -112,8 +126,6 @@ export function buildChunkTerrain(
   sunkHoles: readonly Pt[][] = [],
   divs = TERRAIN_CHUNK_DIVS,
 ): MeshArrays {
-  const mb = new MeshBuilder();
-  const rgb = hexToRgb(PALETTE.ground);
   const { minX, minZ, maxX, maxZ } = rect;
   const dx = (maxX - minX) / divs;
   const dz = (maxZ - minZ) / divs;
@@ -123,6 +135,30 @@ export function buildChunkTerrain(
     ring.some(([hx, hz]) => hx >= minX - 200 && hx <= maxX + 200 && hz >= minZ - 200 && hz <= maxZ + 200),
   );
 
+  // 無洞時直接填入定長陣列，省去 289 組暫存座標、動態陣列及逐面繞序判斷。
+  // 下游可以獨立修改或轉移各格的緩衝區，不把樣板本身交給渲染與碰撞系統。
+  if (!holes.length && divs === TERRAIN_CHUNK_DIVS && dx > 0 && dz > 0) {
+    const position = new Float32Array(gridTemplate.color.length);
+    const normal = new Float32Array(position.length);
+    let k = 0;
+    for (let r = 0; r <= divs; r++) {
+      const z = minZ + r * dz;
+      for (let c = 0; c <= divs; c++, k += 3) {
+        const x = minX + c * dx;
+        position[k] = x;
+        position[k + 1] = elevation.sampleY(x, z);
+        position[k + 2] = z;
+        const n = elevation.sampleNormal(x, z);
+        normal[k] = n[0];
+        normal[k + 1] = n[1];
+        normal[k + 2] = n[2];
+      }
+    }
+    return { position, normal, color: gridTemplate.color.slice(), index: gridTemplate.index.slice() };
+  }
+
+  const mb = new MeshBuilder();
+  const rgb = hexToRgb(PALETTE.ground);
   const verts: number[] = new Array((divs + 1) * (divs + 1));
   const coords: Pt[] = new Array((divs + 1) * (divs + 1));
   for (let r = 0; r <= divs; r++) {
