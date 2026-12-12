@@ -14,6 +14,7 @@ import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
 import { extrude, PLAIN_CODE } from './gen/extrude';
+import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
 import { addRoofProps } from './gen/roof-props';
 import { addBox, addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
 import { PROP_TREE_SCALE, propsMode } from '../config/props';
@@ -75,6 +76,8 @@ export interface ChunkSrc {
   elevatedContext?: ElevatedRoadPiece[];
   /** 鄰格延伸到本格邊緣的平面道路，供橋墩避讓使用 */
   pierContext?: RoadPiece[];
+  /** 鄰格路緣可能就在本格店家的門口。共用平面道路參照，不重複生成路面。 */
+  frontageContext?: RoadPiece[];
   waterways: { pts: Pt[]; w: number }[];
   areas: { ring: Pt[]; k: 0 | 1 | 2 }[];
   /** t = 細分類(src/config/buildings.ts 的 KIND),s = 一樓畫店面 */
@@ -116,6 +119,8 @@ export interface ChunkMeshes {
   buildings: MeshArrays;
   /** 屋頂附加物(鐵皮加蓋、水塔、屋突):和建築同材質一起畫,但不當碰撞體 */
   roofProps: MeshArrays;
+  /** 經街道與建築輪廓檢查的可用店面。只供近景立面配件使用。 */
+  shopfronts?: ShopFront[];
   /** 街道傢俱(行道樹、路燈、號誌桿、機車):和建築同材質一起畫;碰撞不用這個網格,改用 furnitureCollision 的簡單形狀(0015 §11.6) */
   furniture: MeshArrays;
   /** 機車:每台 [x, z, 車頭朝向, 車身色編號];執行端用一個共用的 InstancedMesh 畫(src/render/scooters.ts) */
@@ -250,7 +255,6 @@ export function decodeWorld(json: WorldJson): World {
   }
   // 格線只切道路中心線，鄰格車道仍可能延伸到本格橋墩。僅保留鄰近格界的路段參照。
   for (const c of chunks.values()) {
-    if (!c.elevatedContext) continue;
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
       if (!dx && !dz) continue;
       const other = chunks.get(chunkKey(c.cx + dx, c.cz + dz));
@@ -258,8 +262,9 @@ export function decodeWorld(json: WorldJson): World {
       for (const road of other.roads) {
         if (road.elev) continue;
         const b = bbox(road.pts), pad = road.width / 2 + 2;
-        if (b.minX - pad <= c.rect.maxX && b.maxX + pad >= c.rect.minX && b.minZ - pad <= c.rect.maxZ && b.maxZ + pad >= c.rect.minZ)
-          (c.pierContext ??= []).push(road);
+        const margin = Math.max(c.rect.minX - b.maxX, b.minX - c.rect.maxX, c.rect.minZ - b.maxZ, b.minZ - c.rect.maxZ);
+        if (c.elevatedContext && margin <= pad) (c.pierContext ??= []).push(road);
+        if (margin <= pad + road.sidewalk + 24) (c.frontageContext ??= []).push(road);
       }
     }
   }
@@ -549,9 +554,9 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
 }
 
 /** 擠出一棟建築(代碼、配色、相接轉角;廟宇加斜屋頂所以不做女兒牆),回傳屋頂面 */
-export function extrudeBuilding(mb: MeshBuilder, bd: ChunkSrc['buildings'][number]) {
+export function extrudeBuilding(mb: MeshBuilder, bd: ChunkSrc['buildings'][number], streets?: FrontageSource) {
   mb.code = buildingCode(bd.id, bd.t, bd.s);
-  return extrude(mb, bd.rings[0], bd.h, bd.col ?? buildingRgb(bd.id, bd.t), buildingRoofRgb(bd.t), bd.rings.slice(1), bd.sharp, bd.t !== KIND.Temple);
+  return extrude(mb, bd.rings[0], bd.h, bd.col ?? buildingRgb(bd.id, bd.t), buildingRoofRgb(bd.t), bd.rings.slice(1), bd.sharp, bd.t !== KIND.Temple, streets);
 }
 
 /** 生成一個格子的網格(提供 elevation 時啟用 3D DTM 地形起伏與全面貼地) */
@@ -704,15 +709,19 @@ export function buildChunk(
   // 附加物不畫窗:代碼用「低矮建築」
   props.code = PLAIN_CODE;
   const propColors = { shed: PALETTE.roofShed.map(hexToRgb), tank: hexToRgb(PALETTE.roofTank) };
+  const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
   for (const bd of c.buildings) {
     const bv0 = b.vertexCount;
     const pv0 = props.vertexCount;
-    const roof = extrudeBuilding(b, bd);
+    const terrain = elevation && buildingElevationRange(bd.rings[0], elevation, centroid(bd.rings[0]));
+    // 坡地基座高差大時不挖水平門廊，避免低側懸高與高側入口被埋住。
+    const street = streets && (!terrain || terrain.maxY - terrain.minY <= 0.65) && (bd.s || bd.t === KIND.House)
+      ? { index: streets, id: bd.id, baseY: terrain?.maxY ?? 0 } : undefined;
+    const roof = extrudeBuilding(b, bd, street);
     if (roof) addRoofProps(props, roof, bd.t, bd.h / FLOOR_HEIGHT, bd.id, { ...propColors, wall: buildingRgb(bd.id, bd.t), roof: buildingRoofRgb(bd.t) });
-    if (elevation) {
+    if (terrain) {
       // 建築以基地外框最高地表高程為一樓基準,裙腳往下延伸超過最低點 2.5 m(高坡側不被地形埋沒、低坡側不懸空)
-      const ctr = centroid(bd.rings[0]);
-      const { minY, maxY } = buildingElevationRange(bd.rings[0], elevation, ctr);
+      const { minY, maxY } = terrain;
       const skirtDepth = Math.max(3.0, maxY - minY + 2.5);
       extendBuildingSkirt(b.pos, bv0, b.vertexCount, maxY, skirtDepth, b.wall);
       shiftMeshRangeY(props.pos, pv0, props.vertexCount, maxY);
@@ -736,6 +745,7 @@ export function buildChunk(
     roadMarks: roadMarksArr,
     buildings: b.toArrays(),
     roofProps: props.toArrays(),
+    ...(streets?.shopfronts.length && { shopfronts: streets.shopfronts }),
     landmarkSolids,
     roadDeck: roadDeckArr,
     roadDeckCollision,

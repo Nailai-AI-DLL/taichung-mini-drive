@@ -1,0 +1,14 @@
+{
+  "buildings": 283707,
+  "cells": 1618,
+  "cellBudgetHit": 614,
+  "markedShop": 36783,
+  "deep": 11299,
+  "shallow": 5377,
+  "home": 22684,
+  "bays": 26565,
+  "columns": 9889,
+  "detailInCells": 1226,
+  "extraTris": 732904,
+  "maxTris": 1160
+}

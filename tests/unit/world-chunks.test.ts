@@ -14,9 +14,10 @@ import { isInterchangeRampEnabled } from '../../src/map/elevated';
 import { QUANT } from '../../src/map/types';
 import { resolveWidth, runsAlongside, sidewalkForGov, splitWidth } from '../../tools/map-build/lib/roads';
 import { MeshBuilder } from '../../src/world/gen/mesh';
-import { extrudeBuilding, sharpFlags } from '../../src/world/chunks';
+import { chunkKey, extrudeBuilding, sharpFlags } from '../../src/world/chunks';
 import type { BuildingKind } from '../../src/config/buildings';
-import type { Pt } from '../../src/world/gen/geom';
+import { centroid, type Pt } from '../../src/world/gen/geom';
+import { FrontageIndex } from '../../src/world/gen/frontage';
 
 const world = loadWorld('range-a');
 
@@ -252,7 +253,9 @@ describe('平行 way 判定(政府路寬平分、沿河排除)', () => {
 
 describe('分塊生成 = 直接生成(0012 §4)', () => {
   it('所有格子的建築網格頂點總數,等於逐棟直接擠出的總數', () => {
-    const direct = new MeshBuilder({ wall: true });
+    // 依原始資料順序獨立解碼。兩條路徑都必須套用相同的臨街條件、鄰格道路和每格立面預算。
+    const indexes = new Map<string, FrontageIndex>();
+    let directVertices = 0, directTris = 0;
     for (const b of world.json.buildings) {
       const rings = b.rings.map((r) => {
         const out: Pt[] = [];
@@ -260,7 +263,20 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
         return out;
       });
       const t = b.t as BuildingKind;
-      extrudeBuilding(direct, { id: b.id, h: b.h / 10, t, s: b.s === 1, rings, sharp: b.c && sharpFlags(rings[0].length, b.c) });
+      const [x, z] = centroid(rings[0]);
+      const key = chunkKey(Math.floor(x / world.chunkSize), Math.floor(z / world.chunkSize));
+      let index = indexes.get(key);
+      if (!index) {
+        const c = world.chunks.get(key)!;
+        index = new FrontageIndex(c.roads.concat(c.frontageContext ?? []), c.buildings);
+        indexes.set(key, index);
+      }
+      // 每棟計數後即可釋放暫存網格，不常駐全圖頂點。
+      const direct = new MeshBuilder({ wall: true });
+      extrudeBuilding(direct, { id: b.id, h: b.h / 10, t, s: b.s === 1, rings, sharp: b.c && sharpFlags(rings[0].length, b.c) },
+        { index, id: b.id, baseY: 0 });
+      directVertices += direct.vertexCount;
+      directTris += direct.idx.length / 3;
     }
     let chunked = 0;
     let chunkedTris = 0;
@@ -269,7 +285,7 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
       chunked += m.position.length / 3;
       chunkedTris += m.index.length / 3;
     }
-    expect(chunked).toBe(direct.vertexCount);
-    expect(chunkedTris).toBe(direct.idx.length / 3);
+    expect(chunked).toBe(directVertices);
+    expect(chunkedTris).toBe(directTris);
   }, 60000);
 });

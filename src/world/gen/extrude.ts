@@ -1,6 +1,7 @@
 // 建築擠出:圓角、外牆、屋頂、女兒牆。建置端與執行端共用。
 import { signedArea, type Pt } from './geom';
-import { packBuildingCode, type MeshBuilder } from './mesh';
+import { CODE_SHOP, packBuildingCode, type MeshBuilder } from './mesh';
+import { addFrontage, type Frontage, type FrontageSource } from './frontage';
 import { FLOOR_HEIGHT, KIND } from '../../config/buildings';
 
 /** 不畫窗、不畫店面的建築代碼:女兒牆、最上面不滿一層的那段牆(否則窗會被屋頂線切半或畫在女兒牆上) */
@@ -95,7 +96,7 @@ function leftNormal(a: Pt, b: Pt): Pt {
  * sharp 與 ring0 的頂點一一對應:true = 這個轉角不做圓角(和隔壁建築相接)。
  * parapet = false 時不做女兒牆(有斜屋頂的廟宇,否則女兒牆會從屋簷穿出)。
  * 高度不是層高的倍數時,最後一個整層以上的那段牆另外擠出、用 PLAIN_CODE,窗不會被切半。
- * 窗格、店面不做幾何,由執行端材質依高度與沿牆距離畫出(src/render/building-material.ts)。
+ * 店面依臨街條件挖設騎樓。窗格與招牌帶由執行端材質依高度與沿牆距離畫出(src/render/building-material.ts)。
  * 回傳屋頂面(放屋頂附加物用):外框、屋頂高度、有沒有女兒牆;有中庭時回傳 null。
  */
 export function extrude(
@@ -107,6 +108,7 @@ export function extrude(
   holes0: Pt[][] = [],
   sharp0?: readonly boolean[],
   parapet = true,
+  streets?: FrontageSource,
 ) {
   const flip = signedArea(ring0) <= 0;
   const ccw = flip ? [...ring0].reverse() : ring0;
@@ -120,8 +122,13 @@ export function extrude(
   const code = mb.code;
   const fullTop = Math.floor(height / FLOOR_HEIGHT + 1e-6) * FLOOR_HEIGHT;
   const split = fullTop >= FLOOR_HEIGHT && height - fullTop > 0.01;
-  for (const r of [ring, ...holes]) {
-    addWalls(mb, r, 0, split ? fullTop : top, rgb);
+  const rings = [ring, ...holes];
+  const front = streets?.index.select(rings, code, height, streets);
+  for (const r of rings) {
+    // 只有確認臨街的牆段保留店招，中庭不畫沿街店面。廟宇的柱廊維持原本代碼。
+    mb.code = (front || r !== ring) && code % CODE_SHOP !== KIND.Temple ? code & ~CODE_SHOP : code;
+    addWalls(mb, r, 0, split ? fullTop : top, rgb, r === ring ? front : undefined, code);
+    mb.code = code;
     if (split) {
       mb.code = PLAIN_CODE;
       addWalls(mb, r, fullTop, top, rgb);
@@ -149,7 +156,10 @@ export type RoofSurface = NonNullable<ReturnType<typeof extrude>>;
  * 轉折 > 60° 的硬轉角(沒做圓角的)例外:兩面牆各建一組頂點,否則牆面在轉角附近會出現明暗漸層。
  * 內牆(女兒牆內側)傳入反轉後的環,同一公式即朝向內側。
  */
-function addWalls(mb: MeshBuilder, r: Pt[], y0: number, y1: number, rgb: [number, number, number]) {
+function addWalls(
+  mb: MeshBuilder, r: Pt[], y0: number, y1: number, rgb: [number, number, number],
+  front?: Frontage, frontCode = mb.code,
+) {
   const wall: [number, number, number] = [Math.round(rgb[0] * 0.95), Math.round(rgb[1] * 0.95), Math.round(rgb[2] * 0.95)];
   const n = r.length;
   // 每條邊的外側法向量:逆時針環的外側在右手邊 (dz, -dx)
@@ -185,6 +195,10 @@ function addWalls(mb: MeshBuilder, r: Pt[], y0: number, y1: number, rgb: [number
     }
   }
   for (let i = 0; i < n; i++) {
+    if (front?.edge === i) {
+      addFrontage(mb, r, front, y1, wall, frontCode);
+      continue;
+    }
     const [nx, nz] = en[i];
     pushFacing(mb, bs[i], be[i], te[i], nx, nz);
     pushFacing(mb, bs[i], te[i], ts[i], nx, nz);
