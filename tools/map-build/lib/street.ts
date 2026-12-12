@@ -10,6 +10,8 @@ import { pointInPolygon, type Pt } from '../../../src/world/gen/geom';
 import { cumLength, leftNormal, pointAt, sliceLine } from '../../../src/world/gen/polyline';
 
 export interface StreetWay {
+  /** 市府多處斷面確認右方另有同名同向路幅。 */
+  innerCarriageway?: boolean;
   id: number;
   name: string;
   highway: string;
@@ -316,7 +318,10 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
     ...bands[xi].map((b) => ({ s0: b.s - b.half - MEDIAN_NOSE, s1: b.s + b.half + MEDIAN_NOSE, stop: false })),
   ]);
   const junctions = junctionPatches(ways, cums, hits, bands);
-  return { strips, crosswalks, medians: clipMedians(medians(ways, cums, keepOut, pairs, new SegmentGrid(ways)), junctions), junctions, approaches, laneStart };
+  const grid = new SegmentGrid(ways);
+  const central = medians(ways, cums, keepOut, pairs, grid);
+  const side = sideDividers(ways, cums, mergedZones, grid);
+  return { strips, crosswalks, medians: clipMedians([...central, ...side], junctions), junctions, approaches, laneStart };
 }
 
 /**
@@ -809,6 +814,54 @@ function medians(ways: StreetWay[], cums: number[][], zones: Zone[][], pairs: Pa
       lastS = ps.s;
       run.pts.push(m);
       run.ws.push(ps.gap);
+    }
+    flush();
+  });
+  return out;
+}
+
+/** 同向快慢車道之間只補有連續淨空的窄帶。兩幅車道的路口與行穿線都保留。 */
+function sideDividers(ways: StreetWay[], cums: number[][], zones: Zone[][], grid: SegmentGrid) {
+  const out: StreetResult['medians'] = [];
+  const clear = (i: number, s: number) => s >= 3 && s <= cums[i].at(-1)! - 3 &&
+    !zones[i].some(z => s > z.s0 - 1 && s < z.s1 + 1);
+  ways.forEach((x, i) => {
+    if (!x.innerCarriageway || !x.name || !x.oneway) return;
+    const siblings = ways.flatMap((y, j) =>
+      x.name === y.name && !y.innerCarriageway && y.oneway && !isMinor(y) ? [j] : []);
+    let run: StreetResult['medians'][number] = { pts: [], ws: [] };
+    let last = -1;
+    function flush() {
+      if (run.pts.length >= 9) out.push(run);
+      run = { pts: [], ws: [] };
+    }
+    for (let s = 3; s <= cums[i].at(-1)! - 3; s++) {
+      const { p, dir } = pointAt(x.line, cums[i], s);
+      const [nx, nz] = leftNormal(dir);
+      let width = 0, owner = -1;
+      if (clear(i, s)) for (const j of siblings) {
+        const y = ways[j];
+        const hit = projectS(y.line, cums[j], p);
+        if (hit.end || !clear(j, hit.s)) continue;
+        const { dir: tangent } = pointAt(y.line, cums[j], hit.s);
+        if (dir[0] * tangent[0] + dir[1] * tangent[1] < 0.993) continue;
+        const gap = (p[0] - hit.q[0]) * nx + (p[1] - hit.q[1]) * nz - (x.width + y.width) / 2;
+        // 預留兩側各 15 cm 給公寸量化和彎道。
+        if (gap < 1 || gap > 4.5 || (width && gap >= width)) continue;
+        const ignore = new Set([i, j]);
+        if ([0.1, 0.5, 0.9].some(t => {
+          const d = x.width / 2 + gap * t;
+          return grid.onRoad([p[0] - d * nx, p[1] - d * nz], ignore);
+        })) continue;
+        width = gap;
+        owner = j;
+      }
+      if (last !== owner) flush();
+      last = owner;
+      if (owner < 0) continue;
+      const offset = (x.width + width) / 2;
+      run.pts.push([p[0] - nx * offset, p[1] - nz * offset]);
+      run.ws.push(width - 0.3);
     }
     flush();
   });

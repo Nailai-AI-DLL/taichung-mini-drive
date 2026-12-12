@@ -75,6 +75,21 @@ export function splitDirectionalLanes(total: number, innerWidth: number, outerWi
   return [inner, total - inner] as const;
 }
 
+/**
+ * 市區分向道路在 OSM 也可能屬 residential。若有多個穩定市府斷面，改用車道
+ * 數及中央保留空間限制寬度，避免窄路預設值塞入兩線，或每個方向各分掉全幅。
+ */
+export function fitLocalCarriageway(road: Pick<WorldRoad, 'lanes' | 'width' | 'sidewalk'>, outer: number, inner: number) {
+  const lanes = road.lanes ?? 1;
+  const room = Math.min(2 * (outer - 1.5), 2 * inner);
+  const minWidth = lanes * 2.8 + 0.4;
+  const expand = road.width < minWidth && room >= minWidth;
+  // 分向中心距很大時，外側界線不足以單獨判斷內側路緣。限制單次縮幅。
+  const floor = Math.min(road.width, Math.max(minWidth, (lanes > 1 ? 0.6 : 0.45) * road.width));
+  const width = cm(expand ? Math.min(room, lanes * 3.3 + 0.6) : Math.max(floor, Math.min(road.width, room)));
+  return {width, sidewalk: cm(Math.min(6, Math.max(1, outer - width / 2)))};
+}
+
 type Observation = { id: number; at: number; outer: number; inner: number; outside: boolean; lanes?: number };
 export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Origin, rect: Rect) {
   const surface = join(gov, 'shp/surface/114期末_R0003_1106.shp');
@@ -87,7 +102,7 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
   const segments: Segment[] = [];
   for (const road of roads) {
     if (!road.oneway || !road.name || road.layer || road.elev || !road.sidewalk ||
-        !['primary', 'secondary', 'tertiary', 'unclassified'].includes(road.highway)) continue;
+        !['primary', 'secondary', 'tertiary', 'unclassified', 'residential'].includes(road.highway)) continue;
     const p = road.pts;
     for (let i = 2; i < p.length; i += 2) {
       segments.push({ road, x: p[i - 2] / QUANT, z: p[i - 1] / QUANT,
@@ -98,6 +113,7 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
   const waysAt = spatialIndex(segments);
   const edgesAt = spatialIndex(surfaceEdges(surface, origin, rect));
   const samples = new Map<WorldRoad, Observation[]>();
+  const wide = new Map<WorldRoad, Observation[]>();
   const d = readFileSync(center);
   const db = readFileSync(center.replace(/\.shp$/, '.dbf'));
   const rowSize = db.readUInt16LE(10);
@@ -137,36 +153,49 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
       if (span < 15.95) continue;
       const ux = (bx - ax) / span, uz = (bz - az) / span;
       if (x < rect.minX || x > rect.maxX || z < rect.minZ || z > rect.maxZ) continue;
-      const hits = waysAt(x, z, ux, uz, width * 0.55, 0.97).filter(h => h.road?.name === cols[2]);
-      if (hits.length < 2 || hits[0].dir !== -1 || hits.at(-1)!.dir !== 1) continue;
-      const edges = edgesAt(x, z, ux, uz, width * 0.66, 0.8);
-      if (edges.length < 2) continue;
-      const lo = edges[0].offset, hi = edges.at(-1)!.offset;
-      if (Math.abs(hi - lo - width) > 0.12 * width || Math.abs(hi + lo) > width * 0.2) continue;
-      if (hits[0].offset < lo + 2 || hits.at(-1)!.offset > hi - 2) continue;
-      for (let j = 0; j < hits.length; j++) {
-        const { road, offset, dir } = hits[j];
-        if (!road || road.widthFrom === 'override') continue;
-        const next = hits[j + dir], prev = hits[j - dir];
-        if (!prev || (next && next.dir !== dir)) continue;
-        const inner = Math.abs(offset - prev.offset) / 2;
-        const outer = next ? Math.abs(next.offset - offset) / 2 : dir > 0 ? hi - offset : offset - lo;
-        if (inner < 1.5 || outer < 2 || outer > road.width / 2 + 8) continue;
-        const observations = samples.get(road) ?? [];
-        const total = Math.max(+cols[15], +cols[16]);
-        const group = hits.filter(h => h.dir === dir);
-        let lanes: number | undefined;
-        if (group.length === 2 && total >= 2 && group.every(h => h.road?.lanes === total)) {
-          const [inside, outside] = dir > 0 ? group : [...group].reverse();
-          const split = splitDirectionalLanes(total, inside.road!.width, outside.road!.width);
-          lanes = split[inside.road === road ? 0 : 1];
+      const candidates = waysAt(x, z, ux, uz, width * 0.55, 0.97).filter(h => h.road?.name === cols[2]);
+      // 分開取樣。部分巷道與幹道同名，不能挪用已配對的幹道外緣或改變快慢車道分配。
+      const main = candidates.filter(h => h.road!.highway !== 'residential');
+      const locals = candidates.filter(h => h.road!.highway === 'residential');
+      for (const hits of [main, locals]) {
+        if (hits.length < 2 || hits[0].dir !== -1 || hits.at(-1)!.dir !== 1) continue;
+        const edges = edgesAt(x, z, ux, uz, width * 0.66, 0.8);
+        if (edges.length < 2) continue;
+        const lo = edges[0].offset, hi = edges.at(-1)!.offset;
+        if (Math.abs(hi - lo - width) > 0.12 * width || Math.abs(hi + lo) > width * 0.2) continue;
+        if (hits[0].offset < lo + 2 || hits.at(-1)!.offset > hi - 2) continue;
+        for (let j = 0; j < hits.length; j++) {
+          const { road, offset, dir } = hits[j];
+          if (!road || road.widthFrom === 'override') continue;
+          // 部分市府寬路在 OSM 標為 residential。只處理寬幅分向主路，巷道不套用。
+          if (road.highway === 'residential' && (width < 30 || (road.lanes ?? 0) < 2 || cols[17] !== '雙')) continue;
+          const next = hits[j + dir], prev = hits[j - dir];
+          if (!prev || (next && next.dir !== dir)) continue;
+          const inner = Math.abs(offset - prev.offset) / 2;
+          const outer = next ? Math.abs(next.offset - offset) / 2 : dir > 0 ? hi - offset : offset - lo;
+          if (inner < 1.5 || outer < 2 || outer > road.width / 2 + (width >= 35 ? 13 : 8)) continue;
+          const source = outer > road.width / 2 + 8 ? wide : samples;
+          const observations = source.get(road) ?? [];
+          const total = Math.max(+cols[15], +cols[16]);
+          const group = hits.filter(h => h.dir === dir);
+          let lanes: number | undefined;
+          if (group.length === 2 && total >= 2 && group.every(h => h.road?.lanes === total)) {
+            const [inside, outside] = dir > 0 ? group : [...group].reverse();
+            const split = splitDirectionalLanes(total, inside.road!.width, outside.road!.width);
+            lanes = split[inside.road === road ? 0 : 1];
+          }
+          observations.push({ lanes, id: +cols[0], at: cm(s), inner: cm(inner), outer: cm(outer), outside: !next });
+          source.set(road, observations);
         }
-        observations.push({ lanes, id: +cols[0], at: cm(s), inner: cm(inner), outer: cm(outer), outside: !next });
-        samples.set(road, observations);
       }
     }
   }
   if (offsetBytes !== d.length) throw new Error('R0002 筆數不符');
+  // 外緣很遠的特殊斷面只作補充，不能讓已穩定的近距取樣失效。
+  for (const [road, extra] of wide) {
+    const normal = samples.get(road) ?? [];
+    if (normal.length < 3) samples.set(road, normal.concat(extra));
+  }
   const audit = [];
   for (const [road, stations] of samples) {
     const outside = stations.filter(p => p.outside);
@@ -177,7 +206,8 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
     const inner = median(use.map(p => p.inner).sort((a, b) => a - b));
     const outer = median(values);
     const before = { width: road.width, sidewalk: road.sidewalk };
-    const after = fitSection(road, outer, inner);
+    const after = road.highway === 'residential'
+      ? fitLocalCarriageway(road, outer, inner) : fitSection(road, outer, inner);
     if (Math.abs(outer - after.width / 2 - after.sidewalk) > Math.abs(outer - road.width / 2 - road.sidewalk) + 0.1) continue;
     const split = use.flatMap(p => p.lanes ?? []).sort((a, b) => a - b);
     const lanes = split.length * 2 > n ? Math.floor(median(split)) : road.lanes;
