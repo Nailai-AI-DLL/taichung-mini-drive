@@ -1,0 +1,74 @@
+{
+  "builtAt": "2026-12-12T17:21:28.317Z",
+  "tiles": 134,
+  "initialTiles": 6,
+  "initialChunks": 45,
+  "passes": [
+    {
+      "stops": 134,
+      "fetches": 255,
+      "tiles": 0,
+      "chunks": 0,
+      "extraEmptyKeys": 46,
+      "outsideMap": 46,
+      "exampleKeys": [
+        "-10,-17",
+        "-11,-17",
+        "-11,16",
+        "-12,16"
+      ],
+      "weakSamples": 5420,
+      "liveAfterGC": 0
+    },
+    {
+      "stops": 134,
+      "fetches": 255,
+      "tiles": 0,
+      "chunks": 0,
+      "extraEmptyKeys": 46,
+      "outsideMap": 46,
+      "exampleKeys": [
+        "-10,-17",
+        "-11,-17",
+        "-11,16",
+        "-12,16"
+      ],
+      "weakSamples": 5330,
+      "liveAfterGC": 0
+    }
+  ],
+  "peak": {
+    "loaded": 23,
+    "inFlight": 5,
+    "queued": 4,
+    "buildingParts": 88819,
+    "chunkKeys": 1722
+  },
+  "changedBatches": 1026,
+  "fetches": 516,
+  "applied": 510,
+  "unloaded": 516,
+  "chunkLoads": 313,
+  "furnished": 313,
+  "chunkUnloads": 313,
+  "revisitedPayloads": 134,
+  "revisitedMeshes": 134,
+  "terrainAndBaseKeys": 1676,
+  "sha256": "96cd577606a29db5b1e4c7e5d66d39773fd18216a4d6a430f9a4cef2300371cd",
+  "options": {
+    "loadRadius": 1200,
+    "unloadRadius": 4500,
+    "maxConcurrent": 6
+  },
+  "failureCases": {
+    "tile": "-5_-4",
+    "http503RetryMs": 2000,
+    "wrongCoordinatesRetryMs": 4000,
+    "recovered": true,
+    "staleReplyDiscarded": true,
+    "http404Unavailable": true,
+    "expectedWarnings": 3
+  },
+  "method": "本機正式圖磚，出生 800 m 完整建模，之後以預設 TileStreamer 蛇形巡訪每磚中心、完全移除、反向重跑。每站核對整個駐留集合、全區非駐留層為空、目標磚全量資料 SHA-256，另為該磚一個建築及街道密集格重建兩階段網格並核對 SHA-256。",
+  "limits": "空地形與骨架格可常駐。弱參照只抽查圖磚物件及網格陣列，非記憶體上限。無實際網路、瀏覽器、GPU、物理引擎或跨磚騎樓驗證。故障注入計數獨立。"
+}

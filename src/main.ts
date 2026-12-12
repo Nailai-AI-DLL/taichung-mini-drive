@@ -193,7 +193,11 @@ async function boot() {
   let inspectView: { x: number; y: number; z: number; lx: number; lz: number; ly?: number } | null = null;
 
   const pose = new PoseInterpolator();
+  // 長途驗收才開啟，每個固定步都量測，避免低幀率時漏掉短暫騰空與車身碰撞。
+  const newProbe = () => ({ steps: 0, relocations: 0, impacts: 0, maxDeltaV: 0, airborne: 0, maxAirborne: 0 });
+  let driveProbe: ReturnType<typeof newProbe> | undefined;
   const teleport = (x: number, z: number, headingDeg: number, surfaceY?: number) => {
+    if (driveProbe) driveProbe.relocations++;
     const y = surfaceY ?? surface.landingY(x, z);
     const isElevated = y > surface.terrainY(x, z) + 0.1;
     if (isElevated || hasTerrain) chunks.prepareLanding(x, z);
@@ -473,6 +477,16 @@ async function boot() {
           x: vp.x, y: vp.y, z: vp.z, velocity: vehicle.body.linvel(), heading: vehicle.heading(), halfExtents: vehicle.params.halfExtents,
         });
         pw.world.step();
+        if (driveProbe) {
+          driveProbe.steps++;
+          driveProbe.airborne = vehicle.contactY(1) === undefined ? driveProbe.airborne + 1 : 0;
+          driveProbe.maxAirborne = Math.max(driveProbe.airborne, driveProbe.maxAirborne);
+          const hit = readImpact();
+          if (hit) {
+            driveProbe.impacts++;
+            driveProbe.maxDeltaV = Math.max(driveProbe.maxDeltaV, hit.deltaV);
+          }
+        }
         checkPosition();
         if (vehicle.autoRightCount !== autoRight) {
           pose.snap(vehicle.position(), vehicle.body.rotation());
@@ -560,6 +574,16 @@ async function boot() {
   (window as unknown as { __game: unknown }).__game = {
     start,
     setInput: (i: DriveInput | null) => (autoInput = i),
+    monitorDrive: (enabled: boolean) => { driveProbe = enabled ? newProbe() : undefined; },
+    driveSample: () => {
+      const { x, y, z } = vehicle.position();
+      return { x, y, z, speedKmh: vehicle.speedKmh(), headingDeg: vehicle.headingDeg(), autoRight: vehicle.autoRightCount,
+        stats: driveProbe && { ...driveProbe } };
+    },
+    driveArea: () => {
+      const { x, z } = vehicle.position();
+      return { ready: chunks.isAreaReady(x, z, 25), tiles: [...(world.tiles?.loaded ?? [])] };
+    },
     reset: resetToRoad,
     teleport,
     setCamera: (i: number) => cam.setMode(i),

@@ -444,6 +444,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
  */
 export function unloadWorldTile(world: World, tx: number, tz: number, tileSize = DEFAULT_TILE_SIZE): string[] {
   const size = world.chunkSize;
+  const [x0, z0, x1, z1] = world.json.meta.bounds;
   const k = Math.max(1, Math.round(tileSize / size));
   const cx0 = tx * k, cx1 = cx0 + k - 1;
   const cz0 = tz * k, cz1 = cz0 + k - 1;
@@ -468,7 +469,12 @@ export function unloadWorldTile(world: World, tx: number, tz: number, tileSize =
         busStops: [],
         ...(viaduct && { viaduct }),
       };
-      if (!world.elevation && isChunkEmpty(c)) world.chunks.delete(key);
+      // 建物形心或標線可能落在圖框外。保留有面積相交的地形格、骨架及無法從骨架還原的鄰路參照。
+      const r = c.rect;
+      const outside = r.maxX <= x0 || r.minX >= x1 || r.maxZ <= z0 || r.minZ >= z1;
+      const disposable = outside && !c.elevatedContext?.length && !c.pierContext?.length &&
+        (!c.frontageContext?.length || c.frontageContext === world.frontageAtEmpty?.get(key));
+      if ((!world.elevation || disposable) && isChunkEmpty(c)) world.chunks.delete(key);
     }
   }
   const adjacent = replaceArcadeTile(world, tileSize, tx, tz);

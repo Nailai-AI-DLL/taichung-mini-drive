@@ -117,6 +117,8 @@ See the [street, traffic and rendering report](docs/qa/2026-12-12-streets.md) fo
 
 The [8A–8E report](docs/qa/2026-12-12-drive-8.md) tracks map corrections, vehicle handling, traffic and lighting. Open the [22-view comparison](docs/qa/drive-8-2026-12-12/compare.html) in a local browser to slide between versions.
 
+The [9A–9E report](docs/qa/2026-12-13-taichung-9.md) covers street widths, building setbacks, interchanges, lane markings, district facades and streaming. Open the [43 camera comparisons](docs/qa/taichung-9-2026-12-13/compare.html), [street section map](docs/qa/taichung-9-2026-12-13/scale/scale-view.html) or [driving telemetry](docs/qa/taichung-9-2026-12-13/final/drive-view.html) in a local browser. Keep the comparison page alongside its image folders.
+
 ## Project layout
 
 | Path | Contents |

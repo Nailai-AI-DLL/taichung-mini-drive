@@ -1,0 +1,49 @@
+{
+  "chrome": "159.0.8154.59",
+  "checks": [
+    {
+      "width": 390,
+      "pairs": 43,
+      "images": 86,
+      "routes": [
+        "wenxin",
+        "chongde",
+        "t74"
+      ],
+      "errors": [],
+      "passed": [
+        "image decode and dimensions",
+        "horizontal fit",
+        "keyboard and slider",
+        "stage and thumbnail selection",
+        "night deep link",
+        "scale query 17236",
+        "scale zoom",
+        "timeline and route selection",
+        "map position"
+      ]
+    },
+    {
+      "width": 1440,
+      "pairs": 43,
+      "images": 86,
+      "routes": [
+        "wenxin",
+        "chongde",
+        "t74"
+      ],
+      "errors": [],
+      "passed": [
+        "image decode and dimensions",
+        "horizontal fit",
+        "keyboard and slider",
+        "stage and thumbnail selection",
+        "night deep link",
+        "scale query 17236",
+        "scale zoom",
+        "timeline and route selection",
+        "map position"
+      ]
+    }
+  ]
+}

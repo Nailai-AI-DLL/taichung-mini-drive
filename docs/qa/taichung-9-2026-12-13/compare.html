@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中駕駛街景｜同機位比較</title>
+<style>
+:root{--ink:#172e30;--hint:#506463;--teal:#006d62;--line:#c9d2cb;--paper:#f4f4ee;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 clamp(16px,3vw,48px) 22px;max-width:1580px;background:var(--paper);color:var(--ink);font:15px/1.55 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+header,.title,.controls,.rail,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0 14px;border-bottom:2px solid var(--ink)}
+h1,h2,h3,p{margin:0}
+h1{display:flex;align-items:center;gap:12px;font-size:clamp(19px,2vw,26px);letter-spacing:.045em}
+h1 svg{width:32px;color:var(--teal)}
+h1 span{font-weight:400;color:var(--hint);font-size:.72em}
+.stamp,#idx,.version,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.stamp{font-size:13px;color:var(--hint);letter-spacing:.06em}
+button,a{color:inherit;touch-action:manipulation}
+button{font:inherit;border:0;padding:0;background:none;cursor:pointer}
+a{color:var(--teal);text-underline-offset:4px;text-decoration-thickness:1px}
+button:focus-visible,a:focus-visible{outline:3px solid #007c71;outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+nav button{display:flex;gap:12px;justify-content:center;align-items:center;min-height:54px;border-bottom:2px solid var(--line);color:var(--hint);font-weight:600}
+nav button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.version{letter-spacing:.06em;font-size:14px;color:var(--teal)}
+[aria-pressed=true] .version{color:#8aead2}
+.count{font-size:13px;font-weight:400}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(252px,22vw,344px);gap:clamp(16px,2vw,32px)}
+article,aside{min-width:0}
+.title,.rail{min-height:44px;margin-bottom:12px}
+.title>div,.controls>div,footer>div{display:flex;align-items:center;gap:9px}
+h2{font-size:clamp(19px,1.6vw,24px);line-height:1.3;letter-spacing:.015em}
+#time{font-size:12px;white-space:nowrap;border-radius:3px;padding:2px 6px;background:#f6e6bd;color:#634210}
+#time.night{background:#243e5b;color:#e2edff}
+#idx{font-size:14px;white-space:nowrap}
+.title button{display:grid;place-items:center;width:42px;height:42px;border:1px solid #a8b8b0;border-radius:50%}
+.title svg{width:18px}
+#view{position:relative;aspect-ratio:16/9;background:#132225;color:white;overflow:hidden;isolation:isolate;user-select:none;--at:50%}
+#view img,#split{position:absolute;inset:0;width:100%;height:100%;margin:0;display:block}
+#old{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#view.loading img,#view.loading .divider{visibility:hidden}
+#status{position:absolute;inset:45% 0 auto;text-align:center}
+.tag{position:absolute;top:14px;padding:5px 11px;background:#132225ed;border-radius:3px;font-size:13px;font-weight:600;letter-spacing:.04em}
+#legacy{left:14px}
+#current{right:14px;background:#00675ded}
+.divider{position:absolute;left:var(--at);top:0;height:100%;width:2px;background:white;box-shadow:0 0 4px #0008;transform:translateX(-50%)}
+.divider svg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;filter:drop-shadow(0 1px 4px #0005)}
+#split{opacity:0;cursor:ew-resize;touch-action:pan-y}
+#split:focus-visible~.focus{position:absolute;inset:0;box-shadow:inset 0 0 0 4px #ffd355;pointer-events:none}
+.controls{margin:10px 0 15px;font-size:14px}
+.controls .bar{gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.bar button{padding:8px 16px}
+.bar button+button{border-left:1px solid var(--line)}
+.bar [aria-pressed=true]{background:var(--teal);color:#fff}
+.help,.rail span,#limit,footer{font-size:13px;color:var(--hint)}
+.controls a{white-space:nowrap}
+.caption{border-left:3px solid var(--teal);padding-left:13px}
+#note{font-weight:600;line-height:1.65}
+#limit{margin-top:5px;line-height:1.65}
+aside{display:flex;flex-direction:column}
+.rail{border-bottom:1px solid var(--line)}
+h3{font-size:16px}
+.wrap{position:relative;flex:1}
+#thumbs{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#809d94 transparent;padding:0 6px 0 0}
+.thumb{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:9px;border-left:3px solid transparent}
+.thumb img{width:36%;aspect-ratio:16/9;object-fit:cover;background:#cbd3cb}
+.thumb span{display:block;font-size:14px;font-weight:600;line-height:1.5}
+.thumb small{display:block;font-size:12px;font-weight:400;color:var(--hint);margin-bottom:3px}
+.num{letter-spacing:.07em;margin-right:7px;font-weight:500}
+.thumb[aria-current=true]{background:#d7e9e0;color:#00594e;border-left-color:var(--teal)}
+.thumb:focus-visible{outline-offset:-3px}
+footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+footer>div{gap:10px 16px;white-space:nowrap;flex-wrap:wrap}
+kbd{font:13px var(--mono);background:#e2e6df;padding:2px 5px;border-radius:3px}
+@media(hover:hover){
+  button:not([aria-current=true]):not([aria-pressed=true]):hover{background:#e1e8df;color:var(--teal)}
+}
+@media(max-width:1050px){
+  .help,.stamp span{display:none}
+  .thumb{gap:8px;padding:8px 6px}
+  .thumb span{font-size:13px}
+}
+@media(max-width:850px){
+  main{display:block}
+  .rail{margin:14px 0 6px;min-height:36px}
+  .wrap{flex:auto;margin-right:-12px}
+  #thumbs{position:static;display:flex;gap:5px;scroll-snap-type:x proximity;overscroll-behavior:auto;padding-bottom:5px}
+  .thumb{flex:none;display:block;width:146px;scroll-snap-align:start;border-left:none;border-top:3px solid transparent;padding:6px}
+  .thumb[aria-current=true]{border-top-color:var(--teal)}
+  .thumb img{display:block;width:100%;margin-bottom:5px}
+  .thumb small{margin:0}
+  footer{flex-wrap:wrap;margin-top:10px}
+  nav button{gap:6px;font-size:14px}
+  .count{display:none}
+}
+@media(max-width:620px){
+  body{padding:0 12px 18px}
+  header{padding:13px 0 10px}
+  h1{gap:7px}
+  h1 svg{width:24px}
+  .stamp{font-size:12px}
+  nav{gap:4px;margin-bottom:11px}
+  nav button{flex-direction:column;gap:0;font-size:13px;min-height:53px}
+  .version{font-size:12px}
+  .title{margin-bottom:8px;gap:4px}
+  h2{font-size:17px}
+  .title>div{gap:5px}
+  #idx{font-size:12px}
+  .title button{width:36px;height:36px}
+  #view{margin-inline:-12px}
+  .tag{font-size:12px;padding:3px 7px;top:8px}
+  #legacy{left:9px}
+  #current{right:9px}
+  .divider svg{width:34px}
+  .controls{font-size:13px;margin:9px 0 12px;gap:6px}
+  .bar button{padding:10px 11px}
+  .caption{padding-left:9px}
+  #note{font-size:14px}
+  footer p{display:none}
+}
+@media(max-width:380px){.stamp{display:none}.bar button{padding-inline:8px}.controls>div{gap:6px}}
+</style>
+<header>
+  <h1><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 29 11 3m18 26L21 3M16 4v4m0 4v6m0 4v8"/></svg>台中駕駛街景<span>同機位比較</span></h1>
+  <div class="stamp"><span>2026.12.13　 /　 </span>43 組</div>
+</header>
+<nav id="stages" aria-label="依改版階段選擇"></nav>
+<main>
+  <article aria-labelledby="site">
+    <div class="title">
+      <div aria-live="polite" aria-atomic="true"><h2 id="site"></h2><span id="time"></span></div>
+      <div>
+        <span id="idx"></span>
+        <button id="prev" aria-label="上一組" title="上一組（A）"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M13 3 6 10l7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+        <button id="next" aria-label="下一組" title="下一組（D）"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 3 7 7-7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+      </div>
+    </div>
+    <div id="view" class="loading">
+      <img id="now" alt=""><img id="old" alt="">
+      <span id="status" role="status">載入照片中…</span>
+      <span id="legacy" class="tag"></span><span id="current" class="tag"></span>
+      <div class="divider" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="21" fill="white"/><path d="m17 15-7 7 7 7m10-14 7 7-7 7" stroke="#102e30" fill="none" stroke-width="2.4"/></svg></div>
+      <input id="split" type="range" min="0" max="100" value="50" aria-label="拖曳比較，左側改前，右側改後">
+      <div class="focus"></div>
+    </div>
+    <div class="controls">
+      <div class="bar" role="group" aria-label="比較方式">
+        <button data-at="100">看改前</button><button id="center" data-at="50">各半</button><button data-at="0">看改後</button>
+      </div>
+      <span class="help">左右拖曳分隔線比較</span>
+      <div><a id="beforeLink" target="_blank" rel="noopener">改前原圖</a><a id="afterLink" target="_blank" rel="noopener">改後原圖</a></div>
+    </div>
+    <div class="caption"><p id="note"></p><p id="limit"></p></div>
+  </article>
+  <aside aria-labelledby="railTitle">
+    <div class="rail"><h3 id="railTitle">選擇機位</h3><span id="range"></span></div>
+    <div class="wrap"><div id="thumbs"></div></div>
+  </aside>
+</main>
+<footer>
+  <p><kbd>←</kbd> <kbd>→</kbd> 移動分隔線　 <kbd>A</kbd> <kbd>D</kbd> 切換機位　 <kbd>0</kbd> 回到各半</p>
+  <div><a id="mapLink" href="scale/scale-view.html" target="_blank" rel="noopener">道路斷面查核圖</a><a href="final/drive-view.html" target="_blank" rel="noopener">跨區駕駛紀錄</a><a id="record" target="_blank" rel="noopener">本階段驗收紀錄</a></div>
+</footer>
+<noscript>請啟用 JavaScript 以切換 43 組本機照片。</noscript>
+<script>
+'use strict';
+// 順序依各階段 views.json。第 4 欄為夜間，省略表示日間。
+const groups = [
+  { dir:'scale', from:'8E', to:'9A', label:'街道尺度',
+    limit:'街寬含人行道、路緣與分隔設施，取附近三站中位數。牆面差按斷面中站對照市府建物外環，左右以斷面方向為準。這些數字只適用於該處。',
+    views:[
+      ['yongchun','永春東七路・俯瞰','街寬維持 20 m。沿路緣對照兩側街屋，街道中心與市府路面的偏移由 3.13 m 縮至 0.75 m。'],
+      ['yongchun-drive','永春東七路・車行視角','從車行高度看店面與路緣的相對位置。右側同一建物的牆面位置差由 3.16 m 降至 0.65 m。'],
+      ['shanxi','陝西路','15 m 街寬不變，街道中心偏移由 2.50 m 縮至 0.50 m。可對照路緣與沿街建物的間隙。'],
+      ['xueshi','學士路','街道維持 20 m 寬，中心偏移由 4.13 m 降至 0.88 m，右側牆面位置差由 4.32 m 降至 0.96 m。'],
+      ['zhongqing','中清路二段 479 巷 66 弄','共用巷道從 12 m 收窄至 4 m，兩側建物更靠近車行空間。中心仍偏移 2.25 m。'],
+      ['dadun','大墩路','觀察兩側路緣向街屋靠近。街寬從 20 m 放寬至 22 m，市府道路面約 22.5 m。'],
+      ['liuchuan','柳川東路二段','街寬由 23 m 縮至 20 m，市府道路面約 19.25 m。左側牆面位置差由 5.15 m 降至 1.94 m。'],
+      ['liemei','烈美街','街緣向內收，街寬由 12.25 m 縮至 7 m。市府道路面約 7.5 m。'],
+      ['changfu','長福路','街寬由 12 m 增至 16 m，市府道路面約 15 m。右側牆面到街緣的距離由 8.32 m 縮至 6.32 m。']
+    ]},
+  { dir:'bridges', from:'9A', to:'9B', label:'匝道橋梁',
+    limit:'本階段只開放西屯三與南屯一的 6 條完整路徑，其餘 164 段仍停用。另做的連續駕駛測試關閉其他車輛，未涵蓋所有切入角度。',
+    views:[
+      ['xitun-north','西屯三・北向遠景','沿高架外側往地面看，新增匝道在主線旁逐漸降低，銜接平面道路。'],
+      ['xitun-exit','西屯三・分流近景','看近處的橋面外翼與護欄開口。主線在分流處收回翼板，留出駛向匝道的空間。'],
+      ['xitun-merge','西屯三・匯流俯瞰','從左下方沿匝道追到主線，觀察匯流處的路肩、護欄端點與橋面接縫。'],
+      ['xitun-night','西屯三・夜間分流','沿暗處的標線與外側護欄辨認新增匝道。西屯三實際橋面量到的最大縱坡為 6.86%。',true],
+      ['nantun-south','南屯一・南側俯瞰','主線旁多出彎曲的匝道。從上方可分辨新增橋面與下方平面道路的走向。'],
+      ['nantun-east','南屯一・橋面近景','沿中央向前看，對照匝道鋪面、橋體接縫與外側護欄的延伸方向。'],
+      ['nantun-night','南屯一・夜間橋面','與上一組使用相同角度，在夜色中沿護欄看匝道走向。南屯一最大縱坡為 6.83%。',true]
+    ]},
+  { dir:'markings', from:'9B', to:'9C', label:'路口導引',
+    limit:'全圖新增 50 支箭頭、312 個機車停等框與 427 處島頭標示。符號用於遊戲提示，未逐點核對現場，也不改變路權。反光片沿用標線材質。',
+    views:[
+      ['xitun-turn','西屯路一段・轉向箭頭','比較停止線前兩條車道。左側新增左轉兼直行箭頭，右側新增直行兼右轉箭頭。'],
+      ['avenue-turn','臺灣大道一段・轉向箭頭','沿車行方向看兩支複合箭頭，注意直行箭桿和側向箭頭在路面上的相對位置。'],
+      ['avenue-night','臺灣大道一段・夜間箭頭','在夜間路面辨認白色箭頭與原有分線。本組機位比前一組高，請以左右照片互相比對。',true],
+      ['lane-box','中清路一段・機車停等框','看機慢車道前端的白色停等框，對照框線與原有車道實線的位置。'],
+      ['avenue-box','臺灣大道三段・停止線','看新增機車停等框靠近停止線的一側，兩道白線間保留空隙。'],
+      ['chunk-box','崇德路三段・跨格停等框','這個停等框跨越兩個地圖分格。沿框線四邊看接縫處是否有缺片或斷線。'],
+      ['median-civic','市政北七路・分隔島','看迎車方向的島頭，黃黑人字紋標出分隔島前緣，兩側留在既有島面內。'],
+      ['median-wenxin','文心路四段・分隔島','在黃黑斜紋上找出兩片淺色反光細節，對照原先單色的島頭。'],
+      ['median-chungching','中清路二段・分隔島','從斜向辨識島頭的琥珀色邊框與黃黑導引。標示沿原島面配置，沒有增加碰撞物。']
+    ]},
+  { dir:'districts', from:'9C', to:'9D', label:'街區立面',
+    limit:'街區風格依區域漸變套用，店名採通稱。玻璃反射、陽台和遮陽窗以材質模擬，沒有擴大碰撞範圍。仍可能看到相鄰店招重複或局部牆面重疊。',
+    views:[
+      ['seventh','七期・天際線','看整排塔樓。大片藍綠與銅色玻璃取代規則藍格窗，遠處仍能看出直向主框。'],
+      ['huilai','惠來路二段','沿街兩側的玻璃帷幕出現深淺不同的樓影與金屬立框。樓影依視角估算。'],
+      ['civic','市政路・商辦街廓','比較面向不同方向的玻璃牆，同棟樓的正面和側面有不同色調與明暗。'],
+      ['office-night','市政路・商辦夜景','看亮窗之間保留的深色縱向主框，並與前一組的日間立面對照。',true],
+      ['fengjia','逢甲商圈・沿街店面','首層櫥窗分格變窄，彩色布簷使相鄰店面的界線更明顯。'],
+      ['market','逢甲商圈・夜市','日間機位轉至夜間，對照店內燈光、遮簷下緣和招牌文字的層次。',true],
+      ['west-shop','逢甲商圈・店招近景','看小吃店招牌、櫥窗分格和騎樓柱的位置。相鄰店面使用較多樣的通稱。'],
+      ['west-shop-night','逢甲商圈・夜間店招','沿同一排店面比較燈箱、亮起的店內空間及較暗的捲門。',true],
+      ['central','舊市區・街角','看轉角上層的錯縫磚、洗石子牆與老式窗框，對照原先的一致窗格。'],
+      ['river','舊城・站前街屋','從遠處車站往右看，磚紅街屋與早餐店直招讓沿街立面更容易區分。'],
+      ['river-night','舊城・夜間街屋','沿店招上方找出亮窗外的暗色窗框，近處可看舊城牆面在夜間的色差。',true],
+      ['housing','永春東七路・住宅','差異較小，集中在右側中景低樓的暖色外牆。道路沿用 9A 已校正的位置。'],
+      ['residential','住宅街廓・沿街立面','看左側住宅上層的淺陶色牆、陽台欄板與遮陽板，首層開口維持原位。'],
+      ['residential-night','住宅街廓・夜間','從同一位置看亮窗與暗色陽台欄板的分層，留意首層和樓上住宅的差別。',true],
+      ['shuinan','水湳・臺中綠美圖','保留原貌的對照組。地標主體沿用原模型，兩側照片幾乎沒有差異。'],
+      ['tower','七期・屋頂俯瞰','看中央塔樓屋頂的低矮設備罩，範圍限於既有屋面。塔樓外牆改為大面玻璃。'],
+      ['frontage','連排店面・三間店舖','右側眼鏡行、藥局與早餐店各有一面橫招。沿騎樓柱分格，對照相鄰店家的直招。'],
+      ['old-shop','舊城・店招近景','比對橫招、直招和後方磚牆。鄰近同向直招的同字配對全圖由 711 對降至 454 對。']
+    ]}
+];
+const shots = groups.flatMap(group=>group.views.map(([id,name,note,night])=>({group,id,name,note,night})));
+const $ = id=>document.getElementById(id);
+const pad = n=>String(n).padStart(2,'0');
+const photo = (shot,version)=>shot.group.dir+'/'+version+'/'+shot.id+'.jpg';
+const presets = document.querySelectorAll('[data-at]');
+const split = $('split'), view = $('view'), thumbs = $('thumbs');
+let active = -1, ticket = 0;
+const stages = groups.map(group=>{
+  const button = document.createElement('button');
+  button.innerHTML = '<span class="version">'+group.to+'</span>'+group.label+'<span class="count">'+group.views.length+' 組</span>';
+  button.onclick = ()=>show(shots.findIndex(s=>s.group===group));
+  $('stages').append(button);
+  return button;
+});
+function list(group) {
+  stages.forEach((button,i)=>button.setAttribute('aria-pressed',String(groups[i]===group)));
+  $('range').textContent = group.from+' → '+group.to+'　共 '+group.views.length+' 組';
+  $('record').href = group.dir+'/README.md';
+  $('mapLink').hidden = group.dir!=='scale';
+  thumbs.replaceChildren();
+  shots.forEach((shot,i)=>{
+    if (shot.group!==group) return;
+    const button = document.createElement('button');
+    button.className = 'thumb';
+    button.innerHTML = '<img loading="lazy" alt="" src="'+photo(shot,'after')+'"><span><small><b class="num">'+pad(i+1)+'</b>'+(shot.night?'夜間':'日間')+'</small>'+shot.name+'</span>';
+    button.onclick = ()=>show(i);
+    thumbs.append(button);
+  });
+}
+function markThumbnail(shot) {
+  const index = shot.group.views.findIndex(v=>v[0]===shot.id);
+  const selected = thumbs.children[index];
+  for (const item of thumbs.children) item.setAttribute('aria-current',String(item===selected));
+  // 僅移動縮圖欄，讓手機上的主圖留在原位。
+  const box = thumbs.getBoundingClientRect(), item = selected.getBoundingClientRect();
+  if (item.left<box.left || item.right>box.right) thumbs.scrollLeft += item.left-box.left-(box.width-item.width)/2;
+  if (item.top<box.top || item.bottom>box.bottom) thumbs.scrollTop += item.top-box.top-(box.height-item.height)/2;
+}
+function position(percent) {
+  split.value = percent;
+  const n = Number(split.value);
+  view.style.setProperty('--at',n+'%');
+  split.setAttribute('aria-valuetext','改前 '+n+'%，改後 '+(100-n)+'%');
+  const room = 100 * (view.clientWidth<620 ? 94 : 118) / Math.max(1,view.clientWidth);
+  $('legacy').hidden = n<room;
+  $('current').hidden = 100-n<room;
+  presets.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.at)===n)));
+}
+function show(index) {
+  const i = (index+shots.length)%shots.length;
+  const shot = shots[i], group = shot.group;
+  if (shots[active]?.group!==group) list(group);
+  active = i;
+  markThumbnail(shot);
+  $('site').textContent = shot.name;
+  $('time').textContent = shot.night?'夜間':'日間';
+  $('time').classList.toggle('night',!!shot.night);
+  $('idx').textContent = pad(i+1)+' / '+shots.length;
+  $('legacy').textContent = group.from+' 改前';
+  $('current').textContent = group.to+' 改後';
+  $('note').textContent = shot.note;
+  $('limit').textContent = group.limit;
+  $('beforeLink').href = photo(shot,'before');
+  $('afterLink').href = photo(shot,'after');
+  // 兩張都就緒才一起換圖，避免快速切換時比較到上一個機位。
+  const currentTicket = ++ticket;
+  view.classList.add('loading');
+  $('status').textContent = '載入照片中…';
+  const pair = ['before','after'].map((version,j)=>{
+    const img = new Image();
+    img.id = j?'now':'old';
+    img.alt = shot.name+'，'+(j?group.to+' 改後':group.from+' 改前');
+    img.src = photo(shot,version);
+    return img;
+  });
+  Promise.all(pair.map(img=>img.decode())).then(()=>{
+    if (currentTicket!==ticket) return;
+    pair.forEach(img=>$(img.id).replaceWith(img));
+    $('status').textContent = '';
+    view.classList.remove('loading');
+  }).catch(()=>{
+    if (currentTicket===ticket) $('status').textContent = '無法載入，請確認同目錄的照片檔案。';
+  });
+  position(split.value);
+  try {history.replaceState(null,'','#'+shot.id)} catch {} // 部分本機檔案環境限制修改網址。
+}
+$('prev').onclick = ()=>show(active-1);
+$('next').onclick = ()=>show(active+1);
+presets.forEach(b=>b.onclick=()=>position(b.dataset.at));
+split.oninput = ()=>position(split.value);
+window.addEventListener('resize',()=>{position(split.value);markThumbnail(shots[active])});
+window.addEventListener('keydown',event=>{
+  if (event.altKey||event.metaKey||event.ctrlKey||event.isComposing) return;
+  switch(event.key.toLowerCase()){
+    case 'a': show(active-1); break;
+    case 'd': show(active+1); break;
+    case 'arrowleft': position(Number(split.value)-2); break;
+    case 'arrowright': position(Number(split.value)+2); break;
+    case '0': position(50); break;
+    default: return;
+  }
+  event.preventDefault();
+});
+function openShot() {
+  show(Math.max(0,shots.findIndex(s=>s.id===location.hash.slice(1))));
+}
+window.addEventListener('hashchange',openShot);
+openShot();
+</script>
+</html>

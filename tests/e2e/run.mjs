@@ -128,6 +128,7 @@ try {
       });
       const s = g.state();
       frameMs.sort((a, b) => a - b);
+      const stallThresholdMs = 34;
       return {
         repositionMs,
         distanceM: 72 * secs,
@@ -135,7 +136,9 @@ try {
         p99FrameMs: frameMs[Math.floor(frameMs.length * 0.99)],
         // 門檻 34 ms:掉一次垂直同步的幀是 33.3 ms,計時器抖動 ±0.2 ms;33.4 會讓 33.4 / 33.5 ms 的幀時過時不過
         // (2026-11-12 ~ 13 六次執行最慢幀 33.0–33.5 ms,都是掉一次同步,不是真的更慢)
-        over33ms: frameMs.filter((f) => f > 34).length,
+        // 保留舊報告欄位名。顯示、計數都使用同一個實際門檻。
+        stallThresholdMs,
+        over33ms: frameMs.filter((f) => f > stallThresholdMs).length,
         frames: frameMs.length,
         chunksLoaded: s.chunksLoaded,
         chunksTotal: s.chunksTotal,
@@ -149,7 +152,7 @@ try {
     }, { secs: STREAM_SECONDS });
     report.stream = st;
     console.log('高速穿越前移動到起點與落地', st.repositionMs.toFixed(1), 'ms');
-    check('高速穿越:沒有超過 33 ms 的卡頓幀', st.over33ms === 0, `${st.frames} 幀中 ${st.over33ms} 幀;最長 ${st.worstFrameMs.toFixed(1)} ms、p99 ${st.p99FrameMs.toFixed(1)} ms、單格生成最長 ${st.chunkMaxMs.toFixed(1)} ms、載入 ${st.chunksLoaded}/${st.chunksTotal} 格、draw calls ${st.drawCalls}`);
+    check(`高速穿越:沒有超過 ${st.stallThresholdMs} ms 的卡頓幀`, st.over33ms === 0, `${st.frames} 幀中 ${st.over33ms} 幀，最長 ${st.worstFrameMs.toFixed(1)} ms、p99 ${st.p99FrameMs.toFixed(1)} ms、單格生成最長 ${st.chunkMaxMs.toFixed(1)} ms、載入 ${st.chunksLoaded}/${st.chunksTotal} 格、draw calls ${st.drawCalls}`);
     if (st.over33ms) console.log('  最慢幀分項:', JSON.stringify(st.worst));
     check('高速穿越:小地圖快取重畫 < 8 ms', st.minimapRedraws > 1 && st.minimapMaxRedrawMs < 8, `重畫 ${st.minimapRedraws} 次，最長 ${st.minimapMaxRedrawMs.toFixed(1)} ms`);
   }
