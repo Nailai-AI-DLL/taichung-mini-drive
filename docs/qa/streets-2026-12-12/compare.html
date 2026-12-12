@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台中 MINI 兜風 · 街景對照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a20;color:#f2f5ee;font:16px/1.55 system-ui,"PingFang TC",sans-serif}
+main{width:min(1240px,94%);margin:clamp(14px,4vh,45px) auto}
+header,nav,footer,.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(21px,2.6vw,32px);line-height:1.3;margin:0}
+small,footer{color:#bacacb;font-size:14px}
+small{letter-spacing:.08em}
+nav{margin:16px 0}
+button,select{padding:7px 12px;border:1px solid #54666b;background:#192a30;color:inherit;border-radius:6px;font:inherit;cursor:pointer}
+select{flex:1;min-width:0}
+button:hover,select:hover{background:#254148}
+:focus-visible{outline:3px solid #87e9bd;outline-offset:2px}
+figure{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;background:#22303a;--cut:50%}
+img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;user-select:none;pointer-events:none}
+#new{clip-path:inset(0 0 0 var(--cut))}
+.label{position:absolute;top:10px;background:#0c1620da;padding:4px 10px;font-size:14px;border-radius:5px}
+.left{left:10px}.right{right:10px;color:#9dffcd}
+#handle{position:absolute;inset:0 auto 0 var(--cut);width:2px;background:#f2ffdf;transform:translateX(-50%);box-shadow:0 0 10px #132128aa;pointer-events:none}
+#handle::after{content:"↔";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#d4ffdf;color:#142729;font-size:24px;text-align:center;line-height:38px;width:38px;box-shadow:0 2px 8px #0004}
+#compare{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #87e9bd}
+.controls{margin:14px 0}
+.controls button{font-size:14px}
+#caption{font-weight:500;margin:0;flex:1;min-width:230px}
+#page{min-width:4em;font-variant-numeric:tabular-nums;text-align:right}
+footer{border-top:1px solid #39494d;padding-top:12px}
+a{color:#a8e6cb;text-underline-offset:3px}
+@media(max-width:650px){nav{gap:6px}button,select{font-size:14px;padding:7px}#page{display:none}#caption{flex-basis:100%}.label{font-size:12px}footer{gap:5px}}
+</style>
+<main>
+<header><h1>台中 MINI 兜風　街景對照</h1><small>2026.12.12　／　範圍 A　第四輪</small></header>
+<nav aria-label="選擇機位">
+<button type="button" id="prev">← 上一景</button>
+<select id="location" aria-label="機位"></select>
+<button type="button" id="next">下一景 →</button><span id="page"></span>
+</nav>
+<figure>
+<img id="old" alt="上一版">
+<img id="new" alt="本輪完成後">
+<span class="label left">上一版</span><span class="label right">本輪完成後</span>
+<span id="handle"></span>
+<input type="range" min="0" max="100" value="50" id="compare" aria-label="上一版畫面占比" aria-describedby="hint">
+</figure>
+<div class="controls">
+<p id="caption" aria-live="polite"></p>
+<button data-cut="100">只看原圖</button>
+<button data-cut="50">並排對照</button>
+<button data-cut="0">只看新版</button>
+</div>
+<footer><span id="hint">拖曳畫面分界或用方向鍵比較。相機位置相同，車流與介面已關閉。</span>
+<span><a id="linkOld">原圖</a>　<a id="linkNew">新版</a>　<a href="captures.json">機位與繪製統計</a>　<a href="signals/green.jpg">綠燈</a>　<a href="signals/yellow.jpg">黃燈</a>　<a href="signals/red.jpg">紅燈</a></span></footer>
+</main>
+<script>
+const views = [
+  ['rongde-north','榮德路・水圳','分隔帶沿著水圳兩岸延伸。保留明渠與橫向路口。'],
+  ['huanzhong-drive','環中東路・台 74 下方','左側同名對向車道之間可看到中央綠帶，從駕駛高度檢查橋下空間。'],
+  ['huanzhong-over','環中東路・高架俯視','同一位置由高處觀察，確認上層橋面與兩側建物。'],
+  ['civic','市民大道一段・25 巷','小巷在此穿越兩幅道路，雙黃線在路口前退讓。'],
+  ['taiyuan-bridge','太原二號橋・俯視','道路與橋名銜接後，比較兩側外緣。'],
+  ['west-night','逢甲商圈・夜間','店面、招牌及路緣的照明相互呼應。'],
+  ['shop-night','逢甲商圈・騎樓','比較亮燈的櫥窗、捲門及道路邊緣的暖光。'],
+  ['market','逢甲・夜間街道','比較店格明暗與樓上窗戶的分組。'],
+  ['city-night','七期・夜間遠景','商辦樓層與住宅房間的亮燈模式各自不同。'],
+  ['city','七期・遠景','同一視角比較地標與招牌，檢查減少繪製呼叫後的輪廓。'],
+  ['seventh','七期・高視角','檢查批次合併後的日間材質、色彩與遮蔽。'],
+];
+const el = id => document.getElementById(id);
+const selector = el('location'), slider = el('compare');
+views.forEach(([id,label])=>selector.add(new Option(label,id)));
+function cut(value) {
+  slider.value=value;
+  document.querySelector('figure').style.setProperty('--cut',slider.value+'%');
+  document.querySelector('.left').hidden=+slider.value<15;
+  document.querySelector('.right').hidden=+slider.value>85;
+  el('handle').hidden=+slider.value===0 || +slider.value===100;
+}
+function show(index) {
+  const i=(index+views.length)%views.length;
+  const [id,label,note]=views[i];
+  selector.selectedIndex=i;
+  el('old').src=el('linkOld').href='before/'+id+'.jpg';
+  el('new').src=el('linkNew').href='after/'+id+'.jpg';
+  el('old').alt=label+'上一版';
+  el('new').alt=label+'新版';
+  el('page').textContent=(i+1)+' / '+views.length;
+  el('caption').textContent=note;
+  history.replaceState(null,'','#'+id);
+}
+el('prev').onclick=()=>show(selector.selectedIndex-1);
+el('next').onclick=()=>show(selector.selectedIndex+1);
+selector.onchange=()=>show(selector.selectedIndex);
+slider.oninput=()=>cut(slider.value);
+document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>cut(b.dataset.cut));
+show(Math.max(0,views.findIndex(([id])=>id===window.location.hash.slice(1))));
+</script>
+</html>
