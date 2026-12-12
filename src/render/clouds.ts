@@ -102,7 +102,7 @@ export function createClouds(bounds: [number, number, number, number]): THREE.Gr
     const flat = kind === 'sheet' || kind === 'streak';
     for (const p of cloudPuffs(kind, size, rnd)) {
       // 1 級細分的二十面體(低多邊形感)
-      const g = new THREE.IcosahedronGeometry(p.r, 1).toNonIndexed();
+      const g = new THREE.IcosahedronGeometry(p.r, 1);
       g.scale(p.sx, p.sy, p.sz);
       g.rotateY(rot);
       g.translate(cx + Math.cos(rot) * p.x + Math.sin(rot) * p.z, cy + p.y, cz - Math.sin(rot) * p.x + Math.cos(rot) * p.z);

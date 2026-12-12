@@ -16,6 +16,7 @@ import { streetGlow } from './street-glow';
 import { ScooterLayer } from './scooters';
 import { PropLayer } from './props';
 import { toGeometry } from './geometry';
+import { batchLandmark } from './landmark-batch';
 import { DEFAULT_QUALITY, renderDpr, setNightShadow, setShadowQuality, type GraphicsQuality } from './quality';
 import { LOWPOLY_TREE_NODES, PROP_MODELS, propsMode } from '../config/props';
 import { scooterTemplate } from '../world/gen/furniture';
@@ -401,6 +402,7 @@ function loadLandmarkModel(url: string): Promise<THREE.Object3D | null> {
         // Vite 對不存在的檔案會回 index.html,所以也要檢查內容類型
         if (!r.ok || (r.headers.get('content-type') ?? '').includes('text/html')) return null;
         const gltf = await new GLTFLoader().parseAsync(await r.arrayBuffer(), '');
+        batchLandmark(gltf);
         gltf.scene.traverse((o) => {
           o.userData.shared = true;
           if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;

@@ -1,5 +1,5 @@
 // npm run build && node tests/e2e/streets.mjs [輸出目錄] [要拍的機位，以逗號分隔]
-// 取固定鏡位、固定地形基準。前後比較均關閉車流與 UI。
+// 取固定鏡位、固定地形基準。預設關閉車流與 UI。末尾加 --quality 可含車流切換三檔畫質。
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,9 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
 const output = process.argv[2] || 'tests/e2e/out/streets';
-const filter = process.argv[3]?.split(',');
+const matrix = process.argv.includes('--quality');
+const filter = process.argv[3] === '--quality' ? undefined : process.argv[3]?.split(',');
+const qualities = matrix ? ['balanced', 'low', 'high', 'balanced'] : [null];
 const { minX, minZ, cols, rows, step, heights, quant } = JSON.parse(readFileSync('public/map/range-a/elevation.json', 'utf8'));
 function ground(x, z) {
   const u = Math.max(0, Math.min(cols-1.001,(x-minX)/step)), v = Math.max(0, Math.min(rows-1.001,(z-minZ)/step));
@@ -70,7 +72,7 @@ try {
   page.on('response',r=>{if(r.status()>=400) errors.push([r.url(),r.status()])});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error') errors.push(m.text())});
-  await page.goto(server.resolvedUrls.local[0]+'?traffic=off');
+  await page.goto(server.resolvedUrls.local[0]+(matrix ? '?traffic=on' : '?traffic=off'));
   await page.click('button[data-play="free"]');
   await page.waitForFunction(()=>window.__game?.state().carModelLoaded);
   await page.keyboard.press('Escape');
@@ -86,14 +88,33 @@ try {
       return g.state().frames;
     },{view,night});
     await page.waitForFunction(start=>window.__game.state().frames>start+95,start,{timeout:45000});
-    const s=await page.evaluate(()=>window.__game.state());
-    assert.ok(s.chunksLoaded > 0 && s.tilesLoaded > 0 && s.triangles > 0, name);
-    assert.ok(s.cameraPos.every((n,i)=>Math.abs(n-[x,view.y,z][i])<.01));
-    await page.screenshot({path:join(output,name+'.jpg'),quality:90});
-    results.push({name,view,night,tiles:s.tilesLoaded,chunks:s.chunksLoaded,triangles:s.triangles,calls:s.drawCalls});
-    console.log(name,s.drawCalls,s.triangles,errors.length);
+    for (const [pass, quality] of qualities.entries()) {
+      if (quality) {
+        const frame = await page.evaluate(q => {
+          window.__game.setQuality(q);
+          return window.__game.state().frames;
+        }, quality);
+        await page.waitForFunction(f => window.__game.state().frames > f + 14, frame);
+      }
+      const s = await page.evaluate(() => window.__game.state());
+      assert.ok(s.chunksLoaded > 0 && s.tilesLoaded > 0 && s.triangles > 0, name);
+      assert.ok(s.cameraPos.every((n,i) => Math.abs(n-[x,view.y,z][i]) < .01));
+      if (quality) {
+        assert.equal(s.quality, quality);
+        assert.equal(s.shadowSize, quality === 'low' ? 1024 : 2048);
+        assert.equal(s.shadowAutoUpdate, !night);
+        assert.equal(s.gtao, quality === 'high');
+        assert.equal(s.bloom, quality !== 'low');
+        assert.ok(s.trafficCars > 0);
+      }
+      const file = quality ? name + '-' + pass + '-' + quality : name;
+      await page.screenshot({path:join(output,file+'.jpg'),quality:90});
+      results.push({name,view,night,tiles:s.tilesLoaded,chunks:s.chunksLoaded,triangles:s.triangles,calls:s.drawCalls,
+        ...(quality && {quality, vehicles:s.trafficCars, textures:s.textures, geometries:s.geometries})});
+      console.log(file,s.drawCalls,s.triangles,errors.length);
+    }
   }
-  assert.equal(results.length,filter?.length??shots.length);
+  assert.equal(results.length, (filter?.length ?? shots.length) * qualities.length);
   assert.deepEqual(errors,[]);
 } finally {
   writeFileSync(join(output,'capture.json'),JSON.stringify({results,errors},null,2)+'\n');

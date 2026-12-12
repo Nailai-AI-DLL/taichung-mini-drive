@@ -1,0 +1,245 @@
+{
+  "results": [
+    {
+      "name": "seventh",
+      "view": {
+        "x": -1820,
+        "y": 60.0775,
+        "z": 123,
+        "lx": -1582.4781810129239,
+        "lz": 228.75152719970802,
+        "ly": 32.00004691146915
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 52,
+      "triangles": 5402405,
+      "calls": 218,
+      "quality": "balanced",
+      "vehicles": 18,
+      "textures": 33,
+      "geometries": 228
+    },
+    {
+      "name": "seventh",
+      "view": {
+        "x": -1820,
+        "y": 60.0775,
+        "z": 123,
+        "lx": -1582.4781810129239,
+        "lz": 228.75152719970802,
+        "ly": 32.00004691146915
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 52,
+      "triangles": 5402392,
+      "calls": 205,
+      "quality": "low",
+      "vehicles": 18,
+      "textures": 33,
+      "geometries": 228
+    },
+    {
+      "name": "seventh",
+      "view": {
+        "x": -1820,
+        "y": 60.0775,
+        "z": 123,
+        "lx": -1582.4781810129239,
+        "lz": 228.75152719970802,
+        "ly": 32.00004691146915
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 52,
+      "triangles": 5402410,
+      "calls": 223,
+      "quality": "high",
+      "vehicles": 18,
+      "textures": 39,
+      "geometries": 228
+    },
+    {
+      "name": "seventh",
+      "view": {
+        "x": -1820,
+        "y": 60.0775,
+        "z": 123,
+        "lx": -1582.4781810129239,
+        "lz": 228.75152719970802,
+        "ly": 32.00004691146915
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 52,
+      "triangles": 5402405,
+      "calls": 218,
+      "quality": "balanced",
+      "vehicles": 18,
+      "textures": 39,
+      "geometries": 228
+    },
+    {
+      "name": "city",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 5710934,
+      "calls": 289,
+      "quality": "balanced",
+      "vehicles": 18,
+      "textures": 42,
+      "geometries": 274
+    },
+    {
+      "name": "city",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 5710921,
+      "calls": 276,
+      "quality": "low",
+      "vehicles": 18,
+      "textures": 42,
+      "geometries": 274
+    },
+    {
+      "name": "city",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 5710939,
+      "calls": 294,
+      "quality": "high",
+      "vehicles": 18,
+      "textures": 42,
+      "geometries": 274
+    },
+    {
+      "name": "city",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 5710934,
+      "calls": 289,
+      "quality": "balanced",
+      "vehicles": 18,
+      "textures": 42,
+      "geometries": 274
+    },
+    {
+      "name": "city-night",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": true,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 3142929,
+      "calls": 275,
+      "quality": "balanced",
+      "vehicles": 18,
+      "textures": 43,
+      "geometries": 278
+    },
+    {
+      "name": "city-night",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": true,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 3142916,
+      "calls": 262,
+      "quality": "low",
+      "vehicles": 18,
+      "textures": 43,
+      "geometries": 278
+    },
+    {
+      "name": "city-night",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": true,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 3142934,
+      "calls": 280,
+      "quality": "high",
+      "vehicles": 18,
+      "textures": 43,
+      "geometries": 278
+    },
+    {
+      "name": "city-night",
+      "view": {
+        "x": -1970,
+        "y": 104.7,
+        "z": -560,
+        "lx": -1774.6894674978114,
+        "lz": -51.19866755902507,
+        "ly": 10.435279662357908
+      },
+      "night": true,
+      "tiles": 14,
+      "chunks": 53,
+      "triangles": 3142929,
+      "calls": 275,
+      "quality": "balanced",
+      "vehicles": 18,
+      "textures": 43,
+      "geometries": 278
+    }
+  ],
+  "errors": []
+}
