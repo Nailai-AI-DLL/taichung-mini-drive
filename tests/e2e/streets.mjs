@@ -16,6 +16,8 @@ function ground(x, z) {
 }
 // 名稱、視點 X/Z、相對地面高度、方位角、望向距離、目標高度、夜間。
 const shots = [
+  ['sun', -1970, -560, 135, 235, 165, 228],
+  ['moon', -1970, -560, 135, 235, 165, 228, true],
   ['hall', -1260, 338, 26, 211, 150, 19],
   ['hall-back', -1411, 592, 30, 31, 140, 20],
   ['seventh', -1820, 123, 57, 114, 260, 28],
@@ -75,6 +77,7 @@ try {
     },{view,night});
     await page.waitForFunction(start=>window.__game.state().frames>start+95,start,{timeout:45000});
     const s=await page.evaluate(()=>window.__game.state());
+    assert.ok(s.chunksLoaded > 0 && s.tilesLoaded > 0 && s.triangles > 0, name);
     assert.ok(s.cameraPos.every((n,i)=>Math.abs(n-[x,view.y,z][i])<.01));
     await page.screenshot({path:join(output,name+'.jpg'),quality:90});
     results.push({name,view,night,tiles:s.tilesLoaded,chunks:s.chunksLoaded,triangles:s.triangles,calls:s.drawCalls});

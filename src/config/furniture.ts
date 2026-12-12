@@ -41,6 +41,8 @@ export const LIGHT_H = 8;
 export const LIGHT_R = 0.1;
 export const LIGHT_ARM = 1.8;
 export const LIGHT_HEAD = 0.7;
+/** 燈面中心到桿腳的水平距離，與夜間路面光暈共用。 */
+export const LIGHT_LENS_OFFSET = LIGHT_ARM + LIGHT_HEAD / 2 - 0.1;
 
 /**
  * 推論:每個路口放號誌(Cooper 2026-11-12:「在每個路口放上紅綠燈」)。

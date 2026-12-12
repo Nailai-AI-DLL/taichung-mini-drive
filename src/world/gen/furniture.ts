@@ -3,7 +3,7 @@ import { signFace, shopId } from './shop-signs';
 // 位置來自 world.json 的 furniture(建置端 tools/map-build/lib/furniture.ts 擺好);樹的大小、色調、轉向由位置雜湊決定。
 import {
   BUS_POLE_H, BUS_SHELTER_D, BUS_SHELTER_H, BUS_SHELTER_L, SIGN_DEPTH, SIGN_THICK, SIGN_WALL_GAP, TREE_SPECIES,
-  LIGHT_ARM, LIGHT_H, LIGHT_HEAD, LIGHT_R, SCOOTER_SLOT, SIGNAL_BOX, SIGNAL_H, SIGNAL_R, TREE_CROWN_R, TREE_CROWN_Y, TREE_TRUNK_R, TREE_DISPLAY_JITTER, decodeTreeKind, treeDisplayScale,
+  LIGHT_ARM, LIGHT_H, LIGHT_HEAD, LIGHT_LENS_OFFSET, LIGHT_R, SCOOTER_SLOT, SIGNAL_BOX, SIGNAL_H, SIGNAL_R, TREE_CROWN_R, TREE_CROWN_Y, TREE_TRUNK_R, TREE_DISPLAY_JITTER, decodeTreeKind, treeDisplayScale,
 } from '../../config/furniture';
 import { PROP_LIGHT_STYLE } from '../../config/props';
 import { hexToRgb } from '../../config/palette';
@@ -271,7 +271,7 @@ export function addStreetLight(mb: MeshBuilder, p: Pt, a: number, c: FurnitureCo
   addCylinder(mb, p, LIGHT_R + 0.04, -0.08, 0.45, shade(c.pole, 0.6), true);
   const y = LIGHT_H - 0.15;
   addBox(mb, along(p, d, LIGHT_ARM / 2), d, LIGHT_ARM / 2, 0.05, y - 0.05, y + 0.05, streetPole);
-  const head = along(p, d, LIGHT_ARM + LIGHT_HEAD / 2 - 0.1);
+  const head = along(p, d, LIGHT_LENS_OFFSET);
   addBox(mb, head, d, LIGHT_HEAD / 2, 0.19, y - 0.12, y + 0.06, streetPole);
   const point = (u: number, v: number): V3 => [
     head[0] + d[0] * u + n[0] * v, y - 0.13, head[1] + d[1] * u + n[1] * v,

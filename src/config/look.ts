@@ -21,15 +21,15 @@ export const LOOK_LIGHT_OLD = {
  */
 export const LOOK_LIGHT = {
   sunColor: '#fff0d8',
-  sunIntensity: 3.3,
+  sunIntensity: 2.95,
   /** 太陽相對車子的位置(公尺):x 東、y 高、z 南 */
   sunOffset: [-85, 95, 60] as [number, number, number],
   hemiSky: '#d4e8ff',
   hemiGround: '#efe2cc',
   hemiIntensity: 1.75,
   /** 天空漸層(頂、地平線)與霧(地平線色、起點、終點;公尺) */
-  skyTop: '#2f9bf0',
-  skyHorizon: '#d4f0ff',
+  skyTop: '#3289d2',
+  skyHorizon: '#e4edf2',
   fogNear: 300,
   /** 不超過串流載入半徑(800 m),否則遠處沒載入的地方會露出來 */
   fogFar: 800,
@@ -57,7 +57,7 @@ export const LOOK_BLOOM = { strength: 0.06, radius: 0.4, threshold: 0.95 };
  * 調色(在色調映射之後、畫面色彩空間做):
  * saturation 飽和度倍率、contrast 對比(S 曲線強度)、warm 亮部偏暖 / 暗部偏冷的量、vignette 暗角強度
  */
-export const LOOK_GRADE = { saturation: 1.15, contrast: 0.14, warm: 0.03, vignette: 0.14 };
+export const LOOK_GRADE = { saturation: 1.05, contrast: 0.10, warm: 0.03, vignette: 0.14 };
 
 /** 雲:低多邊形的白色蓬鬆雲團(參考圖二),浮在 minY–maxY,散在整個區域 */
 export const LOOK_CLOUDS = { count: 70, minY: 110, maxY: 230, minSize: 60, maxSize: 120, color: '#ffffff', shade: '#dbe8f5' };
@@ -87,10 +87,10 @@ export const CLOUD_COUNT = 110;
  */
 export const LOOK_MOUNTAINS = {
   radius: [1240, 1320, 1400],
-  color: ['#7fa6a0', '#93b1c4', '#b3c9de'],
+  color: ['#638480', '#7e9cae', '#a3b9ce'],
   /** 山腳(地平線附近)混入天空地平線色的比例 */
   haze: [0.35, 0.5, 0.65],
-  exaggerate: 1.6,
+  exaggerate: 1.15,
 };
 
 /** 可單獨開關的效果名稱 */
@@ -107,9 +107,9 @@ export const LOOK_NIGHT = {
   sunOffset: [-85, 95, 60] as [number, number, number],
   hemiSky: '#3a4f86',
   hemiGround: '#1c1d26',
-  hemiIntensity: 0.7,
+  hemiIntensity: 1.02,
   skyTop: '#060b22',
-  skyHorizon: '#1f2d55',
+  skyHorizon: '#394466',
   fogNear: 300,
   fogFar: 800,
 };
@@ -162,12 +162,12 @@ export const NIGHT = {
   warm: '#ffc96b',
   cool: '#e3eeff',
   warmShare: 0.6,
-  windowGlow: 1.15,
+  windowGlow: 0.88,
   glass: '#141b2b',
   shop: '#ffc47a',
-  shopGlow: 0.6,
+  shopGlow: 0.47,
   sign: 0.85,
-  bloom: { strength: 0.4, radius: 0.5, threshold: 0.6 },
+  bloom: { strength: 0.21, radius: 0.33, threshold: 0.71 },
   clouds: 0.12,
   /** 遠山自發光的倍率(0042 驗收：白天的自發光讓夜裡的山發亮) */
   mountains: 0.15,

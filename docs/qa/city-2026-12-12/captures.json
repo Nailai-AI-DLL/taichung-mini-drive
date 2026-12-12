@@ -1,0 +1,754 @@
+{
+  "after": {
+    "results": [
+      {
+        "name": "sun",
+        "view": {
+          "x": -1970,
+          "y": 139.7,
+          "z": -560,
+          "lx": -2105.1600873076836,
+          "lz": -465.35988800207735,
+          "ly": 230.63809878520277
+        },
+        "night": false,
+        "tiles": 15,
+        "chunks": 53,
+        "triangles": 5543460,
+        "calls": 161
+      },
+      {
+        "name": "moon",
+        "view": {
+          "x": -1970,
+          "y": 139.7,
+          "z": -560,
+          "lx": -2105.1600873076836,
+          "lz": -465.35988800207735,
+          "ly": 230.63809878520277
+        },
+        "night": true,
+        "tiles": 15,
+        "chunks": 53,
+        "triangles": 2915128,
+        "calls": 149
+      },
+      {
+        "name": "hall",
+        "view": {
+          "x": -1260,
+          "y": 29.71,
+          "z": 338,
+          "lx": -1337.2557112365082,
+          "lz": 466.57509510531685,
+          "ly": 21.510950589274813
+        },
+        "night": false,
+        "tiles": 15,
+        "chunks": 50,
+        "triangles": 4288230,
+        "calls": 244
+      },
+      {
+        "name": "hall-back",
+        "view": {
+          "x": -1411,
+          "y": 31.26,
+          "z": 592,
+          "lx": -1338.8946695125924,
+          "lz": 471.99657790170426,
+          "ly": 22.447279450010186
+        },
+        "night": false,
+        "tiles": 15,
+        "chunks": 51,
+        "triangles": 4449332,
+        "calls": 224
+      },
+      {
+        "name": "seventh",
+        "view": {
+          "x": -1820,
+          "y": 60.0775,
+          "z": 123,
+          "lx": -1582.4781810129239,
+          "lz": 228.75152719970802,
+          "ly": 32.00004691146915
+        },
+        "night": false,
+        "tiles": 15,
+        "chunks": 51,
+        "triangles": 4759162,
+        "calls": 337
+      },
+      {
+        "name": "market-hall",
+        "view": {
+          "x": 1951,
+          "y": 10.570375000000002,
+          "z": 2654,
+          "lx": 1902.3571070591654,
+          "lz": 2622.4109359691283,
+          "ly": 4.399730855450184
+        },
+        "night": false,
+        "tiles": 19,
+        "chunks": 54,
+        "triangles": 4087572,
+        "calls": 175
+      },
+      {
+        "name": "taiyuan-night",
+        "view": {
+          "x": 3754,
+          "y": 34.239125,
+          "z": 129,
+          "lx": 3779.114071483516,
+          "lz": 122.27070482733446,
+          "ly": 32.81497172578469
+        },
+        "night": true,
+        "tiles": 26,
+        "chunks": 55,
+        "triangles": 2092012,
+        "calls": 126
+      },
+      {
+        "name": "arcade",
+        "view": {
+          "x": -752.2,
+          "y": 11.854749999999997,
+          "z": -84.7,
+          "lx": -759.5135370161918,
+          "lz": -91.51998360062498,
+          "ly": 11.787616034464211
+        },
+        "night": false,
+        "tiles": 28,
+        "chunks": 54,
+        "triangles": 4186335,
+        "calls": 171
+      },
+      {
+        "name": "arcade-east",
+        "view": {
+          "x": 842.2,
+          "y": 6.228750000000002,
+          "z": 1557.7,
+          "lx": 836.1818497684795,
+          "lz": 1565.686355100473,
+          "ly": 6.010034161320519
+        },
+        "night": false,
+        "tiles": 30,
+        "chunks": 54,
+        "triangles": 4381582,
+        "calls": 161
+      },
+      {
+        "name": "taiyuan",
+        "view": {
+          "x": 3754,
+          "y": 34.239125,
+          "z": 129,
+          "lx": 3779.114071483516,
+          "lz": 122.27070482733446,
+          "ly": 32.81497172578469
+        },
+        "night": false,
+        "tiles": 31,
+        "chunks": 55,
+        "triangles": 3940331,
+        "calls": 139
+      },
+      {
+        "name": "gongyi",
+        "view": {
+          "x": -798,
+          "y": -0.23749999999999716,
+          "z": 1673,
+          "lx": -769.5328116800177,
+          "lz": 1667.4665391340802,
+          "ly": -1.9536631019056956
+        },
+        "night": false,
+        "tiles": 28,
+        "chunks": 55,
+        "triangles": 4674332,
+        "calls": 172
+      },
+      {
+        "name": "hankou",
+        "view": {
+          "x": 3042,
+          "y": 34.998250000000006,
+          "z": -94,
+          "lx": 3069,
+          "lz": -94,
+          "ly": 32.579625
+        },
+        "night": false,
+        "tiles": 32,
+        "chunks": 54,
+        "triangles": 3833886,
+        "calls": 160
+      },
+      {
+        "name": "huanzhong",
+        "view": {
+          "x": 6193,
+          "y": 115.88999999999999,
+          "z": -592,
+          "lx": 6196.349501199548,
+          "lz": -655.9122902242927,
+          "ly": 51.20327573755621
+        },
+        "night": false,
+        "tiles": 25,
+        "chunks": 53,
+        "triangles": 3243874,
+        "calls": 125
+      },
+      {
+        "name": "rongde",
+        "view": {
+          "x": 1172,
+          "y": 91.356,
+          "z": -2534,
+          "lx": 1204.7246603345916,
+          "lz": -2493.5884100042376,
+          "ly": 43.0901014241953
+        },
+        "night": false,
+        "tiles": 24,
+        "chunks": 57,
+        "triangles": 2554450,
+        "calls": 130
+      },
+      {
+        "name": "avenue",
+        "view": {
+          "x": -2072,
+          "y": 59.257,
+          "z": -319,
+          "lx": -1981.378763335227,
+          "lz": -248.1989303375493,
+          "ly": 3.434100835011614
+        },
+        "night": false,
+        "tiles": 23,
+        "chunks": 50,
+        "triangles": 5271112,
+        "calls": 297
+      },
+      {
+        "name": "avenue-drive",
+        "view": {
+          "x": -1990,
+          "y": 4.936875,
+          "z": -237,
+          "lx": -1963.577037310463,
+          "lz": -215.60310670430553,
+          "ly": 4.4156682928598165
+        },
+        "night": false,
+        "tiles": 23,
+        "chunks": 50,
+        "triangles": 5251727,
+        "calls": 275
+      },
+      {
+        "name": "wenxin",
+        "view": {
+          "x": 1004,
+          "y": 29.593,
+          "z": -828,
+          "lx": 1033.8858409427523,
+          "lz": -830.6146722824298,
+          "ly": 30.441418670597468
+        },
+        "night": false,
+        "tiles": 26,
+        "chunks": 55,
+        "triangles": 3181030,
+        "calls": 172
+      },
+      {
+        "name": "shizheng",
+        "view": {
+          "x": -1497,
+          "y": -0.8497500000000042,
+          "z": 1132,
+          "lx": -1531.305802618971,
+          "lz": 1118.1395560436113,
+          "ly": -0.43792457353096736
+        },
+        "night": false,
+        "tiles": 30,
+        "chunks": 49,
+        "triangles": 4386869,
+        "calls": 214
+      },
+      {
+        "name": "huilai",
+        "view": {
+          "x": -1894,
+          "y": 2.6299999999999977,
+          "z": 393,
+          "lx": -1877.660828949549,
+          "lz": 367.8398829616373,
+          "ly": 4.012787570410006
+        },
+        "night": false,
+        "tiles": 30,
+        "chunks": 50,
+        "triangles": 5198493,
+        "calls": 207
+      },
+      {
+        "name": "fengjia",
+        "view": {
+          "x": -1506,
+          "y": 15.363749999999998,
+          "z": -1290,
+          "lx": -1504.6392651376834,
+          "lz": -1264.035632096381,
+          "ly": 15.91079927860348
+        },
+        "night": false,
+        "tiles": 33,
+        "chunks": 61,
+        "triangles": 4450891,
+        "calls": 255
+      },
+      {
+        "name": "fuxing",
+        "view": {
+          "x": -1508,
+          "y": 15.155,
+          "z": -1260,
+          "lx": -1504.6598455769583,
+          "lz": -1283.7664336497976,
+          "ly": 16.43749443103505
+        },
+        "night": false,
+        "tiles": 33,
+        "chunks": 61,
+        "triangles": 4222203,
+        "calls": 158
+      },
+      {
+        "name": "market",
+        "view": {
+          "x": -1506,
+          "y": 15.363749999999998,
+          "z": -1290,
+          "lx": -1504.6392651376834,
+          "lz": -1264.035632096381,
+          "ly": 15.91079927860348
+        },
+        "night": true,
+        "tiles": 33,
+        "chunks": 61,
+        "triangles": 2417676,
+        "calls": 241
+      },
+      {
+        "name": "wenhua",
+        "view": {
+          "x": -1359,
+          "y": 16.570000000000007,
+          "z": -1296,
+          "lx": -1360.5346424223708,
+          "lz": -1317.9464091057162,
+          "ly": 17.67278106077753
+        },
+        "night": false,
+        "tiles": 33,
+        "chunks": 62,
+        "triangles": 4236409,
+        "calls": 163
+      },
+      {
+        "name": "central",
+        "view": {
+          "x": 1936,
+          "y": 0.9360000000000022,
+          "z": 2664,
+          "lx": 1915.5220963546633,
+          "lz": 2683.09595408175,
+          "ly": 1.6629971728688526
+        },
+        "night": false,
+        "tiles": 32,
+        "chunks": 54,
+        "triangles": 3993049,
+        "calls": 149
+      },
+      {
+        "name": "green-river",
+        "view": {
+          "x": 2355,
+          "y": -3.559375000000001,
+          "z": 3130,
+          "lx": 2379.513422179807,
+          "lz": 3150.569203509969,
+          "ly": -1.6440069261149484
+        },
+        "night": false,
+        "tiles": 32,
+        "chunks": 61,
+        "triangles": 4426327,
+        "calls": 184
+      },
+      {
+        "name": "museum",
+        "view": {
+          "x": -464,
+          "y": 38.223,
+          "z": -2978,
+          "lx": -553.9862925640753,
+          "lz": -2979.5707165793556,
+          "ly": 43.95799065725602
+        },
+        "night": false,
+        "tiles": 27,
+        "chunks": 56,
+        "triangles": 3929242,
+        "calls": 185
+      },
+      {
+        "name": "park",
+        "view": {
+          "x": -544,
+          "y": 30.87,
+          "z": -2321,
+          "lx": -618.9885771367293,
+          "lz": -2319.6910695172037,
+          "ly": 34.05526869285356
+        },
+        "night": false,
+        "tiles": 27,
+        "chunks": 59,
+        "triangles": 3927219,
+        "calls": 146
+      },
+      {
+        "name": "opera",
+        "view": {
+          "x": -2052,
+          "y": 3.0640000000000036,
+          "z": 284,
+          "lx": -1977.3866184700462,
+          "lz": 334.3273613123672,
+          "ly": 9.219144275521115
+        },
+        "night": false,
+        "tiles": 32,
+        "chunks": 46,
+        "triangles": 5052497,
+        "calls": 263
+      },
+      {
+        "name": "station",
+        "view": {
+          "x": 2639,
+          "y": 1.512499999999997,
+          "z": 3031,
+          "lx": 2706.947527752307,
+          "lz": 3170.313077176371,
+          "ly": 10.029500408855522
+        },
+        "night": false,
+        "tiles": 26,
+        "chunks": 55,
+        "triangles": 4462416,
+        "calls": 193
+      },
+      {
+        "name": "station-night",
+        "view": {
+          "x": 2639,
+          "y": 1.512499999999997,
+          "z": 3031,
+          "lx": 2706.947527752307,
+          "lz": 3170.313077176371,
+          "ly": 10.029500408855522
+        },
+        "night": true,
+        "tiles": 26,
+        "chunks": 55,
+        "triangles": 2394116,
+        "calls": 170
+      },
+      {
+        "name": "avenue-night",
+        "view": {
+          "x": -1990,
+          "y": 4.936875,
+          "z": -237,
+          "lx": -1963.577037310463,
+          "lz": -215.60310670430553,
+          "ly": 4.4156682928598165
+        },
+        "night": true,
+        "tiles": 25,
+        "chunks": 48,
+        "triangles": 2691899,
+        "calls": 250
+      },
+      {
+        "name": "city",
+        "view": {
+          "x": -1970,
+          "y": 104.7,
+          "z": -560,
+          "lx": -1774.6894674978114,
+          "lz": -51.19866755902507,
+          "ly": 10.435279662357908
+        },
+        "night": false,
+        "tiles": 26,
+        "chunks": 50,
+        "triangles": 5336936,
+        "calls": 338
+      },
+      {
+        "name": "city-night",
+        "view": {
+          "x": -1970,
+          "y": 104.7,
+          "z": -560,
+          "lx": -1774.6894674978114,
+          "lz": -51.19866755902507,
+          "ly": 10.435279662357908
+        },
+        "night": true,
+        "tiles": 26,
+        "chunks": 50,
+        "triangles": 2914720,
+        "calls": 325
+      }
+    ],
+    "errors": []
+  },
+  "compare": [
+    {
+      "name": "hall",
+      "before": 250,
+      "after": 244,
+      "beforeTriangles": 4661639,
+      "afterTriangles": 4288230
+    },
+    {
+      "name": "hall-back",
+      "before": 220,
+      "after": 224,
+      "beforeTriangles": 4799483,
+      "afterTriangles": 4449332
+    },
+    {
+      "name": "seventh",
+      "before": 335,
+      "after": 337,
+      "beforeTriangles": 5008091,
+      "afterTriangles": 4759162
+    },
+    {
+      "name": "market-hall",
+      "before": 165,
+      "after": 175,
+      "beforeTriangles": 4046101,
+      "afterTriangles": 4087572
+    },
+    {
+      "name": "taiyuan-night",
+      "before": 126,
+      "after": 126,
+      "beforeTriangles": 2080203,
+      "afterTriangles": 2092012
+    },
+    {
+      "name": "arcade",
+      "before": 171,
+      "after": 171,
+      "beforeTriangles": 4218520,
+      "afterTriangles": 4186335
+    },
+    {
+      "name": "arcade-east",
+      "before": 161,
+      "after": 161,
+      "beforeTriangles": 4361885,
+      "afterTriangles": 4381582
+    },
+    {
+      "name": "taiyuan",
+      "before": 139,
+      "after": 139,
+      "beforeTriangles": 3923256,
+      "afterTriangles": 3940331
+    },
+    {
+      "name": "gongyi",
+      "before": 172,
+      "after": 172,
+      "beforeTriangles": 4658371,
+      "afterTriangles": 4674332
+    },
+    {
+      "name": "hankou",
+      "before": 160,
+      "after": 160,
+      "beforeTriangles": 3813951,
+      "afterTriangles": 3833886
+    },
+    {
+      "name": "huanzhong",
+      "before": 125,
+      "after": 125,
+      "beforeTriangles": 3230503,
+      "afterTriangles": 3243874
+    },
+    {
+      "name": "rongde",
+      "before": 130,
+      "after": 130,
+      "beforeTriangles": 2543285,
+      "afterTriangles": 2554450
+    },
+    {
+      "name": "avenue",
+      "before": 295,
+      "after": 297,
+      "beforeTriangles": 5250301,
+      "afterTriangles": 5271112
+    },
+    {
+      "name": "avenue-drive",
+      "before": 273,
+      "after": 275,
+      "beforeTriangles": 5232718,
+      "afterTriangles": 5251727
+    },
+    {
+      "name": "wenxin",
+      "before": 170,
+      "after": 172,
+      "beforeTriangles": 3167951,
+      "afterTriangles": 3181030
+    },
+    {
+      "name": "shizheng",
+      "before": 214,
+      "after": 214,
+      "beforeTriangles": 4371946,
+      "afterTriangles": 4386869
+    },
+    {
+      "name": "huilai",
+      "before": 207,
+      "after": 207,
+      "beforeTriangles": 5182974,
+      "afterTriangles": 5198493
+    },
+    {
+      "name": "fengjia",
+      "before": 254,
+      "after": 255,
+      "beforeTriangles": 4442300,
+      "afterTriangles": 4450891
+    },
+    {
+      "name": "fuxing",
+      "before": 158,
+      "after": 158,
+      "beforeTriangles": 4219794,
+      "afterTriangles": 4222203
+    },
+    {
+      "name": "market",
+      "before": 240,
+      "after": 241,
+      "beforeTriangles": 2407703,
+      "afterTriangles": 2417676
+    },
+    {
+      "name": "wenhua",
+      "before": 162,
+      "after": 163,
+      "beforeTriangles": 4234782,
+      "afterTriangles": 4236409
+    },
+    {
+      "name": "central",
+      "before": 139,
+      "after": 149,
+      "beforeTriangles": 3958514,
+      "afterTriangles": 3993049
+    },
+    {
+      "name": "green-river",
+      "before": 184,
+      "after": 184,
+      "beforeTriangles": 4410496,
+      "afterTriangles": 4426327
+    },
+    {
+      "name": "museum",
+      "before": 185,
+      "after": 185,
+      "beforeTriangles": 3921049,
+      "afterTriangles": 3929242
+    },
+    {
+      "name": "park",
+      "before": 146,
+      "after": 146,
+      "beforeTriangles": 3921540,
+      "afterTriangles": 3927219
+    },
+    {
+      "name": "opera",
+      "before": 261,
+      "after": 263,
+      "beforeTriangles": 5034188,
+      "afterTriangles": 5052497
+    },
+    {
+      "name": "station",
+      "before": 192,
+      "after": 193,
+      "beforeTriangles": 4440883,
+      "afterTriangles": 4462416
+    },
+    {
+      "name": "station-night",
+      "before": 169,
+      "after": 170,
+      "beforeTriangles": 2377951,
+      "afterTriangles": 2394116
+    },
+    {
+      "name": "avenue-night",
+      "before": 248,
+      "after": 250,
+      "beforeTriangles": 2674990,
+      "afterTriangles": 2691899
+    },
+    {
+      "name": "city",
+      "before": 336,
+      "after": 338,
+      "beforeTriangles": 5306329,
+      "afterTriangles": 5336936
+    },
+    {
+      "name": "city-night",
+      "before": 323,
+      "after": 325,
+      "beforeTriangles": 2886805,
+      "afterTriangles": 2914720
+    }
+  ]
+}

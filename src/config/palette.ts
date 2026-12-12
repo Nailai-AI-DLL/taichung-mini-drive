@@ -73,12 +73,12 @@ export type Palette = Widen<typeof PALETTE_C>;
  * 和參考圖不同的地方:改成明亮的金黃午後(參考圖是偏暗的黃昏),整體明度提高、飽和但乾淨。數值都是品味項,樣張給 Cooper 看。
  */
 export const PALETTE_D: Palette = {
-  road: '#4C5464',
+  road: '#515961',
   sidewalk: '#C9CFD7',
   /** 空地:Cooper 2026-11-11 要灰色(原米色 #DCD8CC);比人行道 #C9CFD7 略深,人行道才分得出來 */
   ground: '#BDC1C6',
-  park: '#86CC48',
-  pitch: '#74C040',
+  park: '#90AF67',
+  pitch: '#87B15B',
   water: '#58B2DD',
   buildingKinds: [
     { walls: ['#F4ECDD', '#EED8B6', '#BCD5EA', '#F2CBA6'], roof: '#D3D6DA' },
@@ -97,8 +97,8 @@ export const PALETTE_D: Palette = {
   shopfront: '#2D3B52',
   roofShed: ['#9DB4C8', '#E3D9C6', '#A9C2AE', '#D4C9BA'],
   roofTank: '#E4E8EB',
-  treeCrown: ['#78C23E', '#8BCD48', '#66B23A'],
-  treeSpeciesCrown: ['#78C23E', '#92D04A', '#5EAA3C', '#86C440', '#4E9E48'],
+  treeCrown: ['#6BA048', '#83AA52', '#548F46'],
+  treeSpeciesCrown: ['#6BA048', '#8EB44A', '#538737', '#7EAB4A', '#4B8C54'],
   palmTrunk: '#B59C79',
   signBoards: ['#E4473A', '#F3B52E', '#3C7ED2', '#FFFFFF', '#3BAA5C', '#F27C2A'],
   signText: '#FFFFFF',
@@ -118,7 +118,7 @@ export const PALETTE_D: Palette = {
   markWhite: '#FFFFFF',
   markYellow: '#F3C232',
   curb: '#E6E8EA',
-  median: '#86CC48',
+  median: '#90AF67',
 };
 
 export const PALETTE_A = {

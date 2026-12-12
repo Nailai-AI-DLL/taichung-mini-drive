@@ -127,6 +127,8 @@ export interface ChunkMeshes {
   shopfronts?: ShopFront[];
   /** 街道傢俱(行道樹、路燈、號誌桿、機車):和建築同材質一起畫;碰撞不用這個網格,改用 furnitureCollision 的簡單形狀(0015 §11.6) */
   furniture: MeshArrays;
+  /** 與路燈網格同批載入、卸載。保留分格時的燈位參照，不複製座標。 */
+  streetLights?: ChunkSrc['furniture']['lights'];
   /** 機車:每台 [x, z, 車頭朝向, 車身色編號];執行端用一個共用的 InstancedMesh 畫(src/render/scooters.ts) */
   scooters: Float32Array;
   /** Tripo 樣板物件(樹、路燈;?props=gen 時為空):每個 [種類, x, z, 朝向, 大小];執行端用 src/render/props.ts 畫 */
@@ -766,7 +768,7 @@ export function buildChunk(
   return { ...base, ...(withFurniture ? buildFurniture(c, elevation) : { furniture: new MeshBuilder({ wall: true }).toArrays(), scooters: new Float32Array(), props: new Float32Array() }) };
 }
 
-export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'mrtOverhead' | 'scooters' | 'props'>;
+export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'streetLights' | 'mrtOverhead' | 'scooters' | 'props'>;
 
 /**
  * 一格的街道傢俱網格與機車擺放。和 buildChunk 分開,串流時可以放到下一幀做(0015 §11.10:
@@ -823,6 +825,7 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   if (elevation && mrtArr?.index.length) drapeMeshArrays(mrtArr, elevation);
   return {
     furniture: furnArr,
+    ...(lights.length && { streetLights: lights }),
     ...(mrtArr?.index.length ? { mrtOverhead: mrtArr } : {}),
     scooters: scooterPoses(furnitureShow.scooters ? c.furniture.scooters : [], PALETTE.scooterBody.length),
     props: tripo ? propPoses(trees, lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),

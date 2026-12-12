@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台中 MINI 兜風 · 街景對照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a20;color:#f2f5ee;font:16px/1.55 system-ui,"PingFang TC",sans-serif}
+main{width:min(1240px,94%);margin:clamp(14px,4vh,45px) auto}
+header,nav,footer,.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(21px,2.6vw,32px);line-height:1.3;margin:0}
+small,footer{color:#bacacb;font-size:14px}
+small{letter-spacing:.08em}
+nav{margin:16px 0}
+button,select{padding:7px 12px;border:1px solid #54666b;background:#192a30;color:inherit;border-radius:6px;font:inherit;cursor:pointer}
+select{flex:1;min-width:0}
+button:hover,select:hover{background:#254148}
+:focus-visible{outline:3px solid #87e9bd;outline-offset:2px}
+figure{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;background:#22303a;--cut:50%}
+img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0;user-select:none;pointer-events:none}
+#new{clip-path:inset(0 0 0 var(--cut))}
+.label{position:absolute;top:10px;background:#0c1620da;padding:4px 10px;font-size:14px;border-radius:5px}
+.left{left:10px}.right{right:10px;color:#9dffcd}
+#handle{position:absolute;inset:0 auto 0 var(--cut);width:2px;background:#f2ffdf;transform:translateX(-50%);box-shadow:0 0 10px #132128aa;pointer-events:none}
+#handle::after{content:"↔";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#d4ffdf;color:#142729;font-size:24px;text-align:center;line-height:38px;width:38px;box-shadow:0 2px 8px #0004}
+#compare{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #87e9bd}
+.controls{margin:14px 0}
+.controls button{font-size:14px}
+#caption{font-weight:500;margin:0;flex:1;min-width:230px}
+#page{min-width:4em;font-variant-numeric:tabular-nums;text-align:right}
+footer{border-top:1px solid #39494d;padding-top:12px}
+a{color:#a8e6cb;text-underline-offset:3px}
+@media(max-width:650px){nav{gap:6px}button,select{font-size:14px;padding:7px}#page{display:none}#caption{flex-basis:100%}.label{font-size:12px}footer{gap:5px}}
+</style>
+<main>
+<header><h1>台中 MINI 兜風　街景對照</h1><small>2026.12.12　／　範圍 A</small></header>
+<nav aria-label="選擇機位">
+<button type="button" id="prev">← 上一景</button>
+<select id="location" aria-label="機位"></select>
+<button type="button" id="next">下一景 →</button><span id="page"></span>
+</nav>
+<figure>
+<img id="old" alt="開發前">
+<img id="new" alt="3E 完成後">
+<span class="label left">開發前</span><span class="label right">3E 完成後</span>
+<span id="handle"></span>
+<input type="range" min="0" max="100" value="50" id="compare" aria-label="開發前畫面占比" aria-describedby="hint">
+</figure>
+<div class="controls">
+<p id="caption" aria-live="polite"></p>
+<button data-cut="100">只看原圖</button>
+<button data-cut="50">並排對照</button>
+<button data-cut="0">只看新版</button>
+</div>
+<footer><span id="hint">拖曳畫面分界或用方向鍵比較。相機位置相同，車流與介面已關閉。</span>
+<span><a id="linkOld">原圖</a>　<a id="linkNew">新版</a>　<a href="captures.json">機位與繪製統計</a></span></footer>
+</main>
+<script>
+const views = [
+  ['central','舊市區・三民路','看右側第二市場的攤位、雨遮與街屋腰帶。'],
+  ['fengjia','逢甲・福星路','看左側的店名、騎樓開口與右側條紋檐面。'],
+  ['arcade','騎樓・正視','看柱距、簷下陰影、店面退縮與橫招牌。'],
+  ['taiyuan','太原路三段','看兩側路緣紅黃線、機車格和單一亮燈的號誌。'],
+  ['gongyi','公益路二段','看街道設施與人行空間的關係。'],
+  ['market-hall','第二市場・上層','比較市場中央六角樓和屋頂輪廓。'],
+  ['hall','七期・市政大樓','看中央內凹方框和兩翼分層帷幕。'],
+  ['seventh','七期・街廓','比較商辦玻璃的冷色調與高樓開窗節奏。'],
+  ['rongde','榮德路・分向路幅','看雙向車道、人行道和中央分隔帶的寬度。'],
+  ['huanzhong','環中東路・台 74','比較高架兩側平面道路所占空間。'],
+  ['avenue','臺灣大道・俯視','看主要路幅、分隔島與快慢車道。'],
+  ['avenue-drive','臺灣大道・行車高度','看駕駛視點下的道路寬度、標線與遠景。'],
+  ['museum','水湳・綠美圖','比較鄰近街廓色調和地平線。'],
+  ['park','水湳・中央公園','看綠地、樹冠與遠景的色彩。'],
+  ['station','台中車站','比較站區明暗層次與天空漸層。'],
+  ['market','逢甲・夜間','看招牌可讀性與窗戶泛光的範圍。'],
+  ['taiyuan-night','太原路三段・夜間','看左側路燈在柏油和車道線上的暖光。'],
+  ['avenue-night','臺灣大道・夜間','比較路燈光暈、窗格與天空亮度。'],
+  ['city-night','七期遠景・夜間','看高樓窗光的亮暗節奏。'],
+  ['city','七期遠景・日間','比較遠山仰角、霧色與高樓輪廓。'],
+];
+const el = id => document.getElementById(id);
+const selector = el('location'), slider = el('compare');
+views.forEach(([id,label])=>selector.add(new Option(label,id)));
+function cut(value) {
+  slider.value=value;
+  document.querySelector('figure').style.setProperty('--cut',slider.value+'%');
+  document.querySelector('.left').hidden=+slider.value<15;
+  document.querySelector('.right').hidden=+slider.value>85;
+  el('handle').hidden=+slider.value===0 || +slider.value===100;
+}
+function show(index) {
+  const i=(index+views.length)%views.length;
+  const [id,label,note]=views[i];
+  selector.selectedIndex=i;
+  el('old').src=el('linkOld').href='before/'+id+'.jpg';
+  el('new').src=el('linkNew').href='3e/'+id+'.jpg';
+  el('old').alt=label+'開發前';
+  el('new').alt=label+'新版';
+  el('page').textContent=(i+1)+' / '+views.length;
+  el('caption').textContent=note;
+  history.replaceState(null,'','#'+id);
+}
+el('prev').onclick=()=>show(selector.selectedIndex-1);
+el('next').onclick=()=>show(selector.selectedIndex+1);
+selector.onchange=()=>show(selector.selectedIndex);
+slider.oninput=()=>cut(slider.value);
+document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>cut(b.dataset.cut));
+show(Math.max(0,views.findIndex(([id])=>id===window.location.hash.slice(1))));
+</script>
+</html>

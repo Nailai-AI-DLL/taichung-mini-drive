@@ -1,0 +1,112 @@
+{
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+  "viewport": "1920x1080",
+  "seconds": 20,
+  "pass": true,
+  "checks": {
+    "載入時間 < 10 秒(本機)": {
+      "pass": true,
+      "detail": "1301 ms"
+    },
+    "油門 3 秒後車速 > 20 km/h": {
+      "pass": true,
+      "detail": "58.1 km/h"
+    },
+    "路名牌有顯示路名": {
+      "pass": true,
+      "detail": "惠來路二段"
+    },
+    "分區按需載入:只載入附近分區(遠少於全區總數)": {
+      "pass": true,
+      "detail": "已載入 14 / 134 區"
+    },
+    "畫面持續更新(沒有凍結)": {
+      "pass": true,
+      "detail": "凍結取樣 0 次"
+    },
+    "車子持續移動": {
+      "pass": true,
+      "detail": "162 m"
+    },
+    "平均 fps ≥ 58": {
+      "pass": true,
+      "detail": "平均 60.0,最差取樣(每 2 秒)59.8,最長單幀 16.8 ms"
+    },
+    "draw calls < 300": {
+      "pass": true,
+      "detail": "最多 232"
+    },
+    "高速穿越:沒有超過 33 ms 的卡頓幀": {
+      "pass": true,
+      "detail": "721 幀中 0 幀;最長 16.8 ms、p99 16.8 ms、單格生成最長 15.6 ms、載入 49/1676 格、draw calls 248"
+    },
+    "高速穿越:小地圖快取重畫 < 8 ms": {
+      "pass": true,
+      "detail": "重畫 5 次，最長 1.9 ms"
+    },
+    "小地圖固定北朝上": {
+      "pass": true,
+      "detail": "north"
+    },
+    "大地圖:開啟時遊戲暫停": {
+      "pass": true,
+      "detail": "移動 0.000 m"
+    },
+    "大地圖:整張地圖在畫面內": {
+      "pass": true,
+      "detail": "1313×824"
+    },
+    "大地圖:車子位置畫出車子箭頭(移動後跟著移動)": {
+      "pass": true,
+      "detail": ""
+    },
+    "小地圖對齊(北朝上):道路點畫在道路上、鏡射點不是道路": {
+      "pass": true,
+      "detail": "(-1808, 401):道路點 是道路色、鏡射點不是道路色"
+    },
+    "撞到路燈會被擋下": {
+      "pass": true,
+      "detail": "路燈 (-1918.3, 446.9),車子停在路燈前 1.8 m(負值 = 穿過去)"
+    },
+    "接送:停在慈慈旁邊就接到,不耐煩值降一半以下、換成目的地": {
+      "pass": true,
+      "detail": "pickup → dropoff,不耐煩 0% → 1%,目的地 三厝街"
+    },
+    "接送:停在目的地就成功,尊敬 +1": {
+      "pass": true,
+      "detail": "success,尊敬 0 → 1"
+    },
+    "路上有其他車輛": {
+      "pass": true,
+      "detail": "30 輛"
+    },
+    "沒有 console error": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "summary": {
+    "avgFps": 60.030713388227305,
+    "minWindowAvgFps": 59.835452505609574,
+    "maxFrameMs": 16.80000000000291,
+    "maxDrawCalls": 232,
+    "distanceM": 162.2673175040389,
+    "frozenSamples": 0,
+    "autoRight": 0
+  },
+  "errors": [],
+  "stream": {
+    "repositionMs": 233.29999999999927,
+    "distanceM": 864,
+    "worstFrameMs": 16.80000000000291,
+    "p99FrameMs": 16.80000000000291,
+    "over33ms": 0,
+    "frames": 721,
+    "chunksLoaded": 49,
+    "chunksTotal": 1676,
+    "chunkMaxMs": 15.599999994039536,
+    "drawCalls": 248,
+    "minimapRedraws": 5,
+    "minimapMaxRedrawMs": 1.9000000059604645
+  }
+}

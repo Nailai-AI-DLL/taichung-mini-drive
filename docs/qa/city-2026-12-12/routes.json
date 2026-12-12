@@ -1,0 +1,168 @@
+{
+  "worldHash": "804ee9439ea77d512e3ae5a6dab3198fb761e59ef1e90d42e805c8c184827189",
+  "activeRoads": 12624,
+  "seed": 20261212,
+  "places": {
+    "n": 82,
+    "valid": 82,
+    "noCandidates": 0,
+    "oldSelectorOver20": 58,
+    "oldOver20": 58,
+    "newOver20": 0,
+    "newNotNearest": 0,
+    "oldM": {
+      "n": 82,
+      "med": 59.67,
+      "p95": 115.76,
+      "max": 119.11
+    },
+    "newM": {
+      "n": 82,
+      "med": 6.79,
+      "p95": 9.5,
+      "max": 12
+    },
+    "improved": 66,
+    "worse": 0,
+    "council": {
+      "name": "市議會",
+      "label": true,
+      "ok": true,
+      "hits": 6,
+      "oldM": 4.51,
+      "newM": 4.51,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1523.14,
+        779.26
+      ],
+      "newXZ": [
+        -1523.14,
+        779.26
+      ]
+    }
+  },
+  "orders": {
+    "attempted": 30,
+    "successes": 30,
+    "legs": 60,
+    "reachable": 60,
+    "validRadius": 60,
+    "straightM": {
+      "n": 60,
+      "med": 552.2,
+      "p95": 644.73,
+      "max": 877.87
+    },
+    "routeM": {
+      "n": 60,
+      "med": 782.54,
+      "p95": 1171.82,
+      "max": 1959.03
+    },
+    "detour": {
+      "n": 60,
+      "med": 1.36,
+      "p95": 1.87,
+      "max": 3.76
+    },
+    "over3x": 2,
+    "failures": []
+  },
+  "shortcuts": [
+    {
+      "label": "台 74 線高架（南屯段）",
+      "ok": true,
+      "deckM": 8.5,
+      "reachablePlaces": 0
+    },
+    {
+      "label": "台 74 線高架（西屯段）",
+      "ok": true,
+      "deckM": 8.53,
+      "reachablePlaces": 0
+    },
+    {
+      "label": "台 74 線高架（中清段）",
+      "ok": true,
+      "deckM": 8.15,
+      "reachablePlaces": 0
+    },
+    {
+      "label": "台 74 線高架（潭子段）",
+      "ok": true,
+      "deckM": 8.54,
+      "reachablePlaces": 0
+    },
+    {
+      "label": "台 74 線高架（潭興段）",
+      "ok": true,
+      "deckM": 8.6,
+      "reachablePlaces": 5
+    },
+    {
+      "label": "台 74 線高架（太原段）",
+      "ok": true,
+      "deckM": 8.4,
+      "reachablePlaces": 0
+    },
+    {
+      "label": "台 74 線高架（太平大里段）",
+      "ok": true,
+      "deckM": 8.73,
+      "reachablePlaces": 13
+    },
+    {
+      "label": "國道一號主線（台中段）",
+      "ok": true,
+      "deckM": 6.09,
+      "reachablePlaces": 0
+    }
+  ],
+  "bridgeStarts": [
+    {
+      "label": "台 74 線高架（南屯段）",
+      "firstAt": null,
+      "target": null
+    },
+    {
+      "label": "台 74 線高架（西屯段）",
+      "firstAt": null,
+      "target": null
+    },
+    {
+      "label": "台 74 線高架（中清段）",
+      "firstAt": null,
+      "target": null
+    },
+    {
+      "label": "台 74 線高架（潭子段）",
+      "firstAt": null,
+      "target": null
+    },
+    {
+      "label": "台 74 線高架（潭興段）",
+      "firstAt": null,
+      "target": null
+    },
+    {
+      "label": "台 74 線高架（太原段）",
+      "firstAt": null,
+      "target": null
+    },
+    {
+      "label": "台 74 線高架（太平大里段）",
+      "firstAt": 0,
+      "target": "三賢街"
+    },
+    {
+      "label": "國道一號主線（台中段）",
+      "firstAt": null,
+      "target": null
+    }
+  ],
+  "notes": "Same map, exact place centers. Legacy hit-order and second snap replayed on current index. Seeded PickupSession.game with real world data, simulated stops, directed reachability double checked by independent BFS on identical topology. No driving, collision or browser verification."
+}

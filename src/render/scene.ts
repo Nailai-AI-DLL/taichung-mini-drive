@@ -11,6 +11,8 @@ import { buildingLookFromSearch } from '../config/buildings';
 import { createClouds } from './clouds';
 import type { MiniCar } from './mini-car';
 import { HEADLIGHT, LOOK_LIGHT, LOOK_LIGHT_OLD, LOOK_NIGHT } from '../config/look';
+import { atmosphere, stabilizeShadow } from './atmosphere';
+import { streetGlow } from './street-glow';
 import { ScooterLayer } from './scooters';
 import { PropLayer } from './props';
 import { toGeometry } from './geometry';
@@ -33,6 +35,7 @@ export function createRenderer(canvas: HTMLCanvasElement, quality: GraphicsQuali
 
 export interface World3D {
   scene: THREE.Scene;
+  sky: ReturnType<typeof atmosphere>;
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   clouds: THREE.Object3D;
@@ -57,6 +60,7 @@ export function setNight(w: World3D, on: boolean) {
   applyLight(w, on ? LOOK_NIGHT : lookOn ? LOOK_LIGHT : LOOK_LIGHT_OLD);
   setNightShadow(w.sun, on);
   setBuildingNight(on);
+  streetGlow(w.scene).setNight(on);
 }
 
 export function isNight() {
@@ -70,8 +74,7 @@ function applyLight(w: World3D, L: typeof LOOK_LIGHT) {
   w.hemi.groundColor.set(L.hemiGround);
   w.hemi.intensity = L.hemiIntensity;
   sunOffset = L.sunOffset;
-  (w.scene.background as THREE.Texture | null)?.dispose();
-  w.scene.background = skyGradient(L.skyTop, L.skyHorizon);
+  w.sky.update(L, nightOn);
   w.scene.fog = new THREE.Fog(L.skyHorizon, L.fogNear, L.fogFar);
   w.onLightChange?.(L);
 }
@@ -153,7 +156,8 @@ export function createScene(
   elevation?: ElevationSampler,
 ): World3D {
   const scene = new THREE.Scene();
-  scene.background = skyGradient(LOOK_LIGHT.skyTop, LOOK_LIGHT.skyHorizon);
+  const sky = atmosphere(LOOK_LIGHT);
+  scene.add(sky.mesh);
   scene.fog = new THREE.Fog(LOOK_LIGHT.skyHorizon, LOOK_LIGHT.fogNear, LOOK_LIGHT.fogFar);
 
   // 光照數值在 src/config/look.ts(decisions/0016:午後斜陽、天空偏藍、地面偏暖);改版前的值是 LOOK_LIGHT_OLD
@@ -171,7 +175,7 @@ export function createScene(
   sc.near = 10;
   sc.far = 400;
   sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.4;
+  sun.shadow.normalBias = 0.17;
   scene.add(sun, sun.target);
 
   // 平面模式用單一大平面地面;3D 地形模式除了低底板外，同步沿地圖邊界外延真實高度的地形裙邊與霧銜接
@@ -192,29 +196,12 @@ export function createScene(
   }
   const clouds = createClouds(bounds);
   scene.add(clouds);
-  return { scene, sun, hemi, clouds };
+  return { scene, sun, hemi, clouds, sky };
 }
 
 /** 陰影只在車子附近計算:光源跟著車移動(地形模式下同步跟隨車子高度 y) */
 export function followSun(sun: THREE.DirectionalLight, x: number, z: number, y = 0) {
-  sun.position.set(x + sunOffset[0], y + sunOffset[1], z + sunOffset[2]);
-  sun.target.position.set(x, y, z);
-}
-
-function skyGradient(top: string, horizon: string): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = 4;
-  c.height = 256;
-  const g = c.getContext('2d')!;
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, top);
-  grad.addColorStop(0.75, horizon);
-  grad.addColorStop(1, horizon);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 4, 256);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  stabilizeShadow(sun, sunOffset, x, y, z);
 }
 
 /** 地面類每高 1 m 往鏡頭方向的深度偏移(NDC)。各層只差幾毫米,靠這個決定前後,遠處才不會閃爍 */
@@ -287,7 +274,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   }
   const addGroundLayer = (arr: MeshArrays | undefined, order: number) => {
     if (!arr?.index.length) return;
-    const mesh = new THREE.Mesh(toGeometry(arr), groundMat!);
+    const mesh = new THREE.Mesh(toGeometry(arr), order === 1 ? groundMat! : streetGlow(scene).material);
     mesh.renderOrder = order;
     mesh.receiveShadow = true;
     out.push(mesh);
@@ -300,6 +287,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   if (m.roadBarrier?.index.length) solid = concatArrays(solid, m.roadBarrier);
   if (solid.index.length) out.push(solidMesh(toGeometry(solid)));
   scene.add(...out);
+  if (m.streetLights) streetGlow(scene).setLights(out, m.streetLights);
   addScooters(scene, out, m.scooters, elevation);
   addProps(scene, out, m.props, elevation);
   return out;
@@ -371,6 +359,7 @@ export function addChunkFurniture(scene: THREE.Scene, objects: THREE.Object3D[],
     scene.add(m);
     objects.push(m);
   }
+  streetGlow(scene).setLights(objects, f.streetLights);
   addScooters(scene, objects, f.scooters, elevation);
   addProps(scene, objects, f.props, elevation);
 }
@@ -396,6 +385,7 @@ function appendGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE
 }
 
 export function removeChunkMeshes(scene: THREE.Scene, meshes: THREE.Object3D[]) {
+  streetGlow(scene).setLights(meshes);
   for (const m of meshes) {
     scene.remove(m);
     if (m.userData.scooters) scooters?.delete(m);
