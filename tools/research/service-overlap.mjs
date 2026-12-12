@@ -5,6 +5,7 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { join } from 'node:path';
 import { fetchWorld } from '../../src/map/load.ts';
 import { buildChunk } from '../../src/world/chunks.ts';
+import { cuts } from './space-rays.mjs';
 import { hit, interval, merge } from './mesh-cuts.mjs';
 import R from '@dimforge/rapier3d-compat';
 import { addStaticTrimesh } from '../../src/physics/world.ts';
@@ -13,7 +14,9 @@ import { DEFAULT_PARAMS } from '../../src/vehicle/params.ts';
 const [csv, profiles, output] = process.argv.slice(2);
 assert(output, '需要 spacing.csv、rays.jsonl 和輸出 CSV');
 const [header, ...lines] = read(csv, 'utf8').trim().split(/\r?\n/);
-const fields = header.split(',');
+// A previous service-overlap.csv fixes the cohort even after the source building no longer overlaps.
+const fields = header.replaceAll('"','').split(',');
+const fixed = fields.includes('osmId');
 const selected = [];
 for (const line of lines) {
   // street-space quotes text fields, escaping a literal quote by doubling it.
@@ -21,7 +24,7 @@ for (const line of lines) {
     .map(m => m[1].startsWith('"') ? m[1].slice(1,-1).replaceAll('""','"') : m[1]);
   assert.equal(vals.length, fields.length);
   const r = Object.fromEntries(fields.map((k,i) => [k, vals[i]]));
-  if (['same','different'].includes(r.category) && +r.gameGap < -0.5) selected.push(r);
+  if (fixed || (['same','different'].includes(r.category) && +r.gameGap < -0.5)) selected.push(r);
 }
 const ids = new Set(selected.map(r => +r.id)), mid = new Map();
 for (const line of read(profiles,'utf8').trim().split('\n')) {
@@ -33,9 +36,9 @@ const samples = selected.map(r => {
   assert(Math.hypot(m.x-r.x,m.z-r.z) < 0.001);
   const sign = r.direction === 'left' ? 1 : -1;
   const side = ([a,b]) => sign === 1 ? [a,b] : [-b,-a];
-  const [lo, hi] = m.gameBuildings.filter(b => String(b[2]) === r.gameId).map(side)
+  const [lo, hi] = fixed ? [0,0] : m.gameBuildings.filter(b => String(b[2]) === r.gameId).map(side)
     .find(b => Math.abs(b[0]-r.gameFace) < 0.001);
-  return {r, x:m.x, z:m.z, dx:p.dx, dz:p.dz, u:sign*p.dz, v:-sign*p.dx, lo, hi, asphalt:[], walls:[], ways:new Map()};
+  return {r, x:m.x, z:m.z, dx:p.dx, dz:p.dz, u:sign*p.dz, v:-sign*p.dx, lo, hi, buildings:[], asphalt:[], walls:[], ways:new Map()};
 });
 
 const game = process.env.GAME ?? 'public/map';
@@ -96,6 +99,9 @@ for (const c of w.chunks.values()) {
   for (const q of near) {
     interval(q,m.roadSurface,q.asphalt);
     walls(q,m.buildings);
+    if (fixed) for (const b of c.buildings) {
+      q.buildings.push(...cuts(b.rings,q.x,q.z,-q.v,q.u));
+    }
   }
   for (const r of c.roads) {
     if (r.elev?.some(h => h>0.05)) continue;
@@ -105,7 +111,7 @@ for (const c of w.chunks.values()) {
     for (const q of near) {
       const h=[];
       interval(q,one.roadSurface,h);
-      if (!overlap(q,h)) continue;
+      if (fixed ? +q.r.osmId!==r.osmId || !h.length : !overlap(q,h)) continue;
       const e = q.ways.get(r.osmId) ?? {kind:r.highway, axis:[], spans:[]};
       e.spans.push(...h);
       for (let i=1; i<r.pts.length; i++) {
@@ -120,12 +126,25 @@ physics.world.step();
 const names = ['id','road','x','z','direction','category','gameId','gameGap','footStart','footEnd',
   'asphaltOverlap','wallAt1m','asphaltPastWall','osmId','highway','axisOffset','ownOverlap',
   'axisInFootprint','gameAxisHit','referenceAxisHit'];
-const table = [names];
+const table = [fixed ? ['id','road','osmId','axisBefore','axisAfter','overlapBefore','overlapAfter',
+  'axisInsideBefore','axisInsideAfter','hitBefore','hitAfter','referenceHitAfter'] : names];
 for (const q of samples) {
   const { r }=q, ap=merge(q.asphalt);
   const wall = q.walls.length ? Math.min(...q.walls) : null;
   const past = wall===null ? null : (ap.find(([a,b])=>a<=wall && b>=wall)?.[1] ?? wall)-wall;
   const ways = [...q.ways];
+  if (fixed) {
+    assert.equal(ways.length,1,'缺少原道路 '+r.id);
+    const way=ways[0][1], offset=way.axis.sort((a,b)=>Math.abs(a)-Math.abs(b))[0];
+    assert.ok(Number.isFinite(offset),'缺少中心線 '+r.id);
+    const spans=merge(way.spans), buildings=merge(q.buildings);
+    const inside=buildings.some(([a,b])=>a<offset && offset<b);
+    let overlap=0;
+    for(const [l,h] of spans) for(const [a,b] of buildings) overlap+=Math.max(0,Math.min(h,b)-Math.max(l,a));
+    table.push([r.id,r.road,r.osmId,r.axisOffset,offset,r.ownOverlap,overlap,r.axisInFootprint,Number(inside),
+      r.gameAxisHit,sweep(q,offset),sweep(q,0)]);
+    continue;
+  }
   if (!ways.length) ways.push([null,{axis:[],spans:[]}]);
   for (const [id,w] of ways) {
     const offset = w.axis.sort((a,b)=>Math.abs(a)-Math.abs(b))[0];

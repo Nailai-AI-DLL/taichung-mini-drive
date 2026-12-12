@@ -30,6 +30,7 @@ import { clearStreetObstacles } from './lib/street-clearance';
 import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
 import { refineMarkings } from './lib/mark-refine';
+import { alignServiceWays } from './lib/service-alignments';
 import { calibrateCorridors } from './lib/corridors';
 import { bridgeProfile } from '../../src/map/bridge-profile';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
@@ -459,6 +460,8 @@ function main() {
   for (const road of roads) {
     if (road.elev?.some(y => y > 0)) Object.assign(road, bridgeProfile(road), { sidewalk: 0 });
   }
+  const alignedServices = cfg.govLanes ? alignServiceWays(streetWays, dirname(join(ROOT, cfg.govLanes)), origin, rect, crossings) : new Map<number,Set<number>>();
+  if (alignedServices.size) stats.alignedServices = alignedServices.size;
   const innerCarriageways = new Set<number>();
   const dividedBoulevards = new Set<number>();
   if (cfg.govLanes) {
@@ -674,7 +677,7 @@ function main() {
   }
 
   {
-    applyRoadClearance(buildings, roads, govType, buildingAudit, inc);
+    applyRoadClearance(buildings, roads, govType, buildingAudit, inc, alignedServices);
     // 清除與河道（waterways）水體重疊的建物（如綠川南岸突出河道的灰盒，BUG-016），以 100 m 網格加速查詢
     type WwSeg = { ax: number; az: number; dx: number; dz: number; l2: number; halfW: number };
     const wwGrid = new Map<string, WwSeg[]>();

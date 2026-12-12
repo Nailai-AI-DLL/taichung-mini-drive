@@ -15,6 +15,8 @@ export interface ClearRoad {
   sidewalk?: number;
   highway: string;
   bridge?: boolean;
+  /** 已配對市府路軸的地面巷道段，允許局部避讓，保留其他穿樓通道。 */
+  surveyed?: ReadonlySet<number>;
   /** 同 pts 的相對地面高度，公尺。只有 bridge 標籤時，仍按地面道路處理。 */
   elev?: number[];
   /** 目前未開放、可切換啟用的道路，保留未來行車所需空間並另記原因。 */
@@ -39,6 +41,7 @@ interface Segment {
   id?: number;
   radius: number;
   service: boolean;
+  surveyed?: boolean;
   capsule?: Pt[];
   lowerDeck: number;
   reserved?: boolean;
@@ -120,7 +123,7 @@ function candidates(roads: ClearRoad[]) {
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) continue;
       // 保守取兩端低點，底板另留 1 m 給橋軸與建築基準面的局部地形差。無高程的一律不豁免。
       const lowerDeck = Math.min(road.elev?.[i - 1] ?? 0, road.elev?.[i] ?? 0) - ELEVATED_ROAD_CFG.slabDepth - 1;
-      const seg: Segment = { a, b, radius, service: road.highway === 'service', id: road.id, lowerDeck, reserved: road.reserved };
+      const seg: Segment = { a, b, radius, service: road.highway === 'service', surveyed: road.surveyed?.has(i-1), id: road.id, lowerDeck, reserved: road.reserved };
       visit(Math.min(a[0], b[0]) - radius, Math.min(a[1], b[1]) - radius,
         Math.max(a[0], b[0]) + radius, Math.max(a[1], b[1]) + radius, (key) => {
           let group = grid.get(key);
@@ -229,14 +232,14 @@ export function clearBuildingsOffRoads(rings: Pt[][], roads: ClearRoad[], courty
       }
       if (s.reserved && s.id !== undefined && !result.reserved?.includes(s.id)) (result.reserved ??= []).push(s.id);
       hits.push(s);
-      if (hit === 'cross') {
+      if (hit === 'cross' && !s.surveyed) {
         if (s.service) throughService = true;
         else through = true;
       }
     }
     if (hits.length) result.roadIds = [...new Set(hits.flatMap((s) => s.id ?? []))].sort((a, b) => a - b);
     if (through) return { ...result, status: 'removed', reason: 'centreline' };
-    const cuts = hits.filter((s) => !throughService || !s.service);
+    const cuts = hits.filter((s) => !throughService || !s.service || s.surveyed);
     const valid = validFootprint(source);
     if (!cuts.length && valid) {
       return throughService ? { ...result, status: 'through-service', reason: 'service' } : result;
