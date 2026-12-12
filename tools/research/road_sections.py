@@ -2,6 +2,7 @@
 import csv
 import json
 import math
+import os
 from pathlib import Path
 from statistics import median
 import struct
@@ -15,14 +16,14 @@ origin = meta['origin']
 width = scale*(x1-x0)
 mask = (temp/'mask.bin').read_bytes()
 assert len(mask) == width*scale*(z1-z0)
+profiles = os.getenv('SECTION_PROFILES')
 
 
 def pick(x, z):
     return mask[int(scale*(z-z0))*width + int(scale*(x-x0))]
 
 
-def span(bits, flag, max_gap):
-    """沿法線每 25 cm 取樣，合併容許的小缺口，選擇最靠近中心線的一組。"""
+def intervals(bits, flag, max_gap=0):
     runs = []
     for i, value in enumerate(bits, -240):
         if not value & flag:
@@ -32,6 +33,12 @@ def span(bits, flag, max_gap):
         else:
             runs[-1][1] = i
             runs[-1][2] += 1
+    return runs
+
+
+def span(bits, flag, max_gap):
+    """沿法線每 25 cm 取樣，合併容許的小缺口，選擇最靠近中心線的一組。"""
+    runs = intervals(bits, flag, max_gap)
     if not runs:
         return None
     a, b, count = min(runs, key=lambda t: max(t[0],-t[1]))
@@ -40,7 +47,7 @@ def span(bits, flag, max_gap):
     return (b-a+1)/4, (b+a+1)/8, count/4
 
 
-def measure(points, nominal):
+def measure(points, nominal, detail):
     lengths = [0]
     for a, b in zip(points, points[1:]):
         lengths.append(lengths[-1]+math.dist(a,b))
@@ -64,27 +71,47 @@ def measure(points, nominal):
     if length < 17.95:
         return
     dx, dz = (b[0]-a[0])/length, (b[1]-a[1])/length
+    if profiles:
+        detail.update(nominal=nominal, dx=dx, dz=dz, samples=[])
     samples = []
     gap = min(10, max(1, nominal*0.2))
     for ds in [-6, 0, 6]:
         px, pz = point(mid+ds)
         bits = [pick(px+dz*(j/4+0.125), pz-dx*(j/4+0.125)) for j in range(-240,240)]
         ref, street = span(bits,1,gap), span(bits,6,gap)
+        if profiles:
+            def ranges(flag):
+                return [[a/4, (b+1)/4] for a,b,_ in intervals(bits, flag)]
+            station = dict(ds=ds, x=px, z=pz, ref=ref, street=street,
+                           surface=ranges(1), asphalt=ranges(2), other=ranges(4))
+            if nominal >= 40:
+                station['sensitivity'] = {str(g): span(bits,6,g) for g in (1, 3, 5)}
+            detail['samples'].append(station)
         if not ref or not street:
+            if profiles:
+                continue
             return
         asphalt = sum(1 for j,h in enumerate(bits,-240)
                       if h & 2 and abs(j/4+0.125-street[1]) < street[0]/2)/4
         samples.append(ref+street+(asphalt,))
+    if len(samples) < 3:
+        detail['status'] = 'incomplete'
+        return
     if any(max(a[j] for a in samples)-min(a[j] for a in samples) > 1.5 for j in (0,3)):
+        detail['status'] = 'unstable'
         return
     ref, offset, filled, actual, centre, paved, asphalt = map(median, zip(*samples))
     consistent = max(abs(ref-nominal), abs(offset)) <= max(1,nominal*0.1)
+    detail['status'] = 'ok' if consistent else 'inconsistent'
     return [round(x,2), round(z,2), round(math.degrees(math.atan2(dx,-dz))%360,1),
             nominal,ref,actual,actual-ref,centre-offset,filled,paved,asphalt,int(consistent)]
 
 
 stem = gov/'shp/centerline/114期末_R0002_1226'
 rows = []
+if profiles:
+    assert Path(profiles).resolve() != output.resolve()
+    profile_file = Path(profiles).open('w', encoding='utf-8')
 with stem.with_suffix('.shp').open('rb') as shp, stem.with_suffix('.dbf').open('rb') as db, \
         (gov/'centerline-114.csv').open(encoding='utf-8-sig', newline='') as src:
     shp.seek(100)
@@ -105,10 +132,16 @@ with stem.with_suffix('.shp').open('rb') as shp, stem.with_suffix('.dbf').open('
         if abs(x-float(r[10])) > .02 or abs(y-float(r[11])) > .02:
             continue
         pts = [(x-origin['e'], origin['n']-y) for x,y in struct.iter_unpack('<dd',d[48:48+16*count])]
-        result = measure(pts,float(r[7]))
+        detail = {}
+        result = measure(pts,float(r[7]),detail)
+        if profiles and 'samples' in detail:
+            detail.update(id=int(r[0]), road=r[2]+r[4]+r[5], district=r[3])
+            print(json.dumps(detail, ensure_ascii=False, separators=(',', ':')), file=profile_file)
         if result:
             rows.append([int(r[0]),r[2]+r[4]+r[5],r[3],*result])
     assert not shp.read(1)
+if profiles:
+    profile_file.close()
 with output.open('w', encoding='utf-8-sig', newline='') as f:
     writer = csv.writer(f)
     writer.writerow('r0002_id road district x z heading ref_width gov_span street_span delta centre_delta gov_fill street_fill asphalt_fill consistent'.split())

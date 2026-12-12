@@ -17,7 +17,7 @@ function ground(x, z) {
   return at(j)*(1+j-v)+at(j+1)*(v-j);
 }
 // 名稱、視點 X/Z、相對地面高度、方位角、望向距離、目標高度、夜間。
-const shots = [
+const shots = process.env.STREET_SHOTS ? JSON.parse(readFileSync(process.env.STREET_SHOTS, 'utf8')) : [
   ['sun', -1970, -560, 135, 235, 165, 228],
   ['moon', -1970, -560, 135, 235, 165, 228, true],
   ['hall', -1260, 338, 26, 211, 150, 19],

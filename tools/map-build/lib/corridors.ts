@@ -114,7 +114,8 @@ export function fitBoulevard(road: Pick<WorldRoad, 'lanes' | 'width'>, outer: nu
 }
 
 type Observation = { span: number; id: number; at: number; outer: number; inner: number; outside: boolean; lanes?: number };
-export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Origin, rect: Rect) {
+export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Origin, rect: Rect,
+  observe?: (osmId: number, count: number, iqr: number) => void) {
   const surface = join(gov, 'shp/surface/114期末_R0003_1106.shp');
   const csv = join(gov, 'centerline-114.csv');
   const center = join(gov, 'shp/centerline/114期末_R0002_1226.shp');
@@ -234,7 +235,9 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
     const use = outside.length * 2 >= stations.length ? outside : stations.filter(p => !p.outside);
     const values = use.map(p => p.outer).sort((a, b) => a - b);
     const n = values.length;
-    if (n < 3 || values[Math.floor(0.75 * n)] - values[Math.floor(0.25 * n)] > 2.5) continue;
+    const iqr = values[Math.floor(0.75 * n)] - values[Math.floor(0.25 * n)];
+    observe?.(road.osmId, n, iqr);
+    if (n < 3 || iqr > 2.5) continue;
     const inner = median(use.map(p => p.inner).sort((a, b) => a - b));
     const outer = median(values);
     const before = { width: road.width, sidewalk: road.sidewalk };
