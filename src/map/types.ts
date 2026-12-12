@@ -140,6 +140,8 @@ export interface WorldJson {
   version: 2;
   meta: MapMeta;
   spawn: { x: number; z: number; headingDeg: number; label: string };
+  /** 分隔幹道外側綠帶及步道，與道路骨架一起載入。 */
+  verges?: { green: boolean; ring: number[] }[];
   roads: WorldRoad[];
   buildings: WorldBuilding[];
   areas: WorldArea[];

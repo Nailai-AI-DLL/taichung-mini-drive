@@ -31,6 +31,7 @@ import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
 import { refineMarkings } from './lib/mark-refine';
 import { alignServiceWays } from './lib/service-alignments';
+import { buildBoulevardVerges } from './lib/boulevard-verges';
 import { applyCorridorTransitions } from './lib/corridor-transitions';
 import { calibrateCorridors } from './lib/corridors';
 import { calibrateLaneProportions } from './lib/lane-proportions';
@@ -1219,6 +1220,11 @@ function main() {
     ...(viaduct && { viaduct }),
     ...(places.length && { places }),
   };
+  if (areaName === 'range-a' && cfg.govLanes) {
+    const verges = buildBoulevardVerges(json, dirname(join(ROOT, cfg.govLanes)), origin);
+    if (verges.length) json.verges = verges;
+    stats.boulevardVerges = verges.length;
+  }
   cleanElevatedGroundStreet(json);
   clearStreetObstacles(json);
   alignGroundMarks(json);

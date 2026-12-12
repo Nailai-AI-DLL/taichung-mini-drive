@@ -75,6 +75,7 @@ export interface ChunkSrc {
   cx: number;
   cz: number;
   rect: Rect;
+  verges?: { green: boolean; ring: Pt[] }[];
   roads: RoadPiece[];
   /** 鄰近 24 m 範圍內的高架路段(跨格判斷匯流開口和下層道路) */
   elevatedContext?: ElevatedRoadPiece[];
@@ -203,6 +204,13 @@ export function decodeWorld(json: WorldJson): World {
   const dr = json.meta.detailRect;
   const detailRect: Rect | null = dr ? { minX: dr[0], minZ: dr[1], maxX: dr[2], maxZ: dr[3] } : null;
   const at = (p: Pt) => get(Math.floor(p[0] / size), Math.floor(p[1] / size));
+  for (const v of json.verges ?? []) {
+    const pts = toPts(v.ring);
+    each(pts, 0, c => {
+      const ring = clipPolygon(pts, c.rect);
+      if (ring.length >= 3) (c.verges ??= []).push({green:v.green, ring});
+    });
+  }
   const activeRoads = json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
   const roads = activeRoads.map(roadWayOf);
   ensureBridgeClearance(roads);
@@ -352,7 +360,7 @@ export function decodeWorld(json: WorldJson): World {
   }
   // 沒有任何內容的格子不保留
   for (const [k, c] of chunks)
-    if (!c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
+    if (!c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
   return { json, roads, chunkSize: size, chunks };
 }
 
@@ -638,6 +646,7 @@ export function buildChunk(
   for (const a of c.areas) if (a.k !== 2) gBase.flatPolygon(a.ring, Y_AREA, areaRgb[a.k], [], maxPolyEdge);
   for (const a of c.areas) if (a.k === 2) gBase.flatPolygon(a.ring, Y_WATER, areaRgb[2], [], maxPolyEdge);
   for (const w of c.waterways) addRibbon(gBase, lineForGround(w.pts), w.w, Y_WATER, water, true, maxCross);
+  for (const v of c.verges ?? []) gBase.flatPolygon(v.ring, Y_SIDEWALK, v.green ? hexToRgb(PALETTE.park) : sidewalk, [], maxPolyEdge);
   // 單行分隔幹道（左側緊鄰另一條平行平面車道或中央分隔島，如環中東路、太原路）只在外側（右側）畫人行道，避免灰色人行道溢出覆蓋中央分隔帶與相鄰車道
   const hasLeftParallelGround = (r: RoadPiece): boolean => {
     if (!r.oneway || r.pts.length < 2) return false;
