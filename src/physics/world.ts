@@ -14,6 +14,7 @@ export function createPhysicsWorld(
   R: Rapier,
   bounds?: [number, number, number, number],
   hasTerrain = false,
+  terrainRange?: readonly [number, number],
 ): PhysicsWorld {
   const world = new R.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = FIXED_DT;
@@ -24,16 +25,17 @@ export function createPhysicsWorld(
   const hx = b ? (b[2] - b[0]) / 2 : 5000;
   const hz = b ? (b[3] - b[1]) / 2 : 5000;
 
-  // 基準地面:平面模式頂面在 y = 0;3D 地形模式下由各 Chunk 的 terrain trimesh 承載,這裡只在 y = -120 放安全保底面
-  const groundY = hasTerrain ? -121 : -1;
+  // 邊界須覆蓋地形極值、橋面及騰空中的車輛。安全底面置於最低地形之下。
+  const [minY, maxY] = hasTerrain ? terrainRange ?? [-100, 400] : [0, 0];
+  const groundY = hasTerrain ? Math.min(-120, minY - 32) - 1 : -1;
   const ground = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(cx, groundY, cz));
   world.createCollider(R.ColliderDesc.cuboid(Math.max(5000, hx + 1000), 1, Math.max(5000, hz + 1000)).setFriction(1.0), ground);
 
   if (b) {
-    // 邊界牆(不可見),厚 2 m;地形模式下涵蓋 -100 ~ +260 m 全高程範圍
     const [minX, minZ, maxX, maxZ] = b;
-    const wallHalfH = hasTerrain ? 180 : 3;
-    const wallCenterY = hasTerrain ? 80 : 3;
+    const top = Math.max(0, maxY) + 40;
+    const wallHalfH = (top - groundY) / 2;
+    const wallCenterY = groundY + wallHalfH;
     const walls: [number, number, number, number][] = [
       [cx, minZ - 1, hx + 2, 1],
       [cx, maxZ + 1, hx + 2, 1],

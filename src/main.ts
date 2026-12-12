@@ -75,7 +75,7 @@ async function boot() {
   ]);
 
   const hasTerrain = !!world.elevation;
-  const pw = createPhysicsWorld(R, world.json.meta.bounds, hasTerrain);
+  const pw = createPhysicsWorld(R, world.json.meta.bounds, hasTerrain, world.elevation?.range);
   const roadIndex = new RoadIndex(world.roads);
   const surface = new WorldSurface(world, roadIndex, world.elevation);
   const spawn = world.json.spawn;
@@ -101,7 +101,7 @@ async function boot() {
   let carModelLoaded = false;
   loadPlayerCar(car, renderer, () => (carModelLoaded = true));
 
-  const cam = new ChaseCamera(window.innerWidth / window.innerHeight);
+  const cam = new ChaseCamera(window.innerWidth / window.innerHeight, (x, z) => surface.terrainY(x, z));
   const fpHood = createFpHood();
   scene.add(fpHood);
 
@@ -171,6 +171,9 @@ async function boot() {
   let pendingTravel: { x: number; z: number; headingDeg: number; surfaceY: number; label: string; startedAt: number } | null = null;
   const cancelFastTravel = () => {
     if (!pendingTravel) return;
+    // 預載遠方分區可能已卸載原地碰撞，恢復物理前先補齊。
+    const origin = vehicle.position();
+    chunks.loadAll(origin.x, origin.z);
     pendingTravel = null;
     bigMap.setLoading(null);
   };
@@ -405,6 +408,26 @@ async function boot() {
     bigMap.relayout();
   });
 
+  const [minX, minZ, maxX, maxZ] = world.json.meta.bounds;
+  let safe = { x: spawn.x, z: spawn.z, heading: spawn.headingDeg, y: spawnY };
+  const checkPosition = () => {
+    const { x, y, z } = vehicle.position();
+    const margin = Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
+    if (!(margin >= 0) || !Number.isFinite(y) || (hasTerrain && y < surface.terrainY(x, z) - 4)) {
+      teleport(safe.x, safe.z, safe.heading, safe.y);
+      return;
+    }
+    if (margin < 3 || vehicle.upY() < 0.9) return;
+    let height = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      if (!vehicle.controller.wheelIsInContact(i)) return;
+      const contact = vehicle.controller.wheelContactPoint(i);
+      if (!contact) return;
+      height = Math.max(height, contact.y);
+    }
+    safe = { x, z, heading: vehicle.headingDeg(), y: height };
+  };
+
   let acc = 0;
   const carPos = new THREE.Vector3();
   const fwd = new THREE.Vector2();
@@ -423,6 +446,7 @@ async function boot() {
         const vp = vehicle.position();
         trafficSys.stepPhysics(FIXED_DT, inspectView ? { x: inspectView.lx, z: inspectView.lz } : vp);
         pw.world.step();
+        checkPosition();
         if (vehicle.autoRightCount !== autoRight) {
           pose.snap(vehicle.position(), vehicle.body.rotation());
           pickupSys.resetImpact();
@@ -456,8 +480,11 @@ async function boot() {
     if (pendingTravel) {
       // 快速移動預載期間車子停在原地,提高分塊生成預算以加速目標區域就緒
       chunks.update(pendingTravel.x, pendingTravel.z, 24);
-      if (chunks.isAreaReady(pendingTravel.x, pendingTravel.z, 350) || performance.now() - pendingTravel.startedAt > 5000) {
+      if (chunks.isAreaReady(pendingTravel.x, pendingTravel.z, 350)) {
         finishFastTravel(pendingTravel);
+      } else if (performance.now() - pendingTravel.startedAt > 15000) {
+        cancelFastTravel();
+        hud.showToast('目的地載入逾時，已留在原地');
       }
     } else if (inspectView) {
       const v = inspectView;
@@ -466,11 +493,6 @@ async function boot() {
       followSun(sun, v.lx, v.lz, v.ly ?? surface.terrainY(v.lx, v.lz));
       chunks.update(v.lx, v.lz);
     } else {
-      if (hasTerrain && p.y < surface.terrainY(p.x, p.z) - 4.0) {
-        chunks.loadAll(p.x, p.z);
-        vehicle.reset(p.x, p.z, vehicle.headingDeg(), surface.terrainY(p.x, p.z));
-        pose.snap(vehicle.position(), vehicle.body.rotation());
-      }
       followSun(sun, p.x, p.z, p.y);
       chunks.update(p.x, p.z);
     }
@@ -527,6 +549,7 @@ async function boot() {
         fps: perf.fps,
         avgFps: perf.avgFps(),
         p1LowFps: perf.p1LowFps(),
+        p95FrameMs: perf.p95FrameMs(),
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         autoRight: vehicle.autoRightCount,

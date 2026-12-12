@@ -236,6 +236,41 @@ export function splitWorldIntoTiles(
   return { index, tiles };
 }
 
+function ensureChunk(world: World, cx: number, cz: number): ChunkSrc {
+  const size = world.chunkSize;
+  const key = chunkKey(cx, cz);
+  let c = world.chunks.get(key);
+  if (!c) {
+    const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
+    c = {
+      key,
+      cx,
+      cz,
+      rect,
+      roads: [],
+      waterways: [],
+      areas: [],
+      buildings: [],
+      street: { junctions: [], strips: [], crosswalks: [], medians: [] },
+      landmarks: [],
+      furniture: { trees: [], treeKinds: [], lights: [], signals: [], scooters: [], signs: [], busStops: [] },
+    };
+    world.chunks.set(key, c);
+  }
+  return c;
+}
+
+/** 平面圖徵留白的格子仍需地形網格與碰撞。 */
+export function ensureTerrainChunks(world: World) {
+  if (!world.elevation) return;
+  const [x0, z0, x1, z1] = world.json.meta.bounds;
+  const size = world.chunkSize;
+  if (!(size > 0) || ![x0, z0, x1, z1].every(Number.isFinite)) throw new Error('地形分塊範圍無效');
+  for (let x = Math.floor(x0 / size); x < Math.ceil(x1 / size); x++) {
+    for (let z = Math.floor(z0 / size); z < Math.ceil(z1 / size); z++) ensureChunk(world, x, z);
+  }
+}
+
 /**
  * 執行端使用:將單一分區 Tile 的建築、街道標線與傢俱填入 world.chunks 中該 Tile 所屬的 4×4 個 Chunk。
  * 回傳此 Tile 影響到的 chunkKey 清單。
@@ -267,28 +302,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
     }
   }
 
-  const get = (cx: number, cz: number): ChunkSrc => {
-    const key = chunkKey(cx, cz);
-    let c = world.chunks.get(key);
-    if (!c) {
-      const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
-      c = {
-        key,
-        cx,
-        cz,
-        rect,
-        roads: [],
-        waterways: [],
-        areas: [],
-        buildings: [],
-        street: { junctions: [], strips: [], crosswalks: [], medians: [] },
-        landmarks: [],
-        furniture: { trees: [], treeKinds: [], lights: [], signals: [], scooters: [], signs: [], busStops: [] },
-      };
-      world.chunks.set(key, c);
-    }
-    return c;
-  };
+  const get = (cx: number, cz: number) => ensureChunk(world, cx, cz);
 
   const inTileChunk = (cx: number, cz: number) => cx >= cx0 && cx <= cx1 && cz >= cz0 && cz <= cz1;
   const atInTile = (p: Pt): ChunkSrc | null => {
@@ -400,7 +414,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
       const key = chunkKey(cx, cz);
       const c = world.chunks.get(key);
       if (!c) continue;
-      if (isChunkEmpty(c)) world.chunks.delete(key);
+      if (!world.elevation && isChunkEmpty(c)) world.chunks.delete(key);
       else touched.push(key);
     }
   }
@@ -436,7 +450,7 @@ export function unloadWorldTile(world: World, tx: number, tz: number, tileSize =
         busStops: [],
         ...(viaduct && { viaduct }),
       };
-      if (isChunkEmpty(c)) world.chunks.delete(key);
+      if (!world.elevation && isChunkEmpty(c)) world.chunks.delete(key);
     }
   }
   return affected;

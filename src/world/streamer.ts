@@ -1,6 +1,6 @@
 // 分塊串流:依車子位置決定哪些格子要生成、哪些要卸載(docs/decisions/0012)。
 // 只管「哪一格、何時」;實際加進場景與物理世界由 hooks 負責,方便在 Node 測試。
-import { chunkTileKey } from '../map/tiles';
+import { chunkTileKey, ensureTerrainChunks } from '../map/tiles';
 import { buildChunk, buildFurniture, type ChunkMeshes, type ChunkSrc, type FurnitureMeshes, type World } from './chunks';
 import { sunkHolesOf } from './surface';
 
@@ -51,6 +51,7 @@ export class ChunkStreamer {
     readonly opts: StreamerOptions = DEFAULT_STREAMER,
     private now: () => number = () => performance.now(),
   ) {
+    ensureTerrainChunks(world);
     this.sunkHoles = sunkHolesOf(world.json.landmarks);
   }
 
@@ -72,15 +73,17 @@ export class ChunkStreamer {
     return c.roads.some((r) => r.elev && r.elev.some((e) => e > 0.05));
   }
 
-  /** 當某個分區 Tile 套用或卸載時,使受影響的已載入格子失效(觸發 onUnload,下次 update 會以最新資料重建) */
+  private readonly dirty = new Set<string>();
+
+  isReady(key: string) {
+    return this.loaded.has(key) && !this.dirty.has(key);
+  }
+
+  /** 保留舊網格與碰撞，直到同一個物理步驟內能完成替換。 */
   invalidateChunks(keys: Iterable<string>) {
     for (const key of keys) {
       this.furniturePending.delete(key);
-      if (this.loaded.has(key)) {
-        const c = this.world.chunks.get(key) ?? ({ key } as ChunkSrc);
-        this.hooks.onUnload(c);
-        this.loaded.delete(key);
-      }
+      if (this.loaded.has(key)) this.dirty.add(key);
     }
   }
 
@@ -93,6 +96,7 @@ export class ChunkStreamer {
       if (!c || distToChunk(c, x, z) > this.opts.unloadRadius) {
         this.hooks.onUnload(c ?? ({ key } as ChunkSrc));
         this.loaded.delete(key);
+        this.dirty.delete(key);
         this.furniturePending.delete(key);
         unloaded++;
       }
@@ -100,7 +104,7 @@ export class ChunkStreamer {
     const missing: [number, ChunkSrc][] = [];
     const hasTerrain = !!this.world.elevation;
     for (const c of this.world.chunks.values()) {
-      if (this.loaded.has(c.key)) continue;
+      if (this.isReady(c.key)) continue;
       const d = distToChunk(c, x, z);
       if (d > this.opts.loadRadius) continue;
       if (!this.isChunkReady(c) && !(d <= 250 && (hasTerrain || this.hasElevatedDeck(c)))) continue;
@@ -119,6 +123,7 @@ export class ChunkStreamer {
       const s = this.now();
       const meshes = buildChunk(c, !split, this.world.elevation, this.sunkHoles, this.world.json.meta.bounds);
       this.totalBuildMs += this.now() - s;
+      if (this.dirty.delete(c.key)) this.hooks.onUnload(c);
       this.hooks.onLoad(c, meshes);
       this.maxChunkMs = Math.max(this.maxChunkMs, this.now() - s);
       this.loaded.add(c.key);

@@ -53,7 +53,7 @@ export class ChaseCamera {
   private anchored = false;
   private lastCar = new THREE.Vector3();
 
-  constructor(aspect: number) {
+  constructor(aspect: number, private readonly terrainY: (x: number, z: number) => number = () => 0) {
     this.camera = new THREE.PerspectiveCamera(FOV, aspect, 0.3, 1500);
   }
 
@@ -150,7 +150,7 @@ export class ChaseCamera {
     }
     this.lastCar.copy(carPos);
     // 鏡頭不低於地面
-    this.pos.y = Math.max(this.pos.y, 0.6);
+    this.pos.y = Math.max(this.pos.y, this.terrainY(this.pos.x, this.pos.z) + 0.6);
     this.camera.position.copy(this.pos);
     this.camera.lookAt(this.target);
     this.updateFov(dt, speedKmh);

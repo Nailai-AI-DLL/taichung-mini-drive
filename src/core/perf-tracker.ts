@@ -54,9 +54,9 @@ export class PerfTracker {
     const dt = Math.min(0.1, rawDt);
     this.last = now;
     this.frames++;
-    this.fpsAcc += dt;
+    this.fpsAcc += rawDt;
     this.fpsFrames++;
-    this.frameTimes.push(dt);
+    this.frameTimes.push(rawDt);
     if (this.frameTimes.length > 600) this.frameTimes.shift();
     if (this.fpsAcc >= 0.5) {
       this.fps = this.fpsFrames / this.fpsAcc;
@@ -75,6 +75,11 @@ export class PerfTracker {
     if (!this.frameTimes.length) return 0;
     const sum = this.frameTimes.reduce((a, b) => a + b, 0);
     return sum > 0 ? this.frameTimes.length / sum : 0;
+  }
+
+  p95FrameMs(): number {
+    const sorted = [...this.frameTimes].sort((a, b) => a - b);
+    return (sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0) * 1000;
   }
 
   p1LowFps(): number {

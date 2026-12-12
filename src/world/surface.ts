@@ -8,6 +8,7 @@ import { pointInPolygon } from './gen/geom';
 
 /** 地表高程取樣介面(平面模式回傳 0;地形模式由 DTM 網格雙線性插值) */
 export interface ElevationSampler {
+  readonly range?: readonly [number, number];
   sampleY(x: number, z: number): number;
   sampleNormal(x: number, z: number): [number, number, number];
 }
@@ -30,7 +31,18 @@ export interface ElevationGridSpec {
 
 /** 規則網格高程取樣器(雙線性插值 + 中央差分法向量),供擴大範圍與 DTM 地形使用 */
 export class GridElevationSampler implements ElevationSampler {
-  constructor(readonly grid: ElevationGridSpec) {}
+  readonly range: readonly [number, number];
+
+  constructor(readonly grid: ElevationGridSpec) {
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < grid.heights.length; i++) {
+      const h = grid.heights[i];
+      if (!Number.isFinite(h)) throw new Error('地形網格含無效高程');
+      min = Math.min(min, h);
+      max = Math.max(max, h);
+    }
+    this.range = min <= max ? [min, max] : [0, 0];
+  }
 
   sampleY(x: number, z: number): number {
     const { minX, minZ, step, cols, rows, heights } = this.grid;

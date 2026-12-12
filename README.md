@@ -2,7 +2,7 @@
 
 A browser driving game built with three.js: drive a cartoon-style MINI hatchback through downtown Taichung, Taiwan, picking up a passenger and getting her to her destination before she runs out of patience. Roads, buildings, street trees and signals are generated from OpenStreetMap and Taichung City Government open data, and the ground follows the real terrain.
 
-Status: milestone M1 in progress. The playable area ("range A", about 8.2 × 8.0 km) covers Taichung Station, the Seventh Redevelopment Zone, Fengjia, Shuinan, Beitun and the Highway 74 corridor.
+Status: milestone M1 in progress. The playable area ("range A", 12.75 × 8.0 km) covers Taichung Station, the Seventh Redevelopment Zone, Fengjia, Shuinan, Beitun and the Highway 74 corridor.
 
 ## Getting started
 
@@ -70,7 +70,7 @@ npm run map:fetch:range-a      # 1. raw OSM data from Overpass (plus tools/map-b
 npm run map:widths:range-a     # 3. match government road widths to OSM ways
 npm run map:lanes:range-a      # 4. match lane counts and speed limits
 npm run map:build:range-a      # 5. build public/map/range-a/world.json
-npm run map:tile:range-a       # 6. split into index.json + 1 km tiles
+npm run map:tile:range-a       # 6. optional, regenerate index + 1 km tiles from world.json without altering it
 npm run map:elevation:range-a  # 7. terrain heights from the 20 m DTM
 npm run map:skyline:range-a    # 8. distant mountain skyline
 npm run map:push               # 9. publish to the map-data branch and update map-data.lock (commit it)
