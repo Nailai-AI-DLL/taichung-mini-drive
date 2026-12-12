@@ -78,3 +78,34 @@ it('坡段過短時保留接地與跨線平台，不以削低平台消除超限'
   fitBridgeGrades([bridge], FLAT_ELEVATION);
   expect(bridge.elev).toEqual([0, 0.2, 3, 8.5, 8.5]);
 });
+
+it('台 74 進出口兩側車道、R 重置和橋面碰撞維持相同的 3 cm 基準', async () => {
+  const { default: R } = await import('@dimforge/rapier3d-compat');
+  const { WorldSurface } = await import('../../src/world/surface');
+  await R.init();
+  const w = decodeWorld(index, dtm);
+  const surface = new WorldSurface(w, new RoadIndex(w.roads), dtm);
+  const traffic = new Traffic(w.roads, undefined, undefined, (x, z) => dtm.sampleY(x, z));
+  const m = buildChunk(w.chunks.get('-3,-15')!, false, dtm);
+  const pw = new R.World({ x: 0, y: 0, z: 0 });
+  try {
+    pw.createCollider(R.ColliderDesc.trimesh(m.roadDeck!.position, m.roadDeckCollision!));
+    pw.step();
+    const check = ({ x, y, z }: { x: number; y: number; z: number }) => {
+      const hit = pw.castRay(new R.Ray({ x, y: y + 1, z }, { x: 0, y: -1, z: 0 }), 2, true);
+      expect(hit?.timeOfImpact).toBeCloseTo(0.97, 3);
+    };
+    const reset = surface.snapToRoad({ x: -527.6, z: -3679.9, y: 0 }, [0, -1]);
+    expect(reset.y).toBeCloseTo(35.57975, 4);
+    expect(surface.landingY(reset.x, reset.z)).toBeCloseTo(reset.y, 5);
+    check(reset);
+    for (const id of [667428330, 667428331]) {
+      const way = w.roads.findIndex((r) => r.osmId === id);
+      const r = w.roads[way];
+      const from = id === 667428330 ? r.elev!.length - 2 : 0;
+      for (const lane of [-3, 0, 3]) for (const s of [1, 3, 4]) check(traffic.target({ way, from, s, lane, dir: 1 }));
+    }
+  } finally {
+    pw.free();
+  }
+});

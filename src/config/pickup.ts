@@ -26,8 +26,6 @@ export const PICKUP = {
   resetPenalty: 10,
   /** 判定撞擊:一個物理步(1/60 秒)內車速變化超過這麼多(m/s)。全力煞車一步約 0.2 m/s,不會誤判 */
   hitDeltaV: 1.6,
-  /** 撞擊點 hitCarRange 公尺內有其他車 → 算撞車,否則算撞牆 / 桿子 */
-  hitCarRange: 4.5,
   /** 接到 / 送到的判定:離目標 ≤ arriveDist 公尺、車速 ≤ arriveKmh */
   arriveDist: 8,
   arriveKmh: 5,

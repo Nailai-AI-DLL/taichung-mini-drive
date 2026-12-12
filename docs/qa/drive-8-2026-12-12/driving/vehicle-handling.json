@@ -1,0 +1,391 @@
+{
+  "conditions": {
+    "engine": "Rapier 0.21.0",
+    "hz": 60,
+    "landing": "spawn at y=0.9 on level surface, no input 180 steps, settle against final y",
+    "surface": "fixed cuboid, friction 1.0, no traffic",
+    "setup": "heading east, 90 idle steps, set velocity along grade by horizontal km/h, one coast step then measure from current position",
+    "brake": "W+S for 4s, stop when body vx < 0.05 m/s for positive starts",
+    "hold": "W+S for 10s",
+    "handbrake": "Space for 10s",
+    "coast": "no input for 10s",
+    "steer": "right 0.15s then neutral 2s, throttle 0.3 throughout",
+    "reset": "speed immediately after resetting at 60 km/h",
+    "verticalOnly": "10 m/s upward from 10m above ground after one step",
+    "partialOrAirborneSteps": "steps with fewer than 4 wheel contacts"
+  },
+  "before": {
+    "landing": {
+      "restM": 0.72836,
+      "firstAllWheelsS": 0.16667,
+      "partialStepsAfterContact": 0,
+      "compressionBelowRestM": 0.04096,
+      "settledWithin5mmS": 0.63333
+    },
+    "brake0": {
+      "startKmh": 0,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": -20.49223,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -28.9858,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "resetKmh": 60,
+    "verticalOnlyKmh": 35.93333,
+    "brake60": {
+      "startKmh": 60,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": 105.07296,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 119.05175,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "brake-20": {
+      "startKmh": -20,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": -31.46457,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -28.84981,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "brake120": {
+      "startKmh": 120,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": 133.0645,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 119.53026,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "hold6.84": {
+      "startKmh": 0,
+      "gradePct": 6.84,
+      "steps": 600,
+      "dxM": -72.30393,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -29.58408,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "handbrake6.84": {
+      "startKmh": 0,
+      "gradePct": 6.84,
+      "steps": 600,
+      "dxM": -0.27435,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -0.09863,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "coast6.84": {
+      "startKmh": 0,
+      "gradePct": 6.84,
+      "steps": 600,
+      "dxM": -22.98994,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -15.02617,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "hold-6.84": {
+      "startKmh": 0,
+      "gradePct": -6.84,
+      "steps": 600,
+      "dxM": -65.33826,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -29.40411,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "handbrake-6.84": {
+      "startKmh": 0,
+      "gradePct": -6.84,
+      "steps": 600,
+      "dxM": 0.27435,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0.09862,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "coast-6.84": {
+      "startKmh": 0,
+      "gradePct": -6.84,
+      "steps": 600,
+      "dxM": 22.98994,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 15.02617,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "steer20": {
+      "startKmh": 20,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 15.32759,
+      "dzM": 1.01692,
+      "stopM": null,
+      "finalVxKmh": 31.05449,
+      "yawDeg": 3.82928,
+      "partialOrAirborneSteps": 0
+    },
+    "steer40": {
+      "startKmh": 40,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 26.43378,
+      "dzM": 2.53903,
+      "stopM": null,
+      "finalVxKmh": 48.43582,
+      "yawDeg": 5.74367,
+      "partialOrAirborneSteps": 0
+    },
+    "steer60": {
+      "startKmh": 60,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 37.56958,
+      "dzM": 3.73456,
+      "stopM": null,
+      "finalVxKmh": 65.87818,
+      "yawDeg": 6.03558,
+      "partialOrAirborneSteps": 0
+    },
+    "steer80": {
+      "startKmh": 80,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 48.52074,
+      "dzM": 6.35609,
+      "stopM": null,
+      "finalVxKmh": 82.97767,
+      "yawDeg": 8.00215,
+      "partialOrAirborneSteps": 0
+    },
+    "steer100": {
+      "startKmh": 100,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 59.32622,
+      "dzM": 9.57334,
+      "stopM": null,
+      "finalVxKmh": 99.81183,
+      "yawDeg": 9.8836,
+      "partialOrAirborneSteps": 0
+    },
+    "steer120": {
+      "startKmh": 120,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 70.0268,
+      "dzM": 12.91051,
+      "stopM": null,
+      "finalVxKmh": 116.45982,
+      "yawDeg": 11.32274,
+      "partialOrAirborneSteps": 0
+    }
+  },
+  "after": {
+    "landing": {
+      "restM": 0.72908,
+      "firstAllWheelsS": 0.16667,
+      "partialStepsAfterContact": 0,
+      "compressionBelowRestM": 0.03054,
+      "settledWithin5mmS": 0.48333
+    },
+    "brake0": {
+      "startKmh": 0,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": 0,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "resetKmh": 0,
+    "verticalOnlyKmh": 0,
+    "brake60": {
+      "startKmh": 60,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": 12.23069,
+      "dzM": 0,
+      "stopM": 12.24098,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "brake-20": {
+      "startKmh": -20,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": -1.3843,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "brake120": {
+      "startKmh": 120,
+      "gradePct": 0,
+      "steps": 240,
+      "dxM": 46.48627,
+      "dzM": 0,
+      "stopM": 46.49652,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "hold6.84": {
+      "startKmh": 0,
+      "gradePct": 6.84,
+      "steps": 600,
+      "dxM": -0.01748,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "handbrake6.84": {
+      "startKmh": 0,
+      "gradePct": 6.84,
+      "steps": 600,
+      "dxM": -0.01857,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "coast6.84": {
+      "startKmh": 0,
+      "gradePct": 6.84,
+      "steps": 600,
+      "dxM": -22.98972,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": -15.02591,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "hold-6.84": {
+      "startKmh": 0,
+      "gradePct": -6.84,
+      "steps": 600,
+      "dxM": 0.01748,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "handbrake-6.84": {
+      "startKmh": 0,
+      "gradePct": -6.84,
+      "steps": 600,
+      "dxM": 0.01857,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 0,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "coast-6.84": {
+      "startKmh": 0,
+      "gradePct": -6.84,
+      "steps": 600,
+      "dxM": 22.98973,
+      "dzM": 0,
+      "stopM": null,
+      "finalVxKmh": 15.02592,
+      "yawDeg": 0,
+      "partialOrAirborneSteps": 0
+    },
+    "steer20": {
+      "startKmh": 20,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 15.32767,
+      "dzM": 1.01607,
+      "stopM": null,
+      "finalVxKmh": 31.05461,
+      "yawDeg": 3.82603,
+      "partialOrAirborneSteps": 0
+    },
+    "steer40": {
+      "startKmh": 40,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 26.43403,
+      "dzM": 2.53713,
+      "stopM": null,
+      "finalVxKmh": 48.43628,
+      "yawDeg": 5.73934,
+      "partialOrAirborneSteps": 0
+    },
+    "steer60": {
+      "startKmh": 60,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 37.56964,
+      "dzM": 3.73454,
+      "stopM": null,
+      "finalVxKmh": 65.87829,
+      "yawDeg": 6.03551,
+      "partialOrAirborneSteps": 0
+    },
+    "steer80": {
+      "startKmh": 80,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 48.59964,
+      "dzM": 5.78322,
+      "stopM": null,
+      "finalVxKmh": 83.1249,
+      "yawDeg": 7.27631,
+      "partialOrAirborneSteps": 0
+    },
+    "steer100": {
+      "startKmh": 100,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 59.70696,
+      "dzM": 7.18207,
+      "stopM": null,
+      "finalVxKmh": 100.51847,
+      "yawDeg": 7.3941,
+      "partialOrAirborneSteps": 0
+    },
+    "steer120": {
+      "startKmh": 120,
+      "gradePct": 0,
+      "steps": 129,
+      "dxM": 70.769,
+      "dzM": 8.90926,
+      "stopM": null,
+      "finalVxKmh": 117.82874,
+      "yawDeg": 7.76363,
+      "partialOrAirborneSteps": 0
+    }
+  }
+}

@@ -148,9 +148,12 @@ export class Vehicle {
     return 1 - 2 * (q.x * q.x + q.z * q.z);
   }
 
-  /** 前進方向速度(m/s,倒車為負) */
+  /** 目前水平速率 (m/s，倒車為負)。不將懸吊起伏、自由落體或瞬移前一幀算進車速。 */
   speed(): number {
-    return this.controller.currentVehicleSpeed();
+    const { x, z } = this.body.linvel();
+    const [fx, fz] = this.heading();
+    const magnitude = Math.hypot(x, z);
+    return x * fx + z * fz < 0 ? -magnitude : magnitude;
   }
 
   speedKmh(): number {
@@ -165,12 +168,19 @@ export class Vehicle {
   update(input: DriveInput, dt: number) {
     const p = this.params;
     const c = this.controller;
-    const v = this.speed();
-    const kmh = Math.abs(v) * 3.6;
+    const velocity = this.body.linvel();
+    const [fx, fz] = this.heading();
+    // 換向看縱向分量，甩尾的橫向滑動仍須計入限速、轉向與下壓力。
+    const v = velocity.x * fx + velocity.z * fz;
+    const speed2 = velocity.x ** 2 + velocity.z ** 2;
+    const kmh = Math.sqrt(speed2) * 3.6;
 
     // 轉向:最大角度隨速度線性衰減;正值 = 左轉(Rapier 繞 +Y 旋轉),所以輸入取負號
     const fade = Math.min(1, kmh / p.steerFadeKmh);
-    const maxAngle = p.steerMaxLow + (p.steerMaxHigh - p.steerMaxLow) * fade;
+    // 保留市區輕點與迴轉反應，高速區平滑收小舵角，避免相同鍵程跨越過多車道。
+    const high = Math.min(1, Math.max(0, (kmh - p.steerFadeKmh) / Math.max(1, p.maxSpeedKmh - p.steerFadeKmh)));
+    const maxAngle = p.steerMaxLow + (p.steerMaxHigh - p.steerMaxLow) * fade
+      - p.steerMaxHigh * p.highSpeedReduction * high * high * (3 - 2 * high);
     const target = -input.steer * maxAngle;
     // 往外打用 steerSpeed;回正(目標更接近 0 或反向)用 steerReturnSpeed
     const returning = Math.abs(target) < Math.abs(this.steerAngle) || target * this.steerAngle < 0;
@@ -181,15 +191,17 @@ export class Vehicle {
     // 油門、煞車、倒車
     let engine = 0;
     let brake = 0;
-    if (input.throttle > 0) {
+    const both = input.throttle > 0 && input.brake > 0;
+    if (both) {
+      // Rapier 驅動力優先於輪煞。重疊按鍵只煞停，放開一邊才允許向另一邊起步。
+      brake = p.brakeForce * Math.max(input.throttle, input.brake);
+    } else if (input.throttle > 0) {
       if (v < -0.5) brake = p.brakeForce * input.throttle;
       else if (kmh < p.maxSpeedKmh) engine = p.engineForce * input.throttle;
-    }
-    if (input.brake > 0) {
+    } else if (input.brake > 0) {
       if (v > 0.5) brake = p.brakeForce * input.brake;
       else if (v > -p.maxReverseKmh / 3.6) engine = -p.reverseForce * input.brake;
-    }
-    if (input.throttle === 0 && input.brake === 0) brake = 0.6; // 放開油門時的引擎煞車感
+    } else brake = 0.6; // 放開油門時的引擎煞車感
     // 驅動:前 40% / 後 60%,後輪多一點讓尾巴好甩
     for (const i of FRONT) c.setWheelEngineForce(i, engine * 0.8);
     for (const i of REAR) c.setWheelEngineForce(i, engine * 1.2);
@@ -200,11 +212,11 @@ export class Vehicle {
     }
 
     // 下壓力:速度越快越貼地
-    const down = p.downforce * v * v * dt;
+    const down = p.downforce * speed2 * dt;
     if (down > 0) this.body.applyImpulse({ x: 0, y: -down, z: 0 }, true);
 
     // 自動扶正:翻覆超過 1.5 秒且幾乎停住
-    if (this.upY() < 0.3 && Math.abs(v) < 3) this.flippedTime += dt;
+    if (this.upY() < 0.3 && speed2 + velocity.y ** 2 < 9) this.flippedTime += dt;
     else this.flippedTime = 0;
     if (this.flippedTime > 1.5) {
       const pos = this.position();
@@ -216,6 +228,17 @@ export class Vehicle {
 
     c.updateVehicle(dt);
     this.freshReset = false;
+
+    // 射線輪煞在斜坡仍會逐步微滑。四輪穩定貼地且明確駐車才抵消水平殘速，
+    // 保留懸吊的垂直運動及之後 world.step 的碰撞反應。未踩踏板時仍可自然滑行。
+    const holding = both || (input.handbrake && !input.throttle && !input.brake);
+    if (holding && speed2 < 0.08 ** 2 && this.upY() > 0.9 &&
+        c.wheelIsInContact(0) && c.wheelIsInContact(1) && c.wheelIsInContact(2) && c.wheelIsInContact(3)) {
+      const residual = this.body.linvel();
+      if (residual.x ** 2 + residual.z ** 2 < 0.08 ** 2 && Math.abs(residual.y) < 0.2) {
+        this.body.setLinvel({ x: 0, y: residual.y, z: 0 }, false);
+      }
+    }
   }
 
   /** 第 i 個輪子的懸吊長度、轉向、轉動角(渲染用) */

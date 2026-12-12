@@ -15,7 +15,7 @@ import { paintedLines } from './gen/painted-lines';
 import { CODE_DISTRICT, MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addStreetDetails } from './gen/street-details';
 import { addRibbon } from './gen/ribbon';
-import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/elevated-road';
+import { addElevatedRoads, bridgeStations, indexApproach, ELEVATED_ROAD_CFG, type ElevatedRoadPiece } from './gen/elevated-road';
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
 import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrude';
@@ -228,6 +228,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   const activeRoads = json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
   const roads = activeRoads.map(roadWayOf);
   ensureBridgeClearance(roads);
+  const approaches: { way: RoadWay; c: ChunkSrc; road: ElevatedRoadPiece }[] = [];
   const bridges = new Map<RoadWay, ElevatedRoadPiece & { name: string }>();
   for (const way of roads) {
     if (way.elev?.some((y) => y > 0.05)) {
@@ -245,6 +246,8 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
       const { width: effWidth, lanes: effLanes } = way;
       each(sub.pts, 24, (c) => {
         for (const piece of clipPolyline3D(sub.pts, sub.elev, c.rect)) {
+          if (elevation && piece.elev.some(e => e < ELEVATED_ROAD_CFG.minBarrierY) && piece.elev.some(e => e > 0.05))
+            approaches.push({ way, c, road: { ...sub, ...piece } });
           c.roads.push({
             osmId: r.osmId,
             pts: piece.pts,
@@ -288,6 +291,8 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   for (const [way, bridge] of bridges) {
     way.bridge = bridgeStations(bridge, (p) => at(p).elevatedContext ?? []);
   }
+  if (elevation) for (const { way, c, road } of approaches)
+    indexApproach(way, road, c.elevatedContext ?? [road], elevation, terrainSurface(c.rect, elevation));
   // 格線只切道路中心線，鄰格車道仍可能延伸到本格橋墩。僅保留鄰近格界的路段參照。
   for (const c of chunks.values()) {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {

@@ -1,3 +1,4 @@
+import { approachY } from './gen/elevated-road';
 // 世界高程與路面空間查詢層:集中管理地表高度(DTM 地形插值)、高架路面定位、接送點合法性與招牌 3D 座標。
 // 不依賴 DOM 與 three.js,可在 Node 單元測試中使用。
 import { QUANT, type WorldLandmark } from '../map/types';
@@ -143,6 +144,8 @@ export function computePlaceSignSpecs(world: World, roadIndex: RoadIndex, elevat
 export function roadSurfaceY(hit: RoadHit, elevation: ElevationSampler) {
   const a = hit.way.bridge?.[hit.segment], b = hit.way.bridge?.[hit.segment + 1];
   if (!a || !b) return elevation.sampleY(hit.x, hit.z) + hit.y;
+  const bank = approachY(hit.way, hit.segment, hit.x, hit.z);
+  if (bank !== undefined) return bank;
   const ay = elevation.sampleY(...a.anchor), by = elevation.sampleY(...b.anchor);
   return ay + (by - ay) * hit.fraction + hit.y;
 }
@@ -205,6 +208,8 @@ export class WorldSurface {
   landingY(x: number, z: number) {
     const hits = this.roadIndex.near(x, z).filter((h) => h.distance <= h.way.width / 2 + 0.5);
     const hit = nearestGroundHit(hits);
+    const bank = hit && approachY(hit.way, hit.segment, x, z);
+    if (bank != null) return bank;
     return hit && Math.abs(hit.y) > 0.1 ? roadSurfaceY(hit, this.elevation) : this.terrainY(x, z);
   }
 

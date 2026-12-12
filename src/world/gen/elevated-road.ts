@@ -4,6 +4,7 @@
 import { PALETTE, hexToRgb } from '../../config/palette';
 import { bridgeLaneOffset, bridgeProfile, type BridgeStation } from '../../map/bridge-profile';
 import type { ElevationSampler } from '../surface';
+import type { RoadWay } from '../../map/types';
 import { PLAIN_CODE } from './extrude';
 import { addBox, quad } from './furniture';
 import type { Pt } from './geom';
@@ -766,6 +767,54 @@ function addHighwayGantrySign(
   }
 }
 
+/** 渲染、碰撞、重置和車流共用同一組裁切後的斜接邊及接地橫坡。 */
+function deckProfile(r: ElevatedRoadPiece, contextPieces: readonly ElevatedRoadPiece[],
+  cfg = ELEVATED_ROAD_CFG, terrain?: ElevationSampler, surface?: ElevationSampler) {
+  // 先移除距離過近的重複頂點，徹底杜絕分塊邊界零長度線段造成斜接尖刺與破圖
+  const pts: Pt[] = [r.pts[0]];
+  const elev: number[] = [r.elev[0]];
+  const origIdx: number[] = [0];
+  for (let k = 1; k < r.pts.length; k++) {
+    const prev = pts[pts.length - 1];
+    if (Math.hypot(r.pts[k][0] - prev[0], r.pts[k][1] - prev[1]) >= 1e-3) {
+      pts.push(r.pts[k]);
+      elev.push(r.elev[k]);
+      origIdx.push(k);
+    }
+  }
+  const n = pts.length;
+  if (n < 2) return;
+  const halfW = r.width / 2;
+  const prevGhost = findBoundaryContinuation(pts[0], pts[1], r, contextPieces);
+  const nextGhost = findBoundaryContinuation(pts[n - 1], pts[n - 2], r, contextPieces);
+  const { right, miters } = miterEdges(pts, halfW, prevGhost, nextGhost);
+  const isRamp = !!r.highway?.endsWith('_link');
+  // 匝道在懸空匯流高度(> 0.35 m)微降 1.5 cm,讓主線路面與標線乾淨壓過匯流重疊區、零 Z-fighting;落地端(e=0)平順歸零
+  const goreDrop = (e: number) => (isRamp ? cfg.rampGoreDrop * Math.min(1, Math.max(0, e / 1.0)) : 0);
+  const yRoadAt = (e: number) => cfg.yRoad - goreDrop(e);
+  const stations = bridgeStations({ ...r, pts, elev }, () => contextPieces, cfg);
+  const groundY = stations.map(({ anchor }) => terrain?.sampleY(...anchor) ?? 0);
+  const deckY = elev.map((e, k) => e + yRoadAt(e) + groundY[k]);
+
+  const innerHalfW = stations.map((s) => s.innerHalfWidth);
+  // 1. 3D 瀝青路面(deckMb)：雙向間距略負（如洲際路）時，內側路緣收齊共用中央護欄底線避免對向重疊 Z-fighting
+  const leftDeck: Pt[] = pts.map((p, k) => [
+    p[0] + miters[k][0] * innerHalfW[k],
+    p[1] + miters[k][1] * innerHalfW[k],
+  ]);
+  // 引道低端接的是物理地形三角面。只在尚未起護欄的接地帶讓左右緣接回各自的
+  // 地形高度，升高後漸退至原橋板。兩側都取實際斜接端點，分格邊界共用相同取樣。
+  const bank = surface && elev.some((e) => e < cfg.minBarrierY)
+    ? elev.map((e, k): [number, number] => {
+        if (e >= cfg.minBarrierY) return [0, 0];
+        const w = 1 - Math.max(e, 0) / cfg.minBarrierY;
+        const delta = (p: Pt) => (surface.sampleY(...p) - groundY[k]) * w;
+        return [delta(leftDeck[k]), delta(right[k])];
+      })
+    : undefined;
+  return { pts, elev, origIdx, n, halfW, right, miters, isRamp, groundY, deckY, innerHalfW, leftDeck, bank };
+}
+
 /**
  * 生成一格內所有高架道路與匝道的 3D 網格:
  * - deckMb:3D 路面 + 標線(也供物理 addStaticRoadDeck 使用);
@@ -820,34 +869,11 @@ export function addElevatedRoads(
 
   for (const r of pieces) {
     if (r.pts.length < 2 || r.elev.length < r.pts.length) continue;
-    // 先移除距離過近的重複頂點，徹底杜絕分塊邊界零長度線段造成斜接尖刺與破圖
-    const pts: Pt[] = [r.pts[0]];
-    const elev: number[] = [r.elev[0]];
-    const origIdx: number[] = [0];
-    for (let k = 1; k < r.pts.length; k++) {
-      const prev = pts[pts.length - 1];
-      if (Math.hypot(r.pts[k][0] - prev[0], r.pts[k][1] - prev[1]) >= 1e-3) {
-        pts.push(r.pts[k]);
-        elev.push(r.elev[k]);
-        origIdx.push(k);
-      }
-    }
-    const n = pts.length;
-    if (n < 2) continue;
-    const halfW = r.width / 2;
-    const prevGhost = findBoundaryContinuation(pts[0], pts[1], r, contextPieces);
-    const nextGhost = findBoundaryContinuation(pts[n - 1], pts[n - 2], r, contextPieces);
-    const { right, miters } = miterEdges(pts, halfW, prevGhost, nextGhost);
-    const isRamp = !!r.highway?.endsWith('_link');
+    const profile = deckProfile(r, contextPieces, cfg, terrain, surface);
+    if (!profile) continue;
+    const { pts, elev, origIdx, n, halfW, right, miters, isRamp, groundY, deckY, innerHalfW, leftDeck, bank } = profile;
     const isMotorway = r.highway === 'motorway';
     const activeRailRgb = isMotorway ? motorwayRailRgb : railRgb;
-
-    // 匝道在懸空匯流高度(> 0.35 m)微降 1.5 cm,讓主線路面與標線乾淨壓過匯流重疊區、零 Z-fighting;落地端(e=0)平順歸零
-    const goreDrop = (e: number) => (isRamp ? cfg.rampGoreDrop * Math.min(1, Math.max(0, e / 1.0)) : 0);
-    const yRoadAt = (e: number) => cfg.yRoad - goreDrop(e);
-    const stations = bridgeStations({ ...r, pts, elev }, () => contextPieces, cfg);
-    const groundY = stations.map(({ anchor }) => terrain?.sampleY(...anchor) ?? 0);
-    const deckY = elev.map((e, k) => e + yRoadAt(e) + groundY[k]);
 
     // 預先判定各段左右匯流開口狀態、中央分隔帶間隙與護欄繪製歸屬
     const segCount = n - 1;
@@ -925,7 +951,6 @@ export function addElevatedRoads(
     const vertexOutShift = new Array<number>(n).fill(0);
     const vertexBridgeOut = new Array<number>(n).fill(0);
     const vertexGap = new Array<number | null>(n).fill(null);
-    const innerHalfW = stations.map((s) => s.innerHalfWidth);
     for (let k = 0; k < n; k++) {
       const gPrev = k > 0 ? medianGap[k - 1] : null;
       const gNext = k < segCount ? medianGap[k] : null;
@@ -944,25 +969,10 @@ export function addElevatedRoads(
       else if (bNext !== null) vertexBridgeOut[k] = bNext;
     }
 
-    // 1. 3D 瀝青路面(deckMb)：雙向間距略負（如洲際路）時，內側路緣收齊共用中央護欄底線避免對向重疊 Z-fighting
-    const leftDeck: Pt[] = pts.map((p, k) => [
-      p[0] + miters[k][0] * innerHalfW[k],
-      p[1] + miters[k][1] * innerHalfW[k],
-    ]);
     const up = (mb: MeshBuilder, a: number, b: number, c: number) =>
       mb.isUpward(a, b, c) ? mb.tri(a, b, c) : mb.tri(a, c, b);
 
-    // 引道低端接的是物理地形三角面。只在尚未起護欄的接地帶讓左右緣接回各自的
-    // 地形高度，升高後漸退至原橋板。兩側都取實際斜接端點，分格邊界共用相同取樣。
     const flat = [0, 0] as const;
-    const bank = surface && elev.some((e) => e < cfg.minBarrierY)
-      ? elev.map((e, k): [number, number] => {
-          if (e >= cfg.minBarrierY) return [0, 0];
-          const w = 1 - Math.max(e, 0) / cfg.minBarrierY;
-          const delta = (p: Pt) => (surface.sampleY(...p) - groundY[k]) * w;
-          return [delta(leftDeck[k]), delta(right[k])];
-        })
-      : undefined;
     const mark = { lift: cfg.yMark - cfg.yRoad, bank, left: leftDeck, right, innerHalfW, halfW };
     // 護欄依較高的一端啟用，另一端仍可能有橫坡。以內腳實際橫距內插，
     // 共用中央護欄若超過柏油邊緣，沿用該邊緣高度。
@@ -1332,4 +1342,43 @@ export function addElevatedRoads(
     }
   }
   return Uint32Array.from(collision);
+}
+
+// 只索引低端有橫坡的橋板，不持有整個區塊或依賴區塊載入順序。
+type Corner3 = [number, number, number];
+const approaches = new WeakMap<RoadWay, [Corner3, Corner3, Corner3, Corner3][]>();
+export function indexApproach(way: RoadWay, piece: ElevatedRoadPiece, context: readonly ElevatedRoadPiece[],
+  terrain: ElevationSampler, surface: ElevationSampler) {
+  const p = deckProfile(piece, context, ELEVATED_ROAD_CFG, terrain, surface);
+  if (!p?.bank) return;
+  const list = approaches.get(way) ?? [];
+  const vertex = (i: number, side: 0 | 1): Corner3 => {
+    const [x, z] = side ? p.right[i] : p.leftDeck[i];
+    return [x, z, p.deckY[i] + p.bank![i][side] - ELEVATED_ROAD_CFG.yRoad];
+  };
+  for (let i = 0; i + 1 < p.n; i++) {
+    if (Math.min(p.elev[i], p.elev[i + 1]) >= ELEVATED_ROAD_CFG.minBarrierY) continue;
+    list.push([vertex(i, 0), vertex(i, 1), vertex(i + 1, 1), vertex(i + 1, 0)]);
+  }
+  approaches.set(way, list);
+}
+
+/** 僅在已選定的道路及低端取樣，避免同座標的高架或鄰近地面道路互相吸附。 */
+export function approachY(way: RoadWay, segment: number, x: number, z: number) {
+  const e = way.elev;
+  if (!e || Math.min(e[segment], e[segment + 1]) >= ELEVATED_ROAD_CFG.minBarrierY) return;
+  const plates = approaches.get(way);
+  if (!plates) return;
+  const hit = (a: Corner3, b: Corner3, c: Corner3) => {
+    const dx = x - a[0], dz = z - a[1], ux = b[0] - a[0], uz = b[1] - a[1];
+    const vx = c[0] - a[0], vz = c[1] - a[1], det = ux * vz - uz * vx;
+    if (Math.abs(det) < 1e-9) return;
+    const u = (dx * vz - dz * vx) / det, v = (ux * dz - uz * dx) / det;
+    if (u < -1e-7 || v < -1e-7 || u + v > 1.0000001) return;
+    return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+  };
+  for (const [a, b, c, d] of plates) {
+    const y = hit(a, b, c) ?? hit(a, c, d);
+    if (y !== undefined) return y;
+  }
 }

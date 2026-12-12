@@ -217,7 +217,7 @@ export class PickupGame {
 }
 
 /**
- * 撞擊判定:每個物理步餵車速向量;一步內變化超過 hitDeltaV 就是撞到了。
+ * 撞擊判定:每個物理步餵車速向量;一步內變化超過 hitDeltaV 再查車身碰撞衝量。
  * 瞬間移動(回到路面、扶正)後呼叫 reset(),那一步不算。
  */
 export class ImpactDetector {
@@ -228,7 +228,7 @@ export class ImpactDetector {
   reset() {
     this.has = false;
   }
-  /** 回傳 true = 這一步撞到東西 */
+  /** 回傳 true 代表需要確認接觸 */
   step(vx: number, vz: number): boolean {
     const hit = this.has && Math.hypot(vx - this.vx, vz - this.vz) > this.threshold;
     this.vx = vx;

@@ -1,0 +1,9 @@
+﻿id,type,road,kind,control,offset,removedTriangles,removedBoxes,passed,forward,lat,kmh,peakDropKmh,hit,airFrames
+t74-exit,grade,667428330,lane,0,-4.3,0,0,1,28.48362,-4.28638,83.77022,0,,0
+t74-exit,grade,667428330,lane,0,-0.3,0,0,1,28.53085,-0.28454,83.8632,0,,0
+t74-exit,grade,667428330,lane,0,3.7,0,0,1,28.56673,3.7098,83.93976,0,,0
+t74-exit,grade,667428330,legacy,0,-5.2,0,0,1,28.46771,-5.18401,83.75108,0,,0
+t74-exit,grade,667428330,legacy,0,5.2,0,0,1,28.57349,5.20915,83.95443,0,,0
+t74-entry,grade,667428331,legacy,0,-3.2,0,0,1,31.9863,-3.22149,90.13589,0,,0
+t74-entry,grade,667428331,legacy,0,0,0,0,1,31.95961,-0.02574,90.17399,0,,0
+t74-entry,grade,667428331,legacy,0,3.2,0,0,1,31.89426,3.18429,90.19641,0,,0

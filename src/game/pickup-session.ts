@@ -2,10 +2,9 @@
 import type * as THREE from 'three';
 import { DirectedRoutes } from './routes';
 import { PICKUP } from '../config/pickup';
-import { TRAFFIC } from '../config/traffic';
 import { Beacon, createCici, MARKER_COLORS } from '../render/pickup-markers';
 import { createPlaceSign } from '../render/place-signs';
-import type { TrafficSystem } from '../traffic/traffic-system';
+import type { ChassisImpact } from '../physics/impact';
 import type { BigMap } from '../ui/bigmap';
 import type { Hud } from '../ui/hud';
 import type { Minimap } from '../ui/minimap';
@@ -140,18 +139,16 @@ export class PickupSession {
     pos: { x: number; y: number; z: number },
     linvel: { x: number; z: number },
     speedKmh: number,
-    trafficSys: TrafficSystem,
+    readImpact: () => ChassisImpact | undefined,
     vehicle: Pick<Vehicle, 'contactY'>,
   ) {
-    if (!this.enabled) return;
-    if (this.impact.step(linvel.x, linvel.z)) {
-      const edgeRange = PICKUP.hitCarRange - TRAFFIC.body[0] / 2;
-      const nearCar = trafficSys.hasCarNear(pos.x, pos.z, edgeRange, pos.y);
-      this.handleEvents(this.game.hit(nearCar ? 'car' : 'wall'));
-    }
+    const hit = this.impact.step(linvel.x, linvel.z) ? readImpact() : undefined;
+    if (!this.enabled) return hit;
+    if (hit) this.handleEvents(this.game.hit(hit.kind));
     const surfaceY = vehicle.contactY();
     const layer = surfaceY === undefined ? undefined : this.layerAt(pos.x, pos.z, surfaceY);
     this.handleEvents(this.game.update(dt, { x: pos.x, z: pos.z, surfaceY, layer, speedKmh }));
+    return hit;
   }
 
   /** 渲染幀:轉動光柱、讓慈慈面向車子並更新接送 HUD 方向箭頭 */

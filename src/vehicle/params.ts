@@ -26,8 +26,10 @@ export interface VehicleParams {
   maxReverseKmh: number;
   /** 低速最大轉向角(弧度) */
   steerMaxLow: number;
-  /** 高速(steerFadeKmh 以上)最大轉向角 */
+  /** 市區轉向衰減至 steerFadeKmh 時的最大轉向角 */
   steerMaxHigh: number;
+  /** 從市區到極速額外收小的舵角比例 */
+  highSpeedReduction: number;
   steerFadeKmh: number;
   /** 打方向時轉向角追上目標的速度(每秒);越小,輕點一下轉得越少 */
   steerSpeed: number;
@@ -53,8 +55,8 @@ export const DEFAULT_PARAMS: VehicleParams = {
   wheelY: -0.15,
   suspensionRest: 0.32,
   suspensionStiffness: 32,
-  suspensionCompression: 2.6,
-  suspensionRelaxation: 3.2,
+  suspensionCompression: 3.1,
+  suspensionRelaxation: 3.6,
   maxSuspensionForce: 60000,
   frictionSlip: 2.4,
   sideFriction: 1.6,
@@ -69,6 +71,7 @@ export const DEFAULT_PARAMS: VehicleParams = {
   // 量測(tools/dev/handling-probe.ts):40 km/h 輕點 0.15 秒車頭轉 19.9° → 5.8°;20 km/h 迴轉半徑 4.2 → 5.7 m
   steerMaxLow: 0.45,
   steerMaxHigh: 0.2,
+  highSpeedReduction: 0.35,
   steerFadeKmh: 60,
   steerSpeed: 2.5,
   steerReturnSpeed: 8,

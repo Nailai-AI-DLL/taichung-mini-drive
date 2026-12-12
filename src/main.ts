@@ -4,6 +4,7 @@ import R from '@dimforge/rapier3d-compat';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { fetchWorld } from './map/load';
 import { RoadIndex, RoadNameTracker } from './map/road-index';
+import { chassisImpact } from './physics/impact';
 import { createPhysicsWorld, FIXED_DT } from './physics/world';
 import { WorldSurface } from './world/surface';
 import { WorldChunkManager } from './world/chunk-manager';
@@ -147,7 +148,7 @@ async function boot() {
   let carModelLoaded = false;
   loadPlayerCar(car, renderer, () => (carModelLoaded = true));
 
-  const cam = new ChaseCamera(window.innerWidth / window.innerHeight, (x, z) => surface.terrainY(x, z));
+  const cam = new ChaseCamera(window.innerWidth / window.innerHeight, (x, z) => surface.terrainY(x, z), pw);
   const fpHood = createFpHood();
   scene.add(fpHood);
 
@@ -435,6 +436,7 @@ async function boot() {
     vehicle.rememberSupport(x, z, height);
   };
 
+  const readImpact = () => chassisImpact(pw.world, vehicle.body, trafficSys.physics.bodies);
   let acc = 0;
   const carPos = new THREE.Vector3();
   const fwd = new THREE.Vector2();
@@ -460,10 +462,11 @@ async function boot() {
         if (vehicle.autoRightCount !== autoRight) {
           pose.snap(vehicle.position(), vehicle.body.rotation());
           pickupSys.resetImpact();
+          cam.snap();
         } else {
           pose.push(vehicle.position(), vehicle.body.rotation());
         }
-        pickupSys.stepPhysics(FIXED_DT, vehicle.position(), vehicle.body.linvel(), vehicle.speedKmh(), trafficSys, vehicle);
+        pickupSys.stepPhysics(FIXED_DT, vehicle.position(), vehicle.body.linvel(), vehicle.speedKmh(), readImpact, vehicle);
         acc -= FIXED_DT;
         steps++;
       }
@@ -491,12 +494,11 @@ async function boot() {
     car.sync(p, q, [0, 1, 2, 3].map((i) => vehicle.wheelState(i)));
     pickupSys.syncRender(dt, p, hx, hz);
 
-    cam.update(dt, carPos, fwd, vehicle.speedKmh());
+    cam.update(dt, carPos, fwd, vehicle.speedKmh(), q);
     fpHood.visible = cam.isFirstPerson && !inspectView;
     car.setFirstPerson(fpHood.visible);
     if (fpHood.visible) {
-      fpHood.position.copy(p);
-      fpHood.quaternion.set(q.x, q.y, q.z, q.w);
+      cam.placeHood(fpHood);
     }
 
     if (inspectView) {

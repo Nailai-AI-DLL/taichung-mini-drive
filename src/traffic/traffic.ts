@@ -1,3 +1,4 @@
+import { approachY } from '../world/gen/elevated-road';
 // 路上的其他車輛(decisions/0028):純邏輯,不依賴 three.js 與 Rapier(畫面在 src/render/traffic.ts、物理在 main.ts 接)。
 // 每台車記「在哪條路、從第幾個折點往哪個方向、走了多遠」,沿中心線前進;實際位置是右側車道上的點(台灣靠右),
 // 車身以固定速率追上去(轉彎才會圓)。到折點時,如果那裡接了別條路,依機率直走或轉彎。
@@ -166,7 +167,9 @@ export class Traffic {
     const z = g.az + g.dz * c.s + g.dx * lane;
     let y = g.ay + (g.by - g.ay) * t;
     let pitch = g.pitch;
-    if (this.terrainY && !way.bridge) {
+    if (this.terrainY && way.bridge) {
+      y = approachY(way, Math.min(c.from, c.from + c.dir), x, z) ?? y;
+    } else if (this.terrainY) {
       // 平面車道隨地面起伏。高架沿橋板兩端插值，避免外側車道再次取樣橋下地形。
       const rel0 = wayPointY(way, c.from);
       const rel1 = wayPointY(way, c.from + c.dir);
