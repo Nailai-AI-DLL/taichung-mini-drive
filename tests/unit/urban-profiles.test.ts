@@ -4,6 +4,7 @@ import type { Pt } from '../../src/world/gen/geom';
 import { applySectionProfiles, mixedStreets } from '../../tools/map-build/lib/section-profiles';
 import { setbackProfiles } from '../../tools/map-build/lib/setback-profiles';
 import { dividedProfiles } from '../../tools/map-build/lib/divided-profiles';
+import { blockProfiles } from '../../tools/map-build/lib/block-profiles';
 import { urbanProfiles } from '../../tools/map-build/lib/urban-profiles';
 import { Traffic, mulberry32 } from '../../src/traffic/traffic';
 import { lanePlan } from '../../tools/map-build/lib/street';
@@ -12,6 +13,7 @@ import { readMapJson } from '../helpers/load-map';
 it.each([
   ['7A-1', urbanProfiles, 148, 177, 8],
   ['7A-2', dividedProfiles, 6, 6, 0],
+  ['8A', blockProfiles, 30, 40, 0],
 ] as const)('%s 新斷面保留 6B 舊段，發布前後核對端點與路幅', (_, planned, count, sections, shared) => {
   const previous = new Set([...mixedStreets, ...setbackProfiles].map((p) => p.osmId));
   const ids = new Set(planned.map((p) => p.osmId));

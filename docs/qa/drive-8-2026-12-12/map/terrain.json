@@ -1,0 +1,83 @@
+{
+  "chunk": [
+    -3,
+    2
+  ],
+  "rect": {
+    "minX": -750,
+    "minZ": 500,
+    "maxX": -500,
+    "maxZ": 750
+  },
+  "sourceChunks": [
+    "-4,1",
+    "-4,2",
+    "-4,3",
+    "-3,1",
+    "-3,2",
+    "-3,3",
+    "-2,1",
+    "-2,2",
+    "-2,3"
+  ],
+  "stepM": 0.125,
+  "gridSamples": 4000000,
+  "target": "臺灣大道二段",
+  "all": {
+    "pavedSamples": 1343113,
+    "over2cm": 0,
+    "worst": {
+      "x": -512.5625,
+      "z": 668.8125,
+      "terrainY": 4.133804,
+      "asphaltY": 4.156465,
+      "deltaM": -0.022661,
+      "onTarget": true,
+      "source": {
+        "osmId": 912391152,
+        "name": "臺灣大道二段",
+        "sourceChunk": "-3,2"
+      }
+    },
+    "areaOver2cmM2": 0,
+    "percentOver2cm": 0
+  },
+  "avenue": {
+    "pavedSamples": 858759,
+    "over2cm": 0,
+    "worst": {
+      "x": -512.5625,
+      "z": 668.8125,
+      "terrainY": 4.133804,
+      "asphaltY": 4.156465,
+      "deltaM": -0.022661,
+      "onTarget": true,
+      "source": {
+        "osmId": 912391152,
+        "name": "臺灣大道二段",
+        "sourceChunk": "-3,2"
+      }
+    },
+    "areaOver2cmM2": 0,
+    "percentOver2cm": 0
+  },
+  "other": {
+    "pavedSamples": 484354,
+    "over2cm": 0,
+    "worst": {
+      "x": -744.4375,
+      "z": 713.1875,
+      "terrainY": 2.876187,
+      "asphaltY": 2.899591,
+      "deltaM": -0.023404,
+      "onTarget": false,
+      "source": {
+        "osmId": 214995490,
+        "name": "大墩二十街",
+        "sourceChunk": "-3,2"
+      }
+    },
+    "areaOver2cmM2": 0,
+    "percentOver2cm": 0
+  }
+}

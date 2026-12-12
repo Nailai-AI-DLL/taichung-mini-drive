@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { addEntryGuides } from '../../src/world/gen/entry-guides';
+import { addEntryGuides, loadEntryRoutes } from '../../src/world/gen/entry-guides';
+import { signature, type RoutePlan } from '../../src/world/gen/entry-routes';
+import routes from '../../src/world/gen/arcade-routes.json';
 import { type ShopFront } from '../../src/world/gen/frontage';
 import { type ChunkSrc } from '../../src/world/chunks';
 import { MeshBuilder } from '../../src/world/gen/mesh';
@@ -53,4 +55,40 @@ it('左右皆受阻或超出區塊就保留原狀', () => {
   c.rect.minZ = 0;
   addEntryGuides(m, c, [shop], 0.02);
   expect(m.idx).toHaveLength(0);
+});
+
+it('候選表只鋪簷下導引磚，門面幾何變化或撤除候選時即失效', () => {
+  const { m, c, shop } = setup();
+  c.furniture.lights = [];
+  const key = signature(shop);
+  try {
+    loadEntryRoutes([
+      {
+        source: key,
+        sourceBay: 1,
+        target: key,
+        bay: 1,
+        via: 'sidewalk',
+        offset: 0,
+        approach: [
+          [-3.2, -1.5],
+          [-3.2, 0.65],
+          [0, 1.2],
+        ],
+      },
+    ]);
+    addEntryGuides(m, c, [shop], 0.02);
+    expect(shop.entryRoutes?.[1].points[0][1]).toBe(-1.5);
+    expect(m.idx.length).toBeGreaterThan(0);
+    expect(m.pos.filter((_, i) => i % 3 === 2).every((z) => z > 0 && z < shop.depth)).toBe(true);
+    const stale = { ...shop, depth: 1.75, entryRoutes: undefined };
+    addEntryGuides(m, c, [stale], 0.02);
+    expect(stale.entryRoutes).toBeUndefined();
+    loadEntryRoutes([]);
+    const clean = { ...shop, entryRoutes: undefined };
+    addEntryGuides(m, c, [clean], 0.02);
+    expect(clean.entryRoutes).toBeUndefined();
+  } finally {
+    loadEntryRoutes(routes as RoutePlan[]);
+  }
 });

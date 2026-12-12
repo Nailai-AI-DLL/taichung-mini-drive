@@ -63,7 +63,14 @@ it('不平移直線、孤線、銳角或退化線段', () => {
 });
 
 it('樂業二路連彎兩側有足夠車道時加長平滑區，保留雙線端點與白線位置', () => {
-  const line: Pt[] = [[3644.7,3453.5],[3641,3452.1],[3638.8,3451.4],[3636.5,3451],[3634.1,3450.9],[3576.5,3452.7]];
+  const line: Pt[] = [
+    [3644.7, 3453.5],
+    [3641, 3452.1],
+    [3638.8, 3451.4],
+    [3636.5, 3451],
+    [3634.1, 3450.9],
+    [3576.5, 3452.7],
+  ];
   const marks = [...yellow, { ...dash, o: 285 }, { ...dash, o: -285 }];
   const curve = yellowAxis(line, marks);
   expect(curve[0]).toEqual(line[0]);
@@ -71,12 +78,45 @@ it('樂業二路連彎兩側有足夠車道時加長平滑區，保留雙線端�
   const cum = cumLength(curve);
   let peak = 0;
   for (let s = 1; s + 1 <= cum.at(-1)!; s += 0.1) {
-    const [x,z] = pointAt(curve, cum, s).p;
-    const [ax,az] = pointAt(curve, cum, s-1).p;
-    const [bx,bz] = pointAt(curve, cum, s+1).p;
-    peak = Math.max(peak, Math.abs((x-ax)*(bz-az)-(z-az)*(bx-ax))/Math.hypot(bx-ax,bz-az));
+    const [x, z] = pointAt(curve, cum, s).p;
+    const [ax, az] = pointAt(curve, cum, s - 1).p;
+    const [bx, bz] = pointAt(curve, cum, s + 1).p;
+    peak = Math.max(peak, Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / Math.hypot(bx - ax, bz - az));
   }
   expect(peak).toBeLessThan(0.02);
   expect(yellowAxis(line, [...yellow, dash])).toEqual(yellowAxis(line, yellow));
   expect(yellowAxis(line, [...yellow, dash, { ...dash, o: -250 }])).toEqual(yellowAxis(line, yellow));
+});
+
+it.each([false, true])('美村路換寬兩側共用同一斜接點，反向折線 %s', (reverse) => {
+  const a = {
+    line: [
+      [166.6, 2235.2],
+      [166.7, 2192.4],
+    ] as Pt[],
+    m: [...yellow, dash],
+  };
+  const b = {
+    line: [
+      [166.7, 2192.4],
+      [166.8, 2189.1],
+      [166.8, 2182.6],
+    ] as Pt[],
+    m: yellow,
+  };
+  if (reverse) b.line.reverse();
+  const paint = paintedLines([a, b]);
+  for (const [i, mark] of yellow.entries()) {
+    const other = paint(b)(yellow[reverse ? 1 - i : i])[0];
+    expect(paint(a)(mark)[0].at(-1)).toEqual(reverse ? other.at(-1) : other[0]);
+  }
+  expect(paint(a)(dash)).toEqual(paintedLines([a])(a)(dash));
+  const fork = {
+    line: [
+      [166.7, 2192.4],
+      [177, 2192.4],
+    ] as Pt[],
+    m: yellow,
+  };
+  expect(paintedLines([a, b, fork])(a)(yellow[0])).toEqual(paintedLines([a])(a)(yellow[0]));
 });

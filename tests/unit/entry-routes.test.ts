@@ -69,8 +69,65 @@ it('全圖已驗證的替代路徑每個門面與開間最多一組，入口與�
     seen.add(key);
     const to = decode(r.target),
       from = r.target === r.source ? to : decode(r.source);
-    const points = routePoints(to, from, r);
+    const points = routePoints(to, from, r, r.through?.map(decode));
     expect(points?.flat().every(Number.isFinite)).toBe(true);
   }
   expect(seen.size).toBeGreaterThan(0);
+});
+
+it('多跨路徑必須逐段開通，漏載、閉牆或高差過大都不給通路', () => {
+  const middle: ShopFront = { ...source, id: 3, a: [4, 0], b: [8, 0], openStart: true };
+  const to: ShopFront = { ...target, id: 4, a: [8, 0], b: [16, 0] };
+  const chain = { ...plan, through: [signature(middle)], target: signature(to) };
+  expect(routePoints(to, source, chain, [middle])?.map(([x]) => x)).toEqual([2, 2, 3.4, 4.6, 7.4, 8.6, 14, 14]);
+  expect(routePoints(to, source, chain)).toBeUndefined();
+  for (const patch of [{ openStart: undefined }, { openEnd: undefined }, { baseY: 0.16 }, { depth: 2 }])
+    expect(routePoints(to, source, chain, [{ ...middle, ...patch }])).toBeUndefined();
+});
+
+it('前方轉入路線起點在外側 1.5 m，終點保留相同的柱後淨深和門框餘裕', () => {
+  const path: RoutePlan = {
+    ...plan,
+    source: signature(target),
+    via: 'sidewalk',
+    sourceBay: 1,
+    approach: [
+      [-2, -1.5],
+      [-1, -0.5],
+      [0.2, 1.2],
+    ],
+  };
+  expect(routePoints(target, target, path)).toEqual([
+    [8, -1.5],
+    [9, -0.5],
+    [10.2, 1.2],
+  ]);
+  expect(routePoints(target, source, path)).toBeUndefined();
+  expect(
+    routePoints(target, target, {
+      ...path,
+      approach: [
+        [-2, -1],
+        [0, 1.2],
+      ],
+    }),
+  ).toBeUndefined();
+  expect(
+    routePoints(target, target, {
+      ...path,
+      approach: [
+        [-2, -1.5],
+        [0, 0.8],
+      ],
+    }),
+  ).toBeUndefined();
+  expect(
+    routePoints(target, target, {
+      ...path,
+      approach: [
+        [-2, -1.5],
+        [1.5, 1.2],
+      ],
+    }),
+  ).toBeUndefined();
 });

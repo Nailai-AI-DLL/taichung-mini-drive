@@ -1,0 +1,99 @@
+{
+  "method": {
+    "pairing": "使用原始兩表的區塊、建物、道路、門面中心、寬深、法向、開間數、序號和開間座標逐值配對。精度限於 CSV。門面配置變動分列退樣及新增。",
+    "access": "依直進、偏移、轉彎的順序採第一個通過項。pathPass=1 的實測替代路線另列，重複通過不累加。未通過只表示所測路線受阻。",
+    "scope": "固定 279 筆不含原本可通行但本次失去通行的樣本。退樣不計改善，新增不計恢復。建物缺席只指未列入門面表。"
+  },
+  "baseline": {
+    "fronts": 16637,
+    "bays": 26471,
+    "accessible": 26192,
+    "blocked": 279,
+    "center": 26111,
+    "offsetOnly": 47,
+    "pathOnly": 34,
+    "pathPass": 34,
+    "hashes": {
+      "fronts": "1709904489906b8752b1613cadbce24addf87b20a6c13adf33fbe24f36c36691",
+      "entries": "bf2e600aaf3d3dee4627e080afb5045e60fdb5d840d68acb37bd04c6c0e744a5"
+    }
+  },
+  "current": {
+    "fronts": 16638,
+    "bays": 26476,
+    "accessible": 26203,
+    "blocked": 273,
+    "center": 26116,
+    "offsetOnly": 47,
+    "pathOnly": 40,
+    "pathPass": 40,
+    "hashes": {
+      "fronts": "071b72600c97cff33bb89c27862e121f2867f99ae38455bfc6fad90cfa623bf9",
+      "entries": "0d974773c3c87a44e6813929a81b164a0a4761d5c12c57fa4c9368ffa5123a22"
+    }
+  },
+  "comparable": {
+    "fronts": 16597,
+    "bays": 26405,
+    "oldAccessible": 26128,
+    "newAccessible": 26135,
+    "recovered": 7,
+    "lost": 0,
+    "changes": {
+      "stable": 26128,
+      "stillBlocked": 270,
+      "recovered": 7
+    }
+  },
+  "fixed": {
+    "n": 279,
+    "matched": 277,
+    "recovered": 7,
+    "recoveredBy": {
+      "path": 6,
+      "center": 1
+    },
+    "stillBlocked": 270,
+    "retired": 2
+  },
+  "retired": {
+    "n": 66,
+    "byRoute": {
+      "center": 64,
+      "blocked": 2
+    },
+    "reasons": {
+      "bayCountChanged": 7,
+      "roadChanged": 3,
+      "frontGeometryOrChunk": 43,
+      "buildingNotInFronts": 13
+    }
+  },
+  "added": {
+    "n": 71,
+    "byRoute": {
+      "center": 68,
+      "blocked": 3
+    },
+    "reasons": {
+      "bayCountChanged": 8,
+      "roadChanged": 2,
+      "frontGeometryOrChunk": 43,
+      "buildingNotInFronts": 18
+    }
+  },
+  "paths": {
+    "attempted": 40,
+    "n": 40,
+    "byVia": {
+      "sibling": 17,
+      "offset": 7,
+      "sidewalk": 2,
+      "shared": 14
+    },
+    "byStatus": {
+      "stable": 34,
+      "recovered": 6
+    }
+  }
+}

@@ -39,7 +39,7 @@ export interface ShopFront {
   /** 每開間從中點往 b 的入口候選偏移量（公尺），0 表示未另鋪入口。 */
   entryOffsets?: number[];
   /** 雙向掃掠通過的補充路線。可由同店其他開間或已開通的共有壁進入。 */
-  entryRoutes?: Record<number, { via: 'offset' | 'sibling' | 'shared'; sourceId: number; sourceBay: number; points: Pt[] }>;
+  entryRoutes?: Record<number, { via: 'offset' | 'sibling' | 'shared' | 'sidewalk'; sourceId: number; sourceBay: number; points: Pt[] }>;
   openEnd?: true;
 }
 

@@ -1,5 +1,5 @@
 // Node 22, built-ins only.
-// node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir] [6C-2]
+// node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir] [6C-2|7C]
 // Old snapshot: map/range-a/world.json + derived/building-changes-range-a.jsonl.
 // New snapshot: public/map/range-a/world.json + data/osm/derived/{building-changes,section-profiles}-range-a.*
 import assert from 'node:assert/strict';
@@ -8,10 +8,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [oldRoot,repo,out,base,version] = process.argv.slice(2);
-assert(oldRoot && repo && out && (!version || version==='6C-2'),
-  'Usage: node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir] [6C-2]');
+assert(oldRoot && repo && out && (!version || ['6C-2','7C'].includes(version)),
+  'Usage: node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir] [6C-2|7C]');
 const baseline = base ?? join(repo,'docs/qa/space-fixes-2026-12-12');
-const followup = version==='6C-2' || existsSync(join(baseline,'setback-followup.csv'));
+const seven = version==='7C';
+const followup = seven || version==='6C-2' || existsSync(join(baseline,'setback-followup.csv'));
 const read = p => readFileSync(p,'utf8');
 const sha = s => createHash('sha256').update(s).digest('hex');
 const derived = root => existsSync(join(root,'derived')) ? join(root,'derived') : join(root,'data/osm/derived');
@@ -24,7 +25,7 @@ const ruleKey = r=>r.osmId+'@'+r.start.join('/');
 const keys = list=>list.flatMap(w=>w.rules.map(ruleKey));
 const priorKeys = new Set(keys([...priorWays.values()]));
 const currentKeys = new Set(keys(allWays));
-assert.equal(priorKeys.size,followup ? 47 : 0);
+assert.equal(priorKeys.size,seven ? 230 : followup ? 47 : 0);
 assert.equal(currentKeys.size,keys(allWays).length,'duplicate profile key');
 for(const key of priorKeys)assert(currentKeys.has(key),'missing prior profile '+key);
 // A new rule can cover a different block of an already split OSM way.
@@ -57,7 +58,7 @@ const sideKey = r=>r.id+'/'+r.direction;
 const casesText = read(join(baseline,followup?'setback-followup.csv':'setback-review.csv'));
 const areaText = followup ? read(join(baseline,'building-setbacks.csv')) : '';
 const areas = new Map(followup ? parseCsv(areaText).map(r=>[sideKey(r),r]) : []);
-if(followup)assert.equal(areas.size,526);
+if(followup)assert.equal(areas.size,seven ? 472 : 526);
 const sides = parseCsv(casesText).filter(r=>!followup || r.newMasked==='1').map(r=>{
   const area = areas.get(sideKey(r));
   if(followup)assert(area && area.sourceId===r.newGameId && r.status==='matched' && +area.newM2>0,
@@ -70,7 +71,7 @@ const sides = parseCsv(casesText).filter(r=>!followup || r.newMasked==='1').map(
   return {id:+r.id,direction:r.direction,road:r.road,building,baselineArea,roads,targets:targets.map(t=>t.key)};
 });
 assert.equal(new Set(sides.map(sideKey)).size,sides.length);
-assert.equal(sides.length,followup ? 472 : 526);
+assert.equal(sides.length,seven ? 287 : followup ? 472 : 526);
 const original = new Set(sides.map(t=>t.building)), targeted = new Set(sides.filter(t=>t.targets.length).map(t=>t.building));
 
 // The log can include several events for a source, including clearance then water or place-sign removal.
@@ -259,7 +260,7 @@ const summary={
     baseline:`原始 ${sides.length} 側依來源 ID 去重。targeted 另限 R0002 與涉入 OSM 道路皆命中規則。`
   },
   old:old.summary,current:current.summary,profilesHash:sha(geo),baselineHash:sha(casesText),
-  ...(followup ? {baselineVersion:'6C-2',baselineProfilesHash:sha(priorGeo),baselineAreasHash:sha(areaText),
+  ...(followup ? {baselineVersion:seven ? '7C' : '6C-2',baselineProfilesHash:sha(priorGeo),baselineAreasHash:sha(areaText),
     excludedSections:priorKeys.size,totalSections:currentKeys.size,totalWays:allWays.length} : {}),
   global:stats(all),pieceIds:stats(bothPieces,old.keyed,current.keyed),
   auditedWays:ways.length,auditedSections:sections.length,

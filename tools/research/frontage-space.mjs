@@ -3,6 +3,7 @@
 // Rapier 取目標區塊所在整列與左右鄰列，排除地形自身和動態車輛。過大的跨區物件可能漏測。
 import { obstacleSurvey } from './entry-obstacles.mjs';
 import { entrySearch } from './entry-paths.mjs';
+import { loadEntryRoutes } from '../../src/world/gen/entry-guides.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +21,8 @@ import { setFurnitureShow, furnitureShowFromSearch, SCOOTER_SLOT } from '../../s
 
 const out = process.argv[2] ?? 'tests/e2e/out/frontage-space';
 const map = process.argv[3] ?? 'public/map';
+const candidate = process.argv.find(arg => arg.startsWith('--routes='));
+if (candidate) loadEntryRoutes(JSON.parse(readFileSync(candidate.slice('--routes='.length), 'utf8')));
 const show = furnitureShowFromSearch('');
 setFurnitureShow(show);
 const w = await fetchWorld('range-a', {
@@ -319,7 +322,7 @@ function prepare(c) {
 // 固定舊門面的中點、法向、深度與開間數，保留改派牆段或已消失的樣本。
 // 原座標與法向在歷史 CSV 保留三位小數，和未捨入的當期結果分列。
 const previous = new Map(), pinned = ['cx,cz,id,x,z,bays,oldPass,pass,sameFront'];
-if (process.argv[4]) {
+if (process.argv[4] && !process.argv[4].startsWith('--')) {
   const lines = readFileSync(process.argv[4],'utf8').trim().split(/\r?\n/);
   assert.ok(lines.shift().startsWith('cx,cz,building,roadId,x,z,width_m,depth_m,bays'));
   for (const row of lines) {

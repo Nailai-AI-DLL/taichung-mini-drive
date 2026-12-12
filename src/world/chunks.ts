@@ -871,7 +871,7 @@ export function buildChunk(
   let roadDeckCollision: Uint32Array | undefined;
   if (elevatedRoads.length) {
     const lowerRoads = c.pierContext ? groundRoads.concat(c.pierContext) : groundRoads;
-    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation);
+    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation, surface);
   }
   const riverStart = barrierMb.pos.length;
   addRiverBridgeRailings(barrierMb, groundRoads, c.waterways, c.areas);

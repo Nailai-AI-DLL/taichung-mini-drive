@@ -1,0 +1,92 @@
+{
+  "builtAt": "2026-12-12T15:51:52.138Z",
+  "osmTimestamp": "2026-11-20T02:01:07Z",
+  "hashes": {
+    "index": "9d7934b8fd759a8e9110e4a2b05aa9024d25f8c399efeacbca448ea4ea34571b",
+    "world": "e963279ce90a733135d6cd1954f4ab378d4c8e39dccb8319136ed3e806f402d0",
+    "osm": "ae2cea3d894d462c49fbb3ad54443deeda9545ff038a2e197e58f6f40c1852e0"
+  },
+  "outputBytes": 699062,
+  "sha256": "e65c6631857a52c9503a3caee6e61a4fdbdca607a9555830ea0e4ca7c658385c",
+  "sources": 1257,
+  "patches": 1407,
+  "vertices": 28253,
+  "holes": 513,
+  "maxOverlapM2": 0,
+  "maxObstacleM2": 0,
+  "maxOffGreenM2": 0,
+  "maxTriangulationErrorM2": 1.1641532182693481e-10,
+  "triangles": 26450,
+  "netM2": 315577.4,
+  "byKind": {
+    "plaza": {
+      "candidates": 175,
+      "sources": 151,
+      "taggedSurface": 13,
+      "parts": 164,
+      "netM2": 107987.66,
+      "holes": 209,
+      "status": {
+        "kept": 151,
+        "clipped": 24
+      }
+    },
+    "corner": {
+      "candidates": 19,
+      "sources": 17,
+      "taggedSurface": 2,
+      "parts": 22,
+      "netM2": 17256.2,
+      "holes": 12,
+      "status": {
+        "kept": 17,
+        "clipped": 2
+      }
+    },
+    "scrub": {
+      "candidates": 12,
+      "sources": 12,
+      "taggedSurface": 0,
+      "parts": 12,
+      "netM2": 14039.63,
+      "holes": 3,
+      "status": {
+        "kept": 12
+      }
+    },
+    "parking": {
+      "candidates": 406,
+      "sources": 272,
+      "taggedSurface": 21,
+      "parts": 296,
+      "netM2": 69896.58,
+      "holes": 23,
+      "status": {
+        "kept": 272,
+        "clipped": 133,
+        "short": 1
+      }
+    },
+    "path": {
+      "candidates": 2085,
+      "sources": 805,
+      "taggedSurface": 96,
+      "parts": 913,
+      "netM2": 106397.34,
+      "holes": 266,
+      "status": {
+        "outsideGreen": 965,
+        "kept": 805,
+        "clipped": 128,
+        "short": 187
+      }
+    }
+  },
+  "method": {
+    "source": "OpenStreetMap contributors (ODbL), range-a_area.json。只使用有幾何的 way，排除多邊形關係成員、限制進入、非地面及室內物件。",
+    "surfaces": "plaza 是標示 area=yes 的步行面，與穿越道共節點者列為 corner。scrub 同時需有 greenfield 與 scrub。停車通道需與遊戲原有道路共節點。步道限於遊戲綠地內。",
+    "units": "世界公尺。線狀停車通道及步道以 3.5、1.6 m 示意。座標為首片面積重心，可能落在凹口或孔內。面積扣除孔洞。",
+    "exclusions": "裁去建物外環、地標、水、球場、道路含步道及端部、路口、分隔、穿越道、沿街家具及已收面。停車通道另排除綠地。未納入動態車流或執行期門廊。",
+    "limits": "僅供地表分材，不表示地籍、實際可通行權、車格數、鋪面材質或現場測量。全數評估合格候選，重疊處優先保留面、有材質標記的線、停車通道和長線。"
+  }
+}

@@ -248,7 +248,14 @@ function add3DMarkStrip(
   miters: Pt[],
   lateralOffset: number | readonly number[],
   lineW: number,
-  yOffAt: (e: number) => number,
+  mark: {
+    lift: number;
+    bank?: [number, number][];
+    left: Pt[];
+    right: Pt[];
+    innerHalfW: number[];
+    halfW: number;
+  },
   rgb: Rgb,
   dashed: boolean,
   activeSegs?: readonly boolean[],
@@ -258,14 +265,19 @@ function add3DMarkStrip(
     p[0] + miters[i][0] * offAt(i),
     p[1] + miters[i][1] * offAt(i),
   ]);
+  const markY = (i: number) => {
+    if (!mark.bank) return elev[i] + mark.lift;
+    const [l, r] = mark.bank[i];
+    return elev[i] + mark.lift + r + (l - r) * (offAt(i) + mark.halfW) / (mark.innerHalfW[i] + mark.halfW);
+  };
   const emitSpan = (a: Pt, ya: number, b: Pt, yb: number) => {
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-4) return;
     const n = segNormal(a, b);
     const hw = lineW / 2;
-    const v0 = mb.vertex(a[0] + n[0] * hw, ya + yOffAt(ya), a[1] + n[1] * hw, 0, 1, 0, rgb);
-    const v1 = mb.vertex(a[0] - n[0] * hw, ya + yOffAt(ya), a[1] - n[1] * hw, 0, 1, 0, rgb);
-    const v2 = mb.vertex(b[0] - n[0] * hw, yb + yOffAt(yb), b[1] - n[1] * hw, 0, 1, 0, rgb);
-    const v3 = mb.vertex(b[0] + n[0] * hw, yb + yOffAt(yb), b[1] + n[1] * hw, 0, 1, 0, rgb);
+    const v0 = mb.vertex(a[0] + n[0] * hw, ya, a[1] + n[1] * hw, 0, 1, 0, rgb);
+    const v1 = mb.vertex(a[0] - n[0] * hw, ya, a[1] - n[1] * hw, 0, 1, 0, rgb);
+    const v2 = mb.vertex(b[0] - n[0] * hw, yb, b[1] - n[1] * hw, 0, 1, 0, rgb);
+    const v3 = mb.vertex(b[0] + n[0] * hw, yb, b[1] + n[1] * hw, 0, 1, 0, rgb);
     if (mb.isUpward(v0, v1, v2)) {
       mb.tri(v0, v1, v2);
       mb.tri(v0, v2, v3);
@@ -275,10 +287,35 @@ function add3DMarkStrip(
     }
   };
 
+  // 橫坡改變時，一片橋板的兩個三角面不再共平面。標線沿實際對角線折一次，
+  // 虛線仍沿原有里程取起訖，避免在接地端浮起或穿入柏油。
+  const emit = (i: number, from: number, to: number) => {
+    const a = shifted[i], b = shifted[i + 1], ya = markY(i), yb = markY(i + 1);
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const point = (t: number): Pt => [a[0] + dx * t, a[1] + dz * t];
+    if (mark.bank) {
+      const [l0, r0] = mark.bank[i], [l1, r1] = mark.bank[i + 1];
+      if (Math.abs(l0 - r0 - l1 + r1) > 1e-4) {
+        const p = mark.left[i], q = mark.right[i + 1];
+        const u = q[0] - p[0], v = q[1] - p[1], x = p[0] - a[0], z = p[1] - a[1];
+        const det = dx * v - dz * u;
+        const t = det && (x * v - z * u) / det, s = det && (x * dz - z * dx) / det;
+        if (t > 0 && t < 1 && s >= 0 && s <= 1) {
+          const y = (elev[i] + l0) * (1 - s) + (elev[i + 1] + r1) * s + mark.lift;
+          const first = (w: number) => ya + (y - ya) * w / t;
+          const last = (w: number) => y + (yb - y) * (w - t) / (1 - t);
+          if (from < t) emitSpan(point(from), first(from), point(Math.min(t, to)), first(Math.min(t, to)));
+          if (to > t) emitSpan(point(Math.max(t, from)), last(Math.max(t, from)), point(to), last(to));
+          return;
+        }
+      }
+    }
+    emitSpan(point(from), ya + (yb - ya) * from, point(to), ya + (yb - ya) * to);
+  };
   if (!dashed) {
     for (let i = 0; i + 1 < shifted.length; i++) {
       if (activeSegs && !activeSegs[i]) continue;
-      emitSpan(shifted[i], elev[i], shifted[i + 1], elev[i + 1]);
+      emit(i, 0, 1);
     }
     return;
   }
@@ -289,7 +326,6 @@ function add3DMarkStrip(
   let distAcc = 0;
   for (let i = 0; i + 1 < shifted.length; i++) {
     const a = shifted[i], b = shifted[i + 1];
-    const ya = elev[i], yb = elev[i + 1];
     const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (segLen < 1e-3) continue;
     if (activeSegs && !activeSegs[i]) {
@@ -301,10 +337,7 @@ function add3DMarkStrip(
       const phase = (distAcc + s) % dashCycle;
       if (phase < dashOn) {
         const step = Math.min(segLen - s, dashOn - phase);
-        const t0 = s / segLen, t1 = (s + step) / segLen;
-        const p0: Pt = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
-        const p1: Pt = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
-        emitSpan(p0, ya + (yb - ya) * t0, p1, ya + (yb - ya) * t1);
+        emit(i, s / segLen, (s + step) / segLen);
         s += step;
       } else {
         s += Math.min(segLen - s, dashCycle - phase);
@@ -508,6 +541,8 @@ interface JerseyProfile {
   rail: [number, number, number][];
 }
 
+const JERSEY_FOOT_INSET = 0.14;
+
 function jerseySection(
   origin: Pt,
   miter: Pt,
@@ -527,7 +562,7 @@ function jerseySection(
   ];
   return {
     pts: [
-      pt(-0.14, 0),       // 0: 內側底腳（貼路面）
+      pt(-JERSEY_FOOT_INSET, 0), // 0: 內側底腳（貼路面）
       pt(-0.02, kickH),   // 1: 內側斜腳轉折（紐澤西踢腳）
       pt(0.06, bh),       // 2: 內側頂緣
       pt(0.36, bh),       // 3: 外側頂緣（厚實 30 cm 頂面）
@@ -745,6 +780,7 @@ export function addElevatedRoads(
   cfg = ELEVATED_ROAD_CFG,
   worldBounds?: readonly [number, number, number, number],
   terrain?: ElevationSampler,
+  surface?: ElevationSampler,
 ): Uint32Array {
   const collision: number[] = [];
   deckMb.code = PLAIN_CODE;
@@ -812,7 +848,6 @@ export function addElevatedRoads(
     const stations = bridgeStations({ ...r, pts, elev }, () => contextPieces, cfg);
     const groundY = stations.map(({ anchor }) => terrain?.sampleY(...anchor) ?? 0);
     const deckY = elev.map((e, k) => e + yRoadAt(e) + groundY[k]);
-    const yMarkAt = () => cfg.yMark - cfg.yRoad;
 
     // 預先判定各段左右匯流開口狀態、中央分隔帶間隙與護欄繪製歸屬
     const segCount = n - 1;
@@ -917,6 +952,27 @@ export function addElevatedRoads(
     const up = (mb: MeshBuilder, a: number, b: number, c: number) =>
       mb.isUpward(a, b, c) ? mb.tri(a, b, c) : mb.tri(a, c, b);
 
+    // 引道低端接的是物理地形三角面。只在尚未起護欄的接地帶讓左右緣接回各自的
+    // 地形高度，升高後漸退至原橋板。兩側都取實際斜接端點，分格邊界共用相同取樣。
+    const flat = [0, 0] as const;
+    const bank = surface && elev.some((e) => e < cfg.minBarrierY)
+      ? elev.map((e, k): [number, number] => {
+          if (e >= cfg.minBarrierY) return [0, 0];
+          const w = 1 - Math.max(e, 0) / cfg.minBarrierY;
+          const delta = (p: Pt) => (surface.sampleY(...p) - groundY[k]) * w;
+          return [delta(leftDeck[k]), delta(right[k])];
+        })
+      : undefined;
+    const mark = { lift: cfg.yMark - cfg.yRoad, bank, left: leftDeck, right, innerHalfW, halfW };
+    // 護欄依較高的一端啟用，另一端仍可能有橫坡。以內腳實際橫距內插，
+    // 共用中央護欄若超過柏油邊緣，沿用該邊緣高度。
+    const footY = (k: number, side: 1 | -1, shift: number) => {
+      if (!bank) return deckY[k];
+      const [l, r] = bank[k];
+      const off = (halfW - JERSEY_FOOT_INSET + shift) * side;
+      const t = Math.max(0, Math.min(1, (off + halfW) / (innerHalfW[k] + halfW)));
+      return deckY[k] + r + (l - r) * t;
+    };
     const asphaltStart = deckMb.idx.length;
     for (let i = 0; i < segCount; i++) {
       const y0 = deckY[i], y1 = deckY[i + 1];
@@ -924,15 +980,19 @@ export function addElevatedRoads(
       const dz = pts[i + 1][1] - pts[i][1];
       const segLen = Math.hypot(dx, dz) || 1;
       const slope = (y1 - y0) / segLen;
-      const nl = Math.hypot(slope, 1);
-      const nx = ((-dx / segLen) * slope) / nl;
+      const [l0, r0] = bank?.[i] ?? flat;
+      const [l1, r1] = bank?.[i + 1] ?? flat;
+      const rise = slope + (l1 + r1 - l0 - r0) / (2 * segLen);
+      const cross = (l0 + l1 - r0 - r1) / (innerHalfW[i] + innerHalfW[i + 1] + 2 * halfW);
+      const nl = Math.hypot(rise, cross, 1);
+      const nx = (-dx * rise - dz * cross) / (segLen * nl);
       const ny = 1 / nl;
-      const nz = ((-dz / segLen) * slope) / nl;
+      const nz = (-dz * rise + dx * cross) / (segLen * nl);
 
-      const v0 = deckMb.vertex(leftDeck[i][0], y0, leftDeck[i][1], nx, ny, nz, roadRgb);
-      const v1 = deckMb.vertex(right[i][0], y0, right[i][1], nx, ny, nz, roadRgb);
-      const v2 = deckMb.vertex(right[i + 1][0], y1, right[i + 1][1], nx, ny, nz, roadRgb);
-      const v3 = deckMb.vertex(leftDeck[i + 1][0], y1, leftDeck[i + 1][1], nx, ny, nz, roadRgb);
+      const v0 = deckMb.vertex(leftDeck[i][0], y0 + l0, leftDeck[i][1], nx, ny, nz, roadRgb);
+      const v1 = deckMb.vertex(right[i][0], y0 + r0, right[i][1], nx, ny, nz, roadRgb);
+      const v2 = deckMb.vertex(right[i + 1][0], y1 + r1, right[i + 1][1], nx, ny, nz, roadRgb);
+      const v3 = deckMb.vertex(leftDeck[i + 1][0], y1 + l1, leftDeck[i + 1][1], nx, ny, nz, roadRgb);
       up(deckMb, v0, v1, v2);
       up(deckMb, v0, v2, v3);
 
@@ -950,19 +1010,19 @@ export function addElevatedRoads(
     // 2. 路面標線(兩側邊線於匯流區自動斷開 + 緊靠中央護欄時黃線隨內側緣內縮，絕不被護欄吞沒)
     const edgeOff = Math.max(0.5, halfW - 0.42);
     const innerEdgeOff = innerHalfW.map((ih) => Math.max(0.4, ih - (ih < halfW - 0.05 ? 0.34 : 0.42)));
-    add3DMarkStrip(deckMb, pts, deckY, miters, innerEdgeOff, 0.16, yMarkAt, r.oneway ? yellowRgb : whiteRgb, false, edgeOpen[1]);
-    add3DMarkStrip(deckMb, pts, deckY, miters, -edgeOff, 0.16, yMarkAt, whiteRgb, false, edgeOpen[-1]);
+    add3DMarkStrip(deckMb, pts, deckY, miters, innerEdgeOff, 0.16, mark, r.oneway ? yellowRgb : whiteRgb, false, edgeOpen[1]);
+    add3DMarkStrip(deckMb, pts, deckY, miters, -edgeOff, 0.16, mark, whiteRgb, false, edgeOpen[-1]);
     // 高架主線右側匯流／加減速車道開口處：原白實線改為白色短虛線，清楚標示可變換車道匯入區
     if (!isRamp && (r.highway === 'trunk' || r.highway === 'motorway') && edgeOpen[-1].some((open) => !open)) {
       const mergeSegs = edgeOpen[-1].map((open) => !open);
-      add3DMarkStrip(deckMb, pts, deckY, miters, -edgeOff, 0.18, yMarkAt, whiteRgb, true, mergeSegs);
+      add3DMarkStrip(deckMb, pts, deckY, miters, -edgeOff, 0.18, mark, whiteRgb, true, mergeSegs);
     }
     const lanes = r.lanes ?? bridgeProfile(r).lanes;
-    if (!r.oneway) add3DMarkStrip(deckMb, pts, deckY, miters, 0, 0.16, yMarkAt, yellowRgb, false);
+    if (!r.oneway) add3DMarkStrip(deckMb, pts, deckY, miters, 0, 0.16, mark, yellowRgb, false);
     for (let k = 1; k < lanes; k++) {
       const laneOffs = innerHalfW.map((ih) => -bridgeLaneOffset(r, k, ih));
-      add3DMarkStrip(deckMb, pts, deckY, miters, laneOffs, 0.16, yMarkAt, whiteRgb, true);
-      if (!r.oneway) add3DMarkStrip(deckMb, pts, deckY, miters, -laneOffs[0], 0.16, yMarkAt, whiteRgb, true);
+      add3DMarkStrip(deckMb, pts, deckY, miters, laneOffs, 0.16, mark, whiteRgb, true);
+      if (!r.oneway) add3DMarkStrip(deckMb, pts, deckY, miters, -laneOffs[0], 0.16, mark, whiteRgb, true);
     }
 
     // 3. 梯形斜腹箱梁底板、立體紐澤西防撞護欄(含外側隔音遮擋牆、中央分隔島防眩板、高架路燈與門架指示牌)與橋墩(barrierMb)
@@ -1070,8 +1130,9 @@ export function addElevatedRoads(
           const outShift1 = useSharedShift ? vertexOutShift[i + 1] : 0;
           const outShiftMid = (outShift0 + outShift1) * 0.5;
 
-          const s0 = jerseySection(a, miters[i], y0, bh0, rh, halfW, side, outShift0);
-          const s1 = jerseySection(b, miters[i + 1], y1, bh1, rh, halfW, side, outShift1);
+          const base0 = footY(i, side, outShift0), base1 = footY(i + 1, side, outShift1);
+          const s0 = jerseySection(a, miters[i], base0, bh0, rh, halfW, side, outShift0);
+          const s1 = jerseySection(b, miters[i + 1], base1, bh1, rh, halfW, side, outShift1);
           const p0 = s0.pts, p1 = s1.pts;
           const r0 = s0.rail, r1 = s1.rail;
 
@@ -1104,8 +1165,8 @@ export function addElevatedRoads(
           // 外側高架隔音遮擋牆（單行高架主線嚴格只畫在右側外側 side=-1，左側永遠為中央分隔帶不長隔音牆）
           const isOuterSide = r.oneway ? side === -1 : !isMedianSide;
           if (isHighwayMain && isOuterSide && bh0 >= cfg.barrierH * 0.85 && bh1 >= cfg.barrierH * 0.85) {
-            const wBase0 = y0 + bh0 + rh;
-            const wBase1 = y1 + bh1 + rh;
+            const wBase0 = base0 + bh0 + rh;
+            const wBase1 = base1 + bh1 + rh;
             const lowH = cfg.soundWallH * 0.50;
             const topH = cfg.soundWallH;
             const wOffIn = halfW + 0.16;
@@ -1153,7 +1214,7 @@ export function addElevatedRoads(
               glareAcc = 0;
               const mx = (a[0] + b[0]) * 0.5 + (miters[i][0] + miters[i + 1][0]) * 0.5 * (halfW + 0.21 + outShiftMid);
               const mz = (a[1] + b[1]) * 0.5 + (miters[i][1] + miters[i + 1][1]) * 0.5 * (halfW + 0.21 + outShiftMid);
-              const my = (y0 + y1) * 0.5 + (bh0 + bh1) * 0.5 + rh;
+              const my = (base0 + base1) * 0.5 + (bh0 + bh1) * 0.5 + rh;
               addBox(barrierMb, [mx, mz], dir, 0.08, 0.18, my, my + 0.62, glareRgb, false);
             }
           }

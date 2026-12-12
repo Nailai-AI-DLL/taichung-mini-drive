@@ -10,12 +10,17 @@ import type { MeshBuilder } from './mesh';
 
 // 由 frontage-space.mjs --plan 的靜態碰撞掃掠產生。避免逐格遍歷整張地圖的所有門面。
 const byBuilding = new Map<number, RoutePlan[]>();
-for (const row of arcadeRoutes as RoutePlan[]) {
-  const id = Number(row.target.split('/')[0]);
-  const rules = byBuilding.get(id) ?? [];
-  rules.push(row);
-  byBuilding.set(id, rules);
+/** 量測程序可在產生網格前載入候選表，驗證完成前不必覆寫正式檔。 */
+export function loadEntryRoutes(routes: RoutePlan[]) {
+  byBuilding.clear();
+  for (const row of routes) {
+    const id = Number(row.target.split('/')[0]);
+    const rules = byBuilding.get(id) ?? [];
+    rules.push(row);
+    byBuilding.set(id, rules);
+  }
 }
+loadEntryRoutes(arcadeRoutes as RoutePlan[]);
 
 export function addEntryGuides(
   m: MeshBuilder,
@@ -104,7 +109,7 @@ export function addEntryGuides(
       if (signature(shop) !== plan.target) continue;
       const source = plan.source === plan.target ? shop : fronts.find((s) => signature(s) === plan.source);
       if (!source || Math.abs(source.baseY - shop.baseY) > 0.15) continue;
-      const points = routePoints(shop, source, plan);
+      const points = routePoints(shop, source, plan, fronts);
       // 建物依中心分格，輪廓與實體可能跨過格界。導引跟隨同一棟的網格及卸載週期。
       if (!points) continue;
       (shop.entryRoutes ??= {})[plan.bay] = { via: plan.via, sourceId: source.id, sourceBay: plan.sourceBay, points };
@@ -118,8 +123,14 @@ export function addEntryGuides(
           v = dz / len;
         const at = (t: number, w: number): Pt => [x + u * t - v * w, z + v * t + u * w];
         const entry =
-          i === 1 ? (1.5 * len) / (source.depth - (plan.via === 'offset' ? 0.35 : source.depth / 2) + 1.5) : 0;
+          plan.via !== 'sidewalk' && i === 1
+            ? (1.5 * len) / (source.depth - (plan.via === 'offset' ? 0.35 : source.depth / 2) + 1.5)
+            : 0;
         for (let t = entry + 0.16; t + 0.12 < len; t += 0.34) {
+          if (plan.via === 'sidewalk') {
+            const [px, pz] = at(t, 0);
+            if ((source.a[0] - px) * source.normal[0] + (source.a[1] - pz) * source.normal[1] < 0.17) continue;
+          }
           const key = at(t, 0)
             .map((n) => Math.round(10 * n))
             .join('/');

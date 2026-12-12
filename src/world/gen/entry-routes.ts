@@ -5,17 +5,26 @@ import type { Pt } from './geom';
 export interface RoutePlan {
   target: string;
   bay: number;
-  via: 'offset' | 'sibling' | 'shared';
+  via: 'offset' | 'sibling' | 'shared' | 'sidewalk';
   source: string;
   sourceBay: number;
   offset: number;
+  /** 從目標開間中心量的橫向位移、向內進深。僅供從前方繞行的路線。 */
+  approach?: Pt[];
+  /** 由來源到目標依序經過的同格店面。 */
+  through?: string[];
 }
 
 export function signature(f: ShopFront) {
   return [f.id, f.roadId, ...[...f.a, ...f.b].map((x) => Math.round(x * 1000)), f.depth, f.bays].join('/');
 }
 
-export function routePoints(f: ShopFront, source: ShopFront, plan: RoutePlan): Pt[] | undefined {
+export function routePoints(
+  f: ShopFront,
+  source: ShopFront,
+  plan: RoutePlan,
+  shops: ShopFront[] = [],
+): Pt[] | undefined {
   const width = (s: ShopFront) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
   const at = (s: ShopFront, u: number, d: number): Pt => [
     s.a[0] - s.normal[1] * u - s.normal[0] * d,
@@ -26,6 +35,9 @@ export function routePoints(f: ShopFront, source: ShopFront, plan: RoutePlan): P
   if (
     signature(f) !== plan.target ||
     signature(source) !== plan.source ||
+    !Number.isInteger(plan.bay) ||
+    !Number.isInteger(plan.sourceBay) ||
+    !Number.isFinite(plan.offset) ||
     plan.bay < 0 ||
     plan.bay >= f.bays ||
     plan.sourceBay < 0 ||
@@ -33,18 +45,52 @@ export function routePoints(f: ShopFront, source: ShopFront, plan: RoutePlan): P
     Math.abs(plan.offset) > width(source) / (2 * source.bays) - 0.55
   )
     return;
+  if (plan.via === 'sidewalk') {
+    const path = plan.approach;
+    if (
+      !path ||
+      path.length < 2 ||
+      source !== f ||
+      plan.bay !== plan.sourceBay ||
+      plan.offset !== 0 ||
+      path[0][1] !== -1.5 ||
+      Math.abs(path.at(-1)![1] - (f.depth - 0.35)) > 1e-6 ||
+      Math.abs(path.at(-1)![0]) > width(f) / (2 * f.bays) - 0.55
+    )
+      return;
+    if (
+      path.some(
+        ([u, d]) =>
+          !Number.isFinite(u + d) ||
+          Math.abs(u) > 12 ||
+          d < -1.5 ||
+          d > f.depth - 0.35 + 1e-6 ||
+          (d >= 0 && (end + u < 0.55 || end + u > width(f) - 0.55)),
+      )
+    )
+      return;
+    return path.map(([u, d]) => at(f, end + u, d));
+  }
   const points = [at(source, start, -1.5)];
   if (plan.via !== 'offset') {
     points.push(at(source, start, source.depth / 2));
     if (plan.via === 'shared') {
       const same = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.001;
-      const fromLeft = source.openEnd && f.openStart && same(source.b, f.a);
-      const fromRight = source.openStart && f.openEnd && same(source.a, f.b);
-      if (!fromLeft && !fromRight) return;
-      points.push(
-        at(source, fromLeft ? width(source) - 0.6 : 0.6, source.depth / 2),
-        at(f, fromLeft ? 0.6 : width(f) - 0.6, f.depth / 2),
-      );
+      let prev = source;
+      const seen = new Set([source]);
+      for (const key of [...(plan.through ?? []), plan.target]) {
+        const next = key === plan.target ? f : shops.find((s) => signature(s) === key);
+        if (!next || seen.has(next) || Math.abs(prev.baseY - next.baseY) > 0.15) return;
+        const fromLeft = prev.openEnd && next.openStart && same(prev.b, next.a);
+        const fromRight = prev.openStart && next.openEnd && same(prev.a, next.b);
+        if (!fromLeft && !fromRight) return;
+        points.push(
+          at(prev, fromLeft ? width(prev) - 0.6 : 0.6, prev.depth / 2),
+          at(next, fromLeft ? 0.6 : width(next) - 0.6, next.depth / 2),
+        );
+        seen.add(next);
+        prev = next;
+      }
     } else if (source !== f) return;
     points.push(at(f, end, f.depth / 2));
   } else if (f !== source || plan.bay !== plan.sourceBay) return;
