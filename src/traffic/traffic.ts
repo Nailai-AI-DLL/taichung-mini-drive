@@ -3,6 +3,7 @@
 // 車身以固定速率追上去(轉彎才會圓)。到折點時,如果那裡接了別條路,依機率直走或轉彎。
 // 前方有車或玩家就煞車;被卡太久就消失重生。
 import type { RoadWay } from '../map/types';
+import type { TrafficSignals } from './signals';
 import { bridgeLaneOffset } from '../map/bridge-profile';
 import { wayPointY } from '../map/road-index';
 import { TRAFFIC } from '../config/traffic';
@@ -44,6 +45,8 @@ export interface TrafficCar {
   /** car = 一般車(含計程車,看 color);bus = 公車(decisions/0037) */
   kind: 'car' | 'bus';
   stuck: number;
+  /** 正在為燈號停等，包含排隊中的後車。 */
+  waitingSignal?: boolean;
 }
 
 /** 車身長、寬(公尺) */
@@ -100,6 +103,7 @@ export class Traffic {
     private rand: Rand = Math.random,
     readonly cfg = TRAFFIC,
     private readonly terrainY?: (x: number, z: number) => number,
+    readonly signals?: TrafficSignals,
   ) {
     this.usable = ways.map((w) => !cfg.skipHighways.includes(w.highway) && w.points.length >= 4);
     this.busOk = ways.map((w, i) => this.usable[i] && cfg.busRoads.includes(w.highway));
@@ -273,6 +277,11 @@ export class Traffic {
       c.pace = this.rand();
       c.cruise = this.cruiseOf(c);
       c.speed = c.cruise;
+      // 不在紅燈前的煞停距離內空降一輛全速車。
+      const stopping = c.speed * (0.05 + 1 / cfg.follow) + c.speed * c.speed / (2 * cfg.brake);
+      const size = carSize(c.kind, cfg);
+      if (this.signals && this.signals.room(way, t.x, t.z, t.dx, t.dz, size.len / 2, size.width / 2,
+        stopping, c.speed, cfg.brake, 1 / cfg.follow) <= stopping) continue;
       this.nextId++;
       this.cars.push(c);
       return c;
@@ -285,6 +294,7 @@ export class Traffic {
    * 回傳這一步消失的車(id),給畫面 / 物理端移除。
    */
   update(dt: number, player: TrafficPlayer): number[] {
+    this.signals?.step(dt);
     const cfg = this.cfg;
     const stop = Math.max(0, cfg.stopGap - cfg.body[0]);
     const playerHalf = player.halfExtents;
@@ -297,6 +307,7 @@ export class Traffic {
       let want = c.cruise;
       let available = Infinity;
       let byPlayer = false;
+      let queued = false;
       // 最壞情形是前車已經停下。以此先剔除遠處物件，再依實際相對速度求安全速度。
       const v = Math.max(c.speed, c.cruise);
       const horizon = Math.max(cfg.lookAhead, stop + v * (cfg.headway + delay) + v * v / (2 * cfg.brake));
@@ -322,6 +333,7 @@ export class Traffic {
         if (room < available) {
           available = Math.max(0, room);
           byPlayer = !other;
+          queued = !!other?.waitingSignal && cos > 0.8;
         }
         const forward = other ? other.speed * cos : (player.velocity?.x ?? 0) * hx + (player.velocity?.z ?? 0) * hz;
         const lead = Math.max(0, forward);
@@ -334,8 +346,18 @@ export class Traffic {
       };
       look(player.x, player.y ?? 0, player.z);
       for (const o of this.cars) if (o !== c) look(o.x, o.y ?? 0, o.z, o);
+      const decel = Math.min(cfg.brake, 4.5);
+      const braking = Math.max(cfg.lookAhead, 2 + v * delay + v * v / (2 * decel));
+      const room = this.signals?.room(this.ways[c.way], c.x, c.z, hx, hz, me.len / 2, me.width / 2,
+        braking, c.speed, cfg.brake, delay) ?? Infinity;
+      if (room !== Infinity) {
+        available = Math.min(available, room);
+        // 一般停等以較平順的減速度提早減速，最終位移仍同時受車距和停止線約束。
+        want = Math.min(want, Math.sqrt((decel * delay) ** 2 + 2 * decel * room) - decel * delay);
+      }
+      c.waitingSignal = (room !== Infinity || queued) && want < 0.5;
       c.speed = want > c.speed ? Math.min(want, c.speed + cfg.accel * dt) : Math.max(want, c.speed - cfg.brake * dt);
-      c.stuck = c.speed < 0.3 && !byPlayer ? c.stuck + dt : 0;
+      c.stuck = c.speed < 0.3 && !byPlayer && !c.waitingSignal ? c.stuck + dt : 0;
 
       // ---- 沿道路前進 ----
       let alive = true;

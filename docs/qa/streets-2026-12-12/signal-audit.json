@@ -1,0 +1,205 @@
+{
+  "summary": {
+    "count": 5002,
+    "chunks": 996,
+    "matched": 4933,
+    "groups": 2070,
+    "longestCycle": 63,
+    "multipleAxes": 880,
+    "multiChunk": 250,
+    "conflicts": 0
+  },
+  "runs": [
+    {
+      "x": -2119,
+      "z": 397,
+      "withSignals": false,
+      "active": 178,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.037165999999842825,
+      "p95": 0.09204199999999219,
+      "bad": []
+    },
+    {
+      "x": -2119,
+      "z": 397,
+      "withSignals": true,
+      "active": 178,
+      "stops": 65,
+      "released": 55,
+      "lostWaiting": 0,
+      "leftRadius": 1,
+      "remaining": 9,
+      "maxSimultaneous": 14,
+      "green": 92,
+      "yellow": 8,
+      "red": 0,
+      "median": 0.04550000000017462,
+      "p95": 0.14429100000006656,
+      "bad": []
+    },
+    {
+      "x": 146,
+      "z": -72,
+      "withSignals": false,
+      "active": 160,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.03650000000016007,
+      "p95": 0.0439169999999649,
+      "bad": []
+    },
+    {
+      "x": 146,
+      "z": -72,
+      "withSignals": true,
+      "active": 160,
+      "stops": 45,
+      "released": 41,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 4,
+      "maxSimultaneous": 10,
+      "green": 80,
+      "yellow": 7,
+      "red": 0,
+      "median": 0.044125000000349246,
+      "p95": 0.05720900000005713,
+      "bad": []
+    },
+    {
+      "x": 3557,
+      "z": 3224,
+      "withSignals": false,
+      "active": 212,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.037333000000217,
+      "p95": 0.048874999999952706,
+      "bad": []
+    },
+    {
+      "x": 3557,
+      "z": 3224,
+      "withSignals": true,
+      "active": 212,
+      "stops": 70,
+      "released": 64,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 6,
+      "maxSimultaneous": 12,
+      "green": 114,
+      "yellow": 5,
+      "red": 0,
+      "median": 0.04587500000025102,
+      "p95": 0.05583299999989322,
+      "bad": []
+    }
+  ],
+  "shots": [
+    {
+      "a": {
+        "p": [
+          -2130.1,
+          397.9
+        ],
+        "x": -2125.654916741107,
+        "z": 392.7808877462244,
+        "dx": 0.8435157645449145,
+        "dz": 0.5371044171892541,
+        "way": 666399029,
+        "junction": "-21257,3928",
+        "axis": 0,
+        "axes": 2,
+        "color": "green",
+        "remaining": 12
+      },
+      "name": "市政北二路",
+      "view": {
+        "x": -2138.5383462791146,
+        "y": -0.4548680234598672,
+        "z": 386.94845743466465,
+        "lx": -2128.1401978040044,
+        "ly": 2.649999990282957,
+        "lz": 394.8207670837412
+      }
+    },
+    {
+      "a": {
+        "p": [
+          142.1,
+          -62
+        ],
+        "x": 139.87189585998757,
+        "z": -67.95161656918214,
+        "dx": 0.8696859152361968,
+        "dz": -0.4936055194583817,
+        "way": 232626914,
+        "junction": "1399,-680",
+        "axis": 0,
+        "axes": 2,
+        "color": "green",
+        "remaining": 1
+      },
+      "name": "成都路",
+      "view": {
+        "x": 128.68350408559758,
+        "y": 17.788181017791867,
+        "z": -59.3017674662924,
+        "lx": 140.44650016595244,
+        "ly": 21.005500190258026,
+        "lz": -64.91349245731043
+      }
+    },
+    {
+      "a": {
+        "p": [
+          3549.7,
+          3230.5
+        ],
+        "x": 3550.530333770342,
+        "z": 3223.7632452302305,
+        "dx": 0.9996818148284522,
+        "dz": -0.02522437514175492,
+        "way": 405953521,
+        "junction": "35505,32238",
+        "axis": 0,
+        "axes": 2,
+        "color": "green",
+        "remaining": 11
+      },
+      "name": "樂業一路",
+      "view": {
+        "x": 3536.5852371130272,
+        "y": -0.7070155142926056,
+        "z": 3226.115750111872,
+        "lx": 3549.608016331913,
+        "ly": 2.4382312519624865,
+        "lz": 3226.85115922452
+      }
+    }
+  ]
+}

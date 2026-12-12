@@ -31,6 +31,7 @@ import { Minimap } from './ui/minimap';
 import { prepareMapData } from './ui/minimap-core';
 import { BigMap, type BigMapPointInfo } from './ui/bigmap';
 import { createTuningPanel } from './debug/tuning-panel';
+import { TrafficSignals } from './traffic/signals';
 import { TrafficSystem } from './traffic/traffic-system';
 import { PickupSession } from './game/pickup-session';
 
@@ -111,7 +112,8 @@ async function boot() {
     scene.add(mountains);
   });
 
-  const chunks = new WorldChunkManager(world, scene, pw, perf.work);
+  const signals = new TrafficSignals(roadIndex);
+  const chunks = new WorldChunkManager(world, scene, pw, perf.work, undefined, signals);
   chunks.loadAll(spawn.x, spawn.z);
 
   const car = new CarMesh(vehicle.params);
@@ -140,6 +142,7 @@ async function boot() {
     pw,
     params.get('traffic') !== 'off',
     hasTerrain ? (x, z) => surface.terrainY(x, z) : undefined,
+    signals,
   );
   const setTrafficEnabled = (on: boolean, notify = false) => {
     trafficSys.setEnabled(on);
@@ -361,6 +364,7 @@ async function boot() {
     cancelFastTravel();
     toggleMap(false);
     pickupSys.stop();
+    trafficSys.reset();
     autoInput = null;
     resetToRoad();
     paused = false;
@@ -443,7 +447,6 @@ async function boot() {
     carPos.copy(p);
     fwd.set(hx, hz);
     car.sync(p, q, [0, 1, 2, 3].map((i) => vehicle.wheelState(i)));
-    trafficSys.syncRender();
     pickupSys.syncRender(dt, p, hx, hz);
 
     cam.update(dt, carPos, fwd, vehicle.speedKmh());
@@ -473,6 +476,8 @@ async function boot() {
       followSun(sun, p.x, p.z, p.y);
       chunks.update(p.x, p.z);
     }
+    // 分區燈面合併後才同步，避免剛載入的一幀誤顯預設全紅。
+    trafficSys.syncRender();
     chunks.setMrtOverheadHidden(cam.isTopDown() && !inspectView, p.x, p.z);
 
     const hit = roadIndex.current(p.x, p.z, hx, hz, p.y - surface.terrainY(p.x, p.z));
@@ -517,7 +522,8 @@ async function boot() {
     },
     perf: () => perf.reportWorst(),
     setBigMap: toggleMap,
-    trafficCars: () => trafficSys.cars.map((c) => ({ x: c.x, y: c.y ?? 0, z: c.z, heading: c.heading, kind: c.kind, color: c.color })),
+    trafficSignals: () => signals.snapshot(),
+    trafficCars: () => trafficSys.cars.map((c) => ({ id: c.id, speed: c.speed, waitingSignal: !!c.waitingSignal, x: c.x, y: c.y ?? 0, z: c.z, heading: c.heading, kind: c.kind, color: c.color })),
     setMinimapLabels: (on: boolean) => (minimap.showLabels = on),
     state: () => {
       const p = vehicle.position();

@@ -8,6 +8,8 @@ import {
   type PhysicsWorld,
 } from '../physics/world';
 import { addChunkFurniture, addChunkMeshes, addLandmark, removeChunkMeshes } from '../render/scene';
+import type { TrafficSignals } from '../traffic/signals';
+import { signalPainter } from '../render/signal-lamps';
 import type { FrameWork } from '../core/perf-tracker';
 import { colliderMeshes, furnitureCollision, type ChunkMeshes, type World } from './chunks';
 import { ChunkStreamer, distToChunk } from './streamer';
@@ -31,6 +33,7 @@ export class WorldChunkManager {
     private readonly work?: FrameWork,
     /** 未來擴充:從單格網格抽出地形或高架橋路面碰撞網格(摩擦係數 1.0) */
     private readonly roadDeckMeshes?: (m: ChunkMeshes) => MeshArrays[],
+    signals?: TrafficSignals,
   ) {
     this.streamer = new ChunkStreamer(world, {
       onLoad: (src, m) => {
@@ -63,6 +66,7 @@ export class WorldChunkManager {
         if (!l) return;
         const t0 = performance.now();
         addChunkFurniture(scene, l.objects[0], f, world.elevation);
+        if (signals && f.signalStarts) signals.setChunk(src.key, src.furniture.signals, signalPainter(l.objects[0], f));
         const t1 = performance.now();
         l.bodies.push(addStaticFurniture(pw, furnitureCollision(src, world.elevation)));
         if (this.work) {
@@ -73,6 +77,7 @@ export class WorldChunkManager {
       onUnload: (src) => {
         const l = this.live.get(src.key);
         if (!l) return;
+        signals?.setChunk(src.key);
         for (const o of l.objects) removeChunkMeshes(scene, o);
         for (const b of l.bodies) removeBody(pw, b);
         this.live.delete(src.key);

@@ -127,6 +127,8 @@ export interface ChunkMeshes {
   shopfronts?: ShopFront[];
   /** 街道傢俱(行道樹、路燈、號誌桿、機車):和建築同材質一起畫;碰撞不用這個網格,改用 furnitureCollision 的簡單形狀(0015 §11.6) */
   furniture: MeshArrays;
+  /** 各桿六個燈片在傢俱網格內的起始頂點，順序對應 furniture.signals。 */
+  signalStarts?: number[];
   /** 與路燈網格同批載入、卸載。保留分格時的燈位參照，不複製座標。 */
   streetLights?: ChunkSrc['furniture']['lights'];
   /** 機車:每台 [x, z, 車頭朝向, 車身色編號];執行端用一個共用的 InstancedMesh 畫(src/render/scooters.ts) */
@@ -768,7 +770,7 @@ export function buildChunk(
   return { ...base, ...(withFurniture ? buildFurniture(c, elevation) : { furniture: new MeshBuilder({ wall: true }).toArrays(), scooters: new Float32Array(), props: new Float32Array() }) };
 }
 
-export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'streetLights' | 'mrtOverhead' | 'scooters' | 'props'>;
+export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'signalStarts' | 'streetLights' | 'mrtOverhead' | 'scooters' | 'props'>;
 
 /**
  * 一格的街道傢俱網格與機車擺放。和 buildChunk 分開,串流時可以放到下一幀做(0015 §11.10:
@@ -815,9 +817,10 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
     addStreetLight(fm, l.p, l.a, fc);
     if (support) shiftMeshRangeY(fm.pos, start, fm.vertexCount, support.sampleY(...l.p));
   }
+  const signalStarts: number[] = [];
   for (const s of c.furniture.signals) {
     const start = fm.vertexCount;
-    addSignal(fm, s.p, s.a, s.arm, fc);
+    signalStarts.push(addSignal(fm, s.p, s.a, s.arm, fc));
     if (support) shiftMeshRangeY(fm.pos, start, fm.vertexCount, support.sampleY(...s.p));
   }
   const furnArr = fm.toArrays();
@@ -825,6 +828,7 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   if (elevation && mrtArr?.index.length) drapeMeshArrays(mrtArr, elevation);
   return {
     furniture: furnArr,
+    ...(signalStarts.length && { signalStarts }),
     ...(lights.length && { streetLights: lights }),
     ...(mrtArr?.index.length ? { mrtOverhead: mrtArr } : {}),
     scooters: scooterPoses(furnitureShow.scooters ? c.furniture.scooters : [], PALETTE.scooterBody.length),

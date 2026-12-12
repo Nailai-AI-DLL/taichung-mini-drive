@@ -2,6 +2,7 @@
 import type * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
 import { TRAFFIC } from '../config/traffic';
+import type { TrafficSignals } from './signals';
 import type { RoadWay } from '../map/types';
 import type { PhysicsWorld } from '../physics/world';
 import { TrafficLayer } from '../render/traffic';
@@ -57,9 +58,10 @@ export class TrafficSystem {
     pw: PhysicsWorld,
     enabled = true,
     terrainY?: (x: number, z: number) => number,
+    signals?: TrafficSignals,
   ) {
     this._enabled = enabled;
-    this.traffic = new Traffic(roads, Math.random, TRAFFIC, terrainY);
+    this.traffic = new Traffic(roads, Math.random, TRAFFIC, terrainY, signals);
     this.physics = new TrafficPhysicsSync(pw);
     this.layer = new TrafficLayer(scene);
   }
@@ -72,11 +74,19 @@ export class TrafficSystem {
   setEnabled(on: boolean) {
     if (this._enabled === on) return;
     this._enabled = on;
-    if (!on) {
-      const gone = this.traffic.clear();
-      this.physics.sync(this.traffic.cars, gone);
-      this.layer.sync(this.traffic.cars);
-    }
+    if (!on) this.clearCars();
+  }
+
+  private clearCars() {
+    const gone = this.traffic.clear();
+    this.physics.sync(this.traffic.cars, gone);
+    this.layer.sync(this.traffic.cars);
+  }
+
+  /** 遊戲回標題時一併重設。單車扶正及 R 回道路不改變其他用路人的時相。 */
+  reset() {
+    this.clearCars();
+    this.traffic.signals?.reset();
   }
 
   get cars(): readonly TrafficCar[] {
@@ -85,13 +95,17 @@ export class TrafficSystem {
 
   /** 固定物理時間步更新車流與剛體 */
   stepPhysics(dt: number, playerPos: TrafficPlayer) {
-    if (!this._enabled) return;
+    if (!this._enabled) {
+      this.traffic.signals?.step(dt);
+      return;
+    }
     const gone = this.traffic.update(dt, playerPos);
     this.physics.sync(this.traffic.cars, gone);
   }
 
   /** 渲染幀同步 InstancedMesh 矩陣 */
   syncRender() {
+    this.traffic.signals?.step(0);
     this.layer.sync(this.traffic.cars);
   }
 

@@ -297,12 +297,13 @@ function signalBase(mb: MeshBuilder, p: Pt, d: Pt, dark: Rgb) {
   }
 }
 
-const lensRim: Pt[] = Array.from({ length: 8 }, (_, i) => {
-  const a = (i + 0.5) * Math.PI / 4;
+export const LENS_VERTICES = 8;
+const lensRim: Pt[] = Array.from({ length: LENS_VERTICES }, (_, i) => {
+  const a = (i + 0.5) * Math.PI * 2 / LENS_VERTICES;
   return [Math.cos(a), Math.sin(a)];
 });
 
-/** 橫式號誌，雙面皆由左至右紅黃綠。沿用 0015 的裝飾燈，不模擬交通時相。 */
+/** 橫式號誌，雙面皆由左至右紅黃綠。回傳六個燈片的起始頂點，供執行期局部換色。 */
 export function addSignal(mb: MeshBuilder, p: Pt, a: number, arm: number, c: FurnitureColors) {
   const d: Pt = [Math.cos(a), Math.sin(a)];
   const n: Pt = [-d[1], d[0]];
@@ -317,8 +318,8 @@ export function addSignal(mb: MeshBuilder, p: Pt, a: number, arm: number, c: Fur
   // 共用一片遮陽板，八邊形燈面延用原發光材質。
   addBox(mb, center, d, bl / 2 + 0.035, bd / 2 + 0.15, y - 0.1, y - 0.05, shade(c.signalBox, 0.8));
   const r = bh * 0.36, code = mb.code;
-  // 同向與反向共用一個靜態燈色，正交方向相反。裝飾狀態不控制 AI 或計分。
-  const active = Math.abs(d[0]) >= Math.abs(d[1]) ? 2 : 0;
+  const first = mb.vertexCount;
+  const active = 0; // 尚未接上時相前採全紅。
   for (const side of [1, -1]) {
     const front = along(center, n, side * (bd / 2 + 0.01));
     for (let i = 0; i < 3; i++) {
@@ -334,6 +335,7 @@ export function addSignal(mb: MeshBuilder, p: Pt, a: number, arm: number, c: Fur
     }
   }
   mb.code = code;
+  return first;
 }
 
 /**
