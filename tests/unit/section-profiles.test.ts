@@ -1,0 +1,75 @@
+import { expect, it } from 'vitest';
+import { QUANT, type WorldRoad } from '../../src/map/types';
+import type { Pt } from '../../src/world/gen/geom';
+import { applySectionProfiles, mixedStreets } from '../../tools/map-build/lib/section-profiles';
+import { lanePlan } from '../../tools/map-build/lib/street';
+import { readMapJson } from '../helpers/load-map';
+
+const rule = mixedStreets[0];
+function fixture() {
+  const road: WorldRoad = {
+    name: rule.name,
+    nameEn: 'Section 1, Xiangshang South Road',
+    osmId: rule.osmId,
+    width: 12,
+    sidewalk: 4,
+    widthFrom: 'gov',
+    highway: 'residential',
+    lanes: 1,
+    oneway: false,
+    spd: 40,
+    pts: [-3233, 23289, -3338, 23297, -3973, 23282, -4463, 23282, -5012, 23286, -6178, 23288, -7151, 23274],
+  };
+  const line: Pt[] = Array.from({ length: 7 }, (_, i) => [road.pts[2 * i] / QUANT, road.pts[2 * i + 1] / QUANT]);
+  return { ways: [{ id: road.osmId, line, nodes: [10, 11, 12, 13, 14, 15, 16], pieces: [road] }], roads: [road] };
+}
+it('向上南路只調中間三個街廓，保留兩端、接點、車道與來源', () => {
+  const { roads, ways } = fixture();
+  const original = structuredClone(roads[0]);
+  const audit = applySectionProfiles(roads, ways, [], [rule]);
+  expect(audit[0].before).toEqual(original);
+  expect(roads.map((r) => r.width + r.sidewalk * 2)).toEqual([20, 10, 20]);
+  expect(ways.map((w) => w.nodes)).toEqual([
+    [10, 11],
+    [11, 12, 13, 14],
+    [14, 15, 16],
+  ]);
+  expect(roads.flatMap((r, i) => r.pts.slice(i ? 2 : 0))).toEqual(original.pts);
+  for (const [i, r] of roads.entries()) {
+    expect(r).toMatchObject({ osmId: rule.osmId, spd: 40, lanes: 1 });
+    expect(ways[i].pieces[0]).toBe(r);
+    expect(lanePlan(r).every((m) => Math.abs(m.o) + m.w / 2 <= r.width / 2)).toBe(true);
+  }
+  expect(applySectionProfiles(roads, ways, [], [rule])).toHaveLength(0);
+});
+it('不覆蓋原始路幅已變、手動覆寫、橋面、裁切、重疊或不完整的路段', () => {
+  for (const patch of [
+    { width: 11 },
+    { widthFrom: 'override' as const },
+    { elev: [0, 8] },
+    { layer: 1 },
+    { pts: [0, 1, 2, 3] },
+  ]) {
+    const { roads, ways } = fixture();
+    Object.assign(roads[0], patch);
+    expect(applySectionProfiles(roads, ways, [], [rule])).toHaveLength(0);
+  }
+  const { roads, ways } = fixture();
+  expect(applySectionProfiles(roads, ways, [], [rule, rule])).toHaveLength(0);
+  expect(applySectionProfiles(roads, ways, [], [rule], new Set([rule.osmId]))).toHaveLength(0);
+  expect(roads).toHaveLength(1);
+});
+it('套用軸移時鎖住行穿線節點，產生的新點不占用既有節點', () => {
+  const { roads, ways } = fixture();
+  applySectionProfiles(roads, ways, [{ nodes: [12, -1] }], [{ ...rule, shift: 2 }]);
+  expect(ways[1].line[ways[1].nodes.indexOf(12)]).toEqual([-397.3, 2328.2]);
+  expect(ways[1].nodes).not.toContain(-1);
+  expect(ways[1].nodes.some((n) => n < -1)).toBe(true);
+});
+it('真實圖資的寬窄段與量化接點可重播', () => {
+  const actual = readMapJson('range-a', 'index.json').roads.filter((r) => r.osmId === rule.osmId);
+  const { roads, ways } = fixture();
+  const raw = structuredClone(roads);
+  applySectionProfiles(roads, ways, [], [rule]);
+  expect(actual).toEqual(actual.length === 1 ? raw : roads);
+});

@@ -95,6 +95,17 @@ if (existsSync(AUDIT)) {
   // 只在記憶體中的骨架副本回復寬度，驗證連當初未通過篩選的路段也可追溯。
   const { roads, meta } = JSON.parse(read(join(GAME, 'range-a/index.json')));
   // 局部分幅在多站校正之後處理。重播只還原記憶體中的副本，斷面量測仍使用最終圖資。
+  if (meta.stats.sectionProfiles) {
+    const split = JSON.parse(read(join(dirname(AUDIT), 'section-profiles-range-a.json')));
+    assert.equal(split.length, meta.stats.sectionProfiles);
+    for (const t of split) {
+      const i = roads.findIndex(r => r.osmId === t.osmId);
+      assert(i >= 0);
+      assert.deepEqual(roads.slice(i, i+t.after.length), t.after);
+      roads.splice(i,t.after.length,t.before);
+      transitions.set(t.osmId, t);
+    }
+  }
   if (meta.stats.laneProportionsCalibrated) {
     const lanes = JSON.parse(read(join(dirname(AUDIT), 'lane-proportions-range-a.json')));
     assert.equal(lanes.length, meta.stats.laneProportionsCalibrated);
