@@ -1,0 +1,30 @@
+{
+  "summary": {
+    "councilMetres": 4.505437628979728,
+    "bridge": {
+      "y": 95.3736343383789,
+      "resetY": 95.3741226196289,
+      "road": "東西向快速公路 快官霧峰線"
+    },
+    "switchToPickup": {
+      "x": -1892.584228515625,
+      "z": 393.5433654785156,
+      "phase": "pickup"
+    },
+    "dpr1": {
+      "phases": [
+        "dropoff",
+        "success"
+      ],
+      "respect": 1
+    },
+    "dpr2": {
+      "phases": [
+        "dropoff",
+        "success"
+      ],
+      "respect": 1
+    }
+  },
+  "errors": []
+}

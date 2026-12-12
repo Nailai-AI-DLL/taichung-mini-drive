@@ -3,7 +3,7 @@
 // 位置由種子決定,每次載入都一樣。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CLOUD_COUNT, CLOUD_KINDS, LOOK_CLOUDS } from '../config/look';
+import { CLOUD_COUNT, CLOUD_KINDS, LOOK_CLOUDS, NIGHT } from '../config/look';
 
 type Kind = keyof typeof CLOUD_KINDS;
 
@@ -143,6 +143,9 @@ export function createClouds(bounds: [number, number, number, number]): THREE.Gr
 export function setCloudsNight(group: THREE.Object3D, k: number) {
   group.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined;
-    if (m && typeof m.userData.dayEmissive === 'number') m.emissiveIntensity = m.userData.dayEmissive * k;
+    if (m && typeof m.userData.dayEmissive === 'number') {
+      m.emissiveIntensity = m.userData.dayEmissive * k;
+      m.color.setScalar(k < 1 ? NIGHT.skyReflectance : 1);
+    }
   });
 }

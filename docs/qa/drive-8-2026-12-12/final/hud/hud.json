@@ -1,0 +1,101 @@
+{
+  "samples": [
+    {
+      "theme": "c",
+      "width": 1440,
+      "height": 810,
+      "issues": [],
+      "rightM": 1.4212671769633038,
+      "limit": "40"
+    },
+    {
+      "theme": "c",
+      "width": 1024,
+      "height": 768,
+      "issues": [],
+      "rightM": 1.4221568967498968,
+      "limit": "40"
+    },
+    {
+      "theme": "c",
+      "width": 844,
+      "height": 390,
+      "issues": [],
+      "rightM": 1.4231375258277355,
+      "limit": "40"
+    },
+    {
+      "theme": "c",
+      "width": 390,
+      "height": 844,
+      "issues": [],
+      "rightM": 1.4242509473244007,
+      "limit": "40"
+    },
+    {
+      "theme": "a",
+      "width": 1440,
+      "height": 810,
+      "issues": [],
+      "rightM": 1.4215000776918474,
+      "limit": "40"
+    },
+    {
+      "theme": "a",
+      "width": 1024,
+      "height": 768,
+      "issues": [],
+      "rightM": 1.4219131013183166,
+      "limit": "40"
+    },
+    {
+      "theme": "a",
+      "width": 844,
+      "height": 390,
+      "issues": [],
+      "rightM": 1.4220349990341066,
+      "limit": "40"
+    },
+    {
+      "theme": "a",
+      "width": 390,
+      "height": 844,
+      "issues": [],
+      "rightM": 1.4224006921814767,
+      "limit": "40"
+    },
+    {
+      "theme": "b",
+      "width": 1440,
+      "height": 810,
+      "issues": [],
+      "rightM": 1.4213836273275755,
+      "limit": "40"
+    },
+    {
+      "theme": "b",
+      "width": 1024,
+      "height": 768,
+      "issues": [],
+      "rightM": 1.4217329784203907,
+      "limit": "40"
+    },
+    {
+      "theme": "b",
+      "width": 844,
+      "height": 390,
+      "issues": [],
+      "rightM": 1.4221568967498968,
+      "limit": "40"
+    },
+    {
+      "theme": "b",
+      "width": 390,
+      "height": 844,
+      "issues": [],
+      "rightM": 1.4222787944656867,
+      "limit": "40"
+    }
+  ],
+  "errors": []
+}

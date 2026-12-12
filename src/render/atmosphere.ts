@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { LOOK_LIGHT } from '../config/look';
+import { LOOK_LIGHT_OLD, type LOOK_LIGHT } from '../config/look';
 
 // 以世界方向繪製天空。鏡頭抬頭或變焦時，地平線、太陽和月亮保持在同一方位。
 // 使用一片遠平面三角形，關閉深度寫入，不參與陰影及地面幾何。
@@ -9,6 +9,7 @@ export function atmosphere(light: typeof LOOK_LIGHT) {
     uHorizon: { value: new THREE.Color() },
     uSun: { value: new THREE.Vector3() },
     uNightSky: { value: false },
+    uScatter: { value: 1 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -25,6 +26,7 @@ export function atmosphere(light: typeof LOOK_LIGHT) {
       varying vec3 vRay;
       uniform vec3 uZenith, uHorizon, uSun;
       uniform bool uNightSky;
+      uniform float uScatter;
       float hash(vec2 p) {
         vec3 h = fract(p.xyx * vec3(.1031,.1030,.0973));
         h += dot(h, h.yzx + 33.33);
@@ -33,21 +35,37 @@ export function atmosphere(light: typeof LOOK_LIGHT) {
       void main() {
         vec3 ray = normalize(vRay);
         float elev = max(0.0, ray.y);
-        float t = 1.0 - exp(-elev * (uNightSky ? 5.5 : 3.3));
+        float t = 1.0 - exp(-elev * (uNightSky ? 7.0 : 3.3 + 1.5 * uScatter));
         vec3 sky = mix(uHorizon, uZenith, t);
+        // 低空的薄霧依日月方位帶色，地平線端收至場景霧色，天頂無方位接縫。
+        float facing = 0.5 + 0.5 * dot(ray.xz, uSun.xz);
+        float air = uScatter * t * (1.0 - t);
         float d = length(ray - uSun);
         float aa = max(fwidth(d), 0.0003);
-        float radius = uNightSky ? 0.014 : 0.011;
+        float radius = uNightSky ? 0.015 : 0.011;
         float disk = 1.0 - smoothstep(radius - aa, radius + aa, d);
+        float above = smoothstep(0.0, 0.085, elev);
         if (uNightSky) {
-          // 立體投影在天頂連續，地平線附近的星光淡入都市霧氣。
+          sky += air * mix(vec3(0.07,0.018,0.04), vec3(0.01,0.035,0.09), facing);
+          // 星點固定在世界方位，每格位置打散。以像素足跡擴散，低解析度轉彎時不易閃爍。
           vec2 grid = 128.0 * ray.xz / (1.0 + elev);
           float h = hash(floor(grid));
-          float star = 1.0 - smoothstep(0.015, 0.14, length(fract(grid) - 0.5));
-          sky += vec3(0.50,0.66,0.81) * star * smoothstep(0.983,1.0,h) * smoothstep(0.08,0.55,elev);
-          sky += vec3(0.52,0.66,0.98) * (disk * 1.6 + 0.13 * exp(-19.0*d));
+          vec2 center = 0.30 + 0.40 * fract(h * vec2(113.54,237.11));
+          vec2 dp = fwidth(grid);
+          float size = clamp(0.055 + 0.7 * max(dp.x,dp.y), 0.105, 0.29);
+          float star = 1.0 - smoothstep(0.0, size, length(fract(grid) - center));
+          star *= min(1.0, 0.018 / (size * size)) * smoothstep(0.981,1.0,h) * smoothstep(0.10,0.50,elev);
+          sky += vec3(0.50,0.66,0.81) * star;
+          // 極少數月面像素才求陰影邊界，保留暗部輪廓與微弱月暈。
+          if (disk > 0.0) {
+            vec3 east = normalize(vec3(uSun.z, 0.0, -uSun.x));
+            float limb = length(ray - uSun + radius * (east + 0.55 * cross(east, uSun)));
+            disk *= 0.055 + 1.5 * smoothstep(radius - aa, radius + aa, limb);
+          }
+          sky += vec3(0.72,0.83,1.0) * above * (disk + 0.16 * exp(-16.0*d));
         } else {
-          sky += vec3(1.0,0.78,0.54) * (disk * 2.3 + 0.85 * exp(-16.0*d) + 0.15 * exp(-3.0*d));
+          sky += air * mix(vec3(-0.14,0.15,0.20), vec3(0.78,0.29,0.01), facing * facing);
+          sky += vec3(1.0,0.78,0.54) * above * (disk * 2.3 + 0.85 * exp(-16.0*d) + 0.15 * exp(-3.0*d));
         }
         gl_FragColor = vec4(sky, 1.0);
         #include <tonemapping_fragment>
@@ -66,6 +84,7 @@ export function atmosphere(light: typeof LOOK_LIGHT) {
     uniforms.uHorizon.value.set(L.skyHorizon);
     uniforms.uSun.value.set(...L.sunOffset).normalize();
     uniforms.uNightSky.value = night;
+    uniforms.uScatter.value = L === LOOK_LIGHT_OLD ? 0 : 1;
   }
   update(light, false);
   return { mesh, update };

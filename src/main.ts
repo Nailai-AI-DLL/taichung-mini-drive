@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import R from '@dimforge/rapier3d-compat';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { fetchWorld } from './map/load';
+import { playerLane } from './map/player-lane';
+import { distToCar } from './traffic/traffic';
 import { RoadIndex, RoadNameTracker } from './map/road-index';
 import { chassisImpact } from './physics/impact';
 import { createPhysicsWorld, FIXED_DT } from './physics/world';
 import { WorldSurface } from './world/surface';
 import { WorldChunkManager } from './world/chunk-manager';
-import { Vehicle, headingOf, type DriveInput } from './vehicle/vehicle';
+import { Vehicle, headingOf, NO_INPUT, type DriveInput } from './vehicle/vehicle';
 import { Keyboard } from './input/keyboard';
 import { ChaseCamera, type Smoothing } from './camera/chase-camera';
 import { PoseInterpolator } from './core/pose-interpolator';
@@ -27,7 +29,7 @@ import { setCloudsNight } from './render/clouds';
 import { FX_NAMES, NIGHT, type FxName } from './config/look';
 import { propsModeFromSearch, setPropsMode } from './config/props';
 import { furnitureShowFromSearch, setFurnitureShow } from './config/furniture';
-import { Hud } from './ui/hud';
+import { Hud, postedSpeed } from './ui/hud';
 import { Minimap } from './ui/minimap';
 import { prepareMapData } from './ui/minimap-core';
 import { BigMap, type BigMapPointInfo } from './ui/bigmap';
@@ -108,13 +110,16 @@ async function boot() {
   const pw = createPhysicsWorld(R, world.json.meta.bounds, hasTerrain, world.elevation?.range);
   const roadIndex = new RoadIndex(world.roads);
   const surface = new WorldSurface(world, roadIndex, world.elevation);
-  const spawn = world.json.spawn;
+  const spawn = playerLane(roadIndex, world.json.spawn);
   const spawnY = surface.terrainY(spawn.x, spawn.z);
   const vehicle = new Vehicle(pw, spawn.x, spawn.z, spawn.headingDeg, undefined, spawnY);
   const tracker = new RoadNameTracker(0.5);
   const perf = new PerfTracker();
 
   const sound = new DriveSound();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sound.quiet();
+  });
   let quality: GraphicsQuality = initialQuality();
   const renderer = createRenderer(document.getElementById('game') as HTMLCanvasElement, quality);
   const world3d = createScene(world.json.meta.bounds, surface.sunkHoles(), hasTerrain, world.elevation);
@@ -193,6 +198,7 @@ async function boot() {
     const isElevated = y > surface.terrainY(x, z) + 0.1;
     if (isElevated || hasTerrain) chunks.prepareLanding(x, z);
     vehicle.reset(x, z, headingDeg, y);
+    sound.quiet();
     if (x >= minX + 3 && x <= maxX - 3 && z >= minZ + 3 && z <= maxZ - 3 && Number.isFinite(y) && y >= surface.terrainY(x, z) - 0.5) {
       safe = { x, z, heading: headingDeg, y };
     }
@@ -208,7 +214,10 @@ async function boot() {
     const support = vehicle.supportY();
     const from = support === undefined ? safe : { x: vp.x, y: support, z: vp.z };
     const snap = surface.snapToRoad({ x: from.x, y: from.y - surface.terrainY(from.x, from.z), z: from.z }, vehicle.heading());
-    teleport(snap.x, snap.z, snap.headingDeg, snap.y);
+    const lane = snap.onRoad && Math.abs(snap.y - surface.terrainY(snap.x, snap.z)) < 0.05
+      ? playerLane(roadIndex, snap, (x,z) => !trafficSys.cars.some(c => Math.abs((c.y ?? 0) - snap.y) < 3.5 && distToCar(c,x,z) < 3))
+      : snap;
+    teleport(lane.x, lane.z, lane.headingDeg, lane === snap ? snap.y : surface.terrainY(lane.x, lane.z));
     if (snap.onRoad) hud.showToast('回到路面');
   };
 
@@ -445,11 +454,17 @@ async function boot() {
     const dt = perf.beginFrame(now);
 
     const tPhys = performance.now();
-    if (started && !paused && !bigMap.open) {
+    const driving = started && !paused && !bigMap.open;
+    const input = driving ? autoInput ?? keyboard.read() : NO_INPUT;
+    if (driving) {
       acc += dt;
       let steps = 0;
-      const input = autoInput ?? keyboard.read();
-      sound.drive(vehicle.speedKmh(), input.throttle, input.handbrake, pickupSys.enabled ? pickupSys.game.phase : '');
+      if (sound.active && !document.hidden) {
+        const velocity = vehicle.body.linvel();
+        const [fx, fz] = vehicle.heading();
+        sound.drive(vehicle.speedKmh(), input.throttle, input.handbrake, pickupSys.enabled ? pickupSys.game.phase : '',
+          input.brake, -velocity.x * fz + velocity.z * fx, vehicle.contactY() !== undefined);
+      }
       while (acc >= FIXED_DT && steps < 5) {
         const autoRight = vehicle.autoRightCount;
         vehicle.update(input, FIXED_DT);
@@ -466,7 +481,8 @@ async function boot() {
         } else {
           pose.push(vehicle.position(), vehicle.body.rotation());
         }
-        pickupSys.stepPhysics(FIXED_DT, vehicle.position(), vehicle.body.linvel(), vehicle.speedKmh(), readImpact, vehicle);
+        const impact = pickupSys.stepPhysics(FIXED_DT, vehicle.position(), vehicle.body.linvel(), vehicle.speedKmh(), readImpact, vehicle);
+        if (impact && !document.hidden) sound.impact(impact.deltaV, impact.kind);
         acc -= FIXED_DT;
         steps++;
       }
@@ -517,7 +533,7 @@ async function boot() {
 
     const hit = roadIndex.current(p.x, p.z, hx, hz, p.y - surface.terrainY(p.x, p.z));
     if (tracker.update(hit?.way.name ?? '', dt)) hud.setRoadName(tracker.shown);
-    hud.setSpeed(vehicle.speedKmh());
+    hud.setSpeed(vehicle.speedKmh(), input, postedSpeed(hit, tracker.shown));
 
     const redraws = minimap.redraws;
     const tMap = performance.now();

@@ -20,17 +20,17 @@ export const LOOK_LIGHT_OLD = {
  * 天空頂端飽和藍、地平線暖杏色;霧用地平線色,遠景帶一點暖色空氣感。
  */
 export const LOOK_LIGHT = {
-  sunColor: '#fff0d8',
-  sunIntensity: 2.95,
+  sunColor: '#ffe5c5',
+  sunIntensity: 3.23,
   /** 太陽相對車子的位置(公尺):x 東、y 高、z 南 */
   sunOffset: [-85, 95, 60] as [number, number, number],
-  hemiSky: '#d4e8ff',
-  hemiGround: '#efe2cc',
-  hemiIntensity: 1.75,
+  hemiSky: '#c4e4ff',
+  hemiGround: '#ffe4cd',
+  hemiIntensity: 1.69,
   /** 天空漸層(頂、地平線)與霧(地平線色、起點、終點;公尺) */
-  skyTop: '#3289d2',
-  skyHorizon: '#e4edf2',
-  fogNear: 300,
+  skyTop: '#237ecb',
+  skyHorizon: '#ebeff1',
+  fogNear: 240,
   /** 不超過串流載入半徑(800 m),否則遠處沒載入的地方會露出來 */
   fogFar: 800,
 };
@@ -102,15 +102,16 @@ export type FxName = (typeof FX_NAMES)[number];
  * 欄位和 LOOK_LIGHT 相同，切換時整組套用。
  */
 export const LOOK_NIGHT = {
-  sunColor: '#a9bde6',
+  // 月光偏東南、仰角約 15°。道路靠天空補光，保留局部暖色燈池和車燈亮度。
+  sunColor: '#dbe4ff',
   sunIntensity: 0.45,
-  sunOffset: [-85, 95, 60] as [number, number, number],
-  hemiSky: '#3a4f86',
-  hemiGround: '#1c1d26',
-  hemiIntensity: 1.02,
-  skyTop: '#060b22',
-  skyHorizon: '#394466',
-  fogNear: 300,
+  sunOffset: [100, 32, 60] as [number, number, number],
+  hemiSky: '#7996b5',
+  hemiGround: '#3c323c',
+  hemiIntensity: 1.28,
+  skyTop: '#0b1537',
+  skyHorizon: '#536384',
+  fogNear: 175,
   fogFar: 800,
 };
 
@@ -168,7 +169,9 @@ export const NIGHT = {
   shopGlow: 0.47,
   sign: 0.85,
   bloom: { strength: 0.21, radius: 0.33, threshold: 0.71 },
-  clouds: 0.12,
+  clouds: 0.055,
+  /** 遠山和雲也會受月光和天空補光，降低反射以免整片比天際線亮。 */
+  skyReflectance: 0.24,
   /** 遠山自發光的倍率(0042 驗收：白天的自發光讓夜裡的山發亮) */
-  mountains: 0.15,
+  mountains: 0.07,
 };

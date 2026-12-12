@@ -2,6 +2,9 @@ import { it, expect } from 'vitest';
 import * as THREE from 'three';
 import { pavementGrain, PAVING_DETAIL, GROUND_CLASS, DECK_CLASS } from '../../src/render/paving-detail';
 import { StreetGlow } from '../../src/render/street-glow';
+import { PALETTE, hexToRgb } from '../../src/config/palette';
+import { HOME_PAVERS, SHOP_PAVERS, ALT_PAVERS } from '../../src/world/gen/forecourt';
+import { SPACE_COLORS } from '../../src/world/gen/open-space';
 
 it('平面與高架共用可重複取樣的單通道 mip 紋理', () => {
   const tex = pavementGrain();
@@ -31,4 +34,27 @@ it('道路與步道共用場景座標，在近景套用紋理，保持夜間照�
     expect(PAVING_DETAIL.indexOf('dFdx')).toBeLessThan(PAVING_DETAIL.indexOf('if (vPaving'));
   }
   light.material.dispose();
+});
+
+it('現有色票區分柏油、方板、錯縫磚與廣場，地面標線和綠地不套磚', () => {
+  const groups = GROUND_CLASS.split(/\? [1-4]\.0/);
+  const swatch = (rgb: [number, number, number]) => new THREE.Color()
+    .setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace)
+    .toArray().map(x => x.toFixed(7)).join(',');
+  const palette = [
+    [hexToRgb(PALETTE.road), SPACE_COLORS.parking],
+    [hexToRgb(PALETTE.sidewalk), HOME_PAVERS],
+    [SHOP_PAVERS, ALT_PAVERS, SPACE_COLORS.path],
+    [SPACE_COLORS.plaza, SPACE_COLORS.corner],
+  ];
+  for (const [i, colors] of palette.entries()) {
+    for (const color of colors) expect(groups.findIndex(g => g.includes(swatch(color)))).toBe(i);
+  }
+  for (const shade of [PALETTE.markWhite, PALETTE.markYellow, PALETTE.park, PALETTE.water]) {
+    expect(GROUND_CLASS).not.toContain(swatch(hexToRgb(shade)));
+  }
+  expect(PAVING_DETAIL).toContain('tileUV = vStreetXZ / slab');
+  expect(PAVING_DETAIL).toContain('mod(floor(tileUV.y), 2.0)');
+  expect(PAVING_DETAIL).toContain('visible.x *= visible.y');
+  expect(PAVING_DETAIL.match(/textureGrad\(/g)).toHaveLength(2);
 });

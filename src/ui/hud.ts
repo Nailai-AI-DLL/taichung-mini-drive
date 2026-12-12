@@ -1,4 +1,20 @@
 import { DEFAULT_PARAMS } from '../vehicle/params';
+import type { DriveInput } from '../vehicle/vehicle';
+import type { RoadHit } from '../map/road-index';
+
+/** 路名有 0.5 秒防抖。換路時不把下一條路的速限標在上一條路名下，也不補猜缺值。 */
+export function postedSpeed(hit: RoadHit | null | undefined, shown: string) {
+  if (!hit || hit.way.name !== shown || hit.distance > hit.way.width / 2) return;
+  const limit = hit.way.spd;
+  if (limit && Number.isFinite(limit) && limit > 0) return limit;
+}
+
+export function motionLabel(kmh: number, input: DriveInput) {
+  if (input.handbrake) return '手煞車';
+  if ((input.brake && input.throttle) || (input.brake && kmh > 1.8) || (input.throttle && kmh < -1.8)) return '煞車';
+  if (kmh < -0.5) return '倒車';
+  return kmh > 0.5 ? '前進' : '停止';
+}
 // HUD:路名牌、速度表(數字 + 速度條)、操作說明(按鍵小方塊)、資料來源標示、FPS(除錯)。小地圖在 minimap.ts。
 // 版面與外觀由主題決定(decisions/0016 §10):#hud 上的 class hud-a / hud-b / hud-c,樣式在 src/style.css;網址 ?hud=b 切換。
 export class Hud {
@@ -7,6 +23,11 @@ export class Hud {
   private speed = el('div', 'speed');
   private speedNum = el('span', 'speed-num');
   private speedFill = el('div', 'speed-fill');
+  private motion = el('span', 'speed-motion');
+  private limit = el('span', 'speed-limit');
+  private lastSpeed = -1;
+  private lastLimit?: number;
+  private lastFps?: string;
   private fps = el('div', 'fps');
   private toast = el('div', 'toast');
   private trafficBtn = el('button', 'traffic-toggle') as HTMLButtonElement;
@@ -20,16 +41,46 @@ export class Hud {
     const bar = el('div', 'speed-bar');
     bar.append(this.speedFill);
     const row = el('div', 'speed-row');
-    row.append(this.speedNum, Object.assign(el('span', 'speed-unit'), { textContent: 'km/h' }));
+    this.limit.hidden = true;
+    const unit = el('span', 'speed-unit');
+    unit.textContent = 'km/h';
+    const info = el('div', 'speed-info');
+    info.append(this.motion, unit);
+    row.append(this.limit, this.speedNum, info);
     this.speed.append(row, bar);
     const help = el('div', 'help');
-    const keys: [string, string][] = [['WASD', '開車'], ['空白', '甩尾'], ['R', '回到路面'], ['C', '視角'], ['M', '地圖'], ['N', '夜景'], ['Esc', '暫停']];
-    help.innerHTML = keys.map(([k, t]) => `<span class="key"><kbd>${k}</kbd>${t}</span>`).join('');
+    const keys = [
+      ['WASD', '開車'],
+      ['空白', '手煞車'],
+      ['R', '回到路面'],
+      ['C', '視角'],
+      ['M', '地圖'],
+      ['N', '夜景'],
+      ['H', '喇叭'],
+      ['Esc', '暫停'],
+    ];
+    const list = el('div', 'key-list');
+    list.id = 'drive-keys';
+    list.hidden = true;
+    list.innerHTML = keys.map(([k, t]) => `<span class="key"><kbd>${k}</kbd>${t}</span>`).join('');
+    const toggle = document.createElement('button');
+    toggle.className = 'help-toggle';
+    toggle.type = 'button';
+    toggle.textContent = '按鍵';
+    toggle.setAttribute('aria-controls', list.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      list.hidden = !list.hidden;
+      toggle.setAttribute('aria-expanded', String(!list.hidden));
+      if (!toggle.matches(':focus-visible')) toggle.blur();
+    });
+    help.append(toggle, list);
     this.trafficBtn.type = 'button';
+    this.toast.setAttribute('role', 'status');
     this.trafficBtn.title = '顯示或清空街道上的其他車輛 (快捷鍵 T)';
     const kbd = document.createElement('kbd');
     kbd.textContent = 'T';
-    this.trafficLabel.textContent = '車流:開';
+    this.trafficLabel.textContent = '車流開';
     this.trafficBtn.append(kbd, this.trafficLabel);
     this.trafficBtn.addEventListener('click', () => {
       this.trafficBtn.blur();
@@ -56,21 +107,35 @@ export class Hud {
     this.sign.classList.add('show');
   }
 
-  setSpeed(kmh: number) {
+  setSpeed(kmh: number, input: DriveInput, limit?: number) {
     const v = Math.round(Math.abs(kmh));
+    const label = motionLabel(kmh, input);
+    if (label !== this.motion.textContent) this.motion.textContent = label;
+    if (v === this.lastSpeed && limit === this.lastLimit) return;
+    this.lastSpeed = v;
+    if (this.lastLimit !== limit) {
+      this.lastLimit = limit;
+      this.limit.hidden = limit === undefined;
+      this.limit.textContent = limit === undefined ? '' : String(limit);
+      this.limit.setAttribute('aria-label', limit === undefined ? '' : `地圖速限每小時 ${limit} 公里`);
+    }
+    this.speed.classList.toggle('over-limit', limit !== undefined && v > limit);
     this.speedNum.textContent = String(v);
     this.speedFill.style.width = `${Math.min(100, (v / SPEED_BAR_MAX) * 100)}%`;
   }
 
   setFps(fps: number, visible: boolean) {
+    const label = visible ? `${fps.toFixed(0)} fps` : '';
+    if (label === this.lastFps) return;
+    this.lastFps = label;
     this.fps.style.display = visible ? 'block' : 'none';
-    this.fps.textContent = `${fps.toFixed(0)} fps`;
+    this.fps.textContent = label;
   }
 
   setTrafficEnabled(on: boolean) {
     this.trafficBtn.setAttribute('aria-pressed', String(on));
     this.trafficBtn.dataset.off = on ? '0' : '1';
-    this.trafficLabel.textContent = on ? '車流:開' : '車流:關';
+    this.trafficLabel.textContent = on ? '車流開' : '車流關';
   }
 
   showToast(text: string) {
@@ -82,7 +147,6 @@ export class Hud {
 }
 
 /** 速度條滿格的時速 */
-// 速度條滿格 = 極速(2026-11-12 極速改 60 km/h,原本固定 160)
 const SPEED_BAR_MAX = DEFAULT_PARAMS.maxSpeedKmh;
 
 /** 介面主題(0016 §10):a 深色面板(照參考圖《Six Stars》)、b 明亮毛玻璃、c Q 版賽車;預設 c(Cooper 2026-11-11 選定) */

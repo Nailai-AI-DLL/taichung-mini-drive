@@ -75,8 +75,15 @@ function applyLight(w: World3D, L: typeof LOOK_LIGHT) {
   w.hemi.groundColor.set(L.hemiGround);
   w.hemi.intensity = L.hemiIntensity;
   sunOffset = L.sunOffset;
+  // 日月方位不同，切換當下就對齊天空，毋須等下一次跟車更新。
+  w.sun.position.set(...sunOffset).add(w.sun.target.position);
   w.sky.update(L, nightOn);
-  w.scene.fog = new THREE.Fog(L.skyHorizon, L.fogNear, L.fogFar);
+  const fog = w.scene.fog;
+  if (fog instanceof THREE.Fog) {
+    fog.color.set(L.skyHorizon);
+    fog.near = L.fogNear;
+    fog.far = L.fogFar;
+  } else w.scene.fog = new THREE.Fog(L.skyHorizon, L.fogNear, L.fogFar);
   w.onLightChange?.(L);
 }
 

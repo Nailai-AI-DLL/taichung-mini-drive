@@ -36,19 +36,12 @@ function matches(rgb: [number, number, number]) {
     .join(',')})) < 0.0001`;
 }
 const asphalt = matches(hexToRgb(PALETTE.road));
-const stone = [
-  hexToRgb(PALETTE.sidewalk),
-  SPACE_COLORS.plaza,
-  SPACE_COLORS.corner,
-  SPACE_COLORS.path,
-  SHOP_PAVERS,
-  ALT_PAVERS,
-  HOME_PAVERS,
-]
-  .map(matches)
-  .join(' || ');
+const sidewalk = [hexToRgb(PALETTE.sidewalk), HOME_PAVERS].map(matches).join(' || ');
+const forecourt = [SHOP_PAVERS, ALT_PAVERS, SPACE_COLORS.path].map(matches).join(' || ');
+const plaza = [SPACE_COLORS.plaza, SPACE_COLORS.corner].map(matches).join(' || ');
 
-export const GROUND_CLASS = `vPaving = (${asphalt} || ${matches(SPACE_COLORS.parking)}) ? 1.0 : ((${stone}) ? 2.0 : 0.0);`;
+export const GROUND_CLASS = `vPaving = (${asphalt} || ${matches(SPACE_COLORS.parking)}) ? 1.0
+  : (${sidewalk}) ? 2.0 : (${forecourt}) ? 3.0 : (${plaza}) ? 4.0 : 0.0;`;
 export const DECK_CLASS = `vPaving = (normal.y > 0.9 && aWall.y == 6.0 && ${asphalt}) ? 1.0 : 0.0;`;
 
 export const PAVING_UNIFORMS = /* glsl */ `
@@ -68,11 +61,25 @@ export const PAVING_DETAIL = /* glsl */ `
     float coarse = textureGrad(uGrain, turn * vStreetXZ, turn * dpX, turn * dpY).r - 0.5;
     float relief = 0.40 * fine + 0.095 * coarse;
     if (vPaving > 1.5) {
-      vec2 seam = abs(mod(vStreetXZ + 0.45, 0.9) - 0.45);
+      // 一般步道為方板，店前暖色鋪面錯縫半磚，廣場用寬石板。用世界座標跨越圖磚邊界。
+      vec2 slab = vPaving < 2.5 ? vec2(0.9) : (vPaving < 3.5 ? vec2(0.60, 0.30) : vec2(1.20, 0.60));
+      vec2 tileUV = vStreetXZ / slab;
+      if (vPaving > 2.5 && vPaving < 3.5) tileUV.x += 0.5 * mod(floor(tileUV.y), 2.0);
+      vec2 cell = floor(tileUV);
+      vec2 edge = fract(tileUV) * slab;
+      vec2 seam = min(edge, slab - edge);
       vec2 halfPixel = footprint * 0.5;
-      vec2 line = 1.0 - smoothstep(vec2(0.008) - halfPixel, vec2(0.008) + halfPixel, seam);
-      line *= 1.0 - smoothstep(vec2(0.014), vec2(0.08), footprint);
-      relief = 0.11 * fine + 0.035 * coarse - 0.215 * max(line.x, line.y);
+      // 先淡出倒角和細縫，再淡出每片石板的色差。斜看時也檢查橫向磚列是否仍可辨別。
+      vec2 visible = 1.0 - smoothstep(vec2(0.018), vec2(0.10), footprint);
+      if (vPaving > 2.5 && vPaving < 3.5) visible.x *= visible.y;
+      vec2 joint = (1.0 - smoothstep(vec2(0.010) - halfPixel, vec2(0.010) + halfPixel, seam)) * visible;
+      vec2 bevel = (1.0 - smoothstep(vec2(0.025) - halfPixel, vec2(0.025) + halfPixel, edge)) * visible;
+      vec3 key = fract(cell.xyx * vec3(0.1031, 0.1137, 0.0973));
+      key += dot(key, key.yzx + 19.19);
+      float tone = fract((key.x + key.y) * key.z) - 0.5;
+      float blockFade = 1.0 - smoothstep(0.085, 0.38, max(footprint.x / slab.x, footprint.y / slab.y));
+      relief = 0.13 * fine + 0.045 * coarse + 0.16 * tone * blockFade
+        - 0.34 * max(joint.x, joint.y) + 0.10 * max(bevel.x, bevel.y);
     }
     diffuseColor.rgb *= 1.0 + nearWeight * relief;
   }

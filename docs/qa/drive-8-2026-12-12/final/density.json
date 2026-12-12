@@ -1,0 +1,61 @@
+{
+  "samples": [
+    {
+      "label": "busy",
+      "trafficCars": 45,
+      "trafficBodies": 45,
+      "trafficTarget": 45,
+      "paused": false,
+      "quality": "balanced"
+    },
+    {
+      "label": "paused",
+      "trafficCars": 45,
+      "trafficBodies": 45,
+      "trafficTarget": 15,
+      "paused": true,
+      "quality": "balanced"
+    },
+    {
+      "label": "light",
+      "trafficCars": 15,
+      "trafficBodies": 15,
+      "trafficTarget": 15,
+      "paused": false,
+      "quality": "balanced"
+    },
+    {
+      "label": "off",
+      "trafficCars": 0,
+      "trafficBodies": 0,
+      "trafficTarget": 15,
+      "paused": false,
+      "quality": "balanced"
+    },
+    {
+      "label": "on",
+      "trafficCars": 15,
+      "trafficBodies": 15,
+      "trafficTarget": 15,
+      "paused": false,
+      "quality": "balanced"
+    },
+    {
+      "label": "restored",
+      "trafficCars": 15,
+      "trafficBodies": 15,
+      "trafficTarget": 15,
+      "paused": false,
+      "quality": "balanced"
+    },
+    {
+      "label": "normal",
+      "trafficCars": 30,
+      "trafficBodies": 30,
+      "trafficTarget": 30,
+      "paused": false,
+      "quality": "balanced"
+    }
+  ],
+  "errors": []
+}

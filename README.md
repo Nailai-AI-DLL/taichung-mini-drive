@@ -33,6 +33,7 @@ There are two modes. In **Free explore** you drive anywhere and can fast-travel 
 |---|---|
 | W / ↑ | Throttle |
 | S / ↓ | Brake, then reverse |
+| W + S / ↑ + ↓ | Brake to a stop and hold |
 | A D / ← → | Steer |
 | Space | Handbrake (drift) |
 | R | Reset to the nearest road |
@@ -44,7 +45,9 @@ There are two modes. In **Free explore** you drive anywhere and can fast-travel 
 | ` | Handling tuning panel |
 | Esc | Pause (the pause menu also has **Back to title** to switch modes) |
 
-Choose graphics and sound on the title or pause screen. Balanced keeps bloom and limits pixel density to 2. Low caps it at 1 and uses smaller shadows. High enables GTAO. Sound starts off. Preferences are stored in the browser when available.
+Choose graphics, traffic density and sound on the title or pause screen. Balanced keeps bloom and limits pixel density to 2. Low caps it at 1 and uses smaller shadows. High enables GTAO. Sound starts off. Preferences are stored in the browser when available.
+
+Traffic density targets 15, 30 (default) or 45 nearby vehicles. Reducing the target removes distant vehicles first. Press T to clear traffic immediately. The speedometer shows a map speed limit where available and changes color when the displayed speed exceeds it. Open **按鍵** to see the controls while driving.
 
 Pickup mode checks the active directed road network within 6 km. If the current road has no reachable order when entering the mode, the car returns to the starting street. Arrivals need a low speed and the correct road level. Fast travel in Free explore keeps the original area loaded until arrival or cancellation.
 
@@ -111,6 +114,8 @@ node tests/e2e/drive-route.mjs 300  # 5 minutes on Highway 74, no traffic, toggl
 ```
 
 See the [street, traffic and rendering report](docs/qa/2026-12-12-streets.md) for map measurements and fixed-camera comparisons. See [December QA results](docs/qa/2026-12-12-game.md) for the machine, test conditions, and frame timings.
+
+The [8A–8E report](docs/qa/2026-12-12-drive-8.md) tracks map corrections, vehicle handling, traffic and lighting. Open the [22-view comparison](docs/qa/drive-8-2026-12-12/compare.html) in a local browser to slide between versions.
 
 ## Project layout
 

@@ -1,10 +1,32 @@
 // 夜景(decisions/0042):建築材質的夜景參數與「發光傢俱」代碼。
 import { describe, expect, it } from 'vitest';
-import { FRAGMENT, NIGHT_UNIFORMS, setBuildingNight } from '../../src/render/building-material';
+import * as THREE from 'three';
+import { createBuildingMaterial, FRAGMENT, NIGHT_UNIFORMS, setBuildingNight } from '../../src/render/building-material';
+import { pavementGrain } from '../../src/render/paving-detail';
 import { GLOW_CODE, unpackBuildingCode } from '../../src/world/gen/mesh';
 import { KIND, KIND_COUNT, SHOP_KINDS } from '../../src/config/buildings';
 import { NIGHT } from '../../src/config/look';
 import { decodeTreeKind } from '../../src/config/furniture';
+
+it('近窗與捲門沿用同一材質，框線遮住透光，白天窗簾不取代夜間室內光', () => {
+  for (const look of ['old', 'fps'] as const) {
+    const mat = createBuildingMaterial(look);
+    const shader = { ...THREE.ShaderLib.lambert, uniforms: {} as Record<string, THREE.IUniform> };
+    mat.onBeforeCompile(shader as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    expect(shader.uniforms.uGrain.value).toBe(pavementGrain());
+    expect(shader.uniforms.uNight).toBe(NIGHT_UNIFORMS.uNight);
+    const detail = shader.uniforms.uDetail.value as THREE.Vector2[];
+    expect(detail[KIND.House].x).toBe(look === 'fps' ? 1 : 0);
+    const text = shader.fragmentShader;
+    expect(text.indexOf('float nearWeight =')).toBeLessThan(text.indexOf('float nearFacade = nearWeight'));
+    expect(text).toContain('uNight < 0.5 && nearFacade > 0.0 && inner > 0.0');
+    expect(text).toContain('isShutter > 0.5 && arcadeBand > 0.0');
+    expect(text).toContain('inner *= 1.0 - sash');
+    expect(text.indexOf('inner *= 1.0 - sash')).toBeLessThan(text.indexOf('float frame = max(glass - inner'));
+    expect(text.indexOf('inner *= 1.0 - sash')).toBeLessThan(text.indexOf('wc * uWinGlow * litW * inner'));
+    mat.dispose();
+  }
+});
 
 describe('夜景', () => {
   it('發光代碼 = 低矮建築 + 店面:任何建築都不會是這個組合(低矮建築不開店)', () => {

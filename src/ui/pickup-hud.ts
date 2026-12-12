@@ -19,6 +19,7 @@ export class PickupHud {
   private goal = el('div', 'cici-goal');
   private arrow = el('span', 'cici-arrow', '➤');
   private goalText = el('span', 'cici-goal-text');
+  private range = el('span', 'cici-goal-range');
   private bubble = el('div', 'cici-bubble');
   private banner = el('div', 'cici-banner');
   private bubbleTimer = 0;
@@ -43,7 +44,7 @@ export class PickupHud {
     const info = el('div', 'cici-info');
     info.append(title, barRow);
     head.append(this.face, info);
-    this.goal.append(this.arrow, this.goalText);
+    this.goal.append(this.arrow, this.goalText, this.range);
     this.root.append(head, this.goal, this.bubble);
     parent.append(this.root, this.banner);
   }
@@ -61,7 +62,8 @@ export class PickupHud {
     if (active) {
       // 距離取 5 m 一格(遠的時候不用每公尺跳)、箭頭 3° 一格
       const d = dist > 50 ? Math.round(dist / 5) * 5 : Math.round(dist);
-      this.put('goal', `${phase === 'pickup' ? '去接' + PICKUP.name : '載她到'}:${label} · ${d} m`, (x) => (this.goalText.textContent = x));
+      this.put('goal', `${phase === 'pickup' ? '接人' : '送達'}　${label}`, (x) => (this.goalText.textContent = x));
+      this.put('range', `${d} m`, (x) => (this.range.textContent = x));
       this.put('phase', phase, (x) => (this.goal.dataset.phase = x));
       // 箭頭字元預設朝右(➤),正前方要朝上 → 先轉 −90°
       const deg = Math.round(((bearing - Math.PI / 2) * 180) / Math.PI / 3) * 3;
@@ -86,7 +88,7 @@ export class PickupHud {
   }
 
   setVisible(v: boolean) {
-    this.root.style.display = v ? '' : 'none';
+    this.root.hidden = !v;
     if (!v) {
       clearTimeout(this.bubbleTimer);
       clearTimeout(this.bannerTimer);
@@ -95,6 +97,7 @@ export class PickupHud {
       this.banner.replaceChildren();
       this.bubble.textContent = '';
       this.goalText.textContent = '';
+      this.range.textContent = '';
       this.last = {};
     }
   }

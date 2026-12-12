@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台中 MINI 兜風｜街景前後對照</title>
+<style>
+:root{color-scheme:dark;--ink:#f6f5ec;--line:#3a485c;--accent:#ffce55;--paper:#111d2c}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);max-width:1352px;margin:auto;padding:24px 30px;font:16px/1.55 "PingFang TC","Microsoft JhengHei",sans-serif}
+header,nav,footer,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+header strong{font-size:13px;letter-spacing:2px;color:var(--accent)}
+h1,p{margin:0}
+h1{font-size:clamp(21px,3vw,32px);font-weight:800;letter-spacing:.03em}
+small,footer{font-size:14px;color:#b7c9dd}
+select,button,a{font:inherit;color:inherit}
+button,select{border:1px solid #617890;border-radius:8px;padding:7px 12px;cursor:pointer;background:#1e3045}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent)}
+nav{margin:16px 0}
+#idx{font:600 15px/1.2 "SF Mono",monospace;color:var(--accent);white-space:nowrap}
+#view{aspect-ratio:16/9;position:relative;overflow:hidden;isolation:isolate;--at:50%;background:#060d15;border-radius:10px}
+img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#bar{position:absolute;inset:0 auto 0 var(--at);width:2px;background:white;box-shadow:0 0 8px #000b}
+#bar::after{content:'◀  ▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:bold 14px/38px sans-serif;color:#131f2d;background:var(--accent);text-align:center;width:48px;border:2px solid #fff;border-radius:24px;box-shadow:0 2px 12px #0009}
+#split{opacity:0;cursor:ew-resize;position:absolute;inset:0;width:100%;height:100%;margin:0;touch-action:pan-y}
+#view:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+.tag{position:absolute;top:14px;left:16px;padding:3px 12px;border-radius:5px;font-size:14px;font-weight:700;color:white;background:#0a192cd9;pointer-events:none}
+.tag:last-child{left:auto;right:16px;color:#101d2a;background:var(--accent)}
+footer{padding:14px 0}
+a{text-underline-offset:4px}
+#note{font-size:16px;font-weight:600;color:var(--ink)}
+@media(max-width:680px){
+body{padding:16px 12px}.tools{gap:7px}nav{margin:12px 0}
+header small{font-size:12px}button,select{font-size:14px;padding:6px 10px}
+.tag{top:8px;left:8px;font-size:11px;padding:2px 6px}.tag:last-child{right:8px}
+#bar::after{width:36px;font:11px/30px sans-serif}
+}
+</style>
+</head>
+<body>
+<header>
+<div><strong>台中 MINI 兜風　/　08</strong><h1>同一條路，改版前後</h1></div>
+<small>固定相機與時段 · 關閉車流及介面 · 1280 × 720</small>
+</header>
+<nav aria-label="檢視地點">
+<div class="tools"><span id="idx"></span><select id="site" aria-label="機位"></select></div>
+<div class="tools"><button id="prev">上一處</button><button id="next">下一處</button><button id="center">置中分隔線</button></div>
+</nav>
+<div id="view">
+<img id="now" alt="8E 實景"><img id="old" alt="原版實景">
+<div id="bar"></div>
+<input id="split" aria-label="拖移分隔線，向左看更多新版" type="range" min="0" max="100" value="50">
+<span class="tag" id="left"></span><span class="tag" id="right">8E</span>
+</div>
+<footer>
+<div><p id="note" aria-live="polite"></p><p>拖曳畫面或用左右鍵移動分隔線。向左看更多新版。</p></div>
+<div class="tools"><a target="_blank" rel="noopener" id="legacy">改版前原圖</a><a target="_blank" rel="noopener" id="current">8E 原圖</a></div>
+</footer>
+<script>
+const lights=[
+ ['avenue-night','臺灣大道・夜','路側白實線與柏油的亮度差由 42 升至 73。'],
+ ['avenue-drive','臺灣大道・日','比對白天分隔線、樹影及遠方街廓。'],
+ ['taiyuan-night','太原路・夜','白虛線與柏油的亮度差由 37 升至 65。'],
+ ['taiyuan','太原路・日','比對雙黃線、近景路緣與遠景明暗。'],
+ ['shop-night','店面・夜','觀察招牌光暈、騎樓和窗框的層次。'],
+ ['shop-day','店面・日','觀察窗框、捲門邊緣和店前地磚。'],
+ ['arcade','騎樓','比較步道接縫和店面在行人高度的細節。'],
+ ['huilai','惠來路二段','觀察七期的玻璃帷幕和天空色調。'],
+ ['station-night','車站・夜','觀察車站周圍街景在暗處的辨識度。'],
+ ['huanzhong-drive','環中路','觀察高架、路面及遠方的明暗過渡。'],
+ ['city','市區遠景・日','比較天際線與空氣透視。'],
+ ['city-night','市區遠景・夜','比較窗光、星點與遠山輪廓。']
+];
+const streets=[
+ ['meicun','美村路','比較寬度變化處的雙黃線。'],
+ ['meicun-over','美村路・俯視','檢視同一路段兩條黃線的間距和斜接。'],
+ ['liaoyang','遼陽五街','觀察沿街建物輪廓和路緣。'],
+ ['ningxia','寧夏路','觀察街角建物與道路之間的留白。'],
+ ['yichang','宜昌路','比對路幅和沿街立面的位置。'],
+ ['east','宜昌東路','檢視建物與街道間距。'],
+ ['yongchun','永春東七路','建物輪廓已恢復，此處街側間距仍有超過 3 m 的差異。'],
+ ['t74-exit','台 74・出口','觀察橋面與引道接地。'],
+ ['t74-entry','台 74・入口','觀察坡度與轉接處的標線。'],
+ ['t74-entry-night','台 74・入口夜景','觀察夜間接地處的路面、護欄和標線。']
+];
+const items=[...lights,...streets];
+const by=id=>document.getElementById(id), site=by('site'), split=by('split');
+for(const [name,list] of [['8D → 8E　光影與街景',lights],['7C → 8E　路面與街廓',streets]]){
+ const group=document.createElement('optgroup');group.label=name;
+ for(const [key,label] of list) group.append(new Option(label,key));
+ site.append(group);
+}
+function slide(){
+ const f=Number(split.value);
+ by('view').style.setProperty('--at',f+'%');
+ by('left').hidden=f<15;by('right').hidden=f>85;
+ split.setAttribute('aria-valuetext','左側舊版 '+f+'%，右側新版 '+(100-f)+'%');
+}
+function show(i){
+ const pos=(i+items.length)%items.length;
+ const [key,label,description]=items[pos],road=pos>=lights.length;
+ site.value=key;
+ by('idx').textContent=String(pos+1).padStart(2,'0')+' / '+items.length;
+ by('left').textContent=road?'7C':'8D';
+ by('note').textContent=label+'　'+description;
+ by('old').alt=label+' 改版前';
+ by('now').alt=label+' 8E';
+ by('legacy').href=by('old').src=(road?'map/before/':'final/before/')+key+'.jpg';
+ by('current').href=by('now').src=(road?'final/roads/':'final/after/')+key+'.jpg';
+ slide();
+}
+site.onchange=()=>show(site.selectedIndex);
+by('prev').onclick=()=>show(site.selectedIndex-1);
+by('next').onclick=()=>show(site.selectedIndex+1);
+by('center').onclick=()=>{split.value=50;slide()};
+split.oninput=slide;
+show(0);
+</script>
+</body>
+</html>

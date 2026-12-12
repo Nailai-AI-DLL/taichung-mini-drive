@@ -115,10 +115,21 @@ export const FRAGMENT = /* glsl */ `
     float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
     inner = fw > 0.0 ? inner : glass;
     // 住宅寬窗加直框，遠處縮至一像素前淡出。框線一併遮住夜間透光。
+    float nearFacade = nearWeight * (1.0 - smoothstep(0.030, 0.115, max(wu, wy)));
+    bool residential = kind == ${KIND.Generic} || kind == ${KIND.House} || kind == ${KIND.Apartment};
+    float sash = 0.0;
     if (vFacade.y > 0.5 && kind == ${KIND.House} && fw > 0.0 && st.x > 3.0) {
       float jamb = abs(fu - 0.5 * st.x);
       float divider = 1.0 - smoothstep(0.032 - wu, 0.032 + wu, jamb);
       inner *= 1.0 - divider * (1.0 - smoothstep(0.045, 0.14, wu));
+    }
+    // 住宅鋁窗採雙扇或帶上氣窗的樣式。七期帷幕牆、舊版窗格及招牌不套用。
+    if (nearFacade > 0.0 && det.x > 0.5 && fw > 0.0 && residential && district != ${DISTRICT.seventh}
+        && winW > 1.5 && inner > 0.0) {
+      float mullion = 1.0 - smoothstep(0.025 - wu, 0.025 + wu, abs(fu - 0.5 * st.x));
+      float transom = 1.0 - smoothstep(0.023 - wy, 0.023 + wy, abs(fy - st.w + 0.44));
+      sash = nearFacade * max(mullion * step(0.22, styleHash), transom * step(0.68, styleHash));
+      inner *= 1.0 - sash;
     }
     float frame = max(glass - inner, 0.0);
     float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -140,6 +151,16 @@ export const FRAGMENT = /* glsl */ `
     float lintelY = st.w - fw - (st.w - winZ - 2.0 * fw) * 0.20;
     float recess = mix(smoothstep(lintelY - wy, lintelY + wy, fy), 0.15, max(blurU, blurY));
     glassColor *= 1.0 - 0.24 * recess;
+    // 日間住宅部分窗戶有半掩的米色或灰藍布簾，方向與開度固定於該戶。夜間交由原本的室內光控制。
+    if (uNight < 0.5 && nearFacade > 0.0 && inner > 0.0 && det.x > 0.5 && residential && district != ${DISTRICT.seventh}) {
+      float curtainKey = fract(seed * 0.293 + fl * 0.417 + col * 0.731);
+      float side = mix(fu - m, m + winW - fu, step(0.5, curtainKey));
+      float drawn = fract(curtainKey * 7.31);
+      float cover = 1.0 - smoothstep(-wu, wu, side - winW * (0.17 + 0.41 * drawn));
+      vec3 fabric = mix(vec3(0.30, 0.37, 0.42), vec3(0.52, 0.43, 0.32), step(0.63, drawn));
+      float shade = 0.65 + 0.35 * smoothstep(winZ, st.w, fy);
+      glassColor = mix(glassColor, fabric * shade, nearFacade * cover * step(0.55, curtainKey) * 0.52);
+    }
 
     // ---- 窗台線(0023):窗下緣往下一條淺色水平線,比窗洞左右各寬一點 ----
     float sU = smoothstep(m - uSill.z - wu, m - uSill.z + wu, fu) - smoothstep(m + winW + uSill.z - wu, m + winW + uSill.z + wu, fu);
@@ -196,6 +217,17 @@ export const FRAGMENT = /* glsl */ `
     }
     float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
     vec3 bayCol = mix(uShopColor, vec3(0.56, 0.58, 0.60) * shutterSlat, isShutter);
+    // 捲門兩側導軌、底部壓條和提把。只在既有閉店開間顯示，沿用店面開關與柱列。
+    if (isShutter > 0.5 && arcadeBand > 0.0 && vertical > 0.0 && nearFacade > 0.0 && det.y > 0.0) {
+      float across = pu - 0.5 * (uPillarW + uPillarGap);
+      float edge = min(pu - uPillarW, uPillarGap - pu);
+      float guide = 1.0 - smoothstep(0.090 - wu, 0.090 + wu, edge);
+      float baseRail = 1.0 - smoothstep(0.17 - wy, 0.17 + wy, y);
+      float handle = (1.0 - smoothstep(0.14 - wu, 0.14 + wu, abs(across)))
+        * (1.0 - smoothstep(0.036 - wy, 0.036 + wy, abs(y - 0.47)));
+      vec3 enamel = mix(vec3(0.90, 0.94, 0.99), vec3(1.02, 0.95, 0.86), step(0.83, bayHash));
+      bayCol *= mix(vec3(1.0), enamel * (1.0 - 0.44 * max(guide, baseRail) - 0.75 * handle), nearFacade);
+    }
     // 騎樓在幾何上仍是可碰撞的牆。駕駛視距內用公尺尺度畫玻璃門、反光窗楣與下框。
     // y、u 的導數已於條件式外計算；屋頂、傢俱、遠景、鐵捲門及廟宇不進入這段細節。
     float shopLight = 1.0;
@@ -241,7 +273,8 @@ export const FRAGMENT = /* glsl */ `
     float fade = 1.0 - 0.5 * smoothstep(0.3, 1.0, wy);
     diffuseColor.rgb *= 1.0 - 0.10 * slabLine * vertical * aboveGround * fade;
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(1.0), uSillLighten), sill * vertical * fade);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uFrameColor, frame * vertical * fade);
+    // 中框採比外框暗的鋁色，避免整排開窗在日光下連成白格。
+    diffuseColor.rgb = mix(diffuseColor.rgb, uFrameColor * (1.0 - 0.52 * sash), frame * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);

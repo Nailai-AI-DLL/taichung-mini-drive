@@ -11,7 +11,7 @@ import { bridgeLaneOffset } from '../map/bridge-profile';
 import { wayPointY } from '../map/road-index';
 import { TRAFFIC } from '../config/traffic';
 import { laneTurn, type TurnPath } from './lane-turn';
-import { EDGE_INSET, LANE_MAX, LANE_MIN } from '../config/street';
+import { markedLanes } from '../map/player-lane';
 
 /** 未給車速和車頭向量的定位預覽視為靜止的一般車。 */
 export interface TrafficPlayer {
@@ -197,13 +197,7 @@ export class Traffic {
       const start = bridgeLaneOffset(way, 0);
       return { start, width: bridgeLaneOffset(way, 1) - start, count: way.lanes };
     }
-    if (way.lanes) {
-      // 與 street.ts lanePlan 相同，緊貼對向的單行道路從共用分界往右排。
-      const start = way.oneway ? (way.ls ?? -way.width / 2 + EDGE_INSET) : 0;
-      const room = way.width / 2 - EDGE_INSET - start;
-      const count = Math.max(1, Math.min(way.lanes, Math.floor(room / LANE_MIN)));
-      return { start, width: Math.min(LANE_MAX, room / count), count };
-    }
+    if (way.lanes) return markedLanes(way);
     const start = way.oneway ? -way.width / 2 : 0;
     const room = way.width / 2 - start;
     const count = Math.max(1, Math.round(room / this.cfg.laneWidth));

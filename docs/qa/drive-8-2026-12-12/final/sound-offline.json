@@ -1,0 +1,149 @@
+{
+  "chrome": "159.0.8154.59",
+  "conditions": {
+    "renderer": "OfflineAudioContext",
+    "sampleRate": 48000,
+    "channels": 1,
+    "secondsPerClip": 1,
+    "engine": "idle, 80 km/h coasting, full throttle, air, braking, 6 m/s lateral, handbrake",
+    "impacts": "0.40 s, 2 or 12 m/s; mixed peak full throttle then W+S, handbrake, success, horn, 30 m/s car then wall",
+    "pause": "horn + cue + hit at 0.4 s, quiet at 0.425 s, measure 0.5-1.0 s",
+    "limits": "fixed inputs, not device output, speaker or listener acceptance"
+  },
+  "checks": {
+    "muted": true,
+    "noClipping": true,
+    "noResidual": true,
+    "audibleDifferences": true,
+    "impactDynamicRange": true,
+    "engineLoad": true
+  },
+  "levels": {
+    "muted": {
+      "peak": 0,
+      "rms": 0
+    },
+    "idle": {
+      "peak": 0.0410013,
+      "rms": 0.0211561
+    },
+    "fullThrottle": {
+      "peak": 0.1763256,
+      "rms": 0.0602325
+    },
+    "coast": {
+      "peak": 0.1124677,
+      "rms": 0.0337572
+    },
+    "air": {
+      "peak": 0.0551611,
+      "rms": 0.0294524
+    },
+    "brake": {
+      "peak": 0.1244726,
+      "rms": 0.0356693
+    },
+    "slide": {
+      "peak": 0.1850039,
+      "rms": 0.0478105
+    },
+    "skid": {
+      "peak": 0.1850039,
+      "rms": 0.0478105
+    },
+    "airSkid": {
+      "peak": 0.0551611,
+      "rms": 0.0294524
+    },
+    "horn": {
+      "peak": 0.193197,
+      "rms": 0.0275483
+    },
+    "car": {
+      "peak": 0.363864,
+      "rms": 0.0327097
+    },
+    "carRepeat": {
+      "peak": 0.363864,
+      "rms": 0.0327097
+    },
+    "wall": {
+      "peak": 0.2814353,
+      "rms": 0.0291054
+    },
+    "gentle": {
+      "peak": 0.1587376,
+      "rms": 0.0239593
+    },
+    "quiet": {
+      "peak": 0.4944741,
+      "rms": 0.0294975
+    },
+    "disable": {
+      "peak": 0.1626578,
+      "rms": 0.0341559
+    },
+    "resume": {
+      "peak": 0.1234401,
+      "rms": 0.020839
+    },
+    "reference": {
+      "peak": 0.0410013,
+      "rms": 0.018971
+    },
+    "mixed": {
+      "peak": 0.4934781,
+      "rms": 0.0721037
+    }
+  },
+  "differences": {
+    "rolling": {
+      "peak": 0.0635443,
+      "rms": 0.0170969
+    },
+    "braking": {
+      "peak": 0.0393142,
+      "rms": 0.0098605
+    },
+    "lateral": {
+      "peak": 0.1141826,
+      "rms": 0.0291216
+    },
+    "airborne": {
+      "peak": 0,
+      "rms": 0
+    },
+    "paused": {
+      "peak": 0,
+      "rms": 0
+    },
+    "mutedAgain": {
+      "peak": 0,
+      "rms": 0
+    },
+    "staleCue": {
+      "peak": 0,
+      "rms": 0
+    },
+    "repeatedImpact": {
+      "peak": 1e-7,
+      "rms": 0
+    },
+    "collision": {
+      "peak": 0.3588028,
+      "rms": 0.0496611
+    },
+    "gentle": {
+      "peak": 0.1536764,
+      "rms": 0.0222779
+    },
+    "wallVsCar": {
+      "peak": 0.5299849,
+      "rms": 0.0656025
+    },
+    "horn": {
+      "peak": 0.1719416,
+      "rms": 0.0353058
+    }
+  }
+}
