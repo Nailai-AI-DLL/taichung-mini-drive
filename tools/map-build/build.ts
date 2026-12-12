@@ -31,6 +31,7 @@ import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
 import { refineMarkings } from './lib/mark-refine';
 import { alignServiceWays } from './lib/service-alignments';
+import { applyCorridorTransitions } from './lib/corridor-transitions';
 import { calibrateCorridors } from './lib/corridors';
 import { bridgeProfile } from '../../src/map/bridge-profile';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
@@ -473,6 +474,9 @@ function main() {
     }
     const dir = join(ROOT, 'data/osm/derived');
     mkdirSync(dir, { recursive: true });
+    const transitions = areaName === 'range-a' ? applyCorridorTransitions(streetWays, crossings) : [];
+    stats.corridorTransitions = transitions.length;
+    writeFileSync(join(dir, `corridor-transitions-${areaName}.json`), JSON.stringify(transitions));
     writeFileSync(join(dir, `corridors-${areaName}.json`), JSON.stringify(calibrated));
   }
   const active = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name);

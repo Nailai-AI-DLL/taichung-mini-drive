@@ -5,7 +5,7 @@ import { identifyStreet } from './road-identity.mjs';
 import { hit, interval, merge } from './mesh-cuts.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fetchWorld } from '../../src/map/load.ts';
 import { buildChunk } from '../../src/world/chunks.ts';
 import { calibrateCorridors } from '../map-build/lib/corridors.ts';
@@ -87,13 +87,24 @@ const w = await fetchWorld('range-a', {
   initialTileRadius: Infinity,
 });
 assert.equal(w.tiles.loaded.size, w.tiles.available.size);
-const audit = new Map(), observations = new Map();
+const audit = new Map(), observations = new Map(), transitions = new Map();
 if (existsSync(AUDIT)) {
   const items = JSON.parse(read(AUDIT));
   assert.equal(items.length, w.json.meta.stats.corridorsCalibrated, '建圖稽核檔與圖資數量不符');
   for (const a of items) audit.set(a.osmId, a);
   // 只在記憶體中的骨架副本回復寬度，驗證連當初未通過篩選的路段也可追溯。
   const { roads, meta } = JSON.parse(read(join(GAME, 'range-a/index.json')));
+  // 局部分幅在多站校正之後處理。重播只還原記憶體中的副本，斷面量測仍使用最終圖資。
+  if (meta.stats.corridorTransitions) {
+    const changed = JSON.parse(read(join(dirname(AUDIT), 'corridor-transitions-range-a.json')));
+    assert.equal(changed.length, meta.stats.corridorTransitions);
+    for (const t of changed) {
+      const road = roads.find(r => r.osmId === t.osmId);
+      assert.deepEqual({ width:road.width, sidewalk:road.sidewalk, pts:road.pts }, t.after);
+      Object.assign(road, t.before);
+      transitions.set(t.osmId, t);
+    }
+  }
   for (const road of roads) {
     const a = audit.get(road.osmId);
     if (a && road.width === a.after.width && road.sidewalk === a.after.sidewalk)
@@ -162,7 +173,8 @@ for (const t of targets) for (const q of t.sections) {
     ways.push(id+' '+(r.name || r.kind)+' '+r.width+'+'+r.sw+' @ '+fmt(r.ap));
     const a = audit.get(+id);
     if (!a) continue;
-    assert(a.after.width === r.width && a.after.sidewalk === r.sw, '校正資料不同步 '+id);
+    const corrected = transitions.get(+id)?.before ?? { width:r.width, sidewalk:r.sw };
+    assert(a.after.width === corrected.width && a.after.sidewalk === corrected.sidewalk, '校正資料不同步 '+id);
     r.audit = {
       before: a.before, inner: a.inner, outer: a.outer, total: a.stations.length,
       local: a.stations.filter(s => s.id === t.id).length,
