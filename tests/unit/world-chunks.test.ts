@@ -273,7 +273,7 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
       const c = world.chunks.get(key)!;
       const index = new FrontageIndex(c.roads.concat(c.frontageContext ?? []), batch);
       // 相鄰兩棟的共有壁必須同時規劃。每棟仍直接擠出及計數，不常駐全圖頂點。
-      for (const { bd, plan } of planBuildings(batch, index)) {
+      for (const { bd, plan } of planBuildings(batch, index, undefined, c)) {
         const direct = new MeshBuilder({ wall: true });
         extrudeBuilding(direct, bd, plan);
         directVertices += direct.vertexCount;

@@ -17,6 +17,7 @@ import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
 import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrude';
+import { addEntryGuides } from './gen/entry-guides';
 import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
 import { addRoofProps } from './gen/roof-props';
@@ -362,6 +363,7 @@ export function decodeWorld(json: WorldJson): World {
   // 沒有任何內容的格子不保留
   for (const [k, c] of chunks)
     if (!c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
+  bindFrontageTiles(chunks.values(), size);
   return { json, roads, chunkSize: size, chunks };
 }
 
@@ -575,6 +577,70 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
 
 type Building = ChunkSrc['buildings'][number];
 
+/** 以來源格的整批建物為生命週期。只保存同一張完整圖磚內的端點關係，不依照鏡頭載入順序。 */
+export const FRONTAGE_TILE_SIZE = 1000;
+interface FrontageTile {
+  cells: ChunkSrc[];
+  corners?: Map<string, Set<ChunkSrc>>;
+}
+const frontageTiles = new WeakMap<ChunkSrc, FrontageTile>();
+
+export function bindFrontageTiles(cells: Iterable<ChunkSrc>, size: number, tileSize = FRONTAGE_TILE_SIZE) {
+  const span = Math.max(1, Math.round(tileSize / size));
+  const groups = new Map<string, FrontageTile>();
+  for (const c of cells) {
+    frontageTiles.delete(c);
+    if (!c.buildings.length) continue;
+    const key = chunkKey(Math.floor(c.cx / span), Math.floor(c.cz / span));
+    let tile = groups.get(key);
+    if (!tile) groups.set(key, tile = { cells: [] });
+    tile.cells.push(c);
+    frontageTiles.set(c, tile);
+  }
+}
+
+export function forgetFrontageTile(c: ChunkSrc) {
+  frontageTiles.delete(c);
+}
+
+function connectTileShops(c: ChunkSrc, buildings: readonly Building[], streets: FrontageIndex, elevation?: ElevationSampler) {
+  const tile = frontageTiles.get(c);
+  if (!tile || tile.cells.length < 2 || !streets.shopfronts.length) return;
+  // 首次查詢才建立候選端點。能開通的轉角必須保留直壁，圓角弧線不會參與配對。
+  if (!tile.corners) {
+    const corners = tile.corners = new Map<string, Set<ChunkSrc>>();
+    const first = new Map<string, ChunkSrc>();
+    for (const cell of tile.cells) for (const bd of cell.buildings) {
+      if (!bd.s || bd.rings.length !== 1) continue;
+      for (const [x, z] of bd.rings[0]) {
+        const k = x + ',' + z;
+        const other = first.get(k);
+        if (!other) first.set(k, cell);
+        else if (other !== cell) {
+          let owners = corners.get(k);
+          if (!owners) corners.set(k, owners = new Set([other]));
+          owners.add(cell);
+        }
+      }
+    }
+  }
+  const others = new Set<ChunkSrc>();
+  for (const f of streets.shopfronts) for (const p of [f.a, f.b]) {
+    const owners = tile.corners.get(p[0] + ',' + p[1]);
+    if (owners) for (const cell of owners) if (cell !== c) others.add(cell);
+  }
+  if (!others.size) return;
+  const neighbors: FrontageIndex[] = [];
+  for (const other of others) {
+    // 只重播可能共端的對方，沿用自己的道路、48 筆上限、建物順序和高程。省略第四參數防止遞迴。
+    const roads = other.roads.filter(r => !r.elev?.some(y => y > 0.05));
+    const index = new FrontageIndex(roads.concat(other.frontageContext ?? []), other.buildings);
+    planBuildings(other.buildings, index, elevation);
+    neighbors.push(index);
+  }
+  streets.connectNeighbors(neighbors, tile.cells.flatMap(cell => cell === c ? buildings : cell.buildings));
+}
+
 function buildingPlan(bd: Building, street?: FrontageSource) {
   const base = bd.col ?? buildingRgb(bd.id, bd.t);
   const local = !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
@@ -584,7 +650,7 @@ function buildingPlan(bd: Building, street?: FrontageSource) {
 }
 
 /** 先確定同一批的開口、高程與預算，才有足夠資訊配對共有壁。順序按建物紀錄，不以可能重複的 id 查找。 */
-export function planBuildings(buildings: readonly Building[], streets: FrontageIndex, elevation?: ElevationSampler) {
+export function planBuildings(buildings: readonly Building[], streets: FrontageIndex, elevation?: ElevationSampler, cell?: ChunkSrc) {
   const plans = buildings.map(bd => {
     const terrain = elevation && buildingElevationRange(bd.rings[0], elevation, centroid(bd.rings[0]));
     // 坡地基座高差大時不挖水平門廊，避免低側懸高與高側入口被埋住。
@@ -593,6 +659,7 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
     return { bd, terrain, plan: buildingPlan(bd, street) };
   });
   streets.connectShops();
+  if (cell) connectTileShops(cell, buildings, streets, elevation);
   return plans;
 }
 
@@ -644,7 +711,7 @@ export function buildChunk(
 
   // 1. 地面底層(renderOrder = 1, depthWrite = false):嚴格依 綠地/球場 → 水面/水道 → 人行道 → 路緣石 繪製（確保公園內湖泊如日月湖永遠浮於草坪上方）
   const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
-  const plans = streets ? planBuildings(c.buildings, streets, elevation) : [];
+  const plans = streets ? planBuildings(c.buildings, streets, elevation, c) : [];
   const gBase = new MeshBuilder();
   // 先鋪入口，公園、水面、步道與道路維持原有繪製優先序。
   if (streets) addForecourts(gBase, streets.forecourts, c.rect, Y_AREA);
@@ -692,6 +759,7 @@ export function buildChunk(
       addRibbon(gBase, line, r.width + 2 * r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
     }
   }
+  if (streets) addEntryGuides(gBase, c, streets.shopfronts, Y_SIDEWALK);
   // 路緣石:路面外側一圈淺色帶(只是顏色,沒有高度差;車子照樣能開上人行道)
   for (const r of groundRoads) for (const k of r.curbs) addRibbon(gBase, lineForGround(k), r.width + 2 * CURB_W, Y_CURB, curb, true, maxCross);
 

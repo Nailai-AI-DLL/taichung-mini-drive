@@ -5,6 +5,9 @@ import { HttpError, retryBackoffMs } from './fetch-retry';
 import type { BuildingKind } from '../config/buildings';
 import {
   chunkKey,
+  FRONTAGE_TILE_SIZE,
+  bindFrontageTiles,
+  forgetFrontageTile,
   placeWallRgb,
   sharpFlags,
   type ChunkSrc,
@@ -20,7 +23,7 @@ import {
 } from './types';
 
 /** 預設每個分區(Region Tile)邊長 1000 m(= 4 × 4 個 250 m Chunk) */
-export const DEFAULT_TILE_SIZE = 1000;
+export const DEFAULT_TILE_SIZE = FRONTAGE_TILE_SIZE;
 
 export const tileKey = (tx: number, tz: number) => `${tx}_${tz}`;
 
@@ -289,6 +292,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
     for (let cz = cz0; cz <= cz1; cz++) {
       const c = world.chunks.get(chunkKey(cx, cz));
       if (!c) continue;
+      forgetFrontageTile(c);
       c.buildings = [];
       c.street = { junctions: [], strips: [], crosswalks: [], medians: [] };
       const viaduct = c.furniture.viaduct;
@@ -421,6 +425,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
       else touched.push(key);
     }
   }
+  bindFrontageTiles(touched.map(key => world.chunks.get(key)!), size, tileSize);
   return touched;
 }
 
@@ -440,6 +445,7 @@ export function unloadWorldTile(world: World, tx: number, tz: number, tileSize =
       const c = world.chunks.get(key);
       if (!c) continue;
       affected.push(key);
+      forgetFrontageTile(c);
       c.buildings = [];
       c.street = { junctions: [], strips: [], crosswalks: [], medians: [] };
       const viaduct = c.furniture.viaduct;

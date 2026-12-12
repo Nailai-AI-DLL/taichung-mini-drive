@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const [baseline, output] = process.argv.slice(2);
+// 保留 5A 的預設 529 側。對 5B-4 基準必須明示 5B-4，且另行驗證固定樣本數。
+const [baseline, output, version = '5A'] = process.argv.slice(2);
+assert(['5A','5B-4'].includes(version));
+const expected = version === '5B-4' ? 526 : 529;
 assert(baseline && output && resolve(baseline) !== resolve(output), '請指定歷史與新圖兩個不同目錄');
 const fields = ['id','road','district','x','z','nominal','direction','category','refId','gameId',
   'refEdge','gameEdge','refFace','gameFace','refGap','gameGap','asphaltGap','edgeDiff','faceDiff','gapDiff','allSame','continuous'];
@@ -46,7 +49,7 @@ function rows(dir) {
 
 const old = rows(baseline), now = rows(output);
 const original = [...old.values()].filter(masked);
-assert.equal(original.length, 529, '歷史基準應有 529 筆同源、|建物差| > 2 m 且 |間距差| < 1 m 的中站側');
+assert.equal(original.length, expected, '歷史基準應有 ' + expected + ' 筆同源、|建物差| > 2 m 且 |間距差| < 1 m 的中站側');
 const profile = new Map(), file = join(output,'profiles.jsonl');
 if (existsSync(file)) {
   for (const line of readFileSync(file,'utf8').trim().split(/\r?\n/)) {
@@ -166,7 +169,7 @@ const laneChanges = lanes.filter(r => {
 });
 const summary = {
   method: {
-    key:'R0002 id + direction，固定原始 529 側。未入選、換棟、參照改變均不計入配對改善。',
+    key:'R0002 id + direction，固定原始 ' + expected + ' 側。未入選、換棟、參照改變均不計入配對改善。',
     masked:'同源，|faceDiff| > 2 m 且 |gapDiff| < 1 m。faceWithin2 僅指建物差回到 2 m 內。',
     delta:'新減舊，AbsDelta 為絕對誤差新減舊，正值變差。±0.01 m 內列 stable，僅為報表容差。',
     motion:'gapDelta = faceDelta - edgeDelta。jointOffset 同向部分抵銷，oppositeOffset 反向疊加。只描述幾何。',
@@ -190,4 +193,4 @@ function csv(name,list) {
 csv('space-regression',fixed);
 csv('space-narrow-changes',laneChanges);
 writeFileSync(join(output,'space-regression.json'), JSON.stringify(summary,null,2)+'\n');
-console.log('固定 529 側', summary.fixed.status, summary.fixed.threshold, '窄巷變動',laneChanges.length);
+console.log('固定 ' + expected + ' 側', summary.fixed.status, summary.fixed.threshold, '窄巷變動',laneChanges.length);

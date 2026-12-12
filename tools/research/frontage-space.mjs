@@ -1,4 +1,4 @@
-// node --import tsx tools/research/frontage-space.mjs [輸出資料夾] [地圖根目錄]
+// node --import tsx tools/research/frontage-space.mjs [輸出資料夾] [地圖根目錄] [舊 fronts.csv]
 // 量測遊戲幾何，非地籍、法規或螢幕像素。全圖含 DTM，使用遊戲預設的街道物件設定。
 // Rapier 取目標區塊所在整列與左右鄰列，排除地形自身和動態車輛。過大的跨區物件可能漏測。
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ import { buildChunk, buildFurniture, colliderMeshes, furnitureCollision } from '
 import { sunkHolesOf } from '../../src/world/surface.ts';
 import { terrainSurface } from '../../src/world/gen/terrain.ts';
 import { signedArea } from '../../src/world/gen/geom.ts';
+import { ALT_PAVERS, HOME_PAVERS, SHOP_PAVERS } from '../../src/world/gen/forecourt.ts';
 import { MeshBuilder, GLOW_CODE } from '../../src/world/gen/mesh.ts';
 import { addStreetDetails } from '../../src/world/gen/street-details.ts';
 import { setFurnitureShow, furnitureShowFromSearch, SCOOTER_SLOT } from '../../src/config/furniture.ts';
@@ -41,12 +42,14 @@ const count = {
   buildingColliderTriangles: 0, fronts: 0, bays: 0, pillars: 0, pillarFaceHit: 0,
   ownChunkRearHit: 0, ownChunkPillarHit: 0, bayRearHit: 0, soffitHit: 0, bayEnter: 0, insideSweep: 0, throughSweep: 0, behindPillars: 0, eitherSweep: 0,
   openEnds: 0, sharedWalls: 0, sharedSweep: 0, twoOpenEnds: 0,
+  entryGuides: 0, guideSweep: 0, recoveredEntries: 0, shopPanels: 0, homePaths: 0,
   horizontal: { faces: 0, clear: 0 }, vertical: { faces: 0, clear: 0 },
   scooterRows: 0, scooterSlots: 0, paintedRows: 0, paintedSlots: 0, occupiedSlots: 0,
   paintedWithModel: 0, paintedWithScooterBox: 0, byDepth: {},
 };
 const widths = [], clearance = [], depths = [], stallSizes = [];
 const sections = ['cx,cz,buildings,footprint_m2,wallSection_m2,upperSection_m2,residentialPortals,shops'];
+const entries = ['cx,cz,building,roadId,bay,x,z,centerPass,offsetM,offsetPass'];
 const fronts = ['cx,cz,building,roadId,x,z,width_m,depth_m,bays,rearHits,pillarHits,entries,insideSweep,throughSweep,behindPillars,normalX,normalZ,openStart,openEnd,sharedSweepAtEnd'];
 const parking = ['cx,cz,x,z,width_m,depth_m,blocked,colliderKind'];
 const obscured = ['cx,cz,orientation,x,y,z,nx,nz'];
@@ -88,7 +91,15 @@ function inspectShop(c, surface, f, building) {
       clearance.push(1+head);
       count.soffitHit++;
     }
-    entry += sweep(point(s,-0.7), point(s,f.depth-0.35));
+    const straight = sweep(point(s,-0.7), point(s,f.depth-0.35));
+    entry += straight;
+    const offset = f.entryOffsets?.[i] ?? 0;
+    const diverted = offset ? sweep(point(s+offset,-0.7), point(s+offset,f.depth-0.35)) : 0;
+    if (offset) count.entryGuides++;
+    count.guideSweep += diverted;
+    if (!straight) count.recoveredEntries += diverted;
+    const origin = point(s,0);
+    entries.push([c.cx,c.cz,f.id,f.roadId,i+1,round(origin.x),round(origin.z),straight,round(offset),offset?diverted:''].join(','));
   }
   // 1.70 m 高、Ø0.60 m 膠囊。內部掃掠與穿越兩端牆的掃掠是不同問題。
   const along = s => point(s,f.depth/2);
@@ -254,6 +265,14 @@ function prepare(c) {
   count.scooterRows += c.furniture.scooters.length;
   for (const r of c.furniture.scooters) count.scooterSlots += r.n;
   const m = buildChunk(c,true,w.elevation,holes,w.json.meta.bounds);
+  // 入口以單一四邊形繪製，從實際地面三角形復算住宅入口與店前鋪面片數。
+  const {index, color} = m.ground;
+  for(let i=0;i<index.length;i+=3) {
+    const at=3*index[i];
+    if (color[at]===HOME_PAVERS[0] && color[at+1]===HOME_PAVERS[1] && color[at+2]===HOME_PAVERS[2]) count.homePaths+=.5;
+    if ((color[at]===SHOP_PAVERS[0] && color[at+1]===SHOP_PAVERS[1] && color[at+2]===SHOP_PAVERS[2]) ||
+        (color[at]===ALT_PAVERS[0] && color[at+1]===ALT_PAVERS[1] && color[at+2]===ALT_PAVERS[2])) count.shopPanels+=.5;
+  }
   // 高於住宅門把 (0.81–1.34 m) 的單面裝飾，避免在未封閉的切線上計算面積。
   const section = wallSection(m.buildings,count.wallSectionHeightM), upper = wallSection(m.buildings,count.upperSectionHeightM);
   const homes = homePortals(m.buildings);
@@ -274,6 +293,44 @@ function prepare(c) {
 }
 
 // 一次只留三列碰撞網格，等鄰列都進入 Rapier broad phase 再量中間一列。
+// 固定舊門面的中點、法向、深度與開間數，保留改派牆段或已消失的樣本。
+// 原座標與法向在歷史 CSV 保留三位小數，和未捨入的當期結果分列。
+const previous = new Map(), pinned = ['cx,cz,id,x,z,bays,oldPass,pass,sameFront'];
+if (process.argv[4]) {
+  const lines = readFileSync(process.argv[4],'utf8').trim().split(/\r?\n/);
+  assert.ok(lines.shift().startsWith('cx,cz,building,roadId,x,z,width_m,depth_m,bays'));
+  for (const row of lines) {
+    const fields = row.split(',').map(Number);
+    const key = fields[0]+','+fields[1];
+    if (!previous.has(key)) previous.set(key,[]);
+    previous.get(key).push(fields);
+  }
+  count.pinned = { fronts:0,bays:0,oldPass:0,pass:0,sameFront:0,sameBays:0,sameOldPass:0,samePass:0,improved:0,worse:0 };
+}
+function replay(c,surface,shops) {
+  const key = c.cx+','+c.cz;
+  for (const [, ,id,road,x,z,width,depth,bays,,,oldPass,,,,nx,nz] of previous.get(key)??[]) {
+    const length = Math.hypot(nx,nz), ux=-nz/length, uz=nx/length;
+    const point = (s,d) => {
+      const px=x+ux*s-uz*d, pz=z+uz*s+ux*d;
+      return {x:px,y:surface.sampleY(px,pz)+.9,z:pz};
+    };
+    let pass=0;
+    for(let i=0;i<bays;i++) {
+      const s=width*((i+.5)/bays-.5);
+      pass+=sweep(point(s,-.7),point(s,depth-.35));
+    }
+    const same = shops.some(f=>f.id===id && f.roadId===road && f.bays===bays && f.depth===depth &&
+      Math.hypot((f.a[0]+f.b[0])/2-x,(f.a[1]+f.b[1])/2-z)<.01 &&
+      Math.abs(Math.hypot(f.a[0]-f.b[0],f.a[1]-f.b[1])-width)<.01 && Math.hypot(f.normal[0]-nx,f.normal[1]-nz)<.002);
+    const t=count.pinned;
+    t.fronts++; t.bays+=bays; t.oldPass+=oldPass; t.pass+=pass; t.sameFront+=Number(same);
+    if (same) { t.sameBays+=bays; t.sameOldPass+=oldPass; t.samePass+=pass; }
+    t.improved+=Math.max(0,pass-oldPass); t.worse+=Math.max(0,oldPass-pass);
+    if (!same || oldPass!==pass || pass!==bays) pinned.push([c.cx,c.cz,id,x,z,bays,oldPass,pass,Number(same)].join(','));
+  }
+  previous.delete(key);
+}
 const columns = new Map(), cache = new Map();
 for (const c of w.chunks.values()) {
   if (!columns.has(c.cx)) columns.set(c.cx,[]);
@@ -283,6 +340,7 @@ for (let cx=Math.min(...columns.keys()); cx<=Math.max(...columns.keys())+1; cx++
   cache.set(cx,(columns.get(cx)??[]).map(prepare));
   pw.world.step();
   for (const { c,surface,shops,slots,signs,bodies } of cache.get(cx-1) ?? []) {
+    if (previous.size) replay(c,surface,shops);
     for (const f of shops) inspectShop(c,surface,f,bodies[0].collider(0));
     for (const slot of slots) inspectSlot(c,surface,slot);
     for (const sign of signs) inspectSign(c,sign);
@@ -292,6 +350,7 @@ for (let cx=Math.min(...columns.keys()); cx<=Math.max(...columns.keys())+1; cx++
   if (cx%8 === 0) console.error('Chunks:',count.chunks,'fronts:',count.fronts);
 }
 pw.world.free();
+assert.equal(previous.size,0,'舊門面缺少對應區塊');
 count.footprintM2 = round(count.footprintM2);
 count.wallSectionM2 = round(count.wallSectionM2);
 count.upperSectionM2 = round(count.upperSectionM2);
@@ -302,7 +361,7 @@ count.percentilesM = { p:[0,5,50,95,100],frontWidth:quantiles(widths),rearHitDep
   headroom:quantiles(clearance),slotWidth:quantiles(stallSizes.map(s=>s.width)),slotDepth:quantiles(stallSizes.map(s=>s.depth)) };
 assert.equal(count.chunks,w.chunks.size);
 mkdirSync(out,{recursive:true});
-for (const [name,rows] of Object.entries({fronts,parking,obscured,sections})) {
+for (const [name,rows] of Object.entries({...(count.pinned?{pinned}:{}),entries,fronts,parking,obscured,sections})) {
   writeFileSync(join(out,name+'.csv'),rows.join('\n')+'\n');
 }
 const summary = JSON.stringify(count,null,2);

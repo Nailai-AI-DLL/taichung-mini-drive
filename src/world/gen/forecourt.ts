@@ -56,6 +56,7 @@ export function entryStrip(
 }
 
 export const SHOP_PAVERS: [number, number, number] = [194, 181, 166];
+export const ALT_PAVERS: [number, number, number] = [201, 190, 176];
 export const HOME_PAVERS: [number, number, number] = [188, 187, 179];
 export function addForecourts(m: MeshBuilder, entries: Forecourt[], bounds: Rect, y: number) {
   const mix = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -67,7 +68,7 @@ export function addForecourts(m: MeshBuilder, entries: Forecourt[], bounds: Rect
       m.flatPolygon(
         [mix(a, b, u), mix(left, right, u), mix(left, right, v), mix(a, b, v)],
         y,
-        shop ? (i % 2 ? [201, 190, 176] : SHOP_PAVERS) : HOME_PAVERS,
+        shop ? (i % 2 ? ALT_PAVERS : SHOP_PAVERS) : HOME_PAVERS,
       );
     }
   }

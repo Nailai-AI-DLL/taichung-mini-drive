@@ -467,7 +467,7 @@ function main() {
   }
   const alignedServices = cfg.govLanes ? alignServiceWays(streetWays, dirname(join(ROOT, cfg.govLanes)), origin, rect, crossings) : new Map<number,Set<number>>();
   if (alignedServices.size) stats.alignedServices = alignedServices.size;
-  const profiled = new Set<WorldRoad>();
+  const profiled = new Map<WorldRoad, number>();
   const innerCarriageways = new Set<number>();
   const dividedBoulevards = new Set<number>();
   if (cfg.govLanes) {
@@ -490,7 +490,7 @@ function main() {
     stats.sectionProfiles = profiles.length;
     // 同一 osmId 仍可能包含未校正的街廓。用實際物件限定沿街裁切的適用範圍。
     for (const t of profiles) for (const r of t.after) {
-      if (t.rules.some(p=>p.start[0]===r.pts[0] && p.start[1]===r.pts[1])) profiled.add(r);
+      if (t.rules.some(p=>p.start[0]===r.pts[0] && p.start[1]===r.pts[1])) profiled.set(r, t.before.width);
     }
     stats.profiledSections = profiled.size;
     writeFileSync(join(dir, `section-profiles-${areaName}.json`), JSON.stringify(profiles));
@@ -699,7 +699,7 @@ function main() {
   }
 
   {
-    applyRoadClearance(buildings, roads, govType, buildingAudit, inc, alignedServices, profiled);
+    applyRoadClearance(buildings, roads, govType, buildingAudit, inc, alignedServices, new Set(profiled.keys()));
     // 清除與河道（waterways）水體重疊的建物（如綠川南岸突出河道的灰盒，BUG-016），以 100 m 網格加速查詢
     type WwSeg = { ax: number; az: number; dx: number; dz: number; l2: number; halfW: number };
     const wwGrid = new Map<string, WwSeg[]>();
@@ -793,7 +793,7 @@ function main() {
   // ---- 一樓店面:臨大路(人行道外緣 SHOP_REACH 內)的建築,一樓畫店面(decisions/0015 第三批) ----
   const nearRoad = nearWideRoad(
     buildings.map((b) => dequantPts(b.rings[0])),
-    roads.map((r) => ({ pts: dequantPts(r.pts), width: r.width, half: r.width / 2 + r.sidewalk })),
+    roads.map((r) => ({ pts: dequantPts(r.pts), width: r.width, half: r.width / 2 + r.sidewalk, formerWidth: profiled.get(r) })),
   );
   // ---- 和隔壁相接的轉角不做圓角(0015 §10.6);用量化後的外框算,索引才和執行端一致 ----
   const touch = touchingCorners(buildings.map((b) => dequantPts(b.rings[0])));

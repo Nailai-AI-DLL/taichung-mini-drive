@@ -99,6 +99,13 @@ describe('一樓店面:臨大路判定', () => {
     const far = rect(10, 10, 0, 17);
     expect(nearWideRoad([near, far], road(12))).toEqual([true, false]);
   });
+  it('原商業路段縮至雙車道後按新路緣判斷，遠端與窄巷不外推', () => {
+    const rings = [rect(10, 10, 0, 7), rect(10, 10, 0, 10)];
+    const r = { ...road(6)[0], formerWidth: 12 };
+    expect(nearWideRoad(rings,[r])).toEqual([true,false]);
+    expect(nearWideRoad(rings,[{...r, width:5}])).toEqual([false,false]);
+    expect(nearWideRoad(rings,[{...r, formerWidth:7}])).toEqual([false,false]);
+  });
   it('窄路(< SHOP_ROAD_MIN)旁不畫店面', () => {
     expect(nearWideRoad([rect(10, 10, 0, 7)], road(6))).toEqual([false]);
   });

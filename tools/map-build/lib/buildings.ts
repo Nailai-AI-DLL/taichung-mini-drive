@@ -112,11 +112,13 @@ const NOT_SHOP_AMENITY = new Set([
  * 一樓店面判定:建築外框任一頂點離「路面寬 ≥ SHOP_ROAD_MIN 的道路」的人行道外緣 ≤ SHOP_REACH(decisions/0015 第三批)。
  * roads 的 half = 路面半寬 + 單側人行道寬;回傳每棟建築是否臨大路。用 50 m 格網索引道路線段。
  */
-export function nearWideRoad(rings: Pt[][], roads: { pts: Pt[]; width: number; half: number }[]): boolean[] {
+export function nearWideRoad(rings: Pt[][], roads: { pts: Pt[]; width: number; half: number; formerWidth?: number }[]): boolean[] {
   const CELL = 50;
   const grid = new Map<string, { a: Pt; b: Pt; half: number }[]>();
   for (const r of roads) {
-    if (r.width < SHOP_ROAD_MIN) continue;
+    // 變寬道路原屬沿街商業候選，校正為 6–7 m 雙車道後仍容許騎樓。
+    // 只沿用分類，距離一律以校正後的實際路緣重算。窄巷及未校正段仍遵守原門檻。
+    if (r.width < SHOP_ROAD_MIN && !(r.width >= 6 && (r.formerWidth ?? 0) >= SHOP_ROAD_MIN)) continue;
     for (let i = 0; i + 1 < r.pts.length; i++) {
       const a = r.pts[i], b = r.pts[i + 1];
       const pad = r.half + SHOP_REACH;
