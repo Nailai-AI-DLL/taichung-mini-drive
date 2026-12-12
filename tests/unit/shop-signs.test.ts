@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { GLOW_CODE, MeshBuilder } from '../../src/world/gen/mesh';
+import { shopBrightness } from '../../src/world/gen/night-shops';
 import { ATLAS_SIZE, SHOPS, addShopHeaders, shopId, signFace, signRect } from '../../src/world/gen/shop-signs';
 
 it('直橫兩套字圖的內容完整且沒有疊格', () => {
@@ -37,4 +38,39 @@ it('橫招跟隨一樓高度，同牆直招優先，忽略背向的店名', () =
   const b = signRect(shopId([3,0],4), true);
   expect(-1-m.wall![0]).toBeCloseTo((b.x+5)/ATLAS_SIZE);
   expect(m.wall![2]).toBeCloseTo(1-(b.y+b.h-5)/ATLAS_SIZE);
+});
+
+it('斜街寬窄 1–5 個開間各一面，依柱距置中且不拉伸圖集，對應實際店格夜間亮度', () => {
+  for (const [width, bays] of [[2.55, 1], [6.298, 2], [10.253, 3], [16.07, 4], [22.108, 5], [28, 5]]) {
+    const m = new MeshBuilder({wall:true});
+    const pitch = width / bays, code = 123;
+    addShopHeaders(m, [{ id: 12, code, a: [0, 0], b: [0.6 * width, 0.8 * width],
+      normal: [0.8, -0.6], depth: 1.05, bays, baseY: -10 }], []);
+    expect(m.vertexCount).toBe(bays * 4);
+    expect(m.idx).toHaveLength(bays * 6);
+    const along = (i: number) => m.pos[i] * 0.6 + m.pos[i + 2] * 0.8;
+    for (let bay = 0; bay < bays; bay++) {
+      const i = 12 * bay, left = along(i + 3), right = along(i);
+      expect(left - pitch * bay).toBeGreaterThanOrEqual(0.30 - 1e-6);
+      expect(pitch * (bay + 1) - right).toBeGreaterThanOrEqual(0.30 - 1e-6);
+      expect((left + right) / 2).toBeCloseTo(pitch * (bay + 0.5));
+      expect(m.pos[i] * 0.8 - m.pos[i + 2] * 0.6).toBeCloseTo(0.025);
+      const low = m.pos[i + 1] + 10, high = m.pos[i + 7] + 10;
+      expect(low).toBeGreaterThanOrEqual(2.35 - 1e-6);
+      expect(high).toBeLessThanOrEqual(2.99 + 1e-6);
+      expect((right - left) / (high - low)).toBeCloseTo(502 / 118, 6);
+      expect(m.col[i]).toBe(Math.round(255 * shopBrightness(code, bay)));
+    }
+  }
+});
+
+it('直招在字面外但仍在本開間時配對，鄰格不借用其店名', () => {
+  const m = new MeshBuilder({wall:true});
+  addShopHeaders(m, [{id:12, code:123, a:[0,0], b:[11,0], depth:1.75, bays:2, normal:[0,-1], baseY:0}],
+    [{p:[0.5,0],a:-Math.PI/2,c:4}, {p:[6,0],a:-Math.PI/2,c:1}]);
+  for (const [i, title] of [[0,shopId([0.5,0],4)], [12,shopId([6,0],1)]]) {
+    const rect = signRect(title, true);
+    expect(-1 - m.wall![i]).toBeCloseTo((rect.x + 5) / ATLAS_SIZE);
+    expect(m.wall![i + 2]).toBeCloseTo(1 - (rect.y + rect.h - 5) / ATLAS_SIZE);
+  }
 });

@@ -1,6 +1,7 @@
 // 建築擠出:圓角、外牆、屋頂、女兒牆。建置端與執行端共用。
 import { signedArea, type Pt } from './geom';
 import { CODE_SHOP, packBuildingCode, type MeshBuilder } from './mesh';
+import { facadeCode } from './facade';
 import { addFrontage, SHOP_HEAD, type Frontage, type FrontageSource } from './frontage';
 import { FLOOR_HEIGHT, KIND } from '../../config/buildings';
 
@@ -141,6 +142,8 @@ export function extrudePrepared(mb: MeshBuilder, walls: ReturnType<typeof prepar
   for (const r of rings) {
     // 只有確認臨街的牆段保留店招，中庭不畫沿街店面。廟宇的柱廊維持原本代碼。
     mb.code = (front || r !== ring) && code % CODE_SHOP !== KIND.Temple ? code & ~CODE_SHOP : code;
+    // 牆頂延伸至女兒牆時只讓完整樓層開窗，維持共用頂點及碰撞網格。
+    if (inner && !split) mb.code = facadeCode(mb.code, height, false);
     addWalls(mb, r, 0, split ? fullTop : top, rgb, r === ring ? front : undefined, code);
     mb.code = code;
     if (split) {

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import { shopAtlas } from './shop-atlas';
+import { FACADE_STRIDE, STREET_FACE } from '../world/gen/facade';
 import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
@@ -77,6 +78,12 @@ export const FRAGMENT = /* glsl */ `
       winW = st.x - 0.32;
       winZ = 0.63;
     }
+    // 一個實體開間對應整數組窗。窗牆比仍採地區和原有用途設定。
+    if (vFacade.y > 0.5) {
+      float pitch = uPillarGap / max(1.0, floor(uPillarGap / st.x + 0.5));
+      winW *= pitch / st.x;
+      st.x = pitch;
+    }
     float col = floor(u / st.x);
     float fu = u - col * st.x;
     float m = (st.x - winW) * 0.5;
@@ -92,6 +99,12 @@ export const FRAGMENT = /* glsl */ `
     float iY = smoothstep(winZ + fw - wy, winZ + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
     float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
     inner = fw > 0.0 ? inner : glass;
+    // 住宅寬窗加直框，遠處縮至一像素前淡出。框線一併遮住夜間透光。
+    if (vFacade.y > 0.5 && kind == ${KIND.House} && fw > 0.0 && st.x > 3.0) {
+      float jamb = abs(fu - 0.5 * st.x);
+      float divider = 1.0 - smoothstep(0.032 - wu, 0.032 + wu, jamb);
+      inner *= 1.0 - divider * (1.0 - smoothstep(0.045, 0.14, wu));
+    }
     float frame = max(glass - inner, 0.0);
     float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     tone = mix(mix(uToneMin, uToneMax, tone), 0.5 * (uToneMin + uToneMax), max(blurU, blurY));
@@ -195,10 +208,19 @@ export const FRAGMENT = /* glsl */ `
     float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
     bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
 
-    glass *= aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
-    frame *= aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
-    inner *= aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
-    sill *= sillOn * aboveGround * (1.0 - isPlain) * (1.0 - shop * step(y, uFloor));
+    float windows = aboveGround * (1.0 - isPlain) * (1.0 - max(shop, vFacade.y) * step(y, uFloor));
+    if (vFacade.x > 0.5 && fl >= vFacade.x) windows = 0.0;
+    glass *= windows;
+    frame *= windows;
+    inner *= windows;
+    sill *= sillOn * windows;
+    if (isPlain > 0.5 && glow < 0.5 && u < -0.75 && u > -2.75 && y >= 0.0) {
+      float panel = abs(fract((-1.0 - u) * 2.0 + 0.5) - 0.5);
+      float rail = 1.0 - smoothstep(0.016 - 2.0 * wu, 0.016 + 2.0 * wu, panel);
+      float rib = 1.0 - smoothstep(0.006 - wy, 0.006 + wy, abs(mod(y, 0.095) - 0.0475));
+      diffuseColor.rgb *= 1.0 - 0.33 * rail * (1.0 - smoothstep(0.01, 0.04, wu))
+        - 0.16 * rib * (1.0 - smoothstep(0.012, 0.04, wy));
+    }
 
     // 遠處整體再淡一點,避免平均色讓遠景發灰
     float fade = 1.0 - 0.5 * smoothstep(0.3, 1.0, wy);
@@ -273,13 +295,19 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
       ...NIGHT_UNIFORMS,
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vWall;\nvarying float vBandY;\nvarying float vUp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall.xy;\nvBandY = aWall.z;\nvUp = normal.y;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vWall;\nvarying vec2 vFacade;\nvarying float vBandY;\nvarying float vUp;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float meta = floor(aWall.y / ${FACADE_STRIDE}.0);
+        vWall = vec2(aWall.x, mod(aWall.y, ${FACADE_STRIDE}.0));
+        vFacade = vec2(mod(meta, ${STREET_FACE}.0), step(${STREET_FACE}.0, meta));
+        vBandY = aWall.z;
+        vUp = normal.y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         varying vec2 vWall;
+        varying vec2 vFacade;
         varying float vBandY;
         varying float vUp;
         uniform sampler2D uShopSigns;

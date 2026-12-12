@@ -1,6 +1,7 @@
 // 臨街一樓。只使用現有建築投影、路幅、人行道及用途。以下開口、柱距和材料為美術推估，
 // 不從地圖空白推定地籍，也不向道路或人行道擴張碰撞外框。
 import { FLOOR_HEIGHT, KIND, SHOP_PILLAR_GAP, SHOP_PILLAR_W } from '../../config/buildings';
+import { DOOR_FRAME, JAMB, facadeCode, frontageBays, garagePanels, vestibuleWidth } from './facade';
 import { entryStrip, type Forecourt } from './forecourt';
 import { shopBrightness } from './night-shops';
 import { pointInPolygon, type Pt } from './geom';
@@ -73,7 +74,6 @@ const SHALLOW = 1.55; // 方柱後淨深 1.21 m，保留與 1.75 m 深騎樓的�
 /** 每 250 m 格只為有限數量的近街開口增加三角形，保留原本合併的建築材質與 draw call。 */
 export const FRONTAGE_LIMIT = 48;
 const CELL = 32;
-const JAMB = 0.24;
 const PLAIN = packBuildingCode(KIND.Low, false, 0);
 const key = (x: number, z: number) => x * 65536 + z;
 
@@ -356,8 +356,8 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
     mb.tri(p, p + 1, p + 2); mb.tri(p, p + 2, p + 3);
   }
   // 上層留在原始牆線，招牌帶與真實開口柱距一致。
-  const pitch = f.bays * SHOP_PILLAR_GAP;
-  wallFace(0, 0, width, 0, head, top, wall, code, 0, f.shop ? pitch : width);
+  const pitch = frontageBays(width, f) * SHOP_PILLAR_GAP;
+  wallFace(0, 0, width, 0, head, top, wall, facadeCode(code, top, true), 0, pitch);
   wallFace(0, 0, JAMB, 0, 0, head, light);
   const end = width - JAMB;
   wallFace(end, 0, width, 0, 0, head, light);
@@ -395,11 +395,13 @@ export function addFrontage(mb: MeshBuilder, r: Pt[], f: Frontage, top: number, 
   } else {
     // 透天一樓以窄玄關、門楣氣窗及寬金屬門分隔。保留住宅身分，不掛店招。
     const { seed } = unpackBuildingCode(code);
-    const door = JAMB + Math.min(1.12, width * 0.35);
+    const door = JAMB + vestibuleWidth(width);
     wallFace(JAMB, depth, door, depth, 0, head - 0.38, seed % 2 ? [96, 91, 81] : [79, 96, 98]);
     wallFace(JAMB, depth, door, depth, head - 0.38, head, [128, 158, 165]);
-    wallFace(door, depth, door + 0.12, depth, 0, head, wall);
-    wallFace(door + 0.12, depth, end, depth, 0, head, seed % 3 ? [148, 153, 151] : [136, 140, 145]);
+    wallFace(door, depth, door + DOOR_FRAME, depth, 0, head, wall);
+    // 無窗門板用 -1 到 -2.5 表示 0 到 3 片。避免增加三角形或與騎樓漏光共用區間。
+    wallFace(door + DOOR_FRAME, depth, end, depth, 0, head,
+      seed % 3 ? [148, 153, 151] : [136, 140, 145], PLAIN, -1, -1 - garagePanels(width) / 2);
     wallFace(door - 0.18, depth - 0.03, door - 0.12, depth - 0.03, 0.81, 1.34, [212, 211, 188]);
   }
   mb.code = PLAIN;
