@@ -467,6 +467,7 @@ function main() {
   }
   const alignedServices = cfg.govLanes ? alignServiceWays(streetWays, dirname(join(ROOT, cfg.govLanes)), origin, rect, crossings) : new Map<number,Set<number>>();
   if (alignedServices.size) stats.alignedServices = alignedServices.size;
+  const profiled = new Set<WorldRoad>();
   const innerCarriageways = new Set<number>();
   const dividedBoulevards = new Set<number>();
   if (cfg.govLanes) {
@@ -487,6 +488,11 @@ function main() {
     const laneFits = calibrateLaneProportions(roads, dirname(join(ROOT, cfg.govLanes)), origin, rect, laneExclusions);
     const profiles = areaName === 'range-a' ? applySectionProfiles(roads, streetWays, crossings, [...mixedStreets, ...setbackProfiles], laneExclusions) : [];
     stats.sectionProfiles = profiles.length;
+    // 同一 osmId 仍可能包含未校正的街廓。用實際物件限定沿街裁切的適用範圍。
+    for (const t of profiles) for (const r of t.after) {
+      if (t.rules.some(p=>p.start[0]===r.pts[0] && p.start[1]===r.pts[1])) profiled.add(r);
+    }
+    stats.profiledSections = profiled.size;
     writeFileSync(join(dir, `section-profiles-${areaName}.json`), JSON.stringify(profiles));
     stats.laneProportionsCalibrated = laneFits.length;
     writeFileSync(join(dir, `lane-proportions-${areaName}.json`), JSON.stringify(laneFits));
@@ -693,7 +699,7 @@ function main() {
   }
 
   {
-    applyRoadClearance(buildings, roads, govType, buildingAudit, inc, alignedServices);
+    applyRoadClearance(buildings, roads, govType, buildingAudit, inc, alignedServices, profiled);
     // 清除與河道（waterways）水體重疊的建物（如綠川南岸突出河道的灰盒，BUG-016），以 100 m 網格加速查詢
     type WwSeg = { ax: number; az: number; dx: number; dz: number; l2: number; halfW: number };
     const wwGrid = new Map<string, WwSeg[]>();

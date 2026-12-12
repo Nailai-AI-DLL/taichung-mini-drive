@@ -52,11 +52,13 @@ export function applyRoadClearance(
   buildings: WorldBuilding[], roads: WorldRoad[], govType: Map<number, string>,
   audit: BuildingAudit, inc: (key: string, amount?: number) => void,
   alignedServices?: ReadonlyMap<number, ReadonlySet<number>>,
+  profiled?: ReadonlySet<WorldRoad>,
 ) {
   const res = clearBuildingsOffRoads(
     buildings.map((b) => cleanRing(decode(b.rings[0]))),
     roads.map((r) => ({
       id: r.osmId, pts: decode(r.pts), width: r.width, sidewalk: r.sidewalk, highway: r.highway,
+      profiled: profiled?.has(r) && !r.layer,
       surveyed: alignedServices?.get(r.osmId),
       reserved: !isInterchangeRampEnabled(r.highway, r.name),
       elev: r.elev?.map((y) => y / QUANT),

@@ -13,6 +13,8 @@ export interface ClearRoad {
   pts: Pt[];
   width: number;
   sidewalk?: number;
+  /** 實際通過分段校正的地面道路。 */
+  profiled?: boolean;
   highway: string;
   bridge?: boolean;
   /** 已配對市府路軸的地面巷道段，允許局部避讓，保留其他穿樓通道。 */
@@ -44,6 +46,7 @@ interface Segment {
   service: boolean;
   surveyed?: boolean;
   capsule?: Pt[];
+  frontage?: Segment;
   lowerDeck: number;
   reserved?: boolean;
   raised: boolean;
@@ -126,6 +129,11 @@ function candidates(roads: ClearRoad[]) {
       // 保守取兩端低點，底板另留 1 m 給橋軸與建築基準面的局部地形差。無高程的一律不豁免。
       const lowerDeck = Math.min(road.elev?.[i - 1] ?? 0, road.elev?.[i] ?? 0) - ELEVATED_ROAD_CFG.slabDepth - 1;
       const seg: Segment = { a, b, radius, raised: !!road.bridge || !!road.elev, service: road.highway === 'service', surveyed: road.surveyed?.has(i-1), id: road.id, lowerDeck, reserved: road.reserved };
+      // 有完整步道的校正街廓：市府建物外緣僅需再留 16 cm 給格網捨入。
+      // 即使量化到最近的 0.1 m 格點，仍保留至少 8 cm 淨距。兩個端帽快取分開。
+      if (road.profiled && (road.sidewalk ?? 0) >= 1.5 && !seg.service && !seg.reserved && !seg.raised) {
+        seg.frontage = { ...seg, radius: radius - ROAD_CLEAR_MARGIN + 0.16 };
+      }
       visit(Math.min(a[0], b[0]) - radius, Math.min(a[1], b[1]) - radius,
         Math.max(a[0], b[0]) + radius, Math.max(a[1], b[1]) + radius, (key) => {
           let group = grid.get(key);
@@ -227,7 +235,8 @@ export function clearBuildingsOffRoads(
     const result: ClearResult = { ring, holes, extra: [], status: 'ok' };
     const hits: Segment[] = [];
     let throughService = false, through = false;
-    for (const s of nearby(ring)) {
+    for (const segment of nearby(ring)) {
+      const s = surveyedBuildings[i] && segment.frontage ? segment.frontage : segment;
       const hit = contact(s, source);
       if (!hit) continue;
       if (s.lowerDeck > (tops[i] ?? Infinity)) {

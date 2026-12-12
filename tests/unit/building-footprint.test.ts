@@ -119,3 +119,21 @@ describe('市府建物擦角避讓', () => {
     }
   });
 });
+
+it('分段校正的完整步道保留市府外牆與內院，量化後仍不侵入人行道', () => {
+  const edge = { ...road, profiled: true, sidewalk: 1.5 };
+  const ring = box(0,4,10,16), courtyard = box(2,6,8,12);
+  const near = box(12,4.7,16,14);
+  const [a,b,c,d] = clearBuildingsOffRoads([ring,ring,near,near],[edge],[[courtyard],[courtyard]],[],[true,false,true,false]);
+  expect(Math.min(...a.ring.map(p=>p[1]))).toBeCloseTo(4.7);
+  expect(netArea([a.ring,...a.holes])).toBeCloseTo(netArea([b.ring,...b.holes])+1);
+  expect(a.holes).toHaveLength(1);
+  expect(validFootprint([a.ring,...a.holes])).toBe(true);
+  expect(c.status).toBe('ok');
+  expect(d.status).toBe('clipped');
+  for (const change of [{profiled:false},{bridge:true},{reserved:true},{highway:'service'},{sidewalk:1},{sidewalk:0}]) {
+    const other={...edge,...change};
+    const [r]=clearBuildingsOffRoads([box(0,2,10,14)],[other],[],[],[true]);
+    expect(Math.min(...r.ring.map(p=>p[1]))).toBeCloseTo(3+other.sidewalk+0.3);
+  }
+});
