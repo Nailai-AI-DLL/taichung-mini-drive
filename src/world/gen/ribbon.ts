@@ -7,7 +7,7 @@ import type { MeshBuilder } from './mesh';
  * 圓形端蓋讓路口的接縫自然填滿;重疊的路面同色同高,不會產生可見的閃爍。
  * maxCrossStep > 0 時,寬度大於 maxCrossStep 的大馬路會做橫向細分,確保寬路面平順貼合 3D 地形曲面而不被地形刺穿。
  */
-export function addRibbon(mb: MeshBuilder, line: Pt[], width: number, y: number, rgb: [number, number, number], caps = true, maxCrossStep = 0) {
+export function addRibbon(mb: MeshBuilder, line: Pt[], width: number, y: number, rgb: [number, number, number], caps: boolean | readonly [boolean, boolean] = true, maxCrossStep = 0) {
   const n = line.length;
   if (n < 2) return;
   const h = width / 2;
@@ -69,10 +69,10 @@ export function addRibbon(mb: MeshBuilder, line: Pt[], width: number, y: number,
       prevRow = curRow;
     }
   }
-  if (caps) {
+  if (caps === true || (caps && caps[0]))
     addDisc(mb, line[0], h, y, rgb, 14, maxCrossStep);
+  if (caps === true || (caps && caps[1]))
     addDisc(mb, line[n - 1], h, y, rgb, 14, maxCrossStep);
-  }
 }
 
 export function addDisc(mb: MeshBuilder, c: Pt, r: number, y: number, rgb: [number, number, number], segments = 14, maxRadialStep = 0) {

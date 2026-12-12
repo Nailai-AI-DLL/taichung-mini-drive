@@ -164,8 +164,7 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
         return tile;
       };
 
-      const world = decodeWorld(indexJson);
-      world.elevation = elevation;
+      const world = decodeWorld(indexJson, elevation);
       world.tiles = { area, tileSize, available, loaded, fetchTile };
 
       const initRadius = opts.initialTileRadius ?? 1500;
@@ -207,7 +206,5 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
   ]);
   opts.onStatus?.('解析地圖資料…');
   validateWorld(json, area, url);
-  const world = decodeWorld(json);
-  world.elevation = elevation;
-  return world;
+  return decodeWorld(json, elevation);
 }

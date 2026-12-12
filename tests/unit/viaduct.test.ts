@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buildViaduct, chainLines } from '../../tools/map-build/lib/rail';
-import { addStation, addViaduct, viaductCollision, viaductSpans } from '../../src/world/gen/viaduct';
+import { addStation, addViaduct, fitViaductPier, viaductCollision, viaductSpans } from '../../src/world/gen/viaduct';
+import { clearBox } from '../../src/world/gen/frontage';
+import { pointInPolygon } from '../../src/world/gen/geom';
+import { RoadIndex } from '../../src/map/road-index';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import { VIADUCT } from '../../src/config/viaduct';
 import { decodeWorld } from '../../src/world/chunks';
@@ -139,9 +142,46 @@ describe('高架橋(遊戲端)', () => {
       stations += f.stations.length;
       len += f.spans.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
     }
+    const frames = [...world.chunks.values()].flatMap(c=>c.furniture.viaduct?.piers.filter(p=>p.portalHalf) ?? []);
+    expect(frames).toHaveLength(4);
+    const near = [...world.chunks.values()].filter(c=>c.cx>=13 && c.cx<=15 && c.cz>=-4 && c.cz<=-2);
+    const roads = new RoadIndex(world.roads);
+    for (const p of frames) {
+      const boxes = viaductCollision({spans:[], stations:[], piers:[p]});
+      expect(boxes).toHaveLength(2);
+      for (const {x,z,hx,hz,a} of boxes) {
+        expect(Math.hypot(x-p.p[0], z-p.p[1])).toBeCloseTo(p.portalHalf!);
+        const u = Math.cos(a), t = Math.sin(a);
+        for (const r of roads.near(x,z,20)) {
+          const cos = Math.abs(r.dirX*u+r.dirZ*t);
+          expect(r.distance-r.way.width/2).toBeGreaterThan(hz*cos+hx*Math.sqrt(Math.max(0,1-cos*cos)));
+        }
+        const blocked = near.some(c=>c.buildings.some(b=>pointInPolygon([x,z], b.rings[0]) ||
+          !clearBox(b.rings,[x,z],u,t,-hx,hx,-hz,hz)));
+        expect(blocked).toBe(false);
+      }
+    }
     expect(piers).toBe(v.piers.length / 3);
     expect(stations).toBe(12);
     expect(len).toBeGreaterThan(10000);
     expect(len).toBeLessThan(13000);
   }, 30000);
+});
+
+describe('捷運柱局部淨空', () => {
+  it('只有 2 m 里程處有縫隙時優先選擇可完整落柱的位置', () => {
+    const roads = [
+      ...lanes.map(r => ({ ...r, width: 18.4 })),
+      ...[-4, 0, 4, 8, -8, 12, -12].map(x => ({pts: [[x, -20], [x, 20]] as Pt[], width: 1.8})),
+    ];
+    const pier = fitViaductPier({p: [0, 0], a: 0}, roads, [[[-1, 0], [3, 0]]], []);
+    expect(pier.p[0]).toBeCloseTo(2);
+    expect(pier.warning).toBeFalsy();
+  });
+  it('沒有足夠寬度時保留警示，且柱心留在兩幅之間', () => {
+    const roads = lanes.map(r => ({ ...r, width: 19.8 }));
+    const pier = fitViaductPier({p: [0, 0.9], a: 0}, roads, [[[-20, 0], [20, 0]]], []);
+    expect(pier.warning).toBe(true);
+    expect(pier.p[1]).toBeCloseTo(0);
+  });
 });

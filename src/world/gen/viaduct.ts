@@ -16,6 +16,8 @@ export interface ViaductSrc {
     extension?: number;
     /** 分隔島過窄，柱腳朝來車面加警示帶 */
     warning?: boolean;
+    /** 門架兩柱至軌道支撐中心的距離 */
+    portalHalf?: number;
   }[];
   /** bridges = 空橋 [站體端, 建築端](decisions/0033) */
   stations: { name: string; p: Pt; a: number; bridges?: [Pt, Pt][] }[];
@@ -33,7 +35,19 @@ export function viaductSpans(line: Pt[], maxLen = VIADUCT.spanLen): [Pt, Pt][] {
 }
 
 type Pier = ViaductSrc['piers'][number];
-type PierRoad = { pts: Pt[]; width: number; elev?: number[] };
+type PierRoad = { osmId?: number; pts: Pt[]; width: number; elev?: number[] };
+
+// 文心路四段兩個內側車道之間不足 1.4 m。這四個支撐位置已核對兩側步道與建物。
+// 數值為遊戲中的跨距配置，以原圖支點辨識。路軸或道路空間變動時退回原檢查。
+const portals = new Map([
+  ['3699.1,-532.7', 17.5], ['3669.8,-539.3', 17], ['3639.7,-543.1', 17.5], ['3609.9,-546.6', 16],
+]);
+export function pierFeet(pier: Pier): Pt[] {
+  if (!pier.portalHalf) return [pier.p];
+  return [-pier.portalHalf, pier.portalHalf].map(t => [
+    pier.p[0] - t * Math.sin(pier.a), pier.p[1] + t * Math.cos(pier.a),
+  ]);
+}
 
 /**
  * 舊圖的平行道路只檢查兩側中線，柱身會跨入車行空間。
@@ -70,33 +84,50 @@ export function fitViaductPier(
     return min;
   };
   const ux = Math.cos(pier.a), uz = Math.sin(pier.a);
-  let best = pier, score = margin(x, z, ux, uz);
+  let best = pier, score = margin(x, z, ux, uz), clear = false;
   if (score >= 0) return best;
   const close = neighbors.filter((p) => p !== pier && Math.hypot(p.p[0] - x, p.p[1] - z) < reach + cfg.stationPierSpacing);
   // 局部軌道的真實方向決定柱盒朝向與最大橫移，不能把原圖已偏移的柱心再當軌道軸。
+  // 對進入車道的柱腳，在原本 4 m 搜尋間距之間也取樣。優先解開侵入，再減少平移與偏心。
+  const shifts = new Set<number>(cfg.pierShift);
+  for (const s of cfg.pierShift) if (s) shifts.add(s - 2 * Math.sign(s));
   for (const [a, b] of spans) {
     const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
     if (len < 1e-4) continue;
     const vx = dx / len, vz = dz / len;
-    for (const s of cfg.pierShift) {
+    for (const s of shifts) {
       const u = (x + s * ux - a[0]) * vx + (z + s * uz - a[1]) * vz;
       if (u < 0 || u > len) continue;
       const qx = a[0] + u * vx, qz = a[1] + u * vz;
       if (Math.hypot(qx - x - s * ux, qz - z - s * uz) > cfg.pierSideMax + 1) continue;
       const maxSide = cfg.pierSideMax + cfg.capHalf[0];
-      for (let offset = -Math.floor(maxSide * 4) / 4; offset <= maxSide; offset += 0.25) {
+      const limit = Math.floor(maxSide * 10);
+      for (let k = -limit; k <= limit; k++) {
+        const offset = k / 10;
         const px = qx - offset * vz, pz = qz + offset * vx;
         const extension = -Math.sign(offset) * Math.max(0, Math.abs(offset) - cfg.pierSideMax);
         const clearance = margin(px, pz, vx, vz);
         const cost = Math.hypot(px - x, pz - z) * 0.02 + Math.abs(extension) * 0.05;
-        const value = Math.min(clearance, cfg.pierClear) - cost;
-        if (value <= score || close.some(({ p }) => Math.hypot(p[0] - px, p[1] - pz) < cfg.stationPierSpacing * 0.6)) continue;
+        // 不讓移動成本把可容納整柱的方案排到侵入車道的候選之後。
+        const fits = clearance >= 0;
+        if (clear && !fits) continue;
+        const value = Math.min(clearance, cfg.pierClear) - cost * (fits ? 1 : 0.1);
+        if ((clear === fits && value <= score) || close.some(({ p }) => Math.hypot(p[0] - px, p[1] - pz) < cfg.stationPierSpacing * 0.6)) continue;
         best = { p: [px, pz], a: Math.atan2(vz, vx), extension };
         score = value;
+        clear = fits;
       }
     }
   }
-  if (margin(...best.p, Math.cos(best.a), Math.sin(best.a)) < 0) return { ...best, warning: true };
+  if (margin(...best.p, Math.cos(best.a), Math.sin(best.a)) < 0) {
+    const portalHalf = portals.get(pier.p.join(','));
+    if (portalHalf && [902150204, 902150213].every(id => nearRoads.some(r=>r.osmId===id))) {
+      const portal = { ...best, portalHalf };
+      if (pierFeet(portal).every(([x,z]) => margin(x,z,Math.cos(best.a),Math.sin(best.a)) >= cfg.pierClear))
+        return portal;
+    }
+    return { ...best, warning: true };
+  }
   return best;
 }
 
@@ -200,12 +231,35 @@ export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT, overhe
   }
   for (const p of v.piers) {
     const d: Pt = [Math.cos(p.a), Math.sin(p.a)];
-    addBox(mb, p.p, d, cfg.pierHalf[0], cfg.pierHalf[1], 0, cfg.deckY - cfg.capH, pier, false);
+    for (const foot of pierFeet(p))
+      addBox(mb, foot, d, cfg.pierHalf[0], cfg.pierHalf[1], 0, cfg.deckY - cfg.capH, pier, false);
+    if (p.portalHalf) {
+      // 分段橫梁跟隨地形，兩端恰好接上柱心，中央支承沿軌道的橋板。
+      const n: Pt = [-d[1], d[0]];
+      const at = (t: number): Pt => [p.p[0] + n[0]*t, p.p[1] + n[1]*t];
+      for (const sign of [-1, 1]) {
+        addBox(mb, at(sign*p.portalHalf/2), n, p.portalHalf/2+0.04, cfg.capHalf[1], cfg.deckY-cfg.capH, cfg.deckY, pier);
+        addBox(mb, at(sign*p.portalHalf), n, 1.1, cfg.capHalf[1]+0.1, cfg.deckY-cfg.capH-0.25, cfg.deckY, pier);
+      }
+      continue;
+    }
     if (p.warning) {
       const stripe = [hexToRgb('#F8C33C'), hexToRgb('#292F32')];
       for (const side of [-1, 1]) {
         const x = p.p[0] + side * d[0] * (cfg.pierHalf[0] + 0.005);
         const z = p.p[1] + side * d[1] * (cfg.pierHalf[0] + 0.005);
+        // 過窄分隔帶的柱前導引使用實際柱寬，兩向各三個折角。只畫油漆，實體柱盒不改。
+        // 與柱面放在同一個會隨地形貼地的 mesh，避免橋下陰影掩掉柱腳。
+        const tip = (along: number, across: number): Pt => [
+          x + side * d[0] * along - d[1] * across,
+          z + side * d[1] * along + d[0] * across,
+        ];
+        for (let j = 0; j < 3; j++) {
+          const near = 0.28 + j * 0.87, w = cfg.pierHalf[1] * (0.97 - j * 0.23);
+          for (const edge of [-w, w])
+            mb.flatPolygon([tip(near, edge), tip(near + 0.38, 0), tip(near + 0.56, 0), tip(near + 0.18, edge)],
+              0.058, stripe[0]);
+        }
         const corner = (s: number, y: number): [number, number, number] =>
           [x - s * d[1] * cfg.pierHalf[1], y, z + s * d[0] * cfg.pierHalf[1]];
         for (let k = 0; k < 5; k++) {
@@ -225,5 +279,7 @@ export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT, overhe
 
 /** 墩柱的碰撞:每根一個長方體(橋面、車站在車子上方,不做碰撞) */
 export function viaductCollision(v: ViaductSrc, cfg = VIADUCT): FurnitureCollision['boxes'] {
-  return v.piers.map((p) => ({ x: p.p[0], z: p.p[1], a: p.a, hx: cfg.pierHalf[0], hz: cfg.pierHalf[1], h: cfg.pierHitH }));
+  return v.piers.flatMap(p => pierFeet(p).map(([x,z]) => ({
+    x, z, a: p.a, hx: cfg.pierHalf[0], hz: cfg.pierHalf[1], h: cfg.pierHitH,
+  })));
 }

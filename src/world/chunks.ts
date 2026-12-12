@@ -4,6 +4,7 @@ import { districtFacade } from './gen/district';
 import { addShopHeaders } from './gen/shop-signs';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { ensureBridgeClearance } from '../map/bridge-profile';
+import { fitBridgeGrades } from '../map/bridge-grade';
 import { isInterchangeRampEnabled } from '../map/elevated';
 import { QUANT, roadWayOf, type MeshArrays, type RoadWay, type WorldJson, type WorldStreet } from '../map/types';
 import type { WorldTileCatalog } from '../map/tiles';
@@ -184,7 +185,7 @@ function bbox(pts: Pt[]): Rect {
 }
 
 /** 載入時把所有物件分到格子:建築依外環中心,道路、水道、面依格子裁切 */
-export function decodeWorld(json: WorldJson): World {
+export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): World {
   const size = json.meta.chunkSize;
   const chunks = new Map<string, ChunkSrc>();
   const get = (cx: number, cz: number) => {
@@ -217,16 +218,21 @@ export function decodeWorld(json: WorldJson): World {
   const activeRoads = json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
   const roads = activeRoads.map(roadWayOf);
   ensureBridgeClearance(roads);
-  const bridges = new Map<RoadWay, ElevatedRoadPiece>();
-  for (let roadIndex = 0; roadIndex < activeRoads.length; roadIndex++) {
-    const r = activeRoads[roadIndex];
-    const way = roads[roadIndex];
+  const bridges = new Map<RoadWay, ElevatedRoadPiece & { name: string }>();
+  for (const way of roads) {
     if (way.elev?.some((y) => y > 0.05)) {
-      const { width: effWidth, lanes: effLanes } = way;
       const pts: Pt[] = [];
       for (let i = 0; i + 1 < way.points.length; i += 2) pts.push([way.points[i], way.points[i + 1]]);
-      const sub = { ...way, pts, elev: way.elev };
-      bridges.set(way, sub);
+      bridges.set(way, { ...way, pts, elev: way.elev });
+    }
+  }
+  // 在裁切前一次擬合，橋面、鄰格查詢、車流與定位皆讀取同一組高度。
+  if (elevation) fitBridgeGrades([...bridges.values()], elevation);
+  for (let roadIndex = 0; roadIndex < activeRoads.length; roadIndex++) {
+    const r = activeRoads[roadIndex];
+    const way = roads[roadIndex], sub = bridges.get(way);
+    if (sub) {
+      const { width: effWidth, lanes: effLanes } = way;
       each(sub.pts, 24, (c) => {
         for (const piece of clipPolyline3D(sub.pts, sub.elev, c.rect)) {
           c.roads.push({
@@ -365,7 +371,7 @@ export function decodeWorld(json: WorldJson): World {
   for (const [k, c] of chunks)
     if (!c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
   bindFrontageTiles(chunks.values(), size);
-  return { json, roads, chunkSize: size, chunks };
+  return { json, roads, chunkSize: size, chunks, elevation };
 }
 
 /** 街道細節分格:依包圍盒放進經過的每一格(標線平移 ≤ 半個路寬、分隔島半寬、枕木紋範圍都在 pad 內) */
@@ -750,6 +756,16 @@ export function buildChunk(
     }
     return false;
   };
+  // 無步道的共用窄巷接至有步道的住宅段時，寬段的步道應在接點收尾。
+  // 圓形端蓋原本會向窄巷延伸整個街半寬。只處理近直線銜接，保留真正轉角與柏油端蓋。
+  const alleys = groundRoads.filter(r => r.highway === 'residential' && !r.oneway && r.width < 5 && !r.sidewalk);
+  const meetsAlley = (p: Pt, q: Pt) => alleys.some(r => {
+    const end = r.pts.length - 1;
+    const i = r.pts[0][0] === p[0] && r.pts[0][1] === p[1] ? 0 : end;
+    if (r.pts[i][0] !== p[0] || r.pts[i][1] !== p[1]) return false;
+    const v = r.pts[i ? end-1 : 1], dx = v[0]-p[0], dz = v[1]-p[1], ux = p[0]-q[0], uz = p[1]-q[1];
+    return dx*ux + dz*uz > 0.95 * Math.hypot(dx,dz) * Math.hypot(ux,uz);
+  });
   for (const r of groundRoads) {
     if (r.sidewalk <= 0) continue;
     const line = lineForGround(r.pts);
@@ -759,7 +775,9 @@ export function buildChunk(
       const shifted: Pt[] = line.map((p, i) => [p[0] - nm[i].n[0] * nm[i].k * (r.sidewalk * 0.5), p[1] - nm[i].n[1] * nm[i].k * (r.sidewalk * 0.5)]);
       addRibbon(gBase, shifted, r.width + r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
     } else {
-      addRibbon(gBase, line, r.width + 2 * r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
+      const caps = alleys.length && r.highway === 'residential' && !r.oneway
+        ? [!meetsAlley(line[0], line[1]), !meetsAlley(line.at(-1)!, line.at(-2)!)] as const : true;
+      addRibbon(gBase, line, r.width + 2 * r.sidewalk, Y_SIDEWALK, sidewalk, caps, maxCross);
     }
   }
   if (streets) addEntryGuides(gBase, c, streets.shopfronts, Y_SIDEWALK);
