@@ -17,6 +17,7 @@ import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
 import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrude';
+import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
 import { addRoofProps } from './gen/roof-props';
 import { addBox, addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
@@ -642,7 +643,11 @@ export function buildChunk(
   const maxPolyEdge = elevation ? 16 : 0;
 
   // 1. 地面底層(renderOrder = 1, depthWrite = false):嚴格依 綠地/球場 → 水面/水道 → 人行道 → 路緣石 繪製（確保公園內湖泊如日月湖永遠浮於草坪上方）
+  const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
+  const plans = streets ? planBuildings(c.buildings, streets, elevation) : [];
   const gBase = new MeshBuilder();
+  // 先鋪入口，公園、水面、步道與道路維持原有繪製優先序。
+  if (streets) addForecourts(gBase, streets.forecourts, c.rect, Y_AREA);
   for (const a of c.areas) if (a.k !== 2) gBase.flatPolygon(a.ring, Y_AREA, areaRgb[a.k], [], maxPolyEdge);
   for (const a of c.areas) if (a.k === 2) gBase.flatPolygon(a.ring, Y_WATER, areaRgb[2], [], maxPolyEdge);
   for (const w of c.waterways) addRibbon(gBase, lineForGround(w.pts), w.w, Y_WATER, water, true, maxCross);
@@ -754,8 +759,6 @@ export function buildChunk(
   // 附加物不畫窗:代碼用「低矮建築」
   props.code = PLAIN_CODE;
   const propColors = { shed: PALETTE.roofShed.map(hexToRgb), tank: hexToRgb(PALETTE.roofTank) };
-  const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
-  const plans = streets ? planBuildings(c.buildings, streets, elevation) : [];
   for (const { bd, terrain, plan } of plans) {
     const bv0 = b.vertexCount;
     const pv0 = props.vertexCount;

@@ -1,6 +1,7 @@
 // 臨街一樓。只使用現有建築投影、路幅、人行道及用途。以下開口、柱距和材料為美術推估，
 // 不從地圖空白推定地籍，也不向道路或人行道擴張碰撞外框。
 import { FLOOR_HEIGHT, KIND, SHOP_PILLAR_GAP, SHOP_PILLAR_W } from '../../config/buildings';
+import { entryStrip, type Forecourt } from './forecourt';
 import { shopBrightness } from './night-shops';
 import { pointInPolygon, type Pt } from './geom';
 import { packBuildingCode, unpackBuildingCode, type MeshBuilder } from './mesh';
@@ -114,6 +115,7 @@ export class FrontageIndex {
   private streets = new Map<number, Section[]>();
   private blocks = new Map<number, Block[]>();
   private used = 0;
+  readonly forecourts: Forecourt[] = [];
   readonly shopfronts: ShopFront[] = [];
   private candidates: Candidate[] = [];
 
@@ -176,6 +178,7 @@ export class FrontageIndex {
     const { kind, shop } = unpackBuildingCode(code);
     if (kind !== KIND.House && !(shop && (kind === KIND.Generic || kind === KIND.Apartment || kind === KIND.Commercial))) return;
     const r = rings[0];
+    let section: Section | undefined;
     let best: Frontage | undefined, bestScore = -Infinity;
     for (let i = 0; i < r.length; i++) {
       const a = r[i], b = r[(i + 1) % r.length];
@@ -208,10 +211,17 @@ export class FrontageIndex {
         const bays = shop ? Math.max(1, Math.min(5, Math.round(len / SHOP_PILLAR_GAP))) : 1;
         best = { edge: i, depth, gap, bays, shop, roadId: s.road.osmId };
         bestScore = score;
+        section = s;
       }
     }
     if (best) {
       this.used++;
+      if (section && origin?.owner) {
+        const a = r[best.edge], b = r[(best.edge + 1) % r.length];
+        const strip = entryStrip(section, a, b, best.shop, best.bays, (ux,uz,l,h,d) =>
+          !clearBox(rings, a, ux, uz, l,h,-d,-1e-5) || this.occupied(a,ux,uz,l,h,-d,0,origin.owner));
+        if (strip) this.forecourts.push(strip);
+      }
       if (origin && best.shop) {
         const a = r[best.edge], b = r[(best.edge + 1) % r.length];
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
