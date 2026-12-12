@@ -63,6 +63,7 @@ export function applyRoadClearance(
     })),
     buildings.map((b) => b.rings.slice(1).map((r) => cleanRing(decode(r)))),
     buildings.map(buildingTop),
+    buildings.map((b) => b.g === 1),
   );
   const nextPart = new Map<number, number>();
   const kindKey = (b: WorldBuilding) => 'buildingKind_' + Object.keys(KIND)[b.t];
@@ -83,6 +84,7 @@ export function applyRoadClearance(
     }
     if (r.status === 'through-service') inc('buildingsOverServiceRoad');
     if (r.status !== 'clipped' && r.reason !== 'topology') continue;
+    if (r.recoveredCorner) inc('buildingsRecoveredAtCorners');
     const beforeM2 = area(b);
     b.rings = [r.ring, ...r.holes].map(encode);
     const children: number[] = [];
@@ -102,7 +104,7 @@ export function applyRoadClearance(
       inc(kindKey(b));
       inc('buildingSplitParts');
     }
-    audit.record(b.id, r.reason!, { ...roads, beforeM2, afterM2: Math.round(afterM2 * 1000) / 1000, children: children.length ? children : undefined });
+    audit.record(b.id, r.reason!, { ...roads, recoveredCorner: r.recoveredCorner, beforeM2, afterM2: Math.round(afterM2 * 1000) / 1000, children: children.length ? children : undefined });
     inc(r.reason === 'topology' ? 'buildingTopologyRepairs' : 'buildingsClippedOffRoad');
   }
 }

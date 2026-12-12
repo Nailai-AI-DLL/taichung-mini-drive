@@ -96,3 +96,26 @@ describe('有限道路與建物拓撲', () => {
     expect(roundCorners(concave)).toContainEqual([5, 5]);
   });
 });
+
+describe('市府建物擦角避讓', () => {
+  const source = box(-10, -0.5, 10, 20);
+  const courtyard = box(-2, 10, 2, 14);
+  it('只保留實測建物的完整主體與內院，清出整個路幅及緩衝', () => {
+    const [a,b] = clearBuildingsOffRoads([source, source], [{ ...road, sidewalk: 1 }],
+      [[courtyard], [courtyard]], [], [true, false]);
+    expect(a).toMatchObject({ status: 'clipped', recoveredCorner: true, reason: 'clearance', extra: [] });
+    expect(validFootprint([a.ring, ...a.holes])).toBe(true);
+    expect(a.holes).toHaveLength(1);
+    expect(netArea([a.ring, ...a.holes])).toBeCloseTo(20 * (20 - 4.3) - 16);
+    expect(b).toMatchObject({ status: 'removed', reason: 'centreline' });
+  });
+
+  it('不恢復穿越主體、預留匝道、橋面淨空不足或穿樓服務道的案例', () => {
+    const crossing: ClearRoad = { ...road, pts: [[0,-20],[0,40]] };
+    for (const roads of [[crossing], [{...road, reserved:true}], [{...road, elev:[3,3]}],
+        [road, {...crossing, highway:'service'}]]) {
+      expect(clearBuildingsOffRoads([source], roads, [], [10], [true])[0])
+        .toMatchObject({status:'removed', reason:'centreline'});
+    }
+  });
+});

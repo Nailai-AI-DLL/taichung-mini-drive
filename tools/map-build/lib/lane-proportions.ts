@@ -42,6 +42,22 @@ export function fitNarrowLane(road: WorldRoad, refs: Reference[], support: numbe
   return { width, sidewalk };
 }
 
+// 5B-2：建物避讓之前，先查住宅街道整段是否套了過寬的預設步道。
+// 至少兩段同名 R0002 與圖面相符。其餘段即使名義寬不同，所有量到的 R0003 仍須一致。
+export function fitResidentialSidewalk(road: WorldRoad, refs: Reference[], support: number) {
+  if (road.highway !== 'residential' || road.oneway || road.layer || road.elev || road.ls !== undefined ||
+      road.widthFrom === 'override' || road.sidewalk < 1.5 || (road.lanes ?? 1) > 1 ||
+      support < 0.7 || new Set(refs.map(r => r.id)).size < 2 ||
+      refs.some(r => !r.name || laneName(r.name) !== laneName(road.name) || r.axisError > 1 ||
+        r.nominal < 8 || r.nominal > 20 || r.span < 8 || r.span > 15.5) ||
+      spread(refs.map(r => r.span)) > 1 || new Set(refs.filter(r => Math.abs(r.span - r.nominal) <= 1.1).map(r => r.id)).size < 2) return;
+  const target = median(refs.map(r => r.span));
+  if (road.width + road.sidewalk * 2 - target < 2 || target < road.width - 0.15) return;
+  // 保留雙側人行空間與雙向車道。分配是遊戲假設，不能從 R0003 推得實際步道寬。
+  const width = Math.min(road.width, Math.max(6, Math.round((target - 3) * 10) / 10));
+  return { width, sidewalk: Math.round((target - width) * 10) / 20 };
+}
+
 type Scan = ReturnType<typeof spatialIndex>;
 
 // 按 TM2 投影後的環向，取中心線所在的連續道路面，遇孔洞、岔口、圖邊不外推。
@@ -66,7 +82,7 @@ function waySupport(road: WorldRoad, scan: Scan, target: number) {
     const sample = section(scan, p, dir);
     if (!sample || Math.abs(sample.center) > 1.25) continue;
     if (Math.abs(sample.span - target) <= 1.25) good++;
-    if (sample.span > Math.max(8, target + 1.5)) wide++;
+    if (sample.span > Math.max(8, target + 1.5) || (target >= 8 && sample.span < target - 1.5)) wide++;
   }
   return wide >= 2 ? 0 : good / count;
 }
@@ -95,6 +111,9 @@ export function calibrateLaneProportions(roads: WorldRoad[], gov: string, origin
   if (!edges.length) return [];
   const ways = spatialIndex(segments), boundary = spatialIndex(edges);
   const samples = new Map<WorldRoad, Reference[]>();
+
+  const residential = new Map<WorldRoad, Reference[]>();
+  const conflict = new Set(blocked);
   const d = readFileSync(center), db = readFileSync(attr);
   let cursor = 100, dbRow = db.readUInt16LE(8);
   const rowSize = db.readUInt16LE(10);
@@ -122,8 +141,11 @@ export function calibrateLaneProportions(roads: WorldRoad[], gov: string, origin
     if (length < 17.95) continue;
     const dir: Pt = [(bx - ax) / length, (bz - az) / length];
     if (nominal >= 8 || +cols[15] > 1 || +cols[16] > 1) {
-      for (const { road } of ways(x, z, ...dir, nominal / 2 + 0.5, 0.97)) blocked.add(road!.osmId);
-      continue;
+      for (const { road } of ways(x, z, ...dir, nominal / 2 + 0.5, 0.97)) {
+        blocked.add(road!.osmId);
+        if (nominal > 20 || +cols[15] > 1 || +cols[16] > 1) conflict.add(road!.osmId);
+      }
+      if (nominal > 20 || +cols[15] > 1 || +cols[16] > 1) continue;
     }
     if (mid < 20) continue;
     const observations = [-6, 0, 6].map(ds => {
@@ -136,16 +158,19 @@ export function calibrateLaneProportions(roads: WorldRoad[], gov: string, origin
     });
     const [a, b, c] = observations;
     if (!a || !b || !c || a.road !== b.road || a.road !== c.road || spread([a.span, b.span, c.span]) > 1.5) continue;
-    const refs = samples.get(a.road) ?? [];
+    const group = nominal >= 8 ? residential : samples;
+    const refs = group.get(a.road) ?? [];
     refs.push({ id, name: cols[2] + cols[4] + cols[5], nominal, span: median([a.span, b.span, c.span]),
       axisError: Math.max(a.error, b.error, c.error) });
-    samples.set(a.road, refs);
+    group.set(a.road, refs);
   }
   const audit = [];
-  for (const [road, refs] of samples) {
-    if (blocked.has(road.osmId)) continue;
+  for (const [road, refs] of [...samples, ...residential]) {
+    const wider = residential.has(road);
+    if (wider ? (conflict.has(road.osmId) || samples.has(road) ||
+      road.highway !== 'residential' || refs.length < 2) : blocked.has(road.osmId)) continue;
     const support = waySupport(road, boundary, median(refs.map(r => r.span)));
-    const after = fitNarrowLane(road, refs, support);
+    const after = (wider ? fitResidentialSidewalk : fitNarrowLane)(road, refs, support);
     if (!after) continue;
     const before = { width: road.width, sidewalk: road.sidewalk, widthFrom: road.widthFrom };
     audit.push({ osmId: road.osmId, name: road.name, before, after, refs, support });

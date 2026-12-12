@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { WorldRoad } from '../../src/map/types';
-import { calibrateLaneProportions, fitNarrowLane } from '../../tools/map-build/lib/lane-proportions';
+import { calibrateLaneProportions, fitNarrowLane, fitResidentialSidewalk } from '../../tools/map-build/lib/lane-proportions';
 import { readMapJson } from '../helpers/load-map';
 
 const road: WorldRoad = {
@@ -57,4 +57,15 @@ it.runIf(existsSync(gov + '/shp/surface/114期末_R0003_1106.shp'))('實圖重�
   expect(selected.map(r => r.pts)).toEqual(before);
   expect(selected.find(r => r.osmId === 628749886)).toMatchObject({ width: 7, sidewalk: 2.5 });
   expect(replay()).toEqual([]);
+});
+
+it('裁切前查核沿街圖面，拒絕混合寬度、同一參照重複計數或跨街誤配', () => {
+  const street = { ...road, name:'大墩十一街', width:12, sidewalk:4 };
+  const a = { ...ref, id:1, name:street.name, nominal:12, span:12 };
+  const b = { ...a, id:2 }, c = { ...a, id:3, nominal:20 };
+  expect(fitResidentialSidewalk(street, [a,b,c], 0.75)).toEqual({ width:9, sidewalk:1.5 });
+  expect(fitResidentialSidewalk(street, [a,a,c], 1)).toBeUndefined();
+  expect(fitResidentialSidewalk(street, [a,b,{ ...c, span:20 }], 1)).toBeUndefined();
+  expect(fitResidentialSidewalk(street, [a,b], 0.6)).toBeUndefined();
+  expect(fitResidentialSidewalk(street, [a,{ ...b, name:'向上南路一段' }], 1)).toBeUndefined();
 });

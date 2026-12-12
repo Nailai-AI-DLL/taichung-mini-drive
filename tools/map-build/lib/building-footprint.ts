@@ -31,6 +31,7 @@ export interface ClearResult {
   status: 'ok' | 'clipped' | 'removed' | 'through-service';
   reason?: 'centreline' | 'service' | 'small-remainder' | 'clearance' | 'topology' | 'degenerate';
   roadIds?: number[];
+  recoveredCorner?: boolean;
   under?: number[];
   reserved?: number[];
 }
@@ -45,6 +46,7 @@ interface Segment {
   capsule?: Pt[];
   lowerDeck: number;
   reserved?: boolean;
+  raised: boolean;
 }
 
 export function netArea(rings: Pt[][]) {
@@ -123,7 +125,7 @@ function candidates(roads: ClearRoad[]) {
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) continue;
       // 保守取兩端低點，底板另留 1 m 給橋軸與建築基準面的局部地形差。無高程的一律不豁免。
       const lowerDeck = Math.min(road.elev?.[i - 1] ?? 0, road.elev?.[i] ?? 0) - ELEVATED_ROAD_CFG.slabDepth - 1;
-      const seg: Segment = { a, b, radius, service: road.highway === 'service', surveyed: road.surveyed?.has(i-1), id: road.id, lowerDeck, reserved: road.reserved };
+      const seg: Segment = { a, b, radius, raised: !!road.bridge || !!road.elev, service: road.highway === 'service', surveyed: road.surveyed?.has(i-1), id: road.id, lowerDeck, reserved: road.reserved };
       visit(Math.min(a[0], b[0]) - radius, Math.min(a[1], b[1]) - radius,
         Math.max(a[0], b[0]) + radius, Math.max(a[1], b[1]) + radius, (key) => {
           let group = grid.get(key);
@@ -215,7 +217,9 @@ function normalize(parts: Pt[][][], attempts = 2): Pt[][][] {
   return result;
 }
 
-export function clearBuildingsOffRoads(rings: Pt[][], roads: ClearRoad[], courtyards: Pt[][][] = [], tops: number[] = []): ClearResult[] {
+export function clearBuildingsOffRoads(
+  rings: Pt[][], roads: ClearRoad[], courtyards: Pt[][][] = [], tops: number[] = [], surveyedBuildings: boolean[] = [],
+): ClearResult[] {
   const nearby = candidates(roads);
   return rings.map((ring, i): ClearResult => {
     const holes = courtyards[i] ?? [];
@@ -238,9 +242,12 @@ export function clearBuildingsOffRoads(rings: Pt[][], roads: ClearRoad[], courty
       }
     }
     if (hits.length) result.roadIds = [...new Set(hits.flatMap((s) => s.id ?? []))].sort((a, b) => a - b);
-    if (through) return { ...result, status: 'removed', reason: 'centreline' };
+    // 市府實測外框只被平面道路擦角時先做完整差集。橋、匝道與穿樓通道不套用。
+    if (through && (!surveyedBuildings[i] || throughService || hits.some(s => s.raised || s.reserved)))
+      return { ...result, status: 'removed', reason: 'centreline' };
     const cuts = hits.filter((s) => !throughService || !s.service || s.surveyed);
     const valid = validFootprint(source);
+    if (through && !valid) return { ...result, status: 'removed', reason: 'centreline' };
     if (!cuts.length && valid) {
       return throughService ? { ...result, status: 'through-service', reason: 'service' } : result;
     }
@@ -249,6 +256,14 @@ export function clearBuildingsOffRoads(rings: Pt[][], roads: ClearRoad[], courty
     const parts = normalize(diff).sort((a, b) => netArea(b) - netArea(a) || a[0][0][0] - b[0][0][0] || a[0][0][1] - b[0][0][1]);
     // 保留小型既有建築。只有斷開來的附屬碎片才沿用市府圖層的小面積門檻。
     const kept = parts.filter((p, j) => j === 0 || netArea(p) >= GOV_MIN_AREA);
+    if (through) {
+      // 不合併被道路切開的兩棟。僅接回單一完整主體，至少保有原淨面積的七成。
+      if (kept.length !== 1 || netArea(kept[0]) < Math.max(GOV_MIN_AREA, 0.7 * netArea(source)) ||
+          cuts.some(s => contact(s, kept[0]) === 'cross')) {
+        return { ...result, status: 'removed', reason: 'centreline' };
+      }
+      result.recoveredCorner = true;
+    }
     if (!kept.length || kept.reduce((sum, p) => sum + netArea(p), 0) < netArea(source) * ROAD_CLEAR_MIN_KEEP) {
       return { ...result, status: 'removed', reason: valid ? 'small-remainder' : 'degenerate' };
     }
