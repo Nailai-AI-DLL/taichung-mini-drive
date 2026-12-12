@@ -52,3 +52,10 @@ export const TRAFFIC = {
   busShare: 0.15,
   busRoads: ['trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link'] as readonly string[],
 };
+
+/** 玩家周圍的生成目標。稠密路網的實際車數仍受安全間距和紅燈限制。 */
+export const TRAFFIC_TARGETS = { light: 15, normal: TRAFFIC.count, busy: 45 } as const;
+export type TrafficDensity = keyof typeof TRAFFIC_TARGETS;
+export function trafficDensity(value: string | null): TrafficDensity {
+  return value === 'light' || value === 'busy' ? value : 'normal';
+}

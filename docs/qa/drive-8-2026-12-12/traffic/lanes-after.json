@@ -1,0 +1,44 @@
+{
+  "indexSha256": "9d7934b8fd759a8e9110e4a2b05aa9024d25f8c399efeacbca448ea4ea34571b",
+  "seed": 111,
+  "method": "來段至少 1m 的可用非橋、無層級進口，共點有其他折線，固定 straight=1。可直行為有 ≤20° 選項，miss 為選 >35°；split 為原 way 在此終止。uturn 為有 <115° 出口卻選 ≥145°。equalWidthStraight 為實選 ≤20° 跨段且有同規格多車道的子集，jumps 為由外側車道橫移逾 1m。各組樣本數隨選路而變。",
+  "stat": {
+    "ways": 12967,
+    "nodes": 24386,
+    "straightAvailable": 19527,
+    "miss": 0,
+    "equalWidthStraight": 743,
+    "jumps": 0,
+    "uturn": 0,
+    "splitStraight": 6759,
+    "splitMiss": 0
+  },
+  "corners": "模擬雙向 12m 路幅、每方向兩道，時速 36km、60Hz、4秒。peakStep 目標逐幀位移 m、peakSpeed 實際車身最大平移 m/s。roadExit 與 bodyRoadExit 為目標與車身中心超出兩條路矩形聯集的最大單軸距離 m，不含車身四角。",
+  "right": {
+    "peakStep": 0.16666666666666785,
+    "peakSpeed": 9.951371119647028,
+    "roadExit": 0,
+    "bodyRoadExit": 0,
+    "finalWay": 1,
+    "finalDir": 1,
+    "finalLane": 4.275
+  },
+  "left": {
+    "peakStep": 0.17234349714121744,
+    "peakSpeed": 10.091589631795943,
+    "roadExit": 0,
+    "bodyRoadExit": 0,
+    "finalWay": 1,
+    "finalDir": 1,
+    "finalLane": 1.425
+  },
+  "deadEnd": {
+    "peakStep": 0.16666666666666785,
+    "peakSpeed": 9.981921487241905,
+    "roadExit": 0,
+    "bodyRoadExit": 0,
+    "finalWay": 0,
+    "finalDir": -1,
+    "finalLane": 1.425
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "method": "同路網、同車流程式及種子，僅更換號誌模組和選用世界圖參數。以燈桿座標配對，對新版有實際停止線且舊版配到道路的樣本，量實際停止線外端到推估線的縱向誤差。近似同向為方向點積至少 0.94，同群同時相、平均方向縱距超過 8 m、側距低於 4 m 的兩盞燈。屬幾何篩選，不能確認法定路口。三站各 120 秒，30 車。",
+  "before": {
+    "summary": {
+      "count": 4996,
+      "chunks": 996,
+      "matched": 4926,
+      "groups": 2066,
+      "longestCycle": 63,
+      "multipleAxes": 879,
+      "multiChunk": 250,
+      "conflicts": 0
+    },
+    "totals": {
+      "stops": 177,
+      "released": 159,
+      "lostWaiting": 0,
+      "leftRadius": 1,
+      "remaining": 17,
+      "green": 288,
+      "yellow": 20,
+      "red": 0
+    },
+    "stopError": {
+      "count": 4043,
+      "meanM": 0.031126525802651253,
+      "maxM": 1.2070530566063016,
+      "over005m": 823,
+      "over01m": 45,
+      "over05m": 6
+    },
+    "nearSameDirection": 331,
+    "sameWay": 216
+  },
+  "after": {
+    "summary": {
+      "count": 4996,
+      "chunks": 996,
+      "matched": 4928,
+      "groups": 2256,
+      "longestCycle": 63,
+      "multipleAxes": 933,
+      "multiChunk": 246,
+      "conflicts": 0
+    },
+    "totals": {
+      "stops": 167,
+      "released": 155,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 12,
+      "green": 286,
+      "yellow": 26,
+      "red": 0
+    },
+    "stopError": {
+      "count": 4043,
+      "meanM": 7.409646452894946e-14,
+      "maxM": 4.669598041573408e-13,
+      "over005m": 0,
+      "over01m": 0,
+      "over05m": 0
+    },
+    "nearSameDirection": 0,
+    "sameWay": 0,
+    "matched": 4045,
+    "missing": 68
+  }
+}

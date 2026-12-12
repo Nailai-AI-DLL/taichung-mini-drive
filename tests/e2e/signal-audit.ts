@@ -1,4 +1,4 @@
-// node --import tsx tests/e2e/signal-audit.ts [圖資目錄] [輸出檔]
+// node --import tsx tests/e2e/signal-audit.ts [圖資目錄] [輸出檔] [目標車數]
 // 逐秒檢查號誌，再用固定車流模擬三地各兩分鐘，以前保桿跨越停止點的時間判定燈色。
 import assert from 'node:assert/strict';
 import { dirname } from 'node:path';
@@ -7,12 +7,12 @@ import { SIGNAL_TIMING, TrafficSignals } from '../../src/traffic/signals';
 import { RoadIndex } from '../../src/map/road-index';
 import { decodeWorld } from '../../src/world/chunks';
 import { distToChunk } from '../../src/world/streamer';
-import { carSize, Traffic, mulberry32 } from '../../src/traffic/traffic';
+import { carSize, Traffic, mulberry32, type TrafficCar } from '../../src/traffic/traffic';
 import { GridElevationSampler } from '../../src/world/surface';
 import { TRAFFIC } from '../../src/config/traffic';
 
 const read = (name: string) => JSON.parse(readFileSync((process.argv[2] ?? 'public/map/range-a') + '/' + name + '.json', 'utf8'));
-const world = decodeWorld(read('world')), roads = new RoadIndex(world.roads), all = new TrafficSignals(roads);
+const world = decodeWorld(read('world')), roads = new RoadIndex(world.roads), all = new TrafficSignals(roads, world);
 const grid = read('elevation');
 const dem = new GridElevationSampler({ ...grid, heights: Float32Array.from(grid.heights, (v: number) => v / grid.quant) });
 const chunks = [...world.chunks.values()].filter(c => c.furniture.signals.length);
@@ -39,11 +39,30 @@ for (let sec = 0; sec < longestCycle; sec++) {
   }
   all.step(1);
 }
-const summary = { count: heads.length, chunks: chunks.length, matched: heads.filter(h => h.way !== undefined).length, groups: groups.size,
+const cars = Number(process.argv[4] ?? TRAFFIC.count);
+assert.ok(Number.isInteger(cars) && cars > 0 && cars <= 45);
+const shifts = heads.flatMap(h=>h.stopLineShift === undefined ? [] : [Math.abs(h.stopLineShift)]).sort((a,b)=>a-b);
+const summary = { cars, count: heads.length, chunks: chunks.length, matched: heads.filter(h => h.way !== undefined).length, groups: groups.size,
+  stopLines: heads.filter(h=>h.stopLineMatched).length, comparable: shifts.length, shiftedOver1m: shifts.filter(x=>x>1).length,
+  shiftP95: shifts[Math.floor(shifts.length*0.95)], shiftMax: shifts.at(-1),
   longestCycle, multipleAxes: cross.size, multiChunk: [...chunkIds.values()].filter(k => k.size > 1).length, conflicts };
 console.log(summary);
+
+// 獨立於 AI 的俯視矩形分離軸檢查。容許 1 cm 誤差，排除不同高程的車。
+function overlaps(a: TrafficCar, b: TrafficCar) {
+  const x = b.x - a.x, z = b.z - a.z;
+  if (x*x + z*z > 130 || Math.abs((b.y ?? 0) - (a.y ?? 0)) > 1.5) return false;
+  const s = Math.abs(Math.sin(b.heading - a.heading)), c = Math.abs(Math.cos(b.heading - a.heading));
+  const onBothAxes = (p: TrafficCar, q: TrafficCar) => {
+    const u = carSize(p.kind), v = carSize(q.kind), hx = Math.cos(p.heading), hz = Math.sin(p.heading);
+    return Math.abs(x*hx + z*hz) < (u.len + v.len*c + v.width*s)/2 - 0.01 &&
+      Math.abs(x*hz - z*hx) < (u.width + v.width*c + v.len*s)/2 - 0.01;
+  };
+  return onBothAxes(a,b) && onBothAxes(b,a);
+}
+
 function testSite(x: number, z: number, withSignals: boolean) {
-  const s = new TrafficSignals(roads);
+  const s = new TrafficSignals(roads, world);
   const colors = new Map<string, string>();
   for (const c of chunks) if (distToChunk(c,x,z) <= 800) {
     const list = c.furniture.signals;
@@ -51,7 +70,9 @@ function testSite(x: number, z: number, withSignals: boolean) {
   }
   const active = s.snapshot();
   const signs = active.filter(h=>h.way !== undefined && Math.hypot(h.x-x,h.z-z) <= 280);
-  const traffic = new Traffic(world.roads, mulberry32(12345), TRAFFIC, (x,z) => dem.sampleY(x,z), withSignals ? s : undefined);
+  const traffic = new Traffic(world.roads, mulberry32(12345), {...TRAFFIC, count: cars}, (x,z) => dem.sampleY(x,z), withSignals ? s : undefined);
+  const pairs = new Set<string>();
+  let overlapSteps = 0, travelM = 0;
   const waiting = new Set<number>();
   const t: number[] = [];
   let stops = 0, released = 0, lostWaiting = 0, leftRadius = 0, maxSimultaneous = 0, green = 0, red = 0, yellow = 0;
@@ -62,6 +83,16 @@ function testSite(x: number, z: number, withSignals: boolean) {
     const start = performance.now();
     const gone = traffic.update(1 / 60, player);
     t.push(performance.now() - start);
+    for (let a = 0; a < traffic.cars.length; a++) {
+      const car = traffic.cars[a];
+      for (let b = 0; b < a; b++) {
+        const other = traffic.cars[b];
+        if (overlaps(car, other)) {
+          pairs.add(car.id + ',' + other.id);
+          overlapSteps++;
+        }
+      }
+    }
     for (const id of gone) if (waiting.delete(id)) {
       const prev = old.find(c => c.id === id)!;
       if (Math.hypot(prev.x-x, prev.z-z) >= TRAFFIC.despawn - 1) leftRadius++;
@@ -75,7 +106,9 @@ function testSite(x: number, z: number, withSignals: boolean) {
         stops++;
       }
       if (after.speed > 1 && waiting.delete(c.id)) released++;
-      if (Math.hypot(after.x - c.x, after.z - c.z)<1e-5) continue;
+      const moved = Math.hypot(after.x - c.x, after.z - c.z);
+      travelM += moved;
+      if (moved < 1e-5) continue;
       const w = world.roads[c.way];
       if (w.bridge || w.layer || w.elev?.some(y=>Math.abs(y)>0.1)) continue;
       const hx = Math.cos(c.heading), hz = Math.sin(c.heading), size = carSize(c.kind);
@@ -105,7 +138,8 @@ function testSite(x: number, z: number, withSignals: boolean) {
   }
   t.sort((a,b)=>a-b);
   const median=t[Math.floor(t.length/2)],p95=t[Math.floor(t.length*0.95)];
-  return {x,z,withSignals,active:active.length,stops,released,lostWaiting,leftRadius,remaining:waiting.size,maxSimultaneous,green,yellow,red,median,p95,bad};
+  return {x,z,withSignals,active:active.length,stops,released,lostWaiting,leftRadius,remaining:waiting.size,maxSimultaneous,green,yellow,red,median,p95,bad,
+    travelM:Math.round(travelM), overlapPairs:pairs.size, overlapSteps};
 }
 const locations = [[-2119,397],[146,-72],[3557,3224]];
 const runs = [];
@@ -131,6 +165,8 @@ mkdirSync(dirname(output), { recursive: true });
 writeFileSync(output, JSON.stringify({summary, runs, shots}, null, 2) + '\n');
 assert.ok(summary.matched > 0 && summary.multipleAxes > 0 && summary.multiChunk > 0);
 assert.equal(summary.conflicts, 0);
+assert.ok(summary.stopLines > 0);
+for (const run of runs) assert.equal(run.overlapSteps, 0);
 for (const run of runs.filter(r => r.withSignals)) {
   assert.ok(run.green > 0 && run.stops > 0 && run.released > 0);
   assert.equal(run.red, 0);

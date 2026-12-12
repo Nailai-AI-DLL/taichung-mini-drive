@@ -137,7 +137,7 @@ async function boot() {
     scene.add(mountains);
   });
 
-  const signals = new TrafficSignals(roadIndex);
+  const signals = new TrafficSignals(roadIndex, world);
   const chunks = new WorldChunkManager(world, scene, pw, perf.work, undefined, signals);
   performance.mark('drive:scene');
   chunks.loadAll(spawn.x, spawn.z);
@@ -283,7 +283,7 @@ async function boot() {
     setFx({ ...QUALITY_PRESETS[quality].fx, ...fxOverrides });
   };
   setQuality(quality);
-  const enableSound = setupPreferences(overlay, setQuality, on => sound.setEnabled(on));
+  const enableSound = setupPreferences(overlay, setQuality, on => sound.setEnabled(on), value => trafficSys.setDensity(value));
 
   const setNightMode = (on: boolean) => {
     setNight(world3d, on);
@@ -592,6 +592,8 @@ async function boot() {
         carModelLoaded,
         area: AREA,
         trafficCars: trafficSys.cars.length,
+        trafficTarget: trafficSys.traffic.cfg.count,
+        trafficBodies: trafficSys.physics.bodies.size,
         pickup: pickupSys.state(),
         chunksLoaded: chunks.loadedCount,
         chunksTotal: chunks.totalCount,

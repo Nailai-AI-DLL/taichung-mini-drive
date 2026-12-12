@@ -1,12 +1,12 @@
 // AI 車流系統協調器:整合 Traffic 邏輯、Rapier 運動學剛體同步(含 3D 高程 y)與 TrafficLayer 渲染。
 import type * as THREE from 'three';
 import type RAPIER_NS from '@dimforge/rapier3d-compat';
-import { TRAFFIC } from '../config/traffic';
+import { TRAFFIC, TRAFFIC_TARGETS, type TrafficDensity } from '../config/traffic';
 import type { TrafficSignals } from './signals';
 import type { RoadWay } from '../map/types';
 import type { PhysicsWorld } from '../physics/world';
 import { TrafficLayer } from '../render/traffic';
-import { distToCar, Traffic, type TrafficCar, type TrafficPlayer } from './traffic';
+import { Traffic, type TrafficCar, type TrafficPlayer } from './traffic';
 import { TRAFFIC_PARTS, trafficPose } from './traffic-pose';
 
 /** 將 AI 車輛列表同步為 Rapier 運動學剛體(不依賴 Three.js,可在 Node 測試) */
@@ -61,9 +61,13 @@ export class TrafficSystem {
     signals?: TrafficSignals,
   ) {
     this._enabled = enabled;
-    this.traffic = new Traffic(roads, Math.random, TRAFFIC, terrainY, signals);
+    this.traffic = new Traffic(roads, Math.random, { ...TRAFFIC }, terrainY, signals);
     this.physics = new TrafficPhysicsSync(pw);
-    this.layer = new TrafficLayer(scene);
+    this.layer = new TrafficLayer(scene, Math.max(...Object.values(TRAFFIC_TARGETS)));
+  }
+
+  setDensity(value: TrafficDensity) {
+    this.traffic.cfg.count = TRAFFIC_TARGETS[value];
   }
 
   get enabled(): boolean {
@@ -100,6 +104,16 @@ export class TrafficSystem {
       return;
     }
     const gone = this.traffic.update(dt, playerPos);
+    // 降低密度只回收生成區的遠車。近車先保留，避免行駛中消失或直接移除接觸剛體。
+    const { cars, cfg } = this.traffic;
+    if (cars.length > cfg.count) {
+      const distance = (c: TrafficCar) => Math.hypot(c.x - playerPos.x, c.z - playerPos.z);
+      const far = cars.filter(c => distance(c) >= cfg.spawnMin).sort((a, b) => distance(b) - distance(a));
+      for (const car of far.slice(0, cars.length - cfg.count)) {
+        cars.splice(cars.indexOf(car), 1);
+        gone.push(car.id);
+      }
+    }
     this.physics.sync(this.traffic.cars, gone);
   }
 
@@ -112,10 +126,5 @@ export class TrafficSystem {
   /** 切換夜景車頭燈與尾燈 */
   setNight(on: boolean) {
     this.layer.setNight(on);
-  }
-
-  /** 判斷座標 (x, y, z) 旁是否有 AI 車輛(供撞車判定用;排除不同高架層級的車) */
-  hasCarNear(x: number, z: number, edgeDist: number, y = 0): boolean {
-    return this.traffic.cars.some((c) => Math.abs((c.y ?? 0) - y) < 3.5 && distToCar(c, x, z) < edgeDist);
   }
 }

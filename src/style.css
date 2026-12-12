@@ -211,7 +211,7 @@ body:has(.overlay[data-mode='title']:not(.hidden)) #hud { opacity: 0; }
 .overlay :focus-visible { outline: 3px solid #ffce42; outline-offset: 4px; }
 @media (max-height: 660px), (max-width: 640px) {
   .overlay { flex-direction: column; gap: 20px; justify-content: safe center; overflow-y: auto; }
-  .drive-settings { position: static; margin-bottom: 16px; }
+  .drive-settings { position: static; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; max-width: 96vw; box-sizing: border-box; }
   .title-screen { gap: 14px; padding: 20px 10px 0; }
   .logo h1 { font-size: min(10vw, 62px); -webkit-text-stroke-width: 3px; }
 }

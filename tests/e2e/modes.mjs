@@ -32,7 +32,7 @@ try {
   const sound = p.locator('.drive-settings input[type=checkbox]');
   assert.equal(await sound.isChecked(), false);
   await sound.check();
-  await p.selectOption('.drive-settings select', 'low');
+  await p.selectOption('.drive-settings select[name=quality]', 'low');
   await p.click('[data-play="free"]');
   await p.keyboard.press('h');
   await p.keyboard.press('Tab');
@@ -42,9 +42,9 @@ try {
   assert.equal((await state(p)).quality, 'low');
   assert.equal(await sound.isChecked(), true);
   await sound.uncheck();
-  await p.selectOption('.drive-settings select', 'high');
+  await p.selectOption('.drive-settings select[name=quality]', 'high');
   assert.equal((await state(p)).gtao, true);
-  await p.selectOption('.drive-settings select', 'balanced');
+  await p.selectOption('.drive-settings select[name=quality]', 'balanced');
   await p.keyboard.press('Escape');
   assert.equal((await state(p)).paused, false);
   assert.equal(await p.evaluate(() => document.getElementById('overlay').inert), true);

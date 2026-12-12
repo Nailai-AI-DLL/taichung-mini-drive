@@ -5,9 +5,12 @@ import { approachY } from '../world/gen/elevated-road';
 // 前方有車或玩家就煞車;被卡太久就消失重生。
 import type { RoadWay } from '../map/types';
 import type { TrafficSignals } from './signals';
+import { planTraffic } from './following';
+import { occupied } from './clearance';
 import { bridgeLaneOffset } from '../map/bridge-profile';
 import { wayPointY } from '../map/road-index';
 import { TRAFFIC } from '../config/traffic';
+import { laneTurn, type TurnPath } from './lane-turn';
 import { EDGE_INSET, LANE_MAX, LANE_MIN } from '../config/street';
 
 /** 未給車速和車頭向量的定位預覽視為靜止的一般車。 */
@@ -48,6 +51,8 @@ export interface TrafficCar {
   stuck: number;
   /** 正在為燈號停等，包含排隊中的後車。 */
   waitingSignal?: boolean;
+  /** 轉彎受阻期間暫停路徑，避免下一次能通行時突然跳到遠方。 */
+  blocked?: boolean;
 }
 
 /** 車身長、寬(公尺) */
@@ -163,8 +168,12 @@ export class Traffic {
       const k = (lane - start) / (bridgeLaneOffset(way, 1) - start);
       lane = bridgeLaneOffset(way, k, a + (b - a) * t);
     }
-    const x = g.ax + g.dx * c.s - g.dz * lane;
-    const z = g.az + g.dz * c.s + g.dx * lane;
+    // 只有實際車輛才預選路線，保留純路段查詢與橋梁既有的高程、車道定位。
+    const turn = 'kind' in c && !way.bridge && !way.elev && !way.layer
+      ? this.turnPoint(c as TrafficCar, g) : undefined;
+    const x = turn?.x ?? g.ax + g.dx * c.s - g.dz * lane;
+    const z = turn?.z ?? g.az + g.dz * c.s + g.dx * lane;
+    const dx = turn?.dx ?? g.dx, dz = turn?.dz ?? g.dz;
     let y = g.ay + (g.by - g.ay) * t;
     let pitch = g.pitch;
     if (this.terrainY && way.bridge) {
@@ -175,72 +184,106 @@ export class Traffic {
       const rel1 = wayPointY(way, c.from + c.dir);
       const relY = rel0 + (rel1 - rel0) * t;
       y = this.terrainY(x, z) + relY;
-      const yf = this.terrainY(x + g.dx * 2, z + g.dz * 2) + relY + ((rel1 - rel0) / g.len) * 2;
-      const yb = this.terrainY(x - g.dx * 2, z - g.dz * 2) + relY - ((rel1 - rel0) / g.len) * 2;
+      const yf = this.terrainY(x + dx * 2, z + dz * 2) + relY + ((rel1 - rel0) / g.len) * 2;
+      const yb = this.terrainY(x - dx * 2, z - dz * 2) + relY - ((rel1 - rel0) / g.len) * 2;
       pitch = Math.atan2(yf - yb, 4);
     }
-    return { x, y, z, dx: g.dx, dz: g.dz, pitch };
+    return { x, y, z, dx, dz, pitch };
+  }
+
+  private lanes(w: number) {
+    const way = this.ways[w];
+    if (way.bridge && way.lanes) {
+      const start = bridgeLaneOffset(way, 0);
+      return { start, width: bridgeLaneOffset(way, 1) - start, count: way.lanes };
+    }
+    if (way.lanes) {
+      // 與 street.ts lanePlan 相同，緊貼對向的單行道路從共用分界往右排。
+      const start = way.oneway ? (way.ls ?? -way.width / 2 + EDGE_INSET) : 0;
+      const room = way.width / 2 - EDGE_INSET - start;
+      const count = Math.max(1, Math.min(way.lanes, Math.floor(room / LANE_MIN)));
+      return { start, width: Math.min(LANE_MAX, room / count), count };
+    }
+    const start = way.oneway ? -way.width / 2 : 0;
+    const room = way.width / 2 - start;
+    const count = Math.max(1, Math.round(room / this.cfg.laneWidth));
+    return { start, width: room / count, count };
   }
 
   private laneOf(w: number, u: number): number {
-    const way = this.ways[w];
-    if (way.bridge && way.lanes) {
-      return bridgeLaneOffset(way, Math.min(way.lanes - 1, Math.floor(u * way.lanes)) + 0.5);
-    }
-    // 有道路圖車道數(0046):和標線同一套排法(tools/map-build/lib/street.ts lanePlan),從內側往外每條 min(LANE_MAX, 可用寬 / 車道數)
-    if (way.lanes) {
-      // 單行:從左緣(或緊貼對向時的分界 ls)往右排到右緣;雙向:從中心線往右
-      const start = way.oneway ? (way.ls ?? -way.width / 2 + EDGE_INSET) : 0;
-      const room = way.width / 2 - EDGE_INSET - start;
-      const n = Math.max(1, Math.min(way.lanes, Math.floor(room / LANE_MIN)));
-      const lw2 = Math.min(LANE_MAX, room / n);
-      const k = Math.min(n - 1, Math.floor(u * n));
-      return start + (k + 0.5) * lw2;
-    }
-    const lw = this.cfg.laneWidth;
-    if (way.oneway) {
-      const n = Math.max(1, Math.round(way.width / lw));
-      const k = Math.min(n - 1, Math.floor(u * n));
-      return -way.width / 2 + ((k + 0.5) * way.width) / n;
-    }
-    const half = way.width / 2;
-    const n = Math.max(1, Math.round(half / lw));
-    const k = Math.min(n - 1, Math.floor(u * n));
-    return ((k + 0.5) * half) / n;
+    const { start, width, count } = this.lanes(w);
+    return start + (Math.min(count - 1, Math.floor(u * count)) + 0.5) * width;
   }
 
-  /** 到了線段終點:選下一段。回傳 false = 沒路可走 */
-  private advance(c: TrafficCar): boolean {
-    const at = c.from + c.dir;
-    const n = this.ways[c.way].points.length / 2;
+  private readonly planned = new WeakMap<TrafficCar, ReturnType<Traffic['chooseExit']>>();
+  private readonly leaving = new WeakMap<TrafficCar, TurnPath>();
+
+  private turnPoint(c: TrafficCar, g: ReturnType<Traffic['seg']>) {
+    const arc = this.leaving.get(c);
+    if (arc && c.s <= arc.exit) return arc.sample(c.s);
+    const remaining = g.len - c.s;
+    if (remaining > 16) return;
+    if (!this.planned.has(c)) this.planned.set(c, this.chooseExit(c, g));
+    const path = this.planned.get(c)?.path;
+    if (path && remaining <= path.entry) return path.sample(-remaining);
+  }
+
+  /** 相接的折線即使換了 OSM 編號，直行仍由實際進出方向決定。 */
+  private chooseExit(c: TrafficCar, g = this.seg(c)) {
+    const at = c.from + c.dir, prev = this.ways[c.way];
     const [x, z] = this.pt(c.way, at);
-    type Opt = { w: number; from: number; dir: 1 | -1 };
-    const straight: Opt | null = at + c.dir >= 0 && at + c.dir < n ? { w: c.way, from: at, dir: c.dir } : null;
-    const turns: Opt[] = [];
-    for (const e of this.nodes.get(key(x, z, wayPointY(this.ways[c.way], at))) ?? []) {
-      if (e.w === c.way) continue;
-      if (c.kind === 'bus' && !this.busOk[e.w]) continue; // 公車不轉進小路
-      const m = this.ways[e.w].points.length / 2;
-      if (e.i + 1 < m) turns.push({ w: e.w, from: e.i, dir: 1 });
-      if (e.i - 1 >= 0 && !this.ways[e.w].oneway) turns.push({ w: e.w, from: e.i, dir: -1 });
+    const layout = this.lanes(c.way);
+    const index = Math.max(0, Math.min(layout.count - 1, Math.floor((c.lane - layout.start) / layout.width)));
+    type Exit = { way: number; from: number; dir: 1 | -1; angle: number; score: number };
+    const options: Exit[] = [];
+    const add = (way: number, from: number, dir: 1 | -1) => {
+      const to = this.ways[way], j = from + dir;
+      if (j < 0 || j * 2 >= to.points.length || (dir === -1 && to.oneway)) return;
+      const dx = to.points[j * 2] - x, dz = to.points[j * 2 + 1] - z;
+      if (Math.hypot(dx, dz) < 0.01) return;
+      const angle = Math.atan2(g.dx * dz - g.dz * dx, g.dx * dx + g.dz * dz);
+      const continuation = prev.osmId === to.osmId || (prev.name && prev.name === to.name);
+      const score = Math.abs(angle) - (continuation ? 0.12 : 0) - (prev.highway === to.highway ? 0.04 : 0);
+      options.push({ way, from, dir, angle, score });
+    };
+    add(c.way, at, c.dir);
+    for (const e of this.nodes.get(key(x, z, wayPointY(prev, at))) ?? []) {
+      if (e.w === c.way || (c.kind === 'bus' && !this.busOk[e.w])) continue;
+      add(e.w, e.i, 1);
+      add(e.w, e.i, -1);
     }
-    let next: Opt | null = null;
-    if (straight && (!turns.length || this.rand() < this.cfg.straight)) next = straight;
-    else if (turns.length) next = turns[Math.floor(this.rand() * turns.length)];
-    else if (!this.ways[c.way].oneway) next = { w: c.way, from: at, dir: (-c.dir) as 1 | -1 }; // 死路迴轉
+    const exits = options.filter(o => Math.abs(o.angle) < 145 * Math.PI / 180);
+    const forward = exits.filter(o => Math.abs(o.angle) <= 35 * Math.PI / 180).sort((a, b) => a.score - b.score)[0];
+    const turns = exits.filter(o => o !== forward && (o.angle > 0 ? index === layout.count - 1 : index === 0));
+    const choices = turns.length ? turns : exits.length ? exits : options;
+    // 有直行出口時內道不橫切右轉、外道不搶左轉。丁字路口沒有同側出口才放寬。
+    let next = forward && (!turns.length || this.rand() < this.cfg.straight) ? forward
+      : choices.length < 2 ? choices[0] : choices[Math.min(choices.length - 1, Math.floor(this.rand() * choices.length))];
+    if (!next) {
+      if (prev.oneway) return;
+      next = { way: c.way, from: at, dir: c.dir === 1 ? -1 : 1, angle: Math.PI, score: Math.PI };
+    }
+    const to = this.ways[next.way], out = this.lanes(next.way);
+    const keep = next === forward || (prev.bridge && to.bridge && prev.highway === to.highway)
+      || (next.way === c.way && next.dir === c.dir);
+    const k = keep ? Math.min(index, out.count - 1)
+      : next.angle > 0 && next.angle < 145 * Math.PI / 180 ? out.count - 1 : 0;
+    const lane = out.start + (k + 0.5) * out.width;
+    const path = prev.bridge || prev.elev || prev.layer || to.bridge || to.elev || to.layer ? undefined
+      : laneTurn(x, z, g, this.seg(next), c.lane, lane);
+    return { ...next, lane, path };
+  }
+
+  private advance(c: TrafficCar): boolean {
+    const next = this.planned.has(c) ? this.planned.get(c) : this.chooseExit(c);
+    this.planned.delete(c);
+    this.leaving.delete(c);
     if (!next) return false;
-    if (next.w !== c.way || next.dir !== c.dir) {
-      const prev = this.ways[c.way], to = this.ways[next.w];
-      if (prev.bridge && to.bridge && prev.highway === to.highway && to.lanes) {
-        // 同一條橋的 OSM 分段或換寬處保持原車道，不因切換 way 突然橫越車道。
-        const start = bridgeLaneOffset(prev, 0);
-        const k = Math.floor((c.lane - start) / (bridgeLaneOffset(prev, 1) - start));
-        c.lane = bridgeLaneOffset(to, Math.max(0, Math.min(to.lanes - 1, k)) + 0.5);
-      } else c.lane = this.laneOf(next.w, this.rand());
-    }
-    c.way = next.w;
+    if (next.path) this.leaving.set(c, next.path);
+    c.way = next.way;
     c.from = next.from;
     c.dir = next.dir;
+    c.lane = next.lane;
     c.cruise = this.cruiseOf(c);
     return true;
   }
@@ -301,73 +344,17 @@ export class Traffic {
   update(dt: number, player: TrafficPlayer): number[] {
     this.signals?.step(dt);
     const cfg = this.cfg;
-    const stop = Math.max(0, cfg.stopGap - cfg.body[0]);
-    const playerHalf = player.halfExtents;
-    const delay = dt + 1 / cfg.follow;
-    const brakeDelay = cfg.brake * delay;
     const gone: number[] = [];
-    for (const c of this.cars) {
-      const hx = Math.cos(c.heading), hz = Math.sin(c.heading);
-      const me = carSize(c.kind, cfg);
-      let want = c.cruise;
-      let available = Infinity;
-      let byPlayer = false;
-      let queued = false;
-      // 最壞情形是前車已經停下。以此先剔除遠處物件，再依實際相對速度求安全速度。
-      const v = Math.max(c.speed, c.cruise);
-      const horizon = Math.max(cfg.lookAhead, stop + v * (cfg.headway + delay) + v * v / (2 * cfg.brake));
-      const look = (x: number, y: number, z: number, other?: TrafficCar) => {
-        const rx = x - c.x, rz = z - c.z;
-        const ahead = rx * hx + rz * hz;
-        if (ahead <= 0.5 || ahead > horizon + me.len / 2 + cfg.bus.size[0]) return;
-        const side = Math.abs(-rx * hz + rz * hx);
-        if (side > cfg.bus.size[0]) return;
-        // 坡道上兩車相距數十公尺時，高差可能大於一層。比較沿目前車道投影到前車處的高度。
-        const roadY = (c.y ?? 0) + ahead * Math.tan(c.pitch ?? 0);
-        if (Math.abs(y - roadY) > 3.5) return;
-        const ox = other ? Math.cos(other.heading) : player.heading?.[0] ?? hx;
-        const oz = other ? Math.sin(other.heading) : player.heading?.[1] ?? hz;
-        const cos = hx * ox + hz * oz, sin = Math.abs(-hz * ox + hx * oz);
-        const size = other?.kind === 'bus' ? cfg.bus.size : cfg.body;
-        const hl = !other && playerHalf ? playerHalf[0] : size[0] / 2;
-        const hw = !other && playerHalf ? playerHalf[2] : size[2] / 2;
-        // 用車頭方向投影對方車盒。斜停或橫越車道的長車也須讓行。
-        if (side >= Math.max(cfg.lookSide, me.width / 2 + hw * Math.abs(cos) + hl * sin)) return;
-        const room = ahead - me.len / 2 - hl * Math.abs(cos) - hw * sin - stop;
-        if (room > horizon) return;
-        if (room < available) {
-          available = Math.max(0, room);
-          byPlayer = !other;
-          queued = !!other?.waitingSignal && cos > 0.8;
-        }
-        const forward = other ? other.speed * cos : (player.velocity?.x ?? 0) * hx + (player.velocity?.z ?? 0) * hz;
-        const lead = Math.max(0, forward);
-        const free = room - Math.min(c.speed, lead) * cfg.headway;
-        // 解相對前進量 v * delay + v² / (2 * brake) <= free，延遲涵蓋目標點平滑和一步離散誤差。
-        const safe = free > 0
-          ? lead + Math.sqrt(brakeDelay * brakeDelay + 2 * cfg.brake * free) - brakeDelay
-          : Math.max(0, lead + free / cfg.headway);
-        want = Math.min(want, safe);
-      };
-      look(player.x, player.y ?? 0, player.z);
-      for (const o of this.cars) if (o !== c) look(o.x, o.y ?? 0, o.z, o);
-      const decel = Math.min(cfg.brake, 4.5);
-      const braking = Math.max(cfg.lookAhead, 2 + v * delay + v * v / (2 * decel));
-      const room = this.signals?.room(this.ways[c.way], c.x, c.z, hx, hz, me.len / 2, me.width / 2,
-        braking, c.speed, cfg.brake, delay) ?? Infinity;
-      if (room !== Infinity) {
-        available = Math.min(available, room);
-        // 一般停等以較平順的減速度提早減速，最終位移仍同時受車距和停止線約束。
-        want = Math.min(want, Math.sqrt((decel * delay) ** 2 + 2 * decel * room) - decel * delay);
-      }
-      c.waitingSignal = (room !== Infinity || queued) && want < 0.5;
+    const plans = planTraffic(this.cars, this.ways, player, cfg, this.signals, dt);
+    for (const { car: c, hx, hz, want, available, wait } of plans) {
+      c.waitingSignal = wait === 'signal' && want < 0.5;
       c.speed = want > c.speed ? Math.min(want, c.speed + cfg.accel * dt) : Math.max(want, c.speed - cfg.brake * dt);
-      c.stuck = c.speed < 0.3 && !byPlayer && !c.waitingSignal ? c.stuck + dt : 0;
+      c.stuck = c.speed < 0.3 && (!wait || wait === 'stuck') ? c.stuck + dt : 0;
 
       // ---- 沿道路前進 ----
       let alive = true;
       // 路徑游標通常領先可見車身。停止時兩者都要守住車距，避免下一幀平滑把車推到前車裡。
-      let move = c.speed * dt;
+      let move = c.blocked ? 0 : c.speed * dt;
       if (available < Infinity) {
         const aim = this.target(c);
         const lag = Math.max(0, (aim.x - c.x) * hx + (aim.z - c.z) * hz);
@@ -386,20 +373,30 @@ export class Traffic {
       if (alive) {
         const t = this.target(c);
         const forward = (t.x - c.x) * hx + (t.z - c.z) * hz;
-        const k = Math.min(1, cfg.follow * dt, forward > 0 ? available / forward : 1);
+        const distance = Math.hypot(t.x - c.x, t.z - c.z);
+        const k = Math.min(1, cfg.follow * dt, forward > 0 ? available / forward : 1,
+          distance > 0 ? (c.speed + 2) * dt / distance : 1);
         const nx = c.x + (t.x - c.x) * k, nz = c.z + (t.z - c.z) * k;
+        let heading = c.heading;
         if (Math.hypot(nx - c.x, nz - c.z) > 1e-4 && c.speed > 0.5) {
           // 車頭轉向移動方向(限制轉速,不會瞬間轉頭)
           const aim = Math.atan2(nz - c.z, nx - c.x);
           let d = aim - c.heading;
           d = Math.atan2(Math.sin(d), Math.cos(d));
-          c.heading += Math.max(-3 * dt, Math.min(3 * dt, d));
+          heading += Math.max(-3 * dt, Math.min(3 * dt, d));
         }
-        c.x = nx;
         // 高度以實際車身進度插值，斜坡上不能先跳到路徑游標的高度。
-        c.y = c.y === undefined ? t.y : c.y + (t.y - c.y) * k;
-        c.z = nz;
-        c.pitch = c.pitch === undefined ? t.pitch : c.pitch + (t.pitch - c.pitch) * k;
+        const ny = c.y === undefined ? t.y : c.y + (t.y - c.y) * k;
+        c.blocked = k > 0 && occupied(this.cars, c, cfg, nx, ny, nz, heading);
+        if (c.blocked) {
+          c.speed = 0;
+        } else {
+          c.heading = heading;
+          c.x = nx;
+          c.y = ny;
+          c.z = nz;
+          c.pitch = c.pitch === undefined ? t.pitch : c.pitch + (t.pitch - c.pitch) * k;
+        }
       }
       if (!alive || c.stuck > cfg.stuckSeconds || Math.hypot(c.x - player.x, c.z - player.z) > cfg.despawn) gone.push(c.id);
     }

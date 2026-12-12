@@ -32,10 +32,13 @@ try {
     await page.keyboard.press('Escape');
     const state = await page.evaluate(() => {
       const g = window.__game;
-      return {pole:window.pole(),paused:g.state().paused,frames:g.state().frames,cars:g.trafficCars().length};
+      const active = g.trafficSignals();
+      return {pole:window.pole(),paused:g.state().paused,frames:g.state().frames,cars:g.trafficCars().length,
+        active:active.length, stopLines:active.filter(h=>h.stopLineMatched).length};
     });
     assert.equal(state.paused,true);
     assert.equal(state.cars,0);
+    assert.ok(state.stopLines > 0);
     assert.equal(state.pole.color,color);
     await page.waitForFunction(n => window.__game.state().frames > n+45,state.frames);
     assert.deepEqual(await page.evaluate(() => window.pole()),state.pole);
