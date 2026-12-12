@@ -20,6 +20,8 @@ import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuild
 import type { ElevationSampler } from './surface';
 import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrude';
 import { addEntryGuides } from './gen/entry-guides';
+import { addGroundPatch } from './gen/ground-patches';
+import { SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
 import { connectArcadeLinks, registerArcadeWorld } from './gen/arcade-links';
@@ -80,6 +82,7 @@ export interface ChunkSrc {
   cx: number;
   cz: number;
   rect: Rect;
+  openSpaces?: OpenPatch[];
   verges?: { green: boolean; ring: Pt[] }[];
   roads: RoadPiece[];
   /** 鄰近 24 m 範圍內的高架路段(跨格判斷匯流開口和下層道路) */
@@ -218,6 +221,9 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
       const ring = clipPolygon(pts, c.rect);
       if (ring.length >= 3) (c.verges ??= []).push({green:v.green, ring});
     });
+  }
+  for (const patch of spacesFor(json.meta)) {
+    each(patch[2][0], 0, c => (c.openSpaces ??= []).push(patch));
   }
   const activeRoads = json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
   const roads = activeRoads.map(roadWayOf);
@@ -374,7 +380,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   // 沒有任何內容的格子不保留。外圍建物形心可能落在圖框外的空格，須保留其鄰路。
   const frontageAtEmpty = new Map<string, RoadPiece[]>();
   for (const [k, c] of chunks)
-    if (!c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
+    if (!c.openSpaces?.length && !c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
       if (c.frontageContext) frontageAtEmpty.set(k, c.frontageContext);
       chunks.delete(k);
     }
@@ -743,9 +749,16 @@ export function buildChunk(
   const streets = c.buildings.length ? new FrontageIndex(groundRoads.concat(c.frontageContext ?? []), c.buildings) : undefined;
   const plans = streets ? planBuildings(c.buildings, streets, elevation, c, canJoin) : [];
   const gBase = new MeshBuilder();
+  const surface = elevation && terrainSurface(c.rect, elevation);
   // 先鋪入口，公園、水面、步道與道路維持原有繪製優先序。
   if (streets) addForecourts(gBase, streets.forecourts, c.rect, Y_AREA);
   for (const a of c.areas) if (a.k !== 2) gBase.flatPolygon(a.ring, Y_AREA, areaRgb[a.k], [], maxPolyEdge);
+  // 精確裁至地形三角形，公園內步道畫在草坪上，水面與人行道仍優先。
+  const patchStart = gBase.pos.length;
+  for (const [, kind, rings] of c.openSpaces ?? []) {
+    addGroundPatch(gBase, c.rect, rings, SPACE_COLORS[kind], surface, SPACE_LAYER);
+  }
+  const patchEnd = gBase.pos.length;
   for (const a of c.areas) if (a.k === 2) gBase.flatPolygon(a.ring, Y_WATER, areaRgb[2], [], maxPolyEdge);
   for (const w of c.waterways) addRibbon(gBase, lineForGround(w.pts), w.w, Y_WATER, water, true, maxCross);
   for (const v of c.verges ?? []) gBase.flatPolygon(v.ring, Y_SIDEWALK, v.green ? hexToRgb(PALETTE.park) : sidewalk, [], maxPolyEdge);
@@ -836,12 +849,17 @@ export function buildChunk(
     addRibbon(gMarks, lineForMark(m.pts), markW, Y_MARK, m.c ? yellow : white, false);
   }
 
-  const surface = elevation && terrainSurface(c.rect, elevation);
   addStreetDetails(gMarks, c, Y_MARK, surface);
   const groundArr = gBase.toArrays();
   const roadMarksArr = gMarks.toArrays();
   if (elevation && surface) {
-    if (groundArr.index.length) drapeMeshArrays(groundArr, elevation);
+    if (patchStart === patchEnd) {
+      if (groundArr.index.length) drapeMeshArrays(groundArr, elevation);
+    } else {
+      // 新增鋪面已在三角面上取樣，沿用同一繪製批次，只抬升兩側的原有地表。
+      drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(0, patchStart) }, elevation);
+      drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(patchEnd) }, elevation);
+    }
     if (gRoad.idx.length) drapePavement(gRoad, surface, Y_ROAD);
     if (roadMarksArr.index.length) drapeMeshArrays(roadMarksArr, surface);
   }
