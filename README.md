@@ -48,13 +48,15 @@ Choose graphics and sound on the title or pause screen. Balanced keeps bloom and
 
 Pickup mode checks the active directed road network within 6 km. If the current road has no reachable order when entering the mode, the car returns to the starting street. Arrivals need a low speed and the correct road level. Fast travel in Free explore keeps the original area loaded until arrival or cancellation.
 
+Traffic lights follow the game clock. Nearby AI drivers stop at signals matched to their lane. Timing and junction groups are inferred for gameplay. Pausing or opening the city map freezes the lights. At night, nearby shops, signs and sidewalks share a lighting pattern based on the building and its surroundings.
+
 URL options:
 
 | Option | Effect |
 |---|---|
 | `?fps` | Show the frame rate |
 | `?mode=free` | Default mode for scripts calling `__game.start()` (the title screen still asks) |
-| `?traffic=off` | No other cars on the road |
+| `?traffic=off` | No other cars on the road. Signals keep cycling. |
 | `?night=1` | Start in night mode |
 | `?trees=off` / `?scooters=on` | Hide street trees / bring back parked scooters (hidden by default) |
 | `?terrain=off` | Flat ground instead of the 3D terrain |
@@ -98,12 +100,17 @@ npm run test:e2e   # browser smoke and performance test (set HEADLESS=1 for head
 npm run build      # build once before the following production checks
 node --import tsx tests/e2e/route-audit.mjs    # 82 places and 30 pickup rounds
 node --import tsx tests/e2e/traffic-audit.mjs  # stationary and braking scenarios
+node --import tsx tests/e2e/signal-audit.ts    # signal groups and AI stop-line crossings
+node tests/e2e/signals.mjs                   # capture the same light in three phases
+node tests/e2e/travel.mjs                    # fast travel and direct repositioning
+node tests/e2e/streets.mjs                   # fixed cameras with traffic off
+node tests/e2e/streets.mjs tests/e2e/out/quality seventh,city,city-night --quality
 node tests/e2e/map-baseline.mjs
 node tests/e2e/modes.mjs
 node tests/e2e/drive-route.mjs 300  # 5 minutes on Highway 74, no traffic, toggles night every 50 s
 ```
 
-See [December QA results](docs/qa/2026-12-12-game.md) for the machine, test conditions, and frame timings.
+See the [street, traffic and rendering report](docs/qa/2026-12-12-streets.md) for map measurements and fixed-camera comparisons. See [December QA results](docs/qa/2026-12-12-game.md) for the machine, test conditions, and frame timings.
 
 ## Project layout
 

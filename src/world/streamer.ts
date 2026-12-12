@@ -26,6 +26,9 @@ export interface StreamerHooks {
 
 export const DEFAULT_STREAMER: StreamerOptions = { loadRadius: 800, unloadRadius: 950, budgetMs: 4 };
 
+/** 未下載分區時也要建置的地形與高架橋支撐範圍，含相鄰格與跨格護欄。 */
+const LANDING_RADIUS = 250;
+
 /** 點到格子矩形的最近距離 */
 export function distToChunk(c: ChunkSrc, x: number, z: number): number {
   const dx = Math.max(c.rect.minX - x, 0, x - c.rect.maxX);
@@ -34,7 +37,7 @@ export function distToChunk(c: ChunkSrc, x: number, z: number): number {
 }
 
 export class ChunkStreamer {
-  origin: { x: number; z: number } | null = null;
+  origin: { x: number; z: number; radius?: number } | null = null;
   readonly loaded = new Set<string>();
   /** 最近一次 update 的生成耗時與格數(效能量測用) */
   lastStats = { generated: 0, unloaded: 0, ms: 0 };
@@ -76,8 +79,8 @@ export class ChunkStreamer {
 
   private readonly dirty = new Set<string>();
 
-  isReady(key: string) {
-    return this.loaded.has(key) && !this.dirty.has(key);
+  isReady(key: string, includeFurniture = false) {
+    return this.loaded.has(key) && !this.dirty.has(key) && (!includeFurniture || !this.furniturePending.has(key));
   }
 
   /** 保留舊網格與碰撞，直到同一個物理步驟內能完成替換。 */
@@ -88,13 +91,19 @@ export class ChunkStreamer {
     }
   }
 
+  /** 在物理恢復前補齊降落圈的地形、道路、建築及傢俱碰撞。遠景仍由每幀串流接續。 */
+  prepareLanding(x: number, z: number) {
+    return this.update(x, z, Infinity, true, LANDING_RADIUS);
+  }
+
   /** 每幀呼叫:卸載太遠的格子,依距離由近到遠生成缺少的格子,直到用完時間預算 */
-  update(x: number, z: number, budgetMs = this.opts.budgetMs, allowGenerate = true) {
+  update(x: number, z: number, budgetMs = this.opts.budgetMs, allowGenerate = true, radius = this.opts.loadRadius) {
     const t0 = this.now();
     let unloaded = 0;
     for (const key of this.loaded) {
       const c = this.world.chunks.get(key);
-      if (!c || (distToChunk(c, x, z) > this.opts.unloadRadius && (!this.origin || distToChunk(c, this.origin.x, this.origin.z) > 350))) {
+      if (!c || (distToChunk(c, x, z) > this.opts.unloadRadius &&
+          (!this.origin || distToChunk(c, this.origin.x, this.origin.z) > (this.origin.radius ?? 350)))) {
         this.hooks.onUnload(c ?? ({ key } as ChunkSrc));
         this.loaded.delete(key);
         this.dirty.delete(key);
@@ -107,8 +116,8 @@ export class ChunkStreamer {
     for (const c of this.world.chunks.values()) {
       if (this.isReady(c.key)) continue;
       const d = distToChunk(c, x, z);
-      if (d > this.opts.loadRadius) continue;
-      if (!this.isChunkReady(c) && !(d <= 250 && (hasTerrain || this.hasElevatedDeck(c)))) continue;
+      if (d > radius) continue;
+      if (!this.isChunkReady(c) && !(d <= LANDING_RADIUS && (hasTerrain || this.hasElevatedDeck(c)))) continue;
       missing.push([d, c]);
     }
     if (!allowGenerate) {
@@ -133,7 +142,11 @@ export class ChunkStreamer {
     }
     // 街道傢俱:這一幀沒生成格子就至少做一格;有生成格子就只在預算還有剩時做
     if (split && this.furniturePending.size) {
-      const pend = [...this.furniturePending].map((k) => this.world.chunks.get(k)!).sort((a, b) => distToChunk(a, x, z) - distToChunk(b, x, z));
+      // 降落、預載只補近處，不能因為 Infinity 順帶清空整個遠景佇列。
+      const pend = [...this.furniturePending]
+        .map((k) => this.world.chunks.get(k)!)
+        .filter((c) => radius === this.opts.loadRadius || distToChunk(c, x, z) <= radius)
+        .sort((a, b) => distToChunk(a, x, z) - distToChunk(b, x, z));
       for (const c of pend) {
         if ((generated > 0 || furnished > 0) && this.now() - t0 >= budgetMs) break;
         const s = this.now();

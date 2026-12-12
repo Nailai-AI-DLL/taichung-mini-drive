@@ -485,7 +485,7 @@ export interface TileStreamerHooks {
  * - 自動卸載超過 unloadRadius 的 Tile 釋放記憶體。
  */
 export class TileStreamer {
-  origin: { x: number; z: number } | null = null;
+  origin: { x: number; z: number; radius?: number } | null = null;
   readonly inFlight = new Set<string>();
   /** 下載失敗的分區:失敗次數與下次可重試的時間(decisions/0057,指數退避 2 s → 60 s) */
   readonly failures = new Map<string, { count: number; retryAt: number }>();
@@ -515,7 +515,7 @@ export class TileStreamer {
     for (const key of [...cat.loaded]) {
       const [tx, tz] = parseTileKey(key);
       if (distToTile(tx, tz, x, z, tileSize) > unloadRadius &&
-          (!this.origin || distToTile(tx, tz, this.origin.x, this.origin.z, tileSize) > 350)) {
+          (!this.origin || distToTile(tx, tz, this.origin.x, this.origin.z, tileSize) > (this.origin.radius ?? 350))) {
         cat.loaded.delete(key);
         const affected = unloadWorldTile(this.world, tx, tz, tileSize);
         this.hooks.onChunksChanged?.(affected);

@@ -89,8 +89,10 @@ export class WorldChunkManager {
   }
 
   /** 遠距預載與切換目的地時，原地地形、街景資料及碰撞都留在車旁。 */
-  retainOrigin(origin: { x: number; z: number } | null) {
-    this.streamer.origin = this.tileStreamer.origin = origin;
+  retainOrigin(origin: { x: number; z: number } | null, keepView = false) {
+    // 可取消的降落預載保留原地完整視野。獨立觀景鏡頭只需保留原地安全圈。
+    const radius = keepView ? this.streamer.opts.unloadRadius : 350;
+    this.streamer.origin = this.tileStreamer.origin = origin && { ...origin, radius };
   }
 
   /** 開場載入出生點周圍所有格子 */
@@ -98,13 +100,17 @@ export class WorldChunkManager {
     return this.streamer.loadAll(x, z);
   }
 
+  prepareLanding(x: number, z: number) {
+    return this.streamer.prepareLanding(x, z);
+  }
+
   /** 每幀依目標位置更新分區 Tile 下載/卸載與 250 m 格子串流並記錄耗時 */
-  update(x: number, z: number, budgetMs = this.streamer.opts.budgetMs) {
+  update(x: number, z: number, budgetMs = this.streamer.opts.budgetMs, radius = this.streamer.opts.loadRadius) {
     const t0 = performance.now();
     const tileState = this.tileStreamer.update(x, z);
     const built = this.streamer.totalBuildMs;
     // 若本幀剛套用了 1 個 1 km 分區 Tile,將 3D 網格生成讓到下一幀,避免單幀耗時疊加
-    const res = this.streamer.update(x, z, budgetMs, !tileState.applied);
+    const res = this.streamer.update(x, z, budgetMs, !tileState.applied, radius);
     if (this.work) {
       this.work.stream = performance.now() - t0;
       this.work.build = this.streamer.totalBuildMs - built;
@@ -123,7 +129,7 @@ export class WorldChunkManager {
     }
   }
 
-  /** 檢查目標位置半徑 radius 公尺內的分區 Tile 與 250 m 格子是否皆已載入完畢(大地圖快速移動預載用) */
+  /** 檢查目標位置半徑 radius 公尺內的分區 Tile 與 250 m 格子（含街道傢俱碰撞）是否皆已載入完畢(大地圖快速移動預載用) */
   isAreaReady(x: number, z: number, radius = 350): boolean {
     const cat = this.world.tiles;
     if (cat) {
@@ -137,9 +143,9 @@ export class WorldChunkManager {
       }
     }
     const centerKey = `${Math.floor(x / this.world.chunkSize)},${Math.floor(z / this.world.chunkSize)}`;
-    if ((this.world.elevation || this.world.chunks.has(centerKey)) && !this.streamer.isReady(centerKey)) return false;
+    if ((this.world.elevation || this.world.chunks.has(centerKey)) && !this.streamer.isReady(centerKey, true)) return false;
     for (const c of this.world.chunks.values()) {
-      if (distToChunk(c, x, z) <= radius && !this.streamer.isReady(c.key)) return false;
+      if (distToChunk(c, x, z) <= radius && !this.streamer.isReady(c.key, true)) return false;
     }
     return true;
   }

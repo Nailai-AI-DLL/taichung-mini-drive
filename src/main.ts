@@ -164,7 +164,7 @@ async function boot() {
   const teleport = (x: number, z: number, headingDeg: number, surfaceY?: number) => {
     const y = surfaceY ?? surface.landingY(x, z);
     const isElevated = y > surface.terrainY(x, z) + 0.1;
-    if (isElevated || hasTerrain) chunks.loadAll(x, z);
+    if (isElevated || hasTerrain) chunks.prepareLanding(x, z);
     vehicle.reset(x, z, headingDeg, y);
     if (x >= minX + 3 && x <= maxX - 3 && z >= minZ + 3 && z <= maxZ - 3 && Number.isFinite(y) && y >= surface.terrainY(x, z) - 0.5) {
       safe = { x, z, heading: headingDeg, y };
@@ -186,13 +186,14 @@ async function boot() {
   };
 
   // 大地圖快速移動:將點擊／懸停座標吸附到最近可駕駛路面,並預載目標區域後再整車瞬移
+  const travelRadius = 350;
   let pendingTravel: { x: number; z: number; headingDeg: number; surfaceY: number; label: string; startedAt: number } | null = null;
   const cancelFastTravel = () => {
     if (!pendingTravel) return;
-    // 預載遠方分區可能已卸載原地碰撞，恢復物理前先補齊。
+    // 保留原地視野，解除保留後按原地位置卸載遠端，恢復物理前先補齊異動格。
     const origin = vehicle.position();
-    chunks.loadAll(origin.x, origin.z);
     chunks.retainOrigin(null);
+    chunks.prepareLanding(origin.x, origin.z);
     pendingTravel = null;
     bigMap.setLoading(null);
   };
@@ -221,12 +222,12 @@ async function boot() {
       label: info.label,
       startedAt: performance.now(),
     };
-    if (chunks.isAreaReady(travel.x, travel.z, 350)) {
+    if (chunks.isAreaReady(travel.x, travel.z, travelRadius)) {
       finishFastTravel(travel);
       return;
     }
     const origin = vehicle.position();
-    chunks.retainOrigin({ x: origin.x, z: origin.z });
+    chunks.retainOrigin({ x: origin.x, z: origin.z }, true);
     pendingTravel = travel;
     bigMap.setLoading({ x: travel.x, z: travel.z, label: travel.label });
   };
@@ -442,6 +443,19 @@ async function boot() {
     }
     perf.work.physics = performance.now() - tPhys;
 
+    // 預載只建目的地圈內的完整碰撞，避免遠景排在近處傢俱之前。
+    // 在取樣車身與鏡頭前完成切換，避免原地格子卸載後還畫一幀原地。
+    const travel = pendingTravel;
+    if (travel) {
+      chunks.update(travel.x, travel.z, 24, travelRadius);
+      if (chunks.isAreaReady(travel.x, travel.z, travelRadius)) {
+        finishFastTravel(travel);
+      } else if (performance.now() - travel.startedAt > 15000) {
+        cancelFastTravel();
+        hud.showToast('目的地載入逾時，已留在原地');
+      }
+    }
+
     const { position: p, rotation: q } = pose.sample(acc / FIXED_DT);
     const [hx, hz] = headingOf(q);
     carPos.copy(p);
@@ -457,16 +471,7 @@ async function boot() {
       fpHood.quaternion.set(q.x, q.y, q.z, q.w);
     }
 
-    if (pendingTravel) {
-      // 快速移動預載期間車子停在原地,提高分塊生成預算以加速目標區域就緒
-      chunks.update(pendingTravel.x, pendingTravel.z, 24);
-      if (chunks.isAreaReady(pendingTravel.x, pendingTravel.z, 350)) {
-        finishFastTravel(pendingTravel);
-      } else if (performance.now() - pendingTravel.startedAt > 15000) {
-        cancelFastTravel();
-        hud.showToast('目的地載入逾時，已留在原地');
-      }
-    } else if (inspectView) {
+    if (inspectView) {
       const v = inspectView;
       cam.camera.position.set(v.x, v.y, v.z);
       cam.camera.lookAt(v.lx, v.ly ?? surface.terrainY(v.lx, v.lz), v.lz);
@@ -474,7 +479,7 @@ async function boot() {
       chunks.update(v.lx, v.lz);
     } else {
       followSun(sun, p.x, p.z, p.y);
-      chunks.update(p.x, p.z);
+      if (!travel) chunks.update(p.x, p.z);
     }
     // 分區燈面合併後才同步，避免剛載入的一幀誤顯預設全紅。
     trafficSys.syncRender();
