@@ -14,6 +14,7 @@ import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
 import { NIGHT_WINDOWS, NIGHT_STORES } from './night-facade';
+import { DISTRICT_WINDOWS, MARKET_VALANCE } from './district-facade';
 import { NIGHT } from '../config/look';
 import {
   FACADE_DETAIL, SILL_DROP, SILL_H, SILL_LIGHTEN, SILL_OVERHANG, WINDOW_GLINT_FRAC, WINDOW_STYLE_OLD, type BuildingLook,
@@ -109,7 +110,13 @@ export const FRAGMENT = /* glsl */ `
     float blurY = smoothstep(0.12, 0.3, wy / uFloor);
     float glass = mix(inU, winW / st.x, blurU) * mix(inY, (st.w - winZ) / uFloor, blurY) * step(0.001, winW);
     // 窗框(方案丁,0016 §9):窗洞內縮 uFrameW 的內側是玻璃,外圈一圈是淺色窗框;uFrameW = 0 時沒有窗框
+    float facadeWeight = (det.y > 0.0 && uFrameW > 0.0)
+      ? vertical * nearWeight * (1.0 - smoothstep(0.046, 0.16, max(wu, wy))) : 0.0;
+    // 整棟的玻璃反射不隨近距細節消失，超過 240 m 才逐漸回到遠景平均色。
+    float curtainWall = (district == ${DISTRICT.seventh} && det.y > 0.0 && uFrameW > 0.0)
+      ? vertical * (1.0 - smoothstep(57600.0, 270400.0, dot(viewDelta, viewDelta))) : 0.0;
     float fw = uFrameW;
+    fw *= 1.0 - 0.61 * curtainWall * (1.0 - uNight);
     float iU = smoothstep(m + fw - wu, m + fw + wu, fu) - smoothstep(m + winW - fw - wu, m + winW - fw + wu, fu);
     float iY = smoothstep(winZ + fw - wy, winZ + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
     float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
@@ -130,6 +137,11 @@ export const FRAGMENT = /* glsl */ `
       float transom = 1.0 - smoothstep(0.023 - wy, 0.023 + wy, abs(fy - st.w + 0.44));
       sash = nearFacade * max(mullion * step(0.22, styleHash), transom * step(0.68, styleHash));
       inner *= 1.0 - sash;
+    }
+    if (district == ${DISTRICT.central} && facadeWeight > 0.0 && inner > 0.0) {
+      float barX = 1.0 - smoothstep(0.045 - wu, 0.045 + wu, abs(fu - 0.5 * st.x));
+      float barY = 1.0 - smoothstep(0.046 - wy, 0.046 + wy, abs(fy - st.w + 0.51));
+      inner *= 1.0 - max(barX, barY) * facadeWeight;
     }
     float frame = max(glass - inner, 0.0);
     float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -245,6 +257,11 @@ export const FRAGMENT = /* glsl */ `
       float bar = (1.0 - smoothstep(0.026 - wu, 0.026 + wu, abs(doorX - doorW + 0.14)))
         * (1.0 - smoothstep(0.25 - wy, 0.25 + wy, abs(y - 1.1)));
       float trim = max(plinth, max(jamb, head));
+      if (district == ${DISTRICT.fengjia} && facadeWeight > 0.0) {
+        float split = doorW + (bayW - doorW) * 0.50;
+        float narrowFrame = 1.0 - smoothstep(0.055 - wu, 0.055 + wu, abs(doorX - split));
+        trim = max(trim, narrowFrame * facadeWeight);
+      }
       vec3 pane = mix(bayCol, uGlassLight, 0.14 + 0.24 * smoothstep(1.24, 1.98, y));
       pane *= 1.0 - door * 0.23;
       pane = mix(pane, diffuseColor.rgb * 0.72, trim);
@@ -254,6 +271,7 @@ export const FRAGMENT = /* glsl */ `
     // 騎樓頂部走廊暗影(2.05–2.32 m) + 柱邊凹影
     float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
     bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
+    ${MARKET_VALANCE}
 
     float windows = aboveGround * (1.0 - isPlain) * (1.0 - max(shop, vFacade.y) * step(y, uFloor));
     if (vFacade.x > 0.5 && fl >= vFacade.x) windows = 0.0;
@@ -274,8 +292,13 @@ export const FRAGMENT = /* glsl */ `
     diffuseColor.rgb *= 1.0 - 0.10 * slabLine * vertical * aboveGround * fade;
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(1.0), uSillLighten), sill * vertical * fade);
     // 中框採比外框暗的鋁色，避免整排開窗在日光下連成白格。
-    diffuseColor.rgb = mix(diffuseColor.rgb, uFrameColor * (1.0 - 0.52 * sash), frame * vertical * fade);
+    vec3 frameColor = uFrameColor * (1.0 - 0.52 * sash);
+    if (district == ${DISTRICT.seventh}) frameColor = mix(frameColor, vec3(0.13, 0.19, 0.24), curtainWall);
+    if (district == ${DISTRICT.central}) frameColor = mix(frameColor,
+      mix(vec3(0.115, 0.065, 0.043), vec3(0.18, 0.22, 0.20), styleHash), facadeWeight);
+    diffuseColor.rgb = mix(diffuseColor.rgb, frameColor, frame * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
+    ${DISTRICT_WINDOWS}
     diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
     // 斜坡低側裸露的裙腳：水泥色基座及水平伸縮縫。僅使用外牆本地高度，不移動屋頂或樓層。

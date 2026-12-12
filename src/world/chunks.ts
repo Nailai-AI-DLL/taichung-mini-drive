@@ -2,6 +2,7 @@
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
 import { districtFacade } from './gen/district';
 import { addShopHeaders } from './gen/shop-signs';
+import { drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { ensureBridgeClearance } from '../map/bridge-profile';
 import { fitBridgeGrades } from '../map/bridge-grade';
@@ -133,10 +134,14 @@ export interface ChunkMeshes {
   roadMarks?: MeshArrays;
   /** 建築外牆、屋頂(也是碰撞體) */
   buildings: MeshArrays;
+  /** 視覺去重僅替換繪圖索引；物理及量測仍用 buildings.index。 */
+  buildingDrawIndex?: Uint32Array;
   /** 附加物(鐵皮加蓋、水塔、屋突、橫招):和建築同材質一起畫,但不當碰撞體 */
   roofProps: MeshArrays;
   /** 經街道與建築輪廓檢查的可用店面。只供近景立面配件使用。 */
   shopfronts?: ShopFront[];
+  /** 有重複門面時供橫招和夜間燈光使用；shopfronts 保留全部分戶。 */
+  visibleShops?: ShopFront[];
   arcadePeers?: Set<string>;
   /** 街道傢俱(行道樹、路燈、號誌桿、機車):和建築同材質一起畫;碰撞不用這個網格,改用 furnitureCollision 的簡單形狀(0015 §11.6) */
   furniture: MeshArrays;
@@ -899,11 +904,17 @@ export function buildChunk(
 
   const b = new MeshBuilder({ wall: true });
   const propColors = { shed: PALETTE.roofShed.map(hexToRgb), tank: hexToRgb(PALETTE.roofTank) };
-  for (const { bd, terrain, plan } of plans) {
+  const hidden = hiddenShells(plans);
+  const omit: [number, number][] = [];
+  for (let i = 0; i < plans.length; i++) {
+    const { bd, terrain, plan } = plans[i];
+    const start = b.idx.length;
     const bv0 = b.vertexCount;
     const pv0 = props.vertexCount;
     const roof = extrudeBuilding(b, bd, plan);
-    if (roof) addRoofProps(props, roof, bd.t, bd.h / FLOOR_HEIGHT, bd.id, { ...propColors, wall: buildingRgb(bd.id, bd.t), roof: buildingRoofRgb(bd.t) });
+    if (hidden.has(i)) omit.push([start, b.idx.length]);
+    else if (roof) addRoofProps(props, roof, bd.t, bd.h / FLOOR_HEIGHT, bd.id,
+      { ...propColors, wall: plan.color, roof: buildingRoofRgb(bd.t) }, Math.floor(plan.code / CODE_DISTRICT));
     if (terrain) {
       // 建築以基地外框最高地表高程為一樓基準,裙腳往下延伸超過最低點 2.5 m(高坡側不被地形埋沒、低坡側不懸空)
       const { minY, maxY } = terrain;
@@ -912,7 +923,10 @@ export function buildChunk(
       shiftMeshRangeY(props.pos, pv0, props.vertexCount, maxY);
     }
   }
-  if (streets?.shopfronts.length) addShopHeaders(props, streets.shopfronts, c.furniture.signs);
+  const buildings = b.toArrays();
+  const buildingDrawIndex = drawIndex(buildings.index, omit);
+  const shops = streets?.shopfronts.length ? visibleShops(streets.shopfronts) : undefined;
+  if (shops) addShopHeaders(props, shops, c.furniture.signs);
   const landmarkSolids = c.landmarks.map((lm) => {
     const l = new MeshBuilder({ wall: true });
     l.code = buildingCode(0, KIND.Commercial, false);
@@ -929,9 +943,11 @@ export function buildChunk(
     ground: groundArr,
     roadSurface: roadSurfaceArr,
     roadMarks: roadMarksArr,
-    buildings: b.toArrays(),
+    buildings,
+    ...(buildingDrawIndex && { buildingDrawIndex }),
     roofProps: props.toArrays(),
     ...(streets?.shopfronts.length && { shopfronts: streets.shopfronts }),
+    ...(shops && shops !== streets?.shopfronts && { visibleShops: shops }),
     ...(streets?.arcadePeers && { arcadePeers: streets.arcadePeers }),
     landmarkSolids,
     roadDeck: roadDeckArr,

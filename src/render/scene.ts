@@ -281,13 +281,14 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   addGroundLayer(m.ground, 1);
   addGroundLayer(m.roadSurface, 2);
   addGroundLayer(m.roadMarks, 3);
-  let solid = concatArrays(concatArrays(m.buildings, m.roofProps), m.furniture);
+  const buildings = m.buildingDrawIndex ? { ...m.buildings, index: m.buildingDrawIndex } : m.buildings;
+  let solid = concatArrays(concatArrays(buildings, m.roofProps), m.furniture);
   if (m.roadDeck?.index.length) solid = concatArrays(solid, m.roadDeck);
   if (m.roadBarrier?.index.length) solid = concatArrays(solid, m.roadBarrier);
   if (solid.index.length) out.push(solidMesh(toGeometry(solid)));
   scene.add(...out);
   if (m.streetLights) lighting.setLights(out, m.streetLights);
-  if (m.shopfronts) lighting.setShops(out, m.shopfronts);
+  if (m.shopfronts) lighting.setShops(out, m.visibleShops ?? m.shopfronts);
   addScooters(scene, out, m.scooters, elevation);
   addProps(scene, out, m.props, elevation);
   return out;

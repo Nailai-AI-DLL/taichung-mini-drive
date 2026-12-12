@@ -1,0 +1,14 @@
+{
+  "signs": 45104,
+  "types": 32,
+  "near": 22148,
+  "before": 711,
+  "after": 454,
+  "byStyle": {
+    "neutral": 40407,
+    "seventh": 1178,
+    "fengjia": 1217,
+    "central": 1784,
+    "shuinan": 518
+  }
+}

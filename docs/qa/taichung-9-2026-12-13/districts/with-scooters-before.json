@@ -1,0 +1,81 @@
+{
+  "tiles": 134,
+  "chunks": 1719,
+  "hashes": {
+    "collisions": "b48bcf8a23ada2ea1c399e070080287577dcc9de0399ad053cdcd1997e1be102",
+    "furniture": "bc72f00788a702ec9748387e45bdeeaaa0ba979d37f81d32b67b6be27b80c056",
+    "fronts": "de54e95ed4338bdad7ff0611fd6f1174a97db0625949a896ec95bff50f03305d",
+    "roads": "c258111d25de6ab9e23b95e9017d265935bf94c686fd5bf8760f123d10036f9b",
+    "marks": "14498bd813445807f551299b0e993e3a485c530f94daa0b40227f47bb282fbd2",
+    "index": "a47251d9299a5a57cd887b0361bad40d0c256d1573a758b2921e90bf482387df"
+  },
+  "total": {
+    "buildings": 284219,
+    "physicalTriangles": 8841029,
+    "drawnTriangles": 8841029,
+    "propsTriangles": 3682176,
+    "fronts": 16629,
+    "visibleFronts": 16629,
+    "shopBays": 26440,
+    "customColor": 17,
+    "landmarks": 48
+  },
+  "groups": {
+    "neutral": {
+      "count": 196858,
+      "houses": 170855,
+      "apartments": 24797,
+      "shops": 33213,
+      "towers": 5084,
+      "colors": 5180
+    },
+    "other": {
+      "count": 69371,
+      "houses": 0,
+      "apartments": 0,
+      "shops": 0,
+      "towers": 143,
+      "colors": 12
+    },
+    "shuinan": {
+      "count": 4829,
+      "houses": 4433,
+      "apartments": 368,
+      "shops": 569,
+      "towers": 84,
+      "colors": 916
+    },
+    "seventh": {
+      "count": 529,
+      "houses": 0,
+      "apartments": 467,
+      "shops": 146,
+      "towers": 334,
+      "colors": 206
+    },
+    "fengjia": {
+      "count": 4484,
+      "houses": 3703,
+      "apartments": 724,
+      "shops": 1208,
+      "towers": 189,
+      "colors": 749
+    },
+    "named": {
+      "count": 17,
+      "houses": 1,
+      "apartments": 0,
+      "shops": 4,
+      "towers": 0,
+      "colors": 15
+    },
+    "central": {
+      "count": 8131,
+      "houses": 6299,
+      "apartments": 1677,
+      "shops": 1656,
+      "towers": 344,
+      "colors": 1714
+    }
+  }
+}

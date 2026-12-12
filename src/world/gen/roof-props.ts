@@ -6,6 +6,7 @@ import {
 } from '../../config/buildings';
 import { hash32, pointInPolygon, signedArea, type Pt } from './geom';
 import type { MeshBuilder } from './mesh';
+import { DISTRICT } from './district';
 import type { RoofSurface } from './extrude';
 
 type Rgb = [number, number, number];
@@ -42,7 +43,7 @@ const MARGIN = 0.4;
 const EDGE = MARGIN + 0.3;
 const TANK_SEGMENTS = 8;
 
-export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingKind, floors: number, id: number, colors: RoofPropColors) {
+export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingKind, floors: number, id: number, colors: RoofPropColors, style: number = DISTRICT.neutral) {
   const ring = roof.ring;
   if (signedArea(ring) < ROOF_MIN_AREA) return;
   const rnd = (k: number) => hash32(id * 31 + k) / 4294967296;
@@ -90,6 +91,22 @@ export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingK
     const ca = (f.a0 + f.a1) / 2 + (atEnd ? -1 : 1) * lenA * 0.12;
     const box = fit(ring, f, ca, midB, ha, hb);
     if (!box) return;
+    // 七期高樓用金屬百葉遮蔽設備。外罩通過相同的屋面內縮測試才取代裸露水塔，
+    // 沿用機房既有高度；不新增樓層、碰撞或外挑。寬度不足時維持原配置。
+    if (style === DISTRICT.seventh && floors >= 10 && kind !== KIND.Public) {
+      const enclosure = fit(ring, f, (f.a0 + f.a1) / 2, midB, Math.min(10, lenA * 0.32), Math.min(6, lenB * 0.30));
+      if (enclosure && enclosure.ha >= 5 && enclosure.hb >= 3) {
+        const c = ccw(corners(f, enclosure));
+        const louver: Rgb = rnd(6) < 0.5 ? [61, 78, 88] : [85, 95, 101];
+        const rim: Rgb = [182, 192, 197];
+        sides(mb, c, y, y + 0.42, colors.wall);
+        sides(mb, c, y + 0.42, y + 1.65, louver);
+        sides(mb, c, y + 1.65, y + 1.79, rim);
+        sides(mb, c, y + 1.79, y + ROOF_BOX_H - 0.26, louver);
+        addBox(mb, f, enclosure, y + ROOF_BOX_H - 0.26, y + ROOF_BOX_H, rim);
+        return;
+      }
+    }
     addBox(mb, f, box, y, y + ROOF_BOX_H, colors.wall);
     const tanks = rnd(5) < 0.5 ? 1 : 2;
     const half = ROOF_BIG_TANK_R + 0.2;
