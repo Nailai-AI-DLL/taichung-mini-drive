@@ -90,7 +90,30 @@ export function fitLocalCarriageway(road: Pick<WorldRoad, 'lanes' | 'width' | 's
   return {width, sidewalk: cm(Math.min(6, Math.max(1, outer - width / 2)))};
 }
 
-type Observation = { id: number; at: number; outer: number; inner: number; outside: boolean; lanes?: number };
+// 跨橋時 OSM 可能改用橋名，或對向兩幅在不同位置換段。僅接受同名道路的
+// 相鄰段、同一詞幹的編號橋。須另外通過雙向配對、平行度、路緣及多站檢查。
+export function sameBoulevard(name: string, reference: string) {
+  if (name === reference) return true;
+  const stem = reference.match(/^(.{2,}?)(路|街|大道)([一二三四五六七八九十])段$/);
+  if (!stem) return false;
+  const bridge = name.match(/^(.{2,}?)[一二三四五六七八九十]+號橋$/);
+  if (bridge) return bridge[1] === stem[1];
+  const sections = '一二三四五六七八九十';
+  return name.slice(0, -2) === stem[1] + stem[2] && name.endsWith('段') && sections.includes(name.at(-2)!) &&
+    Math.abs(sections.indexOf(stem[3]) - sections.indexOf(name.at(-2)!)) === 1;
+}
+
+/** 寬路的外側步道與緩衝空間。先補足明顯不足的車道寬，再匹配外緣，不跨越對向中心。 */
+export function fitBoulevard(road: Pick<WorldRoad, 'lanes' | 'width'>, outer: number, inner: number,
+                             initial: { width: number; sidewalk: number }) {
+  const lanes = road.lanes ?? 0;
+  const room = Math.min(2 * (outer - 1.5), 2 * inner);
+  const width = lanes >= 2 && initial.width < lanes * 2.8 && room >= lanes * 2.8
+    ? cm(Math.min(room, lanes * 3.3 + 0.4)) : initial.width;
+  return { width, sidewalk: cm(Math.min(8.5, Math.max(1, outer - width / 2))) };
+}
+
+type Observation = { span: number; id: number; at: number; outer: number; inner: number; outside: boolean; lanes?: number };
 export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Origin, rect: Rect) {
   const surface = join(gov, 'shp/surface/114期末_R0003_1106.shp');
   const csv = join(gov, 'centerline-114.csv');
@@ -153,7 +176,13 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
       if (span < 15.95) continue;
       const ux = (bx - ax) / span, uz = (bz - az) / span;
       if (x < rect.minX || x > rect.maxX || z < rect.minZ || z > rect.maxZ) continue;
-      const candidates = waysAt(x, z, ux, uz, width * 0.55, 0.97).filter(h => h.road?.name === cols[2]);
+      const near = waysAt(x, z, ux, uz, width * 0.55, 0.97);
+      let candidates = near.filter(h => h.road?.name === cols[2]);
+      if (width >= 40 && cols[17] === '雙' && candidates.length < 2) {
+        const paired = near.filter(h => sameBoulevard(h.road!.name, cols[2]));
+        if (paired.some(h => h.road!.name === cols[2]) || paired.every(h => h.road!.name === paired[0].road!.name))
+          candidates = paired;
+      }
       // 分開取樣。部分巷道與幹道同名，不能挪用已配對的幹道外緣或改變快慢車道分配。
       const main = candidates.filter(h => h.road!.highway !== 'residential');
       const locals = candidates.filter(h => h.road!.highway === 'residential');
@@ -168,9 +197,12 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
           const { road, offset, dir } = hits[j];
           if (!road || road.widthFrom === 'override') continue;
           // 部分市府寬路在 OSM 標為 residential。只處理寬幅分向主路，巷道不套用。
-          if (road.highway === 'residential' && (width < 30 || (road.lanes ?? 0) < 2 || cols[17] !== '雙')) continue;
+          const oversized = width >= 40 && road.lanes === 1 && road.width >= 12 && hits.length === 2;
+          if (road.highway === 'residential' && (width < 30 || (!oversized && (road.lanes ?? 0) < 2) || cols[17] !== '雙')) continue;
           const next = hits[j + dir], prev = hits[j - dir];
           if (!prev || (next && next.dir !== dir)) continue;
+          // 無獨立斷面資料的橋名只用來對齊外側，維持橋上快車道淨寬。
+          if (next && road.name !== cols[2] && road.name.endsWith('橋')) continue;
           const inner = Math.abs(offset - prev.offset) / 2;
           const outer = next ? Math.abs(next.offset - offset) / 2 : dir > 0 ? hi - offset : offset - lo;
           if (inner < 1.5 || outer < 2 || outer > road.width / 2 + (width >= 35 ? 13 : 8)) continue;
@@ -184,7 +216,7 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
             const split = splitDirectionalLanes(total, inside.road!.width, outside.road!.width);
             lanes = split[inside.road === road ? 0 : 1];
           }
-          observations.push({ lanes, id: +cols[0], at: cm(s), inner: cm(inner), outer: cm(outer), outside: !next });
+          observations.push({ span: width, lanes, id: +cols[0], at: cm(s), inner: cm(inner), outer: cm(outer), outside: !next });
           source.set(road, observations);
         }
       }
@@ -206,11 +238,13 @@ export function calibrateCorridors(roads: WorldRoad[], gov: string, origin: Orig
     const inner = median(use.map(p => p.inner).sort((a, b) => a - b));
     const outer = median(values);
     const before = { width: road.width, sidewalk: road.sidewalk };
-    const after = road.highway === 'residential'
+    const initial = road.highway === 'residential'
       ? fitLocalCarriageway(road, outer, inner) : fitSection(road, outer, inner);
-    if (Math.abs(outer - after.width / 2 - after.sidewalk) > Math.abs(outer - road.width / 2 - road.sidewalk) + 0.1) continue;
+    const boulevard = use.every(p => p.outside && p.span >= 40);
     const split = use.flatMap(p => p.lanes ?? []).sort((a, b) => a - b);
     const lanes = split.length * 2 > n ? Math.floor(median(split)) : road.lanes;
+    const after = boulevard ? fitBoulevard({ width: road.width, lanes }, outer, inner, initial) : initial;
+    if (Math.abs(outer - after.width / 2 - after.sidewalk) > Math.abs(outer - road.width / 2 - road.sidewalk) + 0.1) continue;
     audit.push({ lanesBefore: road.lanes, lanesAfter: lanes, osmId: road.osmId, name: road.name, before, after, inner, outer, stations: use });
     Object.assign(road, after);
     if (lanes) road.lanes = lanes;

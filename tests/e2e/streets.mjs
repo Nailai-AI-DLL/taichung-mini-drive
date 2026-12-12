@@ -49,6 +49,11 @@ const shots = [
   ['avenue-night', -1990, -237, 2.6, 129, 34, 2, true],
   ['city', -1970, -560, 100, 159, 545, 7],
   ['city-night', -1970, -560, 100, 159, 545, 7,true],
+  ['rongde-north', 860, -3660, 52, 180, 60, 0],
+  ['huanzhong-over', 6185, -652, 60, 181, 62, 0],
+  ['huanzhong-drive', 6172, -636, 2.7, 181, 38, 1.8],
+  ['civic', 5522, 3192, 38, 171, 32, 0],
+  ['taiyuan-bridge', 4525, 144, 44, 92, 53, 0],
 ];
 const server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:true},logLevel:'error'});
 const results = [], errors = [];

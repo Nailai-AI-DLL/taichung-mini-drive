@@ -71,7 +71,7 @@ function easeBends(s: Strip) {
   if (score.peak < 0.05) s.pts = encode(line);
 }
 
-type Run = { s: Strip; m: Mark; line: Pt[]; cum: number[]; len: number; cuts: Pt[]; replacement?: Strip[] };
+type Run = { s: Strip; m: Mark; line: Pt[]; cum: number[]; len: number; cuts: Pt[]; dashStart?: number; dashEnd?: number; replacement?: Strip[] };
 type Segment = { r: Run; a: Pt; v: Pt; start: number; length: number };
 const box = (p: Pt[]): [number, number, number, number] => {
   const x = p.map((v) => v[0]), z = p.map((v) => v[1]);
@@ -88,8 +88,32 @@ function crossing(a: Segment, b: Segment) {
   if (f < 0 || f > 1 || g < 0 || g > 1) return;
   const x = a.start + f * a.length, y = b.start + g * b.length;
   const u = endDistance(A, x), v = endDistance(B, y);
-  if (Math.min(u, v) < 0.25 || !painted(A, x) || !painted(B, y)) return;
+  if (!painted(A, x) || !painted(B, y)) return;
   const sin = Math.abs(det) / (a.length * b.length);
+  if (A.m.c || B.m.c) {
+    // 僅讓緊貼對向的獨立雙黃線退到停止線之前，兩側用同一軸心裁切。
+    const r = A.m.c ? A : B, bar = r === A ? B : A, t = r === A ? x : y;
+    if (!stop(bar) || sin < 0.5 || endDistance(bar, r === A ? y : x) < 0.25 || endDistance(r,t) > 1) return;
+    const pad = 0.4 / sin;
+    r.cuts.push(t < r.len / 2 ? [0, t + pad] : [t - pad, r.len]);
+    return;
+  }
+  if (Math.min(u, v) < 0.25) {
+    // 停止線橫過虛線頭尾時只收短實塗區。停止線本身的端點接觸仍保留。
+    const dash = stop(A) && B.m.d ? B : stop(B) && A.m.d ? A : undefined;
+    if (dash && sin > 0.5 && (dash === A ? v : u) >= 0.25) {
+      const t = dash === A ? x : y, pad = 0.4 / sin;
+      if (t < 0.25) dash.dashStart = Math.max(dash.dashStart ?? 0, t + pad);
+      if (dash.len - t < 0.25) dash.dashEnd = Math.min(dash.dashEnd ?? dash.len, t - pad);
+      return;
+    }
+    // 同一軸線換段後內彎偏移造成的短交疊。確認兩條原始中心線共端點，
+    // 排除普通 T 字路口和低於半格量化精度的接觸。
+    if (Math.min(u, v) < 0.05 || Math.max(u, v) > 1 || stop(A) || stop(B) ||
+        A.m.d || B.m.d || A.m.w !== B.m.w || A.m.o !== B.m.o) return;
+    const i = x < A.len / 2 ? 0 : A.s.pts.length - 2, j = y < B.len / 2 ? 0 : B.s.pts.length - 2;
+    if (A.s.pts[i] !== B.s.pts[j] || A.s.pts[i+1] !== B.s.pts[j+1]) return;
+  }
   if (stop(A) && stop(B)) {
     // 低角度重疊的兩根直停止線，保留最外側的兩端。其他路口照舊。
     if (sin > 0.17 || A.line.length !== 2 || B.line.length !== 2) return;
@@ -120,7 +144,7 @@ function crossing(a: Segment, b: Segment) {
 function findCrossings(runs: Run[]) {
   const parts: Segment[] = [];
   for (const r of runs) {
-    if (r.m.c) continue;
+    if (r.m.c && (r.s.m.length !== 2 || !r.s.m.every(m => m.c && !m.d))) continue;
     for (let i = 1; i < r.line.length; i++) {
       const a = r.line[i - 1], b = r.line[i];
       parts.push({ r, a, v: sub(b, a), start: r.cum[i - 1], length: dist(a, b) });
@@ -190,21 +214,30 @@ function pieces(r: Run) {
     const clean = decode(encode(path)).filter((p, i, all) => !i || dist(p, all[i - 1]) > 0);
     if (clean.length > 1) out.push({ pts: encode(clean), m: [{ ...r.m, o: 0 }] });
   };
+  // 先處理首尾實塗。第一節收短後仍從原本 10 公尺處開始下一個週期。
+  const keep = (a: number, b: number) => {
+    b = Math.min(b, r.dashEnd ?? r.len);
+    if (a === 0 && r.dashStart) {
+      add(r.dashStart, Math.min(DASH_ON, b));
+      a = period;
+    }
+    add(a, b);
+  };
   // 短於一個週期的獨立虛線只保留原有實塗區，避免為避開枕木而整段刪除。
   if (r.m.d && r.len <= period && r.cuts.length === 1) {
     const [a, b] = r.cuts[0];
-    add(0, Math.min(a, DASH_ON));
-    add(b, Math.min(r.len, DASH_ON));
+    keep(0, Math.min(a, DASH_ON));
+    keep(b, Math.min(r.len, DASH_ON));
     return out;
   }
   let start = 0;
   for (const [a, b] of r.cuts.sort((x, y) => x[0] - y[0])) {
     const from = r.m.d ? Math.floor(Math.max(0, a) / period) * period : a;
     const to = r.m.d ? Math.ceil(b / period) * period : b;
-    add(start, from);
+    keep(start, from);
     start = Math.max(start, to);
   }
-  add(start, r.len);
+  keep(start, r.len);
   return out;
 }
 
@@ -226,13 +259,16 @@ export function refineMarkings(json: WorldJson) {
   const additions: Strip[] = [];
   for (const r of runs) {
     if (r.replacement) additions.push(...r.replacement);
-    else if (!r.cuts.length) continue;
+    else if (!r.cuts.length && r.dashStart === undefined && r.dashEnd === undefined) continue;
     else if (r.m.c && !r.m.d) {
       const pair = r.s.m.filter((m) => m.c && !m.d);
       if (pair.length !== 2) continue;
       const axis = decode(r.s.pts), cum = cumLength(axis);
-      const cut = r.cuts[0], len = cum.at(-1)!;
-      const a = cut[0] === 0 ? cut[1] : 0, b = cut[0] === 0 ? len : len - r.len + cut[0];
+      let a = 0, b = cum.at(-1)!;
+      for (const [from, to] of r.cuts) {
+        if (from === 0) a = Math.max(a, to);
+        else b = Math.min(b, cum.at(-1)! - r.len + from);
+      }
       if (b - a < STRIP_MIN_LEN) continue;
       additions.push({ pts: encode(sliceLine(axis, cum, a, b)), m: pair });
       r.s.m = r.s.m.filter((m) => !pair.includes(m));

@@ -28,6 +28,7 @@ import { writeWorldTiles } from './lib/write-tiles';
 import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampEnabled, isInterchangeRampWay } from '../../src/map/elevated';
 import { clearStreetObstacles } from './lib/street-clearance';
 import { alignGroundMarks } from './lib/align-ground-marks';
+import { preserveMedianCanals } from './lib/canal-banks';
 import { refineMarkings } from './lib/mark-refine';
 import { calibrateCorridors } from './lib/corridors';
 import { bridgeProfile } from '../../src/map/bridge-profile';
@@ -459,11 +460,13 @@ function main() {
     if (road.elev?.some(y => y > 0)) Object.assign(road, bridgeProfile(road), { sidewalk: 0 });
   }
   const innerCarriageways = new Set<number>();
+  const dividedBoulevards = new Set<number>();
   if (cfg.govLanes) {
     const calibrated = calibrateCorridors(roads, dirname(join(ROOT, cfg.govLanes)), origin, rect);
     stats.corridorsCalibrated = calibrated.length;
     for (const r of calibrated) {
       if (r.stations.every(s => !s.outside)) innerCarriageways.add(r.osmId);
+      if (r.inner >= 10 && r.stations.every(s => s.span >= 40 && s.outside)) dividedBoulevards.add(r.osmId);
     }
     const dir = join(ROOT, 'data/osm/derived');
     mkdirSync(dir, { recursive: true });
@@ -481,7 +484,12 @@ function main() {
     }
     const sw: StreetWay[] = streetWays
       .filter(w => w.pieces.length && ground(w.pieces[0]))
-      .map((w) => ({ id: w.id, innerCarriageway: innerCarriageways.has(w.id), name: w.tags.name ?? '', highway: w.tags.highway, oneway: isOneway(w.tags), width: w.pieces[0].width, sidewalk: w.pieces[0].sidewalk, ...(w.pieces[0].lanes && { lanes: w.pieces[0].lanes }), nodes: w.nodes, line: w.line }));
+      .map((w) => ({
+        id: w.id, dividedBoulevard: dividedBoulevards.has(w.id), innerCarriageway: innerCarriageways.has(w.id),
+        name: w.tags.name ?? '', highway: w.tags.highway, oneway: isOneway(w.tags),
+        width: w.pieces[0].width, sidewalk: w.pieces[0].sidewalk,
+        ...(w.pieces[0].lanes && { lanes: w.pieces[0].lanes }), nodes: w.nodes, line: w.line,
+      }));
     streetRaw = generateStreet(sw, crossings);
     // 單行道緊貼對向時車道的起點(0046 驗收):給其他車輛排車道用
     for (const r of roads) {
@@ -1201,6 +1209,8 @@ function main() {
   cleanElevatedGroundStreet(json);
   clearStreetObstacles(json);
   alignGroundMarks(json);
+  preserveMedianCanals(json);
+  if (street) stats.streetMedians = street.medians.length;
   refineMarkings(json);
   const outDir = join(ROOT, 'public/map', areaName);
   mkdirSync(outDir, { recursive: true });

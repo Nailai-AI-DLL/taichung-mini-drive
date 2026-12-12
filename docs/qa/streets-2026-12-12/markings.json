@@ -1,0 +1,567 @@
+{
+  "before": {
+    "version": "55e9058300322febc4b1fae45ef252b3da981844",
+    "sha256": "804ee9439ea77d512e3ae5a6dab3198fb761e59ef1e90d42e805c8c184827189",
+    "bounds": [
+      -4100,
+      -4000,
+      8650,
+      4000
+    ],
+    "chunks": 1719,
+    "loadedTiles": 134,
+    "totalTiles": 134,
+    "counts": {
+      "strips": 14412,
+      "crosswalks": 5439,
+      "medians": 1179,
+      "junctions": 14617
+    },
+    "types": {
+      "white_solid": {
+        "n": 1892,
+        "broken": 0,
+        "short": 0,
+        "length": 203561.971
+      },
+      "yellow_dash": {
+        "n": 2521,
+        "broken": 0,
+        "short": 0,
+        "length": 229471.841
+      },
+      "stop": {
+        "n": 7564,
+        "broken": 0,
+        "short": 0,
+        "length": 49338.255
+      },
+      "white_dash": {
+        "n": 4229,
+        "broken": 0,
+        "short": 0,
+        "length": 464220.958
+      },
+      "yellow_double": {
+        "n": 2720,
+        "broken": 0,
+        "short": 0,
+        "length": 211025.867
+      },
+      "edge": {
+        "n": 212,
+        "broken": 0,
+        "short": 0,
+        "length": 18341.751
+      }
+    },
+    "render": {
+      "markTriangles": 783458,
+      "centerSegments": 145868,
+      "ribbons": 87117,
+      "maxCenterErrorMm": 0.467,
+      "stripsSeen": 14412,
+      "missing": [],
+      "triangles": {
+        "road": 1151284,
+        "terrain": 879979,
+        "bar": 106314,
+        "medianGreen": 184515,
+        "curb": 709696
+      }
+    },
+    "yellow": {
+      "count": 1360,
+      "lengthM": 105512.933,
+      "under2m": 0,
+      "samples": 103516,
+      "p50cm": 0,
+      "p95cm": 0,
+      "p99cm": 0.684,
+      "maxCm": 4.993,
+      "samplesOver2cm": 195,
+      "stripsOver2cm": 93,
+      "stripsOver5cm": 0,
+      "isolatedYellowPairOnly": 682
+    },
+    "crossing": {
+      "white_solid+white_solid": 19,
+      "stop+white_dash": 3,
+      "white_dash+white_dash": 4,
+      "edge+edge": 1,
+      "white_dash+white_solid": 2
+    },
+    "gaps": {
+      "candidates": 4,
+      "pavedBlank": 1
+    },
+    "backward": {
+      "offsetSegments": 0,
+      "drawnReversals": 0
+    },
+    "short": {
+      "yellow_dash": {
+        "renderedDashes": 24092,
+        "tailsUnderHalfM": 0
+      },
+      "white_dash": {
+        "renderedDashes": 48334,
+        "tailsUnderHalfM": 0
+      }
+    },
+    "extra": {
+      "duplicateStrips": 0
+    },
+    "crossingPairTypes": 29,
+    "crossingDistinctPairs": 29,
+    "crossingInterior025": {},
+    "crossingInterior025Pairs": 0,
+    "crossingSegments": 29,
+    "inactive": {
+      "inactive": 175,
+      "flat": 32,
+      "matchedStrips": 0,
+      "uniqueRoads": 0,
+      "offWithMatch": 0,
+      "recoveredStrokeM": 0,
+      "strictRecoveredStrokeM": 0
+    },
+    "coverage": {
+      "white_solid": {
+        "lengthM": 203561.972,
+        "samples": 420244,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_dash": {
+        "lengthM": 94717.031,
+        "samples": 202297,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "stop": {
+        "lengthM": 49338.26,
+        "samples": 104107,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_double": {
+        "lengthM": 211025.868,
+        "samples": 436394,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "white_dash": {
+        "lengthM": 190655.987,
+        "samples": 406547,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "edge": {
+        "lengthM": 18341.751,
+        "samples": 37950,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      }
+    },
+    "contiguous": {
+      "offAsphaltM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "underTerrainM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onCrosswalkM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onMedianGreenM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      }
+    },
+    "doubleBase": {
+      "paired": {
+        "strips": 682,
+        "anyBothOut": 0,
+        "samples": 87763,
+        "lenM": 43507.008,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 33,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 0
+      },
+      "twoWay": {
+        "strips": 678,
+        "anyBothOut": 0,
+        "samples": 124863,
+        "lenM": 62005.926,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 60,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 2
+      }
+    },
+    "spacing": {
+      "segmentMids": 30023,
+      "p99ErrorMM": 0.181,
+      "maxErrorMM": 0.546,
+      "over10MM": 0
+    },
+    "terrain": {
+      "roadCentroids": 1151284,
+      "roadAbove2cm": 0,
+      "allRoadsBelow2cm": 0,
+      "maxDepthM": 0,
+      "maxDepthVsTopM": 0,
+      "uniqueMMcenters": 0,
+      "over10cm": 0
+    }
+  },
+  "after": {
+    "version": "5195697013c88067eae8dcd5a1d5c4a387cc7fdc",
+    "sha256": "5d27defb44f61b8b5b7d1392fb553c364cb64585015d0b8fbf18c16b35b588dd",
+    "bounds": [
+      -4100,
+      -4000,
+      8650,
+      4000
+    ],
+    "chunks": 1719,
+    "loadedTiles": 134,
+    "totalTiles": 134,
+    "counts": {
+      "strips": 14416,
+      "crosswalks": 5439,
+      "medians": 1217,
+      "junctions": 21405
+    },
+    "types": {
+      "white_solid": {
+        "n": 1890,
+        "broken": 0,
+        "short": 0,
+        "length": 203425.479
+      },
+      "yellow_dash": {
+        "n": 2521,
+        "broken": 0,
+        "short": 0,
+        "length": 229473.141
+      },
+      "stop": {
+        "n": 7565,
+        "broken": 0,
+        "short": 0,
+        "length": 49353.723
+      },
+      "white_dash": {
+        "n": 4232,
+        "broken": 0,
+        "short": 0,
+        "length": 463900.961
+      },
+      "yellow_double": {
+        "n": 2716,
+        "broken": 0,
+        "short": 0,
+        "length": 210786.755
+      },
+      "edge": {
+        "n": 212,
+        "broken": 0,
+        "short": 0,
+        "length": 18341.751
+      }
+    },
+    "render": {
+      "markTriangles": 809572,
+      "centerSegments": 145792,
+      "ribbons": 87090,
+      "maxCenterErrorMm": 0.467,
+      "stripsSeen": 14416,
+      "missing": [],
+      "triangles": {
+        "road": 1164835,
+        "terrain": 879979,
+        "bar": 106326,
+        "medianGreen": 197504,
+        "curb": 709696
+      }
+    },
+    "yellow": {
+      "count": 1358,
+      "lengthM": 105393.378,
+      "under2m": 0,
+      "samples": 103399,
+      "p50cm": 0,
+      "p95cm": 0,
+      "p99cm": 0.685,
+      "maxCm": 4.993,
+      "samplesOver2cm": 195,
+      "stripsOver2cm": 93,
+      "stripsOver5cm": 0,
+      "isolatedYellowPairOnly": 680
+    },
+    "crossing": {
+      "white_solid+white_solid": 13,
+      "white_dash+white_dash": 4,
+      "edge+edge": 1,
+      "white_dash+white_solid": 2
+    },
+    "gaps": {
+      "candidates": 3,
+      "pavedBlank": 0
+    },
+    "backward": {
+      "offsetSegments": 0,
+      "drawnReversals": 0
+    },
+    "short": {
+      "yellow_dash": {
+        "renderedDashes": 24092,
+        "tailsUnderHalfM": 0
+      },
+      "white_dash": {
+        "renderedDashes": 48312,
+        "tailsUnderHalfM": 0
+      }
+    },
+    "extra": {
+      "duplicateStrips": 0
+    },
+    "crossingPairTypes": 20,
+    "crossingDistinctPairs": 20,
+    "crossingInterior025": {},
+    "crossingInterior025Pairs": 0,
+    "crossingSegments": 20,
+    "inactive": {
+      "inactive": 175,
+      "flat": 32,
+      "matchedStrips": 0,
+      "uniqueRoads": 0,
+      "offWithMatch": 0,
+      "recoveredStrokeM": 0,
+      "strictRecoveredStrokeM": 0
+    },
+    "coverage": {
+      "white_solid": {
+        "lengthM": 203425.48,
+        "samples": 419961,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_dash": {
+        "lengthM": 94717.029,
+        "samples": 202283,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "stop": {
+        "lengthM": 49353.728,
+        "samples": 104141,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "yellow_double": {
+        "lengthM": 210786.756,
+        "samples": 435881,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "white_dash": {
+        "lengthM": 190539.752,
+        "samples": 406316,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      },
+      "edge": {
+        "lengthM": 18341.751,
+        "samples": 37950,
+        "offAsphaltM": 0,
+        "offOnCurbM": 0,
+        "offCoveredByDisabledFlatM": 0,
+        "offWithMatchedDisabledFlatAxisM": 0,
+        "offWithElevatedNearbyM": 0,
+        "offWithUpperLayerNearbyM": 0,
+        "underTerrainM": 0,
+        "onCrosswalkM": 0,
+        "onMedianGreenM": 0
+      }
+    },
+    "contiguous": {
+      "offAsphaltM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "underTerrainM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onCrosswalkM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      },
+      "onMedianGreenM": {
+        "all": 0,
+        "atLeast1m": 0,
+        "atLeast3m": 0,
+        "max": 0
+      }
+    },
+    "doubleBase": {
+      "paired": {
+        "strips": 680,
+        "anyBothOut": 0,
+        "samples": 87517,
+        "lenM": 43385.252,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 33,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 0
+      },
+      "twoWay": {
+        "strips": 678,
+        "anyBothOut": 0,
+        "samples": 124867,
+        "lenM": 62008.125,
+        "bothOutM": 0,
+        "oneOutM": 0,
+        "bothOutCurbM": 0,
+        "axisOutM": 0,
+        "axisOutCurbM": 0,
+        "bothOutGap45to55M": 0,
+        "bends2cm": 60,
+        "bends5cm": 0,
+        "short": 0,
+        "dense": 2
+      }
+    },
+    "spacing": {
+      "segmentMids": 29991,
+      "p99ErrorMM": 0.182,
+      "maxErrorMM": 0.546,
+      "over10MM": 0
+    },
+    "terrain": {
+      "roadCentroids": 1164835,
+      "roadAbove2cm": 0,
+      "allRoadsBelow2cm": 0,
+      "maxDepthM": 0,
+      "maxDepthVsTopM": 0,
+      "uniqueMMcenters": 0,
+      "over10cm": 0
+    }
+  }
+}

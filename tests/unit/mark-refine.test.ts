@@ -38,6 +38,39 @@ describe('量化後的平面標線修整', () => {
     expect(refine(structuredClone(original))).toEqual(original);
   });
 
+  it('虛線首尾淺交停止線，只縮短第一與最後一節，下一節保留原相位', () => {
+    const result = refine([
+      { pts: [0, 0, 232, 0], m: [dash] },
+      { pts: [2, -20, 2, 20], m: [stop] },
+      { pts: [231, -20, 231, 20], m: [stop] },
+    ]);
+    expect(result.filter(s => s.m[0].d).map(s => s.pts)).toEqual([[6,0,40,0],[100,0,227,0]]);
+    expect(result.filter(s => s.m[0].w === 40)).toHaveLength(2);
+  });
+
+  it('東平路換段內側白線在交點銜接，外側與黃線保持原位', () => {
+    const lines = () => [{ ...white, o: 330 }, { ...white, o: -330 }, { ...dash, c: 1 as const }];
+    const out = refine([
+      { pts: [77018,36289,76702,35968], m: lines() },
+      { pts: [76702,35968,76644,35897], m: lines() },
+    ]);
+    expect(out).toHaveLength(4);
+    expect(out[2].pts.slice(-2)).toEqual(out[3].pts.slice(0,2));
+    expect(out[0].m).toHaveLength(2);
+    expect(out[1].m).toEqual(out[0].m);
+  });
+
+  it('配對單行道的獨立雙黃線在停止線前同步收尾，保留路中段和兩條停止線', () => {
+    const m = [{ ...white, c: 1 as const, o: 10 }, { ...white, c: 1 as const, o: -10 }];
+    const result = refine([
+      { pts: [0, 0, 205, 0], m },
+      { pts: [2, -20, 2, 20], m: [stop] },
+      { pts: [203, -20, 203, 20], m: [stop] },
+    ]);
+    expect(result).toHaveLength(3);
+    expect(result[2]).toEqual({pts: [6,0,199,0], m});
+  });
+
   it('近乎平行且交疊的兩段停止線合併至最外端', () => {
     const result = refine([{ pts: [0, 0, 65, 0], m: [stop] }, { pts: [35, -2, 100, 7], m: [stop] }]);
     expect(result).toEqual([{ pts: [0, 0, 100, 7], m: [stop] }]);

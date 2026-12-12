@@ -649,6 +649,7 @@ export function cleanElevatedGroundStreet(json: WorldJson): number {
   if (!street) return 0;
 
   interface Seg2D {
+    groundName?: string;
     ax: number;
     az: number;
     bx: number;
@@ -666,6 +667,8 @@ export function cleanElevatedGroundStreet(json: WorldJson): number {
 
   for (const r of json.roads) {
     const isElev = (r.layer ?? 0) > 0 && r.elev && r.elev.some((e) => e > 35);
+    const groundName = r.oneway && !r.elev?.some(v => v > 0) && isInterchangeRampEnabled(r.highway, r.name)
+      ? r.name : undefined;
     const hw = r.width * 0.5;
     for (let i = 0; i + 3 < r.pts.length; i += 2) {
       const ax = r.pts[i] / QUANT, az = r.pts[i + 1] / QUANT;
@@ -678,13 +681,16 @@ export function cleanElevatedGroundStreet(json: WorldJson): number {
       const y1 = isElev ? (r.elev![idx + 1] ?? y0 * QUANT) / QUANT : 0;
       const seg: Seg2D = { ax, az, bx, bz, y0, y1, hw, dx: dx / len, dz: dz / len, len };
       if (isElev) elevSegs.push(seg);
-      else groundSegs.push(seg);
+      else {
+        seg.groundName = groundName;
+        groundSegs.push(seg);
+      }
     }
   }
 
   if (!elevSegs.length) return 0;
 
-  const isShadowOfElevated = (pts: number[]): boolean => {
+  const isShadowOfElevated = (pts: number[], medianWidths?: number[]): boolean => {
     if (pts.length < 4) return false;
     const sx = (pts[pts.length - 2] - pts[0]) / QUANT;
     const sz = (pts[pts.length - 1] - pts[1]) / QUANT;
@@ -712,12 +718,23 @@ export function cleanElevatedGroundStreet(json: WorldJson): number {
       if (!hitElev) continue;
 
       let hitGroundParallel = false;
+      // 分隔島軸心本來就不在地面柏油內。若島兩側邊緣各有同名、對向、
+      // 以左側貼島的平面車道，即使正上方有橋面也不能當作高架殘影。
+      const halfIsland = (medianWidths?.[i / 2] ?? 0) / (2 * QUANT);
+      const sides = halfIsland > 0 ? new Map<string, number>() : undefined;
       for (const g of groundSegs) {
         const vx = px - g.ax, vz = pz - g.az;
         const proj = Math.max(0, Math.min(g.len, vx * g.dx + vz * g.dz));
         const d = Math.hypot(px - (g.ax + g.dx * proj), pz - (g.az + g.dz * proj));
+        const dot = ux * g.dx + uz * g.dz;
+        if (sides && g.groundName && Math.abs(dot) > 0.92 && Math.abs(d - g.hw - halfIsland) < 0.65 &&
+            vx * g.dz - vz * g.dx > g.hw && vx * g.dx + vz * g.dz >= -0.1 && vx * g.dx + vz * g.dz <= g.len + 0.1) {
+          const side = (sides.get(g.groundName) ?? 0) | (dot > 0 ? 1 : 2);
+          if (side === 3) { hitGroundParallel = true; break; }
+          sides.set(g.groundName, side);
+        }
         if (d > g.hw + 0.4) continue;
-        const cos = Math.abs(ux * g.dx + uz * g.dz);
+        const cos = Math.abs(dot);
         if (cos > 0.85) {
           hitGroundParallel = true;
           break;
@@ -731,6 +748,6 @@ export function cleanElevatedGroundStreet(json: WorldJson): number {
   const beforeStrips = street.strips.length;
   const beforeMedians = street.medians.length;
   street.strips = street.strips.filter((s) => !isShadowOfElevated(s.pts));
-  street.medians = street.medians.filter((m) => !isShadowOfElevated(m.pts));
+  street.medians = street.medians.filter((m) => !isShadowOfElevated(m.pts, m.ws));
   return beforeStrips - street.strips.length + (beforeMedians - street.medians.length);
 }

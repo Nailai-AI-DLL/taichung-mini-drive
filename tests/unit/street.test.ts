@@ -398,7 +398,7 @@ describe('範圍 A 街道細節(world.json,範圍 = meta.detailRect)', () => {
 
   // 道路線段的格網索引(50 m 一格),全區取樣才跑得動
   const CELL = 50;
-  const grid = new Map<string, { r: WorldRoad; a: Pt; b: Pt }[]>();
+  const grid = new Map<string, { r: WorldRoad; a: Pt; b: Pt; i: number }[]>();
   for (const { r, pts } of roads)
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, b] = [pts[i], pts[i + 1]];
@@ -407,22 +407,23 @@ describe('範圍 A 街道細節(world.json,範圍 = meta.detailRect)', () => {
         for (let cz = Math.floor((Math.min(a[1], b[1]) - pad) / CELL); cz <= Math.floor((Math.max(a[1], b[1]) + pad) / CELL); cz++) {
           const k = `${cx},${cz}`;
           const arr = grid.get(k) ?? [];
-          arr.push({ r, a, b });
+          arr.push({ r, a, b, i });
           grid.set(k, arr);
         }
     }
 
   /** 點 p 落在哪些道路的路面上(離中心線 < 半寬 - margin),回傳該路段的方向 */
   const onSurfaces = (p: Pt, margin: number) => {
-    const out: { r: WorldRoad; dir: Pt }[] = [];
-    for (const { r, a, b } of grid.get(`${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`) ?? []) {
+    const out: { r: WorldRoad; dir: Pt; height: number }[] = [];
+    for (const { r, a, b, i } of grid.get(`${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`) ?? []) {
       const ex = b[0] - a[0], ez = b[1] - a[1];
       const l2 = ex * ex + ez * ez || 1;
       const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / l2));
       const d = Math.hypot(a[0] + ex * t - p[0], a[1] + ez * t - p[1]);
       if (d < r.width / 2 - margin) {
         const l = Math.sqrt(l2);
-        out.push({ r, dir: [ex / l, ez / l] });
+        const height = r.elev && (r.layer ?? 0) > 0 ? (r.elev[i] * (1-t) + r.elev[i+1] * t) / QUANT : 0;
+        out.push({ r, dir: [ex / l, ez / l], height });
       }
     }
     return out;
@@ -515,14 +516,18 @@ describe('範圍 A 街道細節(world.json,範圍 = meta.detailRect)', () => {
     }
   });
 
-  it('分隔島不壓到任何一般道路的路面(取樣每個點,容許 < 2%:路口範圍的邊緣)', () => {
-    let total = 0, bad = 0;
+  it('分隔島不壓到平面道路或低匝道的路面(取樣每個點,容許 < 2%:路口範圍的邊緣)', () => {
+    let total = 0, bad = 0, underBridge = 0;
     for (const md of st.medians) {
       for (const p of deq(md.pts)) {
         total++;
-        if (onSurfaces(p, 0.5).some(({ r }) => !minor.has(r.highway))) bad++;
+        // 同一點可以同時命中平面路與上方的橋面。逐段插值，只排除淨高足夠的上層命中。
+        const surfaces = onSurfaces(p, 0.5).filter(({r}) => !minor.has(r.highway));
+        if (surfaces.some(({ height }) => height <= 3.5)) bad++;
+        else if (surfaces.length) underBridge++;
       }
     }
+    expect(underBridge).toBeGreaterThan(0);
     expect(total).toBeGreaterThan(100);
     expect(bad / total).toBeLessThan(0.02);
   });
