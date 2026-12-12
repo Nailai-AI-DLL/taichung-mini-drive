@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import { shopAtlas } from './shop-atlas';
-import { CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
+import { DISTRICT } from '../world/gen/district';
+import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { NIGHT } from '../config/look';
 import {
   FACADE_DETAIL, SILL_DROP, SILL_H, SILL_LIGHTEN, SILL_OVERHANG, WINDOW_GLINT_FRAC, WINDOW_STYLE_OLD, type BuildingLook,
@@ -30,6 +31,8 @@ export const FRAGMENT = /* glsl */ `
     float y = vBandY;
     float u = vWall.x;
     float code = floor(vWall.y + 0.5);
+    int district = int(floor(code / ${CODE_DISTRICT}.0));
+    code = mod(code, ${CODE_DISTRICT}.0);
     int kind = int(mod(code, ${CODE_SHOP}.0));
     float shop = mod(floor(code / ${CODE_SHOP}.0), 2.0);
     float seed = floor(code / ${CODE_SEED}.0);
@@ -57,6 +60,19 @@ export const FRAGMENT = /* glsl */ `
       winW = min(st.x - 0.35, st.y * 1.15);
       winZ = max(0.55, st.z - 0.15);
     }
+    // 開窗樣式與建物共用種子，整棟不會在分塊交界切換。
+    if (district == ${DISTRICT.seventh}) {
+      st.x = 1.92;
+      winW = 1.78;
+      winZ = 0.28;
+      st.w = 2.98;
+    } else if (district == ${DISTRICT.central}) {
+      winW = min(winW, st.x * 0.58);
+      winZ = max(winZ, 0.82);
+    } else if (district == ${DISTRICT.shuinan}) {
+      winW = st.x - 0.32;
+      winZ = 0.63;
+    }
     float col = floor(u / st.x);
     float fu = u - col * st.x;
     float m = (st.x - winW) * 0.5;
@@ -76,6 +92,14 @@ export const FRAGMENT = /* glsl */ `
     float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     tone = mix(mix(uToneMin, uToneMax, tone), 0.5 * (uToneMin + uToneMax), max(blurU, blurY));
     vec3 glassColor = mix(uGlassDark, uGlassLight, tone);
+    if (district == ${DISTRICT.seventh}) {
+      glassColor = mix(glassColor, vec3(0.11,0.24,0.32), 0.32 + 0.24 * tone);
+    } else if (district == ${DISTRICT.shuinan}) {
+      glassColor = mix(glassColor, vec3(0.14,0.34,0.35), 0.32);
+    } else if (district == ${DISTRICT.central}) {
+      float course = 1.0 - smoothstep(0.04, 0.09 + wy, abs(fy - 0.25));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8,0.68,0.5), course * vertical * (1.0 - blurY) * aboveGround);
+    }
     // 玻璃反光(0023):窗洞上方 uGlintFrac 的部分往白色混;遠處用平均
     float gTop = st.w - fw - (st.w - winZ - 2.0 * fw) * uGlintFrac;
     float glint = mix(smoothstep(gTop - wy, gTop + wy, fy), uGlintFrac, max(blurU, blurY));
@@ -124,6 +148,12 @@ export const FRAGMENT = /* glsl */ `
       * smoothstep(0.25, 0.35, pu / uPillarGap) * (1.0 - smoothstep(0.75, 0.85, pu / uPillarGap)) * (1.0 - blurU);
     vec3 stripeCol = (sc > 3.5 && sc < 4.5) ? vec3(0.75, 0.22, 0.18) : vec3(0.98, 0.97, 0.94);
     fasciaCol = mix(fasciaCol, stripeCol, signStripe * 0.75);
+    if (district == ${DISTRICT.fengjia}) {
+      float stripe = smoothstep(0.0, 0.1 + wu, sin(u * 10.0));
+      fasciaCol = mix(fasciaCol, vec3(0.96,0.76,0.45), stripe * 0.8 * (1.0 - smoothstep(0.04, 0.18, wu)));
+    } else if (district == ${DISTRICT.central}) {
+      fasciaCol = mix(fasciaCol, vec3(0.16,0.065,0.035), 0.76);
+    }
     // 騎樓柱內:隨機分為「明亮玻璃店面」與「台灣灰白鐵捲門」(約 3 成拉下鐵捲門)
     float bayHash = fract(sin(dot(vec2(bay, seed), vec2(41.3, 19.7))) * 43758.5453);
     float isShutter = (1.0 - isTemple) * step(0.68, bayHash);

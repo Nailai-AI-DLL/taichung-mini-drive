@@ -16,7 +16,7 @@
 所有建築底座向下延伸 2.8 m 實心裙腳,確保在 3D DTM 地形斜坡上絕不懸空(並符合 landmark-models.test.ts ≥ -3.2 m 規範)。
 
 用法:
-  Blender -b --factory-startup -P tools/models/landmark_downtown_batch.py -- <public/models/landmarks> <預覽圖資料夾> <外框檔>
+  Blender -b --factory-startup -P tools/models/landmark_downtown_batch.py -- <public/models/landmarks> <預覽圖資料夾> <外框檔> [地標 ID ...]
 """
 import math
 import os
@@ -295,34 +295,193 @@ def build_chungyo(fp):
     return finalize(parts, 'chungyo-dept'), H, 285.0
 
 
-# 7. 第二市場(百年紅磚圍廓 + 經典三翼放射屋頂 + 中央六角主樓)
+# 7. 第二市場。依外框的實際轉角找臺灣大道、三民路交會處。
+# 六角樓與三翼參考臺中市政府《來去拍臺中》8-08。街屋配色、攤位和門楣比例為遊戲化推估。
 def build_second_market(fp):
     rings, H = load_footprint(fp, 'second-market')
     ring = rings[0]
-    m_brick = mat('m2_brick', '#A8523A', roughness=0.85)
-    m_wall = mat('m2_wall', '#EDE5D5', roughness=0.8)
-    m_tile = mat('m2_tile', '#8C3B2B', roughness=0.75)
-    m_roof = mat('m2_roof', '#6E665E', roughness=0.8)
+    brick = mat('m2_brick', '#AA5641')
+    stone = mat('m2_stone', '#BEB2A2')
+    cream = mat('m2_wall', '#F3E8D2')
+    tile = mat('m2_tile', '#B34331')
+    roof = mat('m2_roof', '#706762')
+    glass = mat('m2_glass', '#365159', roughness=0.35)
+    shade = mat('m2_shade', '#302D31')
+    jade = mat('m2_jade', '#267E79')
+    gold = mat('m2_gold', '#FFCC5A')
+    gate = mat('m2_gate', '#A03E2E')
+    parts = [
+        footprint_prism('brick_base', ring, -SKIRT, 4.16, brick),
+        footprint_prism('shop_floor', ring, 4.16, 7.22, stone),
+        footprint_prism('cornice', safe_offset(ring, 0.24), 7.22, 7.47, cream),
+        footprint_prism('deck', safe_offset(ring, -0.5), 7.47, 7.57, roof),
+    ]
 
-    parts = []
-    # 外圈歷史市場街屋基座
-    parts.append(footprint_prism('base', ring, -SKIRT, 6.2, m_brick))
-    parts.append(footprint_prism('trim', safe_offset(ring, 0.25), 5.8, 6.6, m_wall))
-    parts.append(footprint_prism('roof', safe_offset(ring, -1.5), 6.6, 8.2, m_roof))
-    # 中央經典「六角樓」主樓 + 紅瓦六角尖頂
-    parts.append(zcone('hex_body', (0, 0, 6.5), 11.0, 4.2, 6, m_wall))
-    parts.append(zcone('hex_roof', (0, 0, 10.7), 12.2, H - 10.7, 6, m_tile, r_top=1.2))
-    # 三翼放射狀紅瓦屋脊(120° 間隔)
+    # 貼牆的細節只建向外的面。EdgeFrame 的 u × z 為街道方向，合併後依材質出圖。
+    panels = {}
+
+    def panel(fr, u0, u1, depth, z0, z1, material):
+        pts = [(u0, z0), (u1, z0), (u1, z1), (u0, z1)]
+        panels.setdefault(material, []).append([fr.p(u, depth, z) for u, z in pts])
+
+    def block(fr, a, b, v0, v1, z0, z1, material):
+        parts.append(box_uv('detail', fr, a, b, v0, v1, z0, z1, material))
+
+    # 自繪 16 格筆畫，避免依賴系統字型或字圖貼圖。座標由左上往右下。
+    strokes = {
+        '第': [(4, 1, 1, 5), (3, 2, 7, 2), (5, 2, 6, 4), (11, 1, 8, 5), (10, 2, 15, 2),
+              (12, 2, 13, 4), (2, 5, 14, 5), (14, 5, 14, 8), (3, 8, 14, 8), (3, 8, 2, 11),
+              (2, 11, 15, 11), (15, 11, 14, 14), (14, 14, 12, 14), (8, 5, 8, 15), (8, 11, 1, 15)],
+        '二': [(2, 4, 14, 4), (1, 12, 15, 12)],
+        '市': [(7, 1, 9, 3), (1, 4, 15, 4), (8, 4, 8, 15), (3, 7, 13, 7),
+              (3, 7, 3, 13), (13, 7, 13, 13), (13, 13, 11, 13)],
+        '場': [(3, 2, 3, 12), (1, 6, 5, 6), (1, 13, 5, 11), (7, 1, 14, 1), (7, 1, 7, 6),
+              (14, 1, 14, 6), (7, 3.5, 14, 3.5), (7, 6, 14, 6), (5, 8, 15, 8), (9, 8, 5, 12),
+              (7, 10, 15, 10), (15, 10, 14, 15), (14, 15, 12, 15), (10, 10, 6, 14), (13, 10, 9, 15)],
+    }
+
+    def letters(fr, z, size, depth):
+        for i, char in enumerate('第二市場'):
+            scale = size / 16
+            for a, b, c, d in strokes[char]:
+                dx, dy = c - a, d - b
+                k = (0.9 if char == '二' else 0.65) / math.hypot(dx, dy)
+                quad = []
+                for x, y, end, side in ((a, b, -1, 1), (c, d, 1, 1), (c, d, 1, -1), (a, b, -1, -1)):
+                    u = (i - 1.5) * size * 1.14 + (x - 8 + k * (end * dx - side * dy)) * scale
+                    h = z + (8 - y - k * (end * dy + side * dx)) * scale
+                    quad.append(fr.p(u, depth, h))
+                panels.setdefault(gold, []).append(quad)
+
+    def entrance(fr, half, main):
+        # 牌樓高於街屋，保留臺灣大道側原本的磚紅入口識別色。
+        tint = gate if main else roof
+        block(fr, -half, half, -1.25, 0.63, 3.6, 8.68, stone)
+        block(fr, -half - 0.12, half + 0.12, -1.4, 0.84, 8.68, 8.92, cream)
+        block(fr, -half + 0.2, half - 0.2, 0.62, 0.85, 5.18, 8.31, tint)
+        block(fr, -half, half, 0, 1.83, 4.03, 4.46, cream)
+        block(fr, -half, half, 1.78, 1.9, 4.02, 4.25, tint)
+        panel(fr, -half, half, 0.21, -0.35, 3.98, shade)
+        letters(fr, 6.76, min(2.42, half * 0.41), 0.9)
+        for side in (-1, 1):
+            x = side * (half - 0.42)
+            block(fr, x - 0.38, x + 0.38, -0.3, 1.38, -0.65, 4.08, stone)
+            block(fr, x - 0.44, x + 0.44, -0.4, 1.52, 3.2, 3.58, cream)
+            panel(fr, x - 0.26, x + 0.26, 1.44, 0.5, 2.97, tile)
+        # 木框的內門與金色橫桿，與街邊較淺的攤位做出深度差。
+        for side in (-1, 1):
+            u0, u1 = sorted((side * (half - 0.96), side * (half - 1.86)))
+            panel(fr, u0, u1, 0.27, 0.15, 2.75, glass)
+            panel(fr, u0, u1, 0.32, 1.19, 1.28, gold)
+            panel(fr, u0, u1, 0.33, 2.59, 2.75, cream)
+        for j in range(7):
+            x = (j - 3) * half * 0.228
+            panel(fr, x - half * 0.097, x + half * 0.097, 0.27, 2.98, 3.57, glass)
+
+    def shops(fr, start, end, seed):
+        # 每個分間有上層氣窗、腰帶、店面及不同深度的斜雨棚。
+        count = max(1, round((end - start) / 5.8))
+        w = (end - start) / count
+        for j in range(count):
+            a = start + w * j + 0.17
+            b = a + w - 0.34
+            u = (a + b) / 2
+            style = (seed + j) % 6
+            tint = (jade, tile, cream, tile, jade, stone)[style]
+            panel(fr, a, b, 0.06, -0.35, 3.42, shade)
+            panel(fr, a + 0.1, b - 0.1, 0.09, 1.22, 2.91, glass if style != 2 else roof)
+            panel(fr, a, b, 0.11, 3.38, 4.13, tint)
+            panel(fr, a + 0.08, b - 0.08, 0.17, 3.9, 3.99, cream if tint != cream else brick)
+            if style in (0, 3):
+                # 攤位旗幟固定在遮棚外端，避免細長懸空的招牌桿。
+                block(fr, b - 0.44, b, 0.49, 0.57, 1.71, 3.31, tile)
+                panel(fr, b - 0.39, b - 0.05, 0.59, 1.78, 1.93, gold)
+                panel(fr, b - 0.39, b - 0.05, 0.59, 2.52, 2.66, gold)
+            panel(fr, a, b, 0.07, 4.66, 6.72, cream)
+            panel(fr, a + 0.13, b - 0.13, 0.11, 4.8, 6.58, glass)
+            panel(fr, a + 0.13, b - 0.13, 0.15, 6.02, 6.13, stone)
+            for t in (0.26, 0.5, 0.74):
+                x = a + (b - a) * t
+                panel(fr, x - 0.06, x + 0.06, 0.16, 4.76, 6.58, cream)
+            block(fr, a - 0.3, a + 0.02, -0.1, 0.48, -0.6, 4.24, stone)
+            block(fr, a - 0.11, b + 0.11, 0, 0.36, 4.55, 4.72, cream)
+            if style in (0, 2, 3, 5):
+                block(fr, a + 0.16, u + 0.58, 0, 0.82, -0.36, 0.94, roof)
+                block(fr, a + 0.05, u + 0.68, 0, 0.92, 0.94, 1.1, cream)
+                for n, color in enumerate((gold, jade, tile)):
+                    x = a + 0.26 + n * 0.87
+                    block(fr, x, x + 0.74, 0.16, 0.69, 1.1, 1.38, color)
+            else:
+                panel(fr, a + 0.11, b - 0.11, 0.12, 0.07, 1.26, glass)
+                for x in (u - 0.98, u + 0.98):
+                    panel(fr, x - 0.08, x + 0.08, 0.16, 0.05, 2.91, cream)
+            depth = (1.25, 1.63, 1.39)[style % 3]
+            # 依雨棚傾角擠出斜板，從駕駛座仰看也有底面。
+            top = 3.47
+            fall = 0.57
+            angle = math.atan2(fr.uy, fr.ux)
+            rot = (math.atan2(fall, depth), 0, angle)
+            parts.append(box('awning', (b - a + 0.18, math.hypot(depth, fall), 0.14),
+                             fr.p(u, depth / 2, top - fall / 2), tint, rot=rot))
+            block(fr, a - 0.09, b + 0.09, depth - 0.09, depth + 0.07, 2.65, 2.96, tint)
+            panel(fr, a, b, depth + 0.09, 2.71, 2.79, tile if tint == cream else cream)
+
+    front = edge_facing(ring, 40, min_len=30)
+    for i, a in enumerate(ring):
+        b = ring[(i + 1) % len(ring)]
+        fr = EdgeFrame(a, b)
+        if fr.len < 12:
+            continue
+        half = fr.len / 2 - 0.22
+        if front and a == front.a:
+            entrance(fr, 6.7, True)
+            shops(fr, -half, -6.9, i)
+            shops(fr, 6.9, half, i + 1)
+        else:
+            shops(fr, -half, half, i)
+    # 轉角有多段近共線的短邊，採整個截角。短邊不足時不強行跨接。
+    for axis, sign in ((0, 1), (1, -1)):
+        outer = max(q[axis] * sign for q in ring)
+        corner = [p for p in ring if p[axis] * sign >= outer - 2]
+        if len(corner) < 2:
+            continue
+        corner.sort(key=lambda p: p[1 - axis])
+        fr = EdgeFrame(corner[0], corner[-1])
+        if 7 < fr.len < 12:
+            entrance(fr, fr.len / 2 - 0.13, False)
+
+    # 三翼雙坡屋頂和六角樓，使用平面稜線，保持原有最高點與道路碰撞外框。
     for k in range(3):
         ang = math.radians(30 + k * 120)
-        cx, cy = math.cos(ang) * 20.0, math.sin(ang) * 20.0
-        parts.append(rbox(f'wing{k}', (cx, cy, 8.6), (34.0, 9.0, 2.8), m_tile, rot_z=ang))
-    # 東北正面(臺灣大道一段)入口牌樓雨遮
-    m_gate = mat('m2_gate', '#A03E2E', roughness=0.7)
-    front = edge_facing(ring, 40.0, min_len=10)
-    if front:
-        parts.append(box_uv('gate', front, -8.0, 8.0, 0, 2.0, 5.2, 7.6, m_gate))
-    return finalize(parts, 'second-market'), H, 40.0
+        dx, dy = math.cos(ang), math.sin(ang)
+        parts.append(rbox('wing', (22 * dx, 22 * dy, 7.95), (28, 8, 1.18), cream, ang))
+        for side in (-1, 1):
+            loc = (22 * dx - side * 2.3 * dy, 22 * dy + side * 2.3 * dx, 9.16)
+            parts.append(box('tile_pitch', (29, 4.96, 0.26), loc, tile, rot=(-side * 0.34, 0, ang)))
+        parts.append(rbox('ridge', (22 * dx, 22 * dy, 10.06), (29.2, 0.39, 0.29), brick, ang))
+    hexagon = [(10.2 * math.cos(i * math.pi / 3), 10.2 * math.sin(i * math.pi / 3)) for i in range(6)]
+    parts.append(footprint_prism('hall', hexagon, 7.52, 11.47, cream))
+    for i in range(6):
+        fr = EdgeFrame(hexagon[i - 1], hexagon[i])
+        for x in (-3, 0, 3):
+            panel(fr, x - 1.17, x + 1.17, 0.06, 10.03, 11.12, glass)
+            panel(fr, x - 0.08, x + 0.08, 0.1, 10, 11.13, cream)
+    parts.append(footprint_prism('eaves', safe_offset(hexagon, 1.2), 11.4, 11.67, brick))
+    cap = [(x * 0.11, y * 0.11) for x, y in hexagon]
+    parts.append(ring_loft('hip', [(safe_offset(hexagon, 1.2), 11.67), (cap, H - 0.32)], tile, hexagon))
+    parts.append(footprint_prism('cap', cap, H - 0.32, H, cream))
+    for material, quads in panels.items():
+        me = bpy.data.meshes.new('panels')
+        me.from_pydata([p for q in quads for p in q], [], [tuple(range(i, i + 4)) for i in range(0, len(quads) * 4, 4)])
+        obj = bpy.data.objects.new('panels', me)
+        bpy.context.scene.collection.objects.link(obj)
+        set_material(obj, material)
+        parts.append(obj)
+    model = finalize(parts, 'second-market')
+    # 純色模型不使用預設立方體的 UV，去除全網格多餘的 TEXCOORD_0。
+    for layer in list(model.data.uv_layers):
+        model.data.uv_layers.remove(layer)
+    return model, H, 40.0
 
 
 # 8. 宮原眼科(1927 紅磚連續拱門騎樓 + 現代玻璃採光屋頂與深色鋼構)
@@ -440,7 +599,7 @@ BUILDERS = [
     ('parklane-cmp', build_parklane, True, 120),
     ('kuangsan-sogo', build_sogo, False, 150),
     ('chungyo-dept', build_chungyo, True, 160),
-    ('second-market', build_second_market, True, 150),
+    ('second-market', build_second_market, True, 225),
     ('miyahara', build_miyahara, True, 65),
     ('taroko-mall', build_taroko, False, 160),
     ('costco-taichung', build_costco, False, 150),
@@ -452,7 +611,14 @@ if __name__ == '__main__':
     out_dir, preview_dir, footprint_path = sys.argv[sys.argv.index('--') + 1:][:3]
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(preview_dir, exist_ok=True)
+    # 可選擇單獨重建指定地標。不傳 ID 時維持整批輸出。
+    selected = set(sys.argv[sys.argv.index('--') + 4:])
+    unknown = selected.difference(lid for lid, *_ in BUILDERS)
+    if unknown:
+        raise ValueError(f'Unknown landmark ids: {sorted(unknown)}')
     for lid, fn, do_preview, dist in BUILDERS:
+        if selected and lid not in selected:
+            continue
         reset()
         model, H, front_bearing = fn(footprint_path)
         tris = triangle_count([model])
@@ -460,6 +626,11 @@ if __name__ == '__main__':
         if do_preview:
             az = 90 - front_bearing
             render_previews(os.path.join(preview_dir, lid), target=(0, 0, H * 0.45), distance=dist, size=(1200, 800), views={
-                'front34': (az - 35, 18),
+                'front34': (az - 35, 10 if lid == 'second-market' else 18),
             })
+            if lid == 'second-market':
+                ring = load_footprint(footprint_path, lid)[0][0]
+                east = max(ring, key=lambda p: p[0])
+                render_previews(os.path.join(preview_dir, lid), target=(east[0], east[1] + 4, 4.4),
+                                distance=38, size=(1200, 800), views={'street': (6, -4)})
         print(f"MODEL_OK {lid} tris={tris}")

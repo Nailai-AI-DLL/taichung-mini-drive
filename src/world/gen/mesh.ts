@@ -123,13 +123,15 @@ export class MeshBuilder {
  */
 export const CODE_SHOP = 8;
 export const CODE_SEED = 16;
+/** 高位只供執行期的區域立面使用，保留低 12 位的分類、店面與種子。 */
+export const CODE_DISTRICT = CODE_SEED * 256;
 
 export function packBuildingCode(kind: number, shop: boolean, seed: number): number {
   return kind + (shop ? CODE_SHOP : 0) + (seed & 255) * CODE_SEED;
 }
 
 export function unpackBuildingCode(code: number): { kind: number; shop: boolean; seed: number } {
-  return { kind: code % CODE_SHOP, shop: Math.floor(code / CODE_SHOP) % 2 === 1, seed: Math.floor(code / CODE_SEED) };
+  return { kind: code % CODE_SHOP, shop: Math.floor(code / CODE_SHOP) % 2 === 1, seed: Math.floor(code / CODE_SEED) % 256 };
 }
 
 /**

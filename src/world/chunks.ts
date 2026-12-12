@@ -1,6 +1,7 @@
-import { addShopHeaders } from './gen/shop-signs';
 // 把 world.json 的 2D 描述分到 250 m 格子,並生成單一格子的網格(docs/decisions/0012)。
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
+import { districtFacade } from './gen/district';
+import { addShopHeaders } from './gen/shop-signs';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { ensureBridgeClearance } from '../map/bridge-profile';
 import { isInterchangeRampEnabled } from '../map/elevated';
@@ -9,7 +10,7 @@ import type { WorldTileCatalog } from '../map/tiles';
 import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB, MEDIAN_MIN, PAVE_OVERLAP } from '../config/street';
 import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, pointInPolygon, type Pt, type Rect } from './gen/geom';
 import { dashes, miterNormals, offsetLine } from './gen/polyline';
-import { MeshBuilder, packBuildingCode } from './gen/mesh';
+import { CODE_DISTRICT, MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addStreetDetails } from './gen/street-details';
 import { addRibbon } from './gen/ribbon';
 import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/elevated-road';
@@ -561,8 +562,10 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
 
 /** 擠出一棟建築(代碼、配色、相接轉角;廟宇加斜屋頂所以不做女兒牆),回傳屋頂面 */
 export function extrudeBuilding(mb: MeshBuilder, bd: ChunkSrc['buildings'][number], streets?: FrontageSource) {
-  mb.code = buildingCode(bd.id, bd.t, bd.s);
-  return extrude(mb, bd.rings[0], bd.h, bd.col ?? buildingRgb(bd.id, bd.t), buildingRoofRgb(bd.t), bd.rings.slice(1), bd.sharp, bd.t !== KIND.Temple, streets);
+  const base = bd.col ?? buildingRgb(bd.id, bd.t);
+  const local = !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
+  mb.code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
+  return extrude(mb, bd.rings[0], bd.h, local?.color ?? base, buildingRoofRgb(bd.t), bd.rings.slice(1), bd.sharp, bd.t !== KIND.Temple, streets);
 }
 
 /** 生成一個格子的網格(提供 elevation 時啟用 3D DTM 地形起伏與全面貼地) */
