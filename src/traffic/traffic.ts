@@ -105,7 +105,9 @@ export class Traffic {
     private readonly terrainY?: (x: number, z: number) => number,
     readonly signals?: TrafficSignals,
   ) {
-    this.usable = ways.map((w) => !cfg.skipHighways.includes(w.highway) && w.points.length >= 4);
+    // 雙向共用窄巷仍開放玩家通行。車流尚無會車讓道，兩側不足 2.5 m 時不生成或轉入。
+    this.usable = ways.map((w) => !cfg.skipHighways.includes(w.highway) && w.points.length >= 4 &&
+      (w.highway !== 'residential' || w.oneway || w.width >= 5));
     this.busOk = ways.map((w, i) => this.usable[i] && cfg.busRoads.includes(w.highway));
     ways.forEach((w, wi) => {
       if (!this.usable[wi]) return;

@@ -21,6 +21,7 @@ export interface Profile {
   after: [number, number];
   shift?: number; // 順 OSM 行進方向，右側為正
   oneway?: boolean;
+  sharedLane?: true;
   runs?: Parameters<typeof transitionLine>[2]; // 連續街廓可分別控制偏移，R0002 起訖點以公尺表示
 }
 export const mixedStreets: Profile[] = [
@@ -96,7 +97,10 @@ export function applySectionProfiles<T extends Source>(
           p.before[0] !== r.width ||
           p.before[1] !== r.sidewalk ||
           !p.refs.length ||
-          !(p.after[0] >= 2.5 * (r.lanes ?? 1) * (r.oneway ? 1 : 2)) ||
+          (p.sharedLane
+            ? r.highway !== 'residential' || r.oneway || (r.lanes ?? 1) !== 1 || r.widthFrom !== 'default' ||
+              p.after[1] !== 0 || !(p.after[0] >= 3.5 && p.after[0] < 5)
+            : !(p.after[0] >= 2.5 * (r.lanes ?? 1) * (r.oneway ? 1 : 2))) ||
           !(p.after[1] >= 0) ||
           (p.runs &&
             (p.shift !== undefined ||

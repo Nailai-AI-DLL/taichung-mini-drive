@@ -8,9 +8,11 @@ import { preview } from 'vite';
 
 const [file = 'tests/e2e/out/service-drive.json', outDir = 'dist', ids] = process.argv.slice(2);
 // PROFILE_ROUTES 可指定由 tools/research/profile-routes.mjs 產出的 51 條車道探針。
-const expected = process.env.PROFILE_ROUTES ? 51 : 39;
+const city = process.env.CITY_ROUTES;
+const expected = city ? Number(process.env.CITY_ROUTE_COUNT) : process.env.PROFILE_ROUTES ? 51 : 39;
+assert(Number.isInteger(expected) && expected > 0);
 const cases = JSON.parse(
-  readFileSync(process.env.PROFILE_ROUTES ?? 'docs/qa/space-fixes-2026-12-12/service-routes.json', 'utf8'),
+  readFileSync(city ?? process.env.PROFILE_ROUTES ?? 'docs/qa/space-fixes-2026-12-12/service-routes.json', 'utf8'),
 );
 assert.equal(new Set(cases.map((r) => r.id)).size, expected);
 const samples = ids ? cases.filter((c) => ids.split(',').includes(String(c.id))) : cases;

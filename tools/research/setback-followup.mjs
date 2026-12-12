@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const [base, out] = process.argv.slice(2);
+const [base, out, version = '5B-4'] = process.argv.slice(2);
+assert(['5B-4','6C-2'].includes(version));
+const six = version === '6C-2';
 assert(base && out && resolve(base) !== resolve(out), '請指定歷史目錄與不同的新版目錄');
 const key = r => r.id + '/' + r.direction;
 const round = x => +x.toFixed(4);
@@ -19,6 +21,8 @@ function table(dir, filename) {
   const columns = header.split(',').map(k => k.replace(/^"|"$/g,''));
   const required = filename === 'spacing.csv'
     ? ['id','direction','category','refId','gameId',...numeric].filter(k => k !== 'asphaltGap')
+    : filename === 'setback-followup.csv'
+    ? ['id','direction','newGameId','osmIds','newFaceDiff','newEdgeDiff','newGapDiff','newMasked']
     : ['id','direction','building','osmIds','faceDiff','gapDiff','edgeDiff'];
   assert(required.every(k => columns.includes(k)),filename + ' 缺必要欄位');
   const map = new Map();
@@ -43,9 +47,16 @@ function table(dir, filename) {
   return map;
 }
 
-const baseline = table(base,'setback-review.csv');
+const baseline = table(base,six ? 'setback-followup.csv' : 'setback-review.csv');
+if (six) {
+  assert.equal(baseline.size,526);
+  for (const [k,r] of baseline) {
+    if (r.newMasked !== '1') baseline.delete(k);
+    else Object.assign(r,{building:r.newGameId,faceDiff:+r.newFaceDiff,edgeDiff:+r.newEdgeDiff,gapDiff:+r.newGapDiff});
+  }
+}
 const before = table(base,'spacing.csv'), after = table(out,'spacing.csv');
-assert.equal(baseline.size,526,'基準應有 526 側');
+assert.equal(baseline.size,six ? 472 : 526,'歷史基準筆數不符');
 assert.equal([...before.values()].filter(masked).length,baseline.size);
 const rows = [];
 for (const [k,r] of baseline) {
@@ -108,7 +119,7 @@ function summary(list) {
 const current = [...after.values()].filter(masked);
 const report = {
   method:{
-    sample:'固定 526 個 R0002 編號與中站側。參照位置、外緣、建物 ID 及立面不變且新版仍為同源才比較。',
+    sample:'固定 '+baseline.size+' 個 R0002 編號與中站側。參照位置、外緣、建物 ID 及立面不變且新版仍為同源才比較。',
     driver:'舊圖中站，兩側街緣差平均為寬度分量，該側餘量為中心分量。絕對值差 ≤0.25 m 為 combined。此為幾何分解。',
     trend:'建物外緣絕對誤差新減舊，負為改善，正為惡化。±0.01 m 內列穩定。換棟、缺站及參照改變列 unmatched。',
     threshold:'corrected 為配對後 |faceDiff| ≤2 m，與 improved 可重疊。over2 中 |gapDiff| <1 m 為 stillMasked。',
