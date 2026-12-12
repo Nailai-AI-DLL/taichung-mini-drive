@@ -40,9 +40,7 @@ const transitions = new Map<number, Treatment>([
     [12462,[861.5,-3849.8],[860,-3692.3],2.2],
   ]}],
   // 環中東。避開東山路口的明渠段與 205709391 側道。11463 的兩條同向車道局部重疊。
-  [205604288, {name:'環中東路二段', width:6, sidewalk:1, junctionFactor:9, runs:[
-    [11463,[6186.1,-715.2],[6188.7,-880.3],2],
-  ]}],
+  [205604288, {name:'環中東路二段', width:6, sidewalk:1, section:[6,1.5], runs:[]}],
   [205620843, {name:'環中東路二段', width:12.6, sidewalk:1, runs:[
     [6514,[6184.1,-422.4],[6184.4,-485.1],-1.2],
     [6546,[6188.7,-880.3],[6189,-978.5],-1.2],
@@ -121,6 +119,39 @@ export function transitionLine(line: Pt[], nodes: number[], runs: Shift[], fixed
   return { line:result, nodes:ids };
 }
 
+// 軍福十五路以南的北向分流。起點至終點沿 -Z 前進，東側為 +X。
+// R0003 在分流段的東緣約為 X=6207.60+0.0098s。先平滑展開兩幅，再沿東緣平行，
+// 最後於行穿線前接回原軸。分流鼻端保留相交柏油，不畫穿過車流的分隔島。
+export function huanzhongFork(line: Pt[], nodes: number[], fixed: Set<number>, next: () => number) {
+  const expected=[2155713193,2155770748,2155770762,10595111828,2155770768];
+  const positions:Pt[]=[[6197.1,-779.8],[6203.8,-824.9],[6205.3,-862.1],[6206.4,-878.3],[6206.6,-882.3]];
+  if (line.length!==5 || nodes.length!==5 || expected.some((n,i)=>n!==nodes[i]) ||
+      fixed.has(nodes[1]) || fixed.has(nodes[2]) ||
+      positions.some(([x,z],i)=>Math.hypot(line[i][0]-x,line[i][1]-z)>.2)) return;
+  const first=line[0], end=line[3], limit=first[1]-end[1];
+  const out:Pt[]=[first], ids=[nodes[0]];
+  const axis=(s:number)=>6207.6+0.0098*s-4.5; // 3 m 半幅、1.5 m 步道
+  function lateral(s:number){
+    // 三次 Hermite 起點切線向外，終點與平行段相切，避免等速橫移產生兩個硬折角。
+    const t=Math.min(s/21,1), fan=t*(1.52+t*(-0.04-0.48*t));
+    const x=first[0]+(axis(s)-first[0])*fan;
+    return x+(end[0]-x)*smooth(1-(limit-s)/24);
+  }
+  for(let i=1;i<=3;i++){
+    const from=line[i-1][1],to=line[i][1];
+    if (from-to<4) return;
+    const count=Math.ceil((from-to)/4);
+    for(let k=1;k<=count;k++){
+      const z=from+(to-from)*k/count;
+      out.push(i===3&&k===count ? end : [lateral(first[1]-z),z]);
+      ids.push(k===count?nodes[i]:next());
+    }
+  }
+  out.push(line[4]);
+  ids.push(nodes[4]);
+  return {line:out,nodes:ids};
+}
+
 export function applyCorridorTransitions(ways: Source[], crossings: { nodes: number[] }[]) {
   const seen=new Set<number>(), fixed=new Set<number>();
   for (const way of ways) for (const id of way.nodes) {
@@ -143,7 +174,9 @@ export function applyCorridorTransitions(ways: Source[], crossings: { nodes: num
         road.pts.length!==w.line.length*2 ||
         w.line.some((p,i)=>Math.abs(p[0]-road.pts[2*i]/QUANT)>.06 || Math.abs(p[1]-road.pts[2*i+1]/QUANT)>.06)) continue;
     const before = { pts:road.pts, width:road.width, sidewalk:road.sidewalk };
-    const shape=transitionLine(w.line,w.nodes,profile.runs,fixed,next,profile.junctionFactor);
+    const shape=w.id===205604288 ? huanzhongFork(w.line,w.nodes,fixed,next)
+      : transitionLine(w.line,w.nodes,profile.runs,fixed,next,profile.junctionFactor);
+    if (!shape) continue;
     const pts=shape.line.flatMap(([x,z])=>[Math.round(x*QUANT),Math.round(z*QUANT)]);
     const [width,sidewalk]=profile.section ?? [road.width,road.sidewalk];
     const after={pts,width,sidewalk};

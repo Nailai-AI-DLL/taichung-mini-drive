@@ -78,3 +78,34 @@ describe('寬路分幅漸變', () => {
     expect(ways).toEqual(before);
   });
 });
+
+describe('環中東路北向分流', () => {
+  const nodes = [2155713193,2155770748,2155770762,10595111828,2155770768];
+  function north() {
+    const w=source(205604288,[[6197.1,-779.8],[6203.8,-824.9],[6205.3,-862.1],[6206.4,-878.3],[6206.6,-882.3]],6,1,[...nodes]);
+    w.pieces[0].name='環中東路二段';
+    return w;
+  }
+  it('分流鼻端及行穿線不動，東側外緣沿市府路界，車道不折返', () => {
+    const w=north(), original=w.line;
+    expect(applyCorridorTransitions([w],[{nodes:nodes.slice(3)}])).toHaveLength(1);
+    expect(w.line[0]).toEqual(original[0]);
+    expect(w.line.slice(-2)).toEqual(original.slice(-2));
+    expect(w.nodes.filter(n=>n>0)).toEqual(nodes);
+    expect(w.pieces[0]).toMatchObject({width:6,sidewalk:1.5,pts:quant(w.line)});
+    w.line.forEach(([x,z],i)=>{
+      if (i===0) return;
+      expect(z).toBeLessThan(w.line[i-1][1]);
+      expect(x).toBeGreaterThanOrEqual(w.line[i-1][0]);
+      const s=-779.8-z;
+      if (s>=21 && s<=74) expect(x+4.5).toBeCloseTo(6207.6+0.0098*s,3);
+    });
+  });
+  it('不移動新增共用節點或來源偏移的支線', () => {
+    const w=north();
+    expect(applyCorridorTransitions([w],[{nodes:[nodes[1]]}])).toEqual([]);
+    w.line[2][0]++;
+    w.pieces[0].pts=quant(w.line);
+    expect(applyCorridorTransitions([w],[])).toEqual([]);
+  });
+});
