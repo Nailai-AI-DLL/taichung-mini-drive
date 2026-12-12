@@ -1,6 +1,7 @@
 // node --import tsx tools/research/wide-sources.mjs <current.csv> <profiles.jsonl> <out-dir>
 // 以 R0002 三站法線直接切 R0003 向量與遊戲 XZ 三角形，保留每個連續區間。
 // 僅診斷來源，不影響原斷面判準。線上正方向 (dz, -dx)，範圍 ±60 m，單位公尺。
+import { identifyStreet } from './road-identity.mjs';
 import { hit, interval, merge } from './mesh-cuts.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { fetchWorld } from '../../src/map/load.ts';
 import { buildChunk } from '../../src/world/chunks.ts';
 import { calibrateCorridors } from '../map-build/lib/corridors.ts';
 
-const [csv, profiles, out] = process.argv.slice(2);
+const [csv, profiles, out, baseline] = process.argv.slice(2);
 assert(out, '需要 current.csv、profiles.jsonl 與輸出目錄');
 const { GOV = 'data/gov/roads', GAME = 'public/map', AUDIT = 'data/osm/derived/corridors-range-a.json' } = process.env;
 const [headline, ...lines] = read(csv, 'utf8').trim().split(/\r?\n/);
@@ -24,6 +25,11 @@ for (const line of lines) {
   if (+r.consistent && +r.ref_width >= 40) selected.set(+r.r0002_id, r);
 }
 if (!selected.has(64709)) selected.set(64709, null); // 舊版曾納入的雙十路一段，另列退出原因
+// Optional previous wide-sources.json keeps exits visible. Include a canal control in its own class.
+if (baseline) {
+  for (const t of JSON.parse(read(baseline))) if (!selected.has(t.id)) selected.set(t.id,null);
+  selected.set(15791,null);
+}
 const targets = [];
 for (const line of read(profiles, 'utf8').trim().split(/\r?\n/)) {
   const p = JSON.parse(line);
@@ -189,7 +195,8 @@ for (const t of targets) {
   const gap = Math.min(10,t.nominal*.2);
   for (const q of t.sections) {
     q.reference = nearest(q.ref, gap);
-    q.street = nearest(q.live, gap);
+    q.envelope = nearest(q.live, gap);
+    q.street = identifyStreet(q,t.road,t.nominal,q.envelope);
   }
   const result = [t.id,t.road,t.status,t.current?.delta];
   if (t.sections.some(q => !q.reference || !q.street)) {
@@ -207,6 +214,12 @@ for (const t of targets) {
     t.sections.filter(q => Math.abs(span(q.street)-span(q.reference))>2).length]);
 }
 mkdirSync(out, { recursive: true });
+const changes = [['id','road','ds','envelope','identified','reference']];
+for (const t of targets) for (const q of t.sections) {
+  if (q.street && q.envelope && (q.street[0]!==q.envelope[0] || q.street[1]!==q.envelope[1]))
+    changes.push([t.id,t.road,q.d,fmt([q.envelope]),fmt([q.street]),fmt([q.reference])]);
+}
+write(join(out,'identity.csv'),'\ufeff'+changes.map(r=>r.map(cell).join(',')).join('\n')+'\n');
 write(join(out, 'wide-vector.csv'), '\ufeff'+comparison.map(r => r.map(cell).join(',')).join('\n')+'\n');
 write(join(out, 'wide-sources.csv'), '\ufeff'+rows.map(r => r.map(cell).join(',')).join('\n')+'\n');
 write(join(out, 'wide-sources.json'), JSON.stringify(targets, (k,v) => typeof v === 'number' ? +v.toFixed(6) : v)+'\n');
