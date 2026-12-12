@@ -1,4 +1,4 @@
-// 敦化路一段兩幅之間已有連續島頭。僅補有 R0003 外緣支持的外側空間。
+// 敦化路一段及太原路三段保留中央分隔。僅補有 R0003 外緣支持的外側空間。
 // 分隔綠帶與外側步行帶為景觀設計，不能從道路面推斷現場用途。
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,6 +6,7 @@ import type { Origin } from '../../../src/map/projection';
 import { QUANT, type WorldJson } from '../../../src/map/types';
 import type { Pt } from '../../../src/world/gen/geom';
 import { spatialIndex, surfaceEdges } from './corridors';
+import { fitTaiyuanVerge, taiyuanBounds } from './taiyuan-verge';
 
 const survey: Pt[] = [
   [985.528, -2494.399],
@@ -19,7 +20,10 @@ export function buildBoulevardVerges(world: WorldJson, gov: string, origin: Orig
   const file = join(gov, 'shp/surface/114期末_R0003_1106.shp');
   if (!existsSync(file)) return [];
   const edges = surfaceEdges(file, origin, rect);
-  return edges.length ? fitVerges(world, spatialIndex(edges)) : [];
+  const out = edges.length ? fitVerges(world, spatialIndex(edges)) : [];
+  const taiyuan = surfaceEdges(file, origin, taiyuanBounds);
+  if (taiyuan.length) out.push(...fitTaiyuanVerge(world, spatialIndex(taiyuan)));
+  return out;
 }
 
 export function fitVerges(world: WorldJson, scan: ReturnType<typeof spatialIndex>) {

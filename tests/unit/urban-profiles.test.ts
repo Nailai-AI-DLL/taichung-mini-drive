@@ -3,20 +3,23 @@ import { QUANT, type RoadWay, type WorldRoad } from '../../src/map/types';
 import type { Pt } from '../../src/world/gen/geom';
 import { applySectionProfiles, mixedStreets } from '../../tools/map-build/lib/section-profiles';
 import { setbackProfiles } from '../../tools/map-build/lib/setback-profiles';
+import { dividedProfiles } from '../../tools/map-build/lib/divided-profiles';
 import { urbanProfiles } from '../../tools/map-build/lib/urban-profiles';
 import { Traffic, mulberry32 } from '../../src/traffic/traffic';
 import { lanePlan } from '../../tools/map-build/lib/street';
 import { readMapJson } from '../helpers/load-map';
 
-it('7A-1 新斷面不重寫 6B 舊段，發布前後都能逐一核對端點與路幅', () => {
+it.each([
+  ['7A-1', urbanProfiles, 148, 177, 8],
+  ['7A-2', dividedProfiles, 6, 6, 0],
+] as const)('%s 新斷面保留 6B 舊段，發布前後核對端點與路幅', (_, planned, count, sections, shared) => {
   const previous = new Set([...mixedStreets, ...setbackProfiles].map((p) => p.osmId));
-  const ids = new Set(urbanProfiles.map((p) => p.osmId));
+  const ids = new Set(planned.map((p) => p.osmId));
   expect([...ids].some((id) => previous.has(id))).toBe(false);
-  expect(urbanProfiles.filter((p) => p.sharedLane)).toHaveLength(8);
+  expect(planned.filter((p) => p.sharedLane)).toHaveLength(shared);
   const all = readMapJson('range-a', 'index.json').roads;
-  const planned = urbanProfiles;
-  expect(ids.size).toBe(148);
-  expect(planned).toHaveLength(177);
+  expect(ids.size).toBe(count);
+  expect(planned).toHaveLength(sections);
   const roads = all.filter((r) => ids.has(r.osmId));
   if (roads.length === ids.size) {
     let n = 0;
@@ -27,11 +30,15 @@ it('7A-1 新斷面不重寫 6B 舊段，發布前後都能逐一核對端點與�
       nodes: Array.from({ length: r.pts.length / 2 }, () => ++n),
     }));
     const records = applySectionProfiles(roads, ways, [], planned);
-    expect(records.flatMap((t) => t.rules)).toHaveLength(177);
+    expect(records.flatMap((t) => t.rules)).toHaveLength(sections);
   }
   for (const p of planned) {
     const pieces = roads.filter((r) => r.osmId === p.osmId);
     const part = pieces.find((r) => r.pts[0] === p.start[0] && r.pts[1] === p.start[1]);
+    if (p.oneway) {
+      expect(part?.oneway).toBe(true);
+      expect(part!.width / part!.lanes!).toBeGreaterThanOrEqual(3);
+    }
     expect(part, p.name).toMatchObject({ width: p.after[0], sidewalk: p.after[1] });
     expect(part!.pts.slice(-2)).toEqual(p.end);
     for (let j = 1; j < pieces.length; j++) expect(pieces[j].pts.slice(0, 2)).toEqual(pieces[j - 1].pts.slice(-2));

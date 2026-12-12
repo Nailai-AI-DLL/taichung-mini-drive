@@ -1,5 +1,5 @@
 // Node 22, built-ins only.
-// node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir]
+// node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir] [6C-2]
 // Old snapshot: map/range-a/world.json + derived/building-changes-range-a.jsonl.
 // New snapshot: public/map/range-a/world.json + data/osm/derived/{building-changes,section-profiles}-range-a.*
 import assert from 'node:assert/strict';
@@ -7,14 +7,29 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [oldRoot,repo,out,base] = process.argv.slice(2);
-assert(oldRoot && repo && out,'Usage: node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir]');
+const [oldRoot,repo,out,base,version] = process.argv.slice(2);
+assert(oldRoot && repo && out && (!version || version==='6C-2'),
+  'Usage: node building-delta.mjs <old-snapshot> <repo> <out> [baseline-dir] [6C-2]');
+const baseline = base ?? join(repo,'docs/qa/space-fixes-2026-12-12');
+const followup = version==='6C-2' || existsSync(join(baseline,'setback-followup.csv'));
 const read = p => readFileSync(p,'utf8');
 const sha = s => createHash('sha256').update(s).digest('hex');
 const derived = root => existsSync(join(root,'derived')) ? join(root,'derived') : join(root,'data/osm/derived');
 const map = root => join(root,existsSync(join(root,'map/range-a/world.json')) ? 'map' : 'public/map','range-a/world.json');
 const geo = read(join(derived(repo),'section-profiles-range-a.json'));
-const ways = JSON.parse(geo), wayIDs = new Set(ways.map(e=>e.osmId));
+const allWays = JSON.parse(geo), allIDs = new Set(allWays.map(e=>e.osmId));
+const priorGeo = followup ? read(join(baseline,'sections.json')) : '[]';
+const priorWays = new Map(JSON.parse(priorGeo).map(w=>[w.osmId,w]));
+const ruleKey = r=>r.osmId+'@'+r.start.join('/');
+const keys = list=>list.flatMap(w=>w.rules.map(ruleKey));
+const priorKeys = new Set(keys([...priorWays.values()]));
+const currentKeys = new Set(keys(allWays));
+assert.equal(priorKeys.size,followup ? 47 : 0);
+assert.equal(currentKeys.size,keys(allWays).length,'duplicate profile key');
+for(const key of priorKeys)assert(currentKeys.has(key),'missing prior profile '+key);
+// A new rule can cover a different block of an already split OSM way.
+const ways = allWays.map(w=>({...w,rules:w.rules.filter(r=>!priorKeys.has(ruleKey(r)))})).filter(w=>w.rules.length);
+const wayIDs = new Set(ways.map(e=>e.osmId));
 const same = (a,b) => a.length === b.length && a.every((q,i)=>q===b[i]);
 const point = (p,i) => [p[2*i]/10,p[2*i+1]/10];
 const find = (p,[x,z]) => p.findIndex((a,i)=>i%2===0 && a===x && p[i+1]===z);
@@ -24,26 +39,38 @@ const sections = ways.flatMap(({osmId,before,after,rules})=>rules.map(rule=>{
   const changed = after.find(r=>same(r.pts.slice(0,2),rule.start) && same(r.pts.slice(-2),rule.end));
   assert(changed && same(rule.after,[changed.width,changed.sidewalk]));
   const old = {...before,pts:before.pts.slice(a,b+2)};
-  return {key:osmId+'@'+rule.start.join('/'),osmId,name:rule.name,refs:rule.refs,old,changed,
+  return {key:ruleKey(rule),osmId,name:rule.name,refs:rule.refs,old,changed,
     start:rule.start,end:rule.end,sources:new Set(),original:new Set()};
 }));
-assert.equal(sections.length,47,'expected 47 audited sections');
-assert.equal(new Set(sections.map(r=>r.key)).size,47);
-const casesText = read(join(base ?? join(repo,'docs/qa/space-fixes-2026-12-12'),'setback-review.csv'));
-const [head,...lines] = casesText.trim().split(/\r?\n/);
-const columns = head.split(',');
-const sides = lines.map(line=>{
-  const values = [...(line+',').matchAll(/("(?:[^"]|"")*"|[^,]*),/g)]
-    .map(m=>m[1].startsWith('"')?m[1].slice(1,-1).replaceAll('""','"'):m[1]);
-  assert.equal(values.length,columns.length);
-  const r=Object.fromEntries(columns.map((k,i)=>[k,values[i]]));
+assert.equal(sections.length,followup ? currentKeys.size-priorKeys.size : 47);
+function parseCsv(text){
+  const [head,...lines] = text.trim().split(/\r?\n/);
+  const columns = head.split(',');
+  return lines.map(line=>{
+    const values = [...(line+',').matchAll(/("(?:[^"]|"")*"|[^,]*),/g)]
+      .map(m=>m[1].startsWith('"')?m[1].slice(1,-1).replaceAll('""','"'):m[1]);
+    assert.equal(values.length,columns.length);
+    return Object.fromEntries(columns.map((k,i)=>[k,values[i]]));
+  });
+}
+const sideKey = r=>r.id+'/'+r.direction;
+const casesText = read(join(baseline,followup?'setback-followup.csv':'setback-review.csv'));
+const areaText = followup ? read(join(baseline,'building-setbacks.csv')) : '';
+const areas = new Map(followup ? parseCsv(areaText).map(r=>[sideKey(r),r]) : []);
+if(followup)assert.equal(areas.size,526);
+const sides = parseCsv(casesText).filter(r=>!followup || r.newMasked==='1').map(r=>{
+  const area = areas.get(sideKey(r));
+  if(followup)assert(area && area.sourceId===r.newGameId && r.status==='matched' && +area.newM2>0,
+    'invalid historical source or area '+sideKey(r));
+  const building = +(followup ? r.newGameId : r.building);
+  const baselineArea = +(followup ? area.newM2 : r.afterM2);
   const roads = r.osmIds.split(/\s+/).map(Number);
   const targets = sections.filter(s=>s.refs.includes(+r.id) && roads.includes(s.osmId));
-  for (const s of targets) s.original.add(+r.building);
-  return {id:+r.id,direction:r.direction,road:r.road,building:+r.building,baselineArea:+r.afterM2,roads,targets:targets.map(t=>t.key)};
+  for (const s of targets) s.original.add(building);
+  return {id:+r.id,direction:r.direction,road:r.road,building,baselineArea,roads,targets:targets.map(t=>t.key)};
 });
-assert.equal(new Set(sides.map(r=>r.id+'/'+r.direction)).size,526);
-assert.equal(sides.length,526);
+assert.equal(new Set(sides.map(sideKey)).size,sides.length);
+assert.equal(sides.length,followup ? 472 : 526);
 const original = new Set(sides.map(t=>t.building)), targeted = new Set(sides.filter(t=>t.targets.length).map(t=>t.building));
 
 // The log can include several events for a source, including clearance then water or place-sign removal.
@@ -80,9 +107,9 @@ function twiceArea(q) {
 function snapshot(root,log,isCurrent) {
   const raw=readFileSync(map(root));
   const {meta,buildings,roads}=JSON.parse(raw);
-  if (isCurrent) {
-    assert.equal(meta.stats.profiledSections,sections.length,'world.json 仍是舊版或與 section-profiles 不符');
-    assert.equal(meta.stats.sectionProfiles,ways.length);
+  if (isCurrent || followup) {
+    assert.equal(meta.stats.profiledSections,isCurrent ? currentKeys.size : priorKeys.size,'world.json 仍是舊版或與 section-profiles 不符');
+    assert.equal(meta.stats.sectionProfiles,isCurrent ? allWays.length : priorWays.size);
   }
   const keyed=new Map(), gov=new Map(), geometry=new Map();
   let pieces=0, holes=0, net=0, splitChildren=0;
@@ -107,13 +134,14 @@ function snapshot(root,log,isCurrent) {
   }
   assert.equal(meta.stats.govBuildingsFinal,pieces);
   const serialized = new Map();
-  for(const r of roads)if(wayIDs.has(r.osmId)){
+  for(const r of roads)if(allIDs.has(r.osmId)){
     const a=serialized.get(r.osmId)??[];a.push(r);serialized.set(r.osmId,a);
   }
   const roadMismatch=[];
-  for(const way of ways){
+  for(const way of allWays){
     const list=serialized.get(way.osmId)??[];
-    for(const r of isCurrent ? way.after : [way.before]) if(!list.some(t=>same(t.pts,r.pts)&&t.width===r.width&&t.sidewalk===r.sidewalk))
+    const expected=isCurrent ? way.after : priorWays.get(way.osmId)?.after ?? [way.before];
+    for(const r of expected) if(!list.some(t=>same(t.pts,r.pts)&&t.width===r.width&&t.sidewalk===r.sidewalk))
       roadMismatch.push(way.osmId);
   }
   assert(!roadMismatch.length,'profile audit geometry mismatch '+roadMismatch.join(','));
@@ -202,9 +230,8 @@ function entry(id){
     oldReasons:prev?.reasons.join(' '),newReasons:next?.reasons.join(' '),oldRoads:prev?.roads.join(' '),
     newRoads:next?.roads.join(' '),profiles:nearby.get(id)?.join(' '),original:+original.has(id),targeted:+targeted.has(id)};
 }
-function csv(name,list) {
-  if(!list.length)return;
-  const columns=Object.keys(list[0]);
+function csv(name,list,emptyHeader) {
+  const columns=Object.keys(list[0] ?? emptyHeader);
   const cell=x=>x==null?'':typeof x==='number'?x:'"'+String(x).replaceAll('"','""')+'"';
   writeFileSync(join(out,name+'.csv'),'\ufeff'+[columns.join(','),...list.map(row=>columns.map(k=>cell(row[k])).join(','))].join('\n')+'\n');
 }
@@ -219,18 +246,21 @@ for(const id of bothPieces) {
   if(retained.has(sourceId)||a!==b)pieceRows.push({id,sourceId,oldM2:units(a),newM2:units(b),deltaM2:units(b-a),status:status(a,b)});
 }
 pieceRows.sort((a,b)=>a.sourceId-b.sourceId || a.id-b.id);
-const byRule=sections.map(s=>({profile:s.key,osmId:s.osmId,name:s.name,refs:s.refs.join(' '),
-  originalSources:s.original.size,...Object.fromEntries(Object.entries(stats(s.sources)).filter(([,v])=>typeof v==='number'))}));
+const profileRow=s=>({profile:s.key,osmId:s.osmId,name:s.name,refs:s.refs.join(' '),
+  originalSources:s.original.size,...Object.fromEntries(Object.entries(stats(s.sources)).filter(([,v])=>typeof v==='number'))});
+const byRule=sections.map(profileRow);
 const summary={
   method:{
     unit:'合併同源分片。只計 g=1，量化外環扣除內院，面積單位 m²。負 ID 用 floor(-id/1024) 回溯並核對 children。',
     comparison:'原始與新版至少一版留存的來源聯集。better/worse 僅指兩版均存在時淨面積增加或減少。分類按 0.005 m² 精度，unchanged 不保證形狀相同。分布按非零樣本。',
-    profiles:'裁切紀錄關聯 43 個 OSM 道路編號時可能包含未改街廓。nearSections 另要求任一版外環距對應有限新舊路段不超過街半寬加裁切餘量及 0.1 m 量化容差。逐段可重複，不可相加。',
+    profiles:`裁切紀錄關聯 ${ways.length} 個 OSM 道路編號時可能包含未改街廓。nearSections 另要求任一版外環距對應有限新舊路段不超過街半寬加裁切餘量及 0.1 m 量化容差。逐段可重複，不可相加。`,
     attribution:'比較實際版本而非單獨因果。相鄰道路、地標、水體、其他校正與裁切餘量亦可能改變留存。面積非地籍或樓地板面積。',
-    csv:'來源表列全部面積異動、道路紀錄相關及原始 526 側來源。分片表另含來源總面積相同而分片變動者。逐側表不可直接加總。',
-    baseline:'原始 526 側依來源 ID 去重。targeted 另限 R0002 與涉入 OSM 道路皆命中規則。'
+    csv:`來源表列全部面積異動、道路紀錄相關及原始 ${sides.length} 側來源。分片表另含來源總面積相同而分片變動者。逐側表不可直接加總。`,
+    baseline:`原始 ${sides.length} 側依來源 ID 去重。targeted 另限 R0002 與涉入 OSM 道路皆命中規則。`
   },
   old:old.summary,current:current.summary,profilesHash:sha(geo),baselineHash:sha(casesText),
+  ...(followup ? {baselineVersion:'6C-2',baselineProfilesHash:sha(priorGeo),baselineAreasHash:sha(areaText),
+    excludedSections:priorKeys.size,totalSections:currentKeys.size,totalWays:allWays.length} : {}),
   global:stats(all),pieceIds:stats(bothPieces,old.keyed,current.keyed),
   auditedWays:ways.length,auditedSections:sections.length,
   loggedWays:stats([...linked].filter(id=>all.has(id))),nearSections:stats(nearby.keys()),
@@ -254,7 +284,7 @@ assert.equal(summary.global.deltaM2,units(rows.reduce((s,r)=>s+Math.round(200*r.
 assert.equal(summary.loggedWays.n,summary.nearSections.n+summary.loggedOutsideSections.n);
 mkdirSync(out,{recursive:true});
 csv('building-sources',rows);
-csv('building-profiles',byRule);
+csv('building-profiles',byRule,profileRow({refs:[],original:new Set(),sources:new Set()}));
 csv('building-pieces',pieceRows);
 csv('building-setbacks',sides.map(r=>({id:r.id,direction:r.direction,road:r.road,refs:r.targets.join(' '),...entry(r.building)})));
 writeFileSync(join(out,'building-delta.json'),JSON.stringify(summary,null,2)+'\n');

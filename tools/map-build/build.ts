@@ -31,6 +31,7 @@ import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
 import { refineMarkings } from './lib/mark-refine';
 import { alignServiceWays } from './lib/service-alignments';
+import { dividedProfiles } from './lib/divided-profiles';
 import { urbanProfiles } from './lib/urban-profiles';
 import { setbackProfiles } from './lib/setback-profiles';
 import { applySectionProfiles, mixedStreets } from './lib/section-profiles';
@@ -487,7 +488,7 @@ function main() {
     const laneExclusions = new Set(roads.filter(r => roadExtra.get(r.osmId)?.bridge).map(r => r.osmId));
     for (const id of alignedServices.keys()) laneExclusions.add(id);
     const laneFits = calibrateLaneProportions(roads, dirname(join(ROOT, cfg.govLanes)), origin, rect, laneExclusions);
-    const profiles = areaName === 'range-a' ? applySectionProfiles(roads, streetWays, crossings, [...mixedStreets, ...setbackProfiles, ...urbanProfiles], laneExclusions) : [];
+    const profiles = areaName === 'range-a' ? applySectionProfiles(roads, streetWays, crossings, [...mixedStreets, ...setbackProfiles, ...urbanProfiles, ...dividedProfiles], laneExclusions) : [];
     stats.sectionProfiles = profiles.length;
     // 同一 osmId 仍可能包含未校正的街廓。用實際物件限定沿街裁切的適用範圍。
     for (const t of profiles) for (const r of t.after) {
