@@ -1,0 +1,706 @@
+{
+  "inactive": [
+    [
+      "motorway_link",
+      90,
+      14459.808,
+      26
+    ],
+    [
+      "trunk_link",
+      84,
+      20246.205,
+      6
+    ],
+    [
+      "trunk",
+      1,
+      546.052,
+      0
+    ]
+  ],
+  "geometry": {
+    "nChunks": 334,
+    "nElev": 150,
+    "nRiver": 150,
+    "nMrt": 52,
+    "activeWays": 119,
+    "activeIds": 119,
+    "parts": 437,
+    "segments": 10478,
+    "generatedMetres": 65542.305,
+    "piers": 1219,
+    "riverRails": 474,
+    "trDeck": 20980,
+    "trMark": 81668,
+    "trBarrier": 747206,
+    "trMrt": 123590,
+    "metroSpans": 2255,
+    "mrtPiers": 416,
+    "stations": 12
+  },
+  "中山高速公路": {
+    "ways": 34,
+    "metres": 13381.317,
+    "widthMismatch": 0,
+    "laneMismatch": 0,
+    "peakGradeDTM": [
+      2047,
+      0,
+      1.017,
+      2.724,
+      4.123
+    ],
+    "peakGradeRel": [
+      2047,
+      0,
+      0,
+      0,
+      0
+    ],
+    "cross": [
+      2047,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minWidths": [
+      2047,
+      13.246,
+      13.6,
+      13.6,
+      13.6
+    ],
+    "top": [
+      [
+        312614601,
+        -3370.35,
+        -537.05,
+        221.27,
+        -4.1226,
+        0
+      ]
+    ]
+  },
+  "東西向快速公路 快官霧峰線": {
+    "ways": 70,
+    "metres": 46366.027,
+    "widthMismatch": 0,
+    "laneMismatch": 0,
+    "peakGradeDTM": [
+      7512,
+      0.001,
+      0.915,
+      2.931,
+      9.529
+    ],
+    "peakGradeRel": [
+      7512,
+      0,
+      0,
+      0,
+      8.069
+    ],
+    "cross": [
+      7512,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minWidths": [
+      7512,
+      8.651,
+      9.6,
+      13.6,
+      13.6
+    ],
+    "top": [
+      [
+        205517886,
+        -190.6,
+        -3815.4,
+        76.37,
+        9.52937,
+        8.0693
+      ]
+    ]
+  },
+  "光明陸橋": {
+    "ways": 6,
+    "metres": 811.044,
+    "widthMismatch": 0,
+    "laneMismatch": 0,
+    "peakGradeDTM": [
+      109,
+      0.046,
+      3.235,
+      11.226,
+      11.424
+    ],
+    "peakGradeRel": [
+      109,
+      0,
+      3.393,
+      11.428,
+      11.661
+    ],
+    "cross": [
+      109,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minWidths": [
+      109,
+      7.6,
+      7.6,
+      7.6,
+      7.6
+    ],
+    "top": [
+      [
+        1569911802,
+        -2256.1,
+        -459.7,
+        129,
+        -11.42391,
+        -11.66127
+      ]
+    ]
+  },
+  "廣福陸橋": {
+    "ways": 4,
+    "metres": 2679.745,
+    "widthMismatch": 0,
+    "laneMismatch": 0,
+    "peakGradeDTM": [
+      376,
+      0.011,
+      3.659,
+      7.593,
+      7.902
+    ],
+    "peakGradeRel": [
+      376,
+      0,
+      3.868,
+      5.25,
+      7.043
+    ],
+    "cross": [
+      376,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minWidths": [
+      376,
+      6,
+      6,
+      6,
+      6
+    ],
+    "top": [
+      [
+        560714229,
+        -1286.75294,
+        -3839.76471,
+        106.08,
+        7.90227,
+        5.25
+      ]
+    ]
+  },
+  "太原交流道": {
+    "ways": 5,
+    "metres": 2306.739,
+    "widthMismatch": 0,
+    "laneMismatch": 0,
+    "peakGradeDTM": [
+      357,
+      0.026,
+      1.266,
+      6.555,
+      8.979
+    ],
+    "peakGradeRel": [
+      357,
+      0,
+      0,
+      6.203,
+      8.252
+    ],
+    "cross": [
+      357,
+      0,
+      0,
+      0,
+      0
+    ],
+    "minWidths": [
+      357,
+      5.5,
+      5.5,
+      5.5,
+      5.5
+    ],
+    "top": [
+      [
+        205602682,
+        6091,
+        253.4,
+        27.65,
+        8.97904,
+        7.6983
+      ]
+    ]
+  },
+  "paint": {
+    "sample": 40834,
+    "missing": 0,
+    "below": 0,
+    "above10": 0,
+    "stats": [
+      40834,
+      0.031,
+      0.035,
+      0.035,
+      0.037
+    ],
+    "worst": [],
+    "high": []
+  },
+  "npcConflicts": {
+    "ways": 0,
+    "summary": [
+      [
+        "中山高速公路",
+        0,
+        3559,
+        0,
+        0,
+        0
+      ],
+      [
+        "東西向快速公路 快官霧峰線",
+        0,
+        12404,
+        0,
+        0,
+        0
+      ],
+      [
+        "光明陸橋",
+        0,
+        101,
+        0,
+        0,
+        0
+      ],
+      [
+        "廣福陸橋",
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        "太原交流道",
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "cross": {
+    "steep": 110,
+    "over5": 0,
+    "over7": 110,
+    "worst": [
+      {
+        "osmId": 1569911801,
+        "name": "光明陸橋",
+        "x": -2226.4,
+        "z": -446.73077,
+        "heading": 309.19,
+        "length": 7.74175,
+        "e0": 0.733,
+        "e1": 1.352,
+        "width": 7.60001,
+        "grade": 7.57095,
+        "gradeRel": 7.99561,
+        "cross": 0
+      },
+      {
+        "osmId": 1569911801,
+        "name": "光明陸橋",
+        "x": -2232.4,
+        "z": -451.62308,
+        "heading": 309.19,
+        "length": 7.74175,
+        "e0": 1.352,
+        "e1": 2.093,
+        "width": 7.60002,
+        "grade": 9.18202,
+        "gradeRel": 9.57148,
+        "cross": 0
+      },
+      {
+        "osmId": 1569911801,
+        "name": "光明陸橋",
+        "x": -2238.4,
+        "z": -456.51538,
+        "heading": 309.19,
+        "length": 7.74175,
+        "e0": 2.093,
+        "e1": 2.921,
+        "width": 7.60001,
+        "grade": 10.52624,
+        "gradeRel": 10.69526,
+        "cross": 0
+      }
+    ]
+  },
+  "joins": {
+    "matched": 421,
+    "offset": [
+      421,
+      0,
+      0,
+      0,
+      0
+    ],
+    "over10cm": 0,
+    "worst": [
+      {
+        "name": "中山高速公路",
+        "prev": 400995435,
+        "next": 400995435,
+        "x": -1588.2,
+        "z": -3500,
+        "heading": 43.88,
+        "fromWidth": 13.57385,
+        "toWidth": 13.57419,
+        "left": 0.00035,
+        "right": 0,
+        "dyRel": 0,
+        "dyEdge": 0.00009
+      },
+      {
+        "name": "中山高速公路",
+        "prev": 27135947,
+        "next": 110106137,
+        "x": -4067.2,
+        "z": 1472.9,
+        "heading": 4.86,
+        "fromWidth": 13.59996,
+        "toWidth": 13.59996,
+        "left": 0,
+        "right": 0,
+        "dyRel": 0,
+        "dyEdge": 0.00003
+      },
+      {
+        "name": "中山高速公路",
+        "prev": 110106137,
+        "next": 110106148,
+        "x": -4065.4,
+        "z": 1438.7,
+        "heading": 2.79,
+        "fromWidth": 13.59995,
+        "toWidth": 13.59995,
+        "left": 0,
+        "right": 0,
+        "dyRel": 0,
+        "dyEdge": 0.00341
+      }
+    ]
+  },
+  "median-中山高速公路": {
+    "n": 2024,
+    "tight": 1786,
+    "gap": [
+      2024,
+      -0.671,
+      2.353,
+      6.802,
+      7.654
+    ],
+    "open": 0,
+    "noRail": 0,
+    "dual": 0,
+    "longest": [],
+    "nr": []
+  },
+  "median-東西向快速公路 快官霧峰線": {
+    "n": 7354,
+    "tight": 5980,
+    "gap": [
+      7354,
+      -1.883,
+      3.022,
+      8.905,
+      13.038
+    ],
+    "open": 0,
+    "noRail": 0,
+    "dual": 0,
+    "longest": [],
+    "nr": []
+  },
+  "crossingClearance": {
+    "n": 277,
+    "missing": 0,
+    "summary": [
+      277,
+      4.475,
+      7.566,
+      10.77,
+      13.172
+    ],
+    "underBus": 0,
+    "examples": [
+      {
+        "name": "廣福陸橋",
+        "osmId": 223054794,
+        "lowerName": "中山高速公路",
+        "lowerOsmId": 400995435,
+        "x": -1205.03031,
+        "z": -3839.71674,
+        "heading": 286.07,
+        "lowerHeading": 52.96,
+        "upperRel": 11.5,
+        "lowerRel": 6,
+        "clearance": 4.47465,
+        "lowerBase": "deck"
+      },
+      {
+        "name": "廣福陸橋",
+        "osmId": 560714218,
+        "lowerName": "中山高速公路",
+        "lowerOsmId": 369167998,
+        "x": -1213.66604,
+        "z": -3852.53919,
+        "heading": 286.1,
+        "lowerHeading": 232.25,
+        "upperRel": 11.5,
+        "lowerRel": 6,
+        "clearance": 4.48787,
+        "lowerBase": "deck"
+      },
+      {
+        "name": "廣福陸橋",
+        "osmId": 223054794,
+        "lowerName": "中山高速公路",
+        "lowerOsmId": 369167998,
+        "x": -1223.45692,
+        "z": -3845.0257,
+        "heading": 286.07,
+        "lowerHeading": 231.8,
+        "upperRel": 11.5,
+        "lowerRel": 6,
+        "clearance": 4.49892,
+        "lowerBase": "deck"
+      }
+    ]
+  },
+  "ramps": {
+    "n": 299,
+    "open": 200,
+    "openGap": 0,
+    "vertical": [
+      200,
+      0,
+      0,
+      0,
+      0
+    ],
+    "widest": [
+      {
+        "osmId": 205600805,
+        "x": 5844.55,
+        "z": 956.85,
+        "heading": 13.39,
+        "length": 6.47611,
+        "other": 1044403374,
+        "sep": 0.31402,
+        "deltaH": 0,
+        "nominalGap": -7.23598,
+        "railCount": 0,
+        "gapWidth": 0
+      },
+      {
+        "osmId": 205600805,
+        "x": 5846,
+        "z": 950.55,
+        "heading": 12.53,
+        "length": 6.45368,
+        "other": 1044403374,
+        "sep": 0.88988,
+        "deltaH": 0,
+        "nominalGap": -6.66012,
+        "railCount": 0,
+        "gapWidth": 0
+      }
+    ],
+    "highest": [
+      {
+        "osmId": 205600805,
+        "x": 5844.55,
+        "z": 956.85,
+        "heading": 13.39,
+        "length": 6.47611,
+        "other": 1044403374,
+        "sep": 0.31402,
+        "deltaH": 0,
+        "nominalGap": -7.23598,
+        "railCount": 0,
+        "gapWidth": 0
+      },
+      {
+        "osmId": 205600805,
+        "x": 5846,
+        "z": 950.55,
+        "heading": 12.53,
+        "length": 6.45368,
+        "other": 1044403374,
+        "sep": 0.88988,
+        "deltaH": 0,
+        "nominalGap": -6.66012,
+        "railCount": 0,
+        "gapWidth": 0
+      }
+    ]
+  },
+  "riverBridge": {
+    "named": 200,
+    "unique": 151,
+    "withRail": 198,
+    "incomplete": 0,
+    "missing": [
+      {
+        "osmId": 1165341802,
+        "name": "功景橋",
+        "highway": "residential",
+        "tagged": false,
+        "nameGate": true,
+        "x": 5835.3,
+        "z": -735.8,
+        "heading": 315,
+        "length": 0.56569,
+        "expected": 0,
+        "found": 0
+      },
+      {
+        "osmId": 1165341801,
+        "name": "功景橋",
+        "highway": "residential",
+        "tagged": false,
+        "nameGate": true,
+        "x": 5818.7,
+        "z": -751.55,
+        "heading": 306.87,
+        "length": 0.5,
+        "expected": 0,
+        "found": 0
+      }
+    ],
+    "tagged": 349,
+    "noNameGate": 164,
+    "taggedWithoutNameExamples": [
+      {
+        "osmId": 146337197,
+        "name": "機慢車專用道",
+        "highway": "service",
+        "bridgeTag": "yes",
+        "tagged": true,
+        "nameGate": false,
+        "x": -2656.2,
+        "z": -809.65,
+        "heading": 19.63,
+        "length": 569.00273,
+        "expected": 0,
+        "found": 0
+      },
+      {
+        "osmId": 311356586,
+        "name": "環中東路一段",
+        "highway": "residential",
+        "bridgeTag": "yes",
+        "tagged": true,
+        "nameGate": false,
+        "x": 5393.95,
+        "z": -3824.9,
+        "heading": 279.61,
+        "length": 434.32756,
+        "expected": 0,
+        "found": 0
+      }
+    ]
+  },
+  "metro": {
+    "metres": 11283.602,
+    "clearance": [
+      2255,
+      7.915,
+      10,
+      10.002,
+      10.012
+    ],
+    "stations": 12,
+    "links": 11,
+    "stationTerrain": [
+      {
+        "name": "文心中清",
+        "x": 1077.91,
+        "z": -851.52,
+        "heading": 260.17,
+        "bridgeLinks": 0,
+        "cornerRange": 1.62278,
+        "hullMin": 8.09393
+      },
+      {
+        "name": "松竹",
+        "x": 4209.8,
+        "z": -1622.18,
+        "heading": 201.21,
+        "bridgeLinks": 2,
+        "cornerRange": 1.39256,
+        "hullMin": 7.9488
+      }
+    ],
+    "pierOverlaps": 61,
+    "deepest": [
+      {
+        "x": 3669.8,
+        "z": -539.3,
+        "heading": 283.9,
+        "name": "文心路四段",
+        "osmId": 902150213,
+        "dist": 6.81603,
+        "halfRoad": 7.06,
+        "margin": -1.05174,
+        "cos": 0.99369
+      },
+      {
+        "x": 3699.35626,
+        "z": -533.68561,
+        "heading": 284.57,
+        "name": "文心路四段",
+        "osmId": 902150213,
+        "dist": 6.75382,
+        "halfRoad": 7.06,
+        "margin": -1.01454,
+        "cos": 0.99996
+      }
+    ]
+  },
+  "pierOnDeck": []
+}

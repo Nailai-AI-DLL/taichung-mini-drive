@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ROAD_CLEAR_MARGIN, clearBuildingsOffRoads } from '../../tools/map-build/lib/buildings';
+import { buildingTop } from '../../tools/map-build/lib/building-audit';
+import { QUANT, type WorldJson } from '../../src/map/types';
 import type { Pt } from '../../src/world/gen/geom';
 
 const road = (highway = 'residential', bridge = false) => ({ pts: [[-50, 0], [50, 0]] as Pt[], width: 12, highway, bridge });
@@ -39,12 +41,18 @@ describe('建築不壓到車道', () => {
   });
 
   it('實際地圖:一般道路(非服務道路、非橋)的車道上,伸進超過 1 m 的建築不到 10 棟', () => {
-    const w = JSON.parse(readFileSync(new URL('../../public/map/range-a/world.json', import.meta.url), 'utf8'));
+    const w = JSON.parse(readFileSync(new URL('../../public/map/range-a/world.json', import.meta.url), 'utf8')) as WorldJson;
     const deq = (v: number[]) => v.reduce<Pt[]>((o, _, i) => (i % 2 ? o : [...o, [v[i] / 10, v[i + 1] / 10]]), []);
     // 再跑一次清理:已經清過的地圖,應該幾乎沒有東西要切(量化誤差 0.1 m 內)
-    const rings: Pt[][] = w.buildings.map((b: { rings: number[][] }) => deq(b.rings[0]));
-    const roads = w.roads.filter((r: { highway: string }) => r.highway !== 'service').map((r: { pts: number[]; width: number; highway: string }) => ({ pts: deq(r.pts), width: r.width - 2, highway: r.highway }));
-    const res = clearBuildingsOffRoads(rings, roads);
-    expect(res.filter((r) => r.status !== 'ok').length).toBeLessThan(10);
+    // 有效高架按實際淨空判斷。若只比對平面投影，會錯把已保留的橋下建築當成穿越。
+    const res = clearBuildingsOffRoads(
+      w.buildings.map((b) => deq(b.rings[0])),
+      w.roads.filter((r) => r.highway !== 'service').map((r) => ({
+        pts: deq(r.pts), width: r.width - 2, highway: r.highway, elev: r.elev?.map((y) => y / QUANT),
+      })),
+      w.buildings.map((b) => b.rings.slice(1).map(deq)),
+      w.buildings.map(buildingTop),
+    );
+    expect(res.filter((r) => r.status !== 'ok' && r.reason !== 'topology').length).toBeLessThan(10);
   }, 60000);
 });

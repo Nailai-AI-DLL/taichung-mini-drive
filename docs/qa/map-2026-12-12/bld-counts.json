@@ -1,0 +1,19 @@
+{
+  "all": 283681,
+  "gov": 281294,
+  "uniqueGovIds": 281294,
+  "nonGov": 2387,
+  "fill": 0,
+  "landmarks": 48,
+  "sourceBoundingRect": 374125,
+  "rows": 298539,
+  "tiny": 5413,
+  "eligible": 293126,
+  "nomatch": 12018,
+  "matched": 281108,
+  "unmatchedGame": 186,
+  "malformed": 0,
+  "badHole": 0,
+  "changed": 75057,
+  "heightDiff": 0
+}

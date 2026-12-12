@@ -2,6 +2,8 @@
 // - roadDeck:3D 瀝青路面與車道標線(物理摩擦係數 1.0,可平順行駛與爬坡;匝道匯流防 Z-fighting 微階);
 // - roadBarrier:梯形斜腹箱梁底板、立體紐澤西防撞護欄(含斜腳、頂帽、開口封端面、南北雙向中央分隔帶與防眩板)與下方橋墩(避開地面車道)。
 import { PALETTE, hexToRgb } from '../../config/palette';
+import { bridgeLaneOffset, bridgeProfile, type BridgeStation } from '../../map/bridge-profile';
+import type { ElevationSampler } from '../surface';
 import { PLAIN_CODE } from './extrude';
 import { addBox, quad } from './furniture';
 import type { Pt } from './geom';
@@ -103,7 +105,7 @@ function findBoundaryContinuation(
   for (const ctx of contextPieces) {
     if (selfPiece.highway && ctx.highway && ctx.highway !== selfPiece.highway) continue;
     for (let i = 0; i < ctx.pts.length; i++) {
-      if (Math.hypot(ctx.pts[i][0] - endPt[0], ctx.pts[i][1] - endPt[1]) > 0.15) continue;
+      if (Math.hypot(ctx.pts[i][0] - endPt[0], ctx.pts[i][1] - endPt[1]) > 1e-3) continue;
       for (const cand of [ctx.pts[i - 1], ctx.pts[i + 1]]) {
         if (!cand) continue;
         const cx = cand[0] - endPt[0], cz = cand[1] - endPt[1];
@@ -185,7 +187,18 @@ function needsEndpointDisc(
 ): boolean {
   if (Math.abs(slope) > 0.005) return false;
   for (const other of contextPieces) {
-    if (isSameRoad(other, self) || other.pts.length < 2) continue;
+    if (other.pts.length < 2) continue;
+    // 在同一條路被分格切開的位置加水平圓盤會凸出另一格的坡面，蓋住標線並形成物理台階。
+    if (isSameRoad(other, self)) {
+      for (let i = 0; i + 1 < other.pts.length; i++) {
+        const a = other.pts[i], b = other.pts[i + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1];
+        const t = ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dz) / (dx * dx + dz * dz || 1);
+        if (t < 0 || t > 1 || (i === 0 && t === 0) || (i + 2 === other.pts.length && t === 1)) continue;
+        if (Math.hypot(pt[0] - a[0] - t * dx, pt[1] - a[1] - t * dz) < 1e-3) return false;
+      }
+      continue;
+    }
     const m = other.pts.length;
     const checks: [Pt, Pt][] = [
       [other.pts[0], other.pts[1]],
@@ -412,17 +425,79 @@ function findOppositeMedianGap(
   return best ? { edgeGap: best.edgeGap, oppDir: best.oppDir } : null;
 }
 
-/** 點到平面道路折線的最近距離(避開橋墩落點用) */
-function distToPolyline(p: Pt, line: Pt[]): number {
-  let best = Infinity;
-  for (let i = 0; i + 1 < line.length; i++) {
-    const a = line[i], b = line[i + 1];
+/**
+ * 同一橫斷取一個地形基準，免得橫坡把標線、高架車流或共用中央護欄埋入橋板。
+ * 雙橋分離時逐步回到各自中線。交叉處仍依原圖的相對高度選層。
+ */
+export function bridgeStations(
+  road: ElevatedRoadPiece,
+  contextAt: (p: Pt) => readonly ElevatedRoadPiece[],
+  cfg = ELEVATED_ROAD_CFG,
+): BridgeStation[] {
+  const { pts, elev, width } = road;
+  const half = width / 2;
+  return pts.map((p, i) => {
+    const e = elev[i];
+    const near = contextAt(p);
+    const sn = segNormal(pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]);
+    const dir: Pt = [-sn[1], sn[0]];
+    const plain = { anchor: p, innerHalfWidth: half };
+    if (!road.oneway || e < cfg.minBarrierY) return plain;
+    const median = (q: Pt, y: number, r: ElevatedRoadPiece, n: Pt, d: Pt) => {
+      const hw = r.width / 2;
+      const pair = findOppositeMedianGap(q[0], y, q[1], n, d, hw, r, near, cfg.maxMedianGap + 5);
+      const gap = pair?.edgeGap ?? 0;
+      const weight = pair ? Math.min(1, (cfg.maxMedianGap + 5 - gap) / 5, y / 2) : 0;
+      const shift = (hw + gap / 2) * weight;
+      const anchor: Pt = [q[0] + n[0] * shift, q[1] + n[1] * shift];
+      return { anchor, innerHalfWidth: Math.max(2, hw + Math.min(0, gap / 2)) };
+    };
+    if (!road.highway?.endsWith('_link')) return median(p, e, road, sn, dir);
+    // 匯流區的匝道跟隨同向主線，分離後平順回到自身路軸。
+    let best = Infinity;
+    for (const r of near) {
+      if (r.highway !== 'trunk' && r.highway !== 'motorway') continue;
+      for (let j = 0; j + 1 < r.pts.length; j++) {
+        const a = r.pts[j], b = r.pts[j + 1];
+        const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+        if (len < 1e-4 || (dx * dir[0] + dz * dir[1]) / len < 0.7) continue;
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (len * len)));
+        const q: Pt = [a[0] + t * dx, a[1] + t * dz];
+        const dy = r.elev[j] + t * (r.elev[j + 1] - r.elev[j]);
+        const distance = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        const edge = distance - half - r.width / 2;
+        const weight = Math.min(1, 1 - edge / 10, 1.35 - Math.abs(e - dy));
+        if (weight <= 0 || distance >= best) continue;
+        best = distance;
+        const { anchor } = median(q, dy, r, [dz / len, -dx / len], [dx / len, dz / len]);
+        plain.anchor = [p[0] + weight * (anchor[0] - p[0]), p[1] + weight * (anchor[1] - p[1])];
+      }
+    }
+    return plain;
+  });
+}
+
+/** 橋墩與墩帽均不得侵入下層車道。用外接圓涵蓋斜交、折點及車道邊緣。 */
+function crossesLowerRoad(
+  mid: Pt,
+  capBottom: number,
+  shaftRadius: number,
+  capRadius: number,
+  road: { pts: Pt[]; width: number; elev?: number[] },
+  terrain?: ElevationSampler,
+): boolean {
+  for (let i = 0; i + 1 < road.pts.length; i++) {
+    const a = road.pts[i], b = road.pts[i + 1];
     const dx = b[0] - a[0], dz = b[1] - a[1];
-    const l2 = dx * dx + dz * dz || 1;
-    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2));
-    best = Math.min(best, Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dz * t)));
+    const t = Math.max(0, Math.min(1, ((mid[0] - a[0]) * dx + (mid[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    const x = a[0] + dx * t, z = a[1] + dz * t;
+    const distance = Math.hypot(mid[0] - x, mid[1] - z) - road.width / 2;
+    if (distance > capRadius) continue;
+    const e = road.elev ? road.elev[i] + (road.elev[i + 1] - road.elev[i]) * t : 0;
+    const clearance = capBottom - (terrain?.sampleY(x, z) ?? 0) - e;
+    if (clearance >= -1.1 && (distance < shaftRadius || clearance < 4.5)) return true;
   }
-  return best;
+  return false;
 }
 
 /** 計算紐澤西護欄 6 頂點立體截面（依高度 bh 縮放） */
@@ -669,8 +744,9 @@ export function addElevatedRoads(
   groundRoads: readonly { pts: Pt[]; width: number }[] = [],
   cfg = ELEVATED_ROAD_CFG,
   worldBounds?: readonly [number, number, number, number],
-) {
-  if (!pieces.length) return;
+  terrain?: ElevationSampler,
+): Uint32Array {
+  const collision: number[] = [];
   deckMb.code = PLAIN_CODE;
   barrierMb.code = PLAIN_CODE;
 
@@ -733,7 +809,10 @@ export function addElevatedRoads(
     // 匝道在懸空匯流高度(> 0.35 m)微降 1.5 cm,讓主線路面與標線乾淨壓過匯流重疊區、零 Z-fighting;落地端(e=0)平順歸零
     const goreDrop = (e: number) => (isRamp ? cfg.rampGoreDrop * Math.min(1, Math.max(0, e / 1.0)) : 0);
     const yRoadAt = (e: number) => cfg.yRoad - goreDrop(e);
-    const yMarkAt = (e: number) => cfg.yMark - goreDrop(e);
+    const stations = bridgeStations({ ...r, pts, elev }, () => contextPieces, cfg);
+    const groundY = stations.map(({ anchor }) => terrain?.sampleY(...anchor) ?? 0);
+    const deckY = elev.map((e, k) => e + yRoadAt(e) + groundY[k]);
+    const yMarkAt = () => cfg.yMark - cfg.yRoad;
 
     // 預先判定各段左右匯流開口狀態、中央分隔帶間隙與護欄繪製歸屬
     const segCount = n - 1;
@@ -811,14 +890,11 @@ export function addElevatedRoads(
     const vertexOutShift = new Array<number>(n).fill(0);
     const vertexBridgeOut = new Array<number>(n).fill(0);
     const vertexGap = new Array<number | null>(n).fill(null);
-    const innerHalfW = new Array<number>(n).fill(halfW);
+    const innerHalfW = stations.map((s) => s.innerHalfWidth);
     for (let k = 0; k < n; k++) {
       const gPrev = k > 0 ? medianGap[k - 1] : null;
       const gNext = k < segCount ? medianGap[k] : null;
       vertexGap[k] = gPrev !== null && gNext !== null ? (gPrev + gNext) * 0.5 : (gPrev ?? gNext);
-      if (vertexGap[k] !== null && vertexGap[k]! < 0) {
-        innerHalfW[k] = Math.max(2.0, halfW + vertexGap[k]! * 0.5);
-      }
 
       const sPrev = gPrev !== null && gPrev <= cfg.maxMedianGap ? gPrev * 0.5 - 0.16 : null;
       const sNext = gNext !== null && gNext <= cfg.maxMedianGap ? gNext * 0.5 - 0.16 : null;
@@ -841,9 +917,9 @@ export function addElevatedRoads(
     const up = (mb: MeshBuilder, a: number, b: number, c: number) =>
       mb.isUpward(a, b, c) ? mb.tri(a, b, c) : mb.tri(a, c, b);
 
+    const asphaltStart = deckMb.idx.length;
     for (let i = 0; i < segCount; i++) {
-      const y0 = elev[i] + yRoadAt(elev[i]);
-      const y1 = elev[i + 1] + yRoadAt(elev[i + 1]);
+      const y0 = deckY[i], y1 = deckY[i + 1];
       const dx = pts[i + 1][0] - pts[i][0];
       const dz = pts[i + 1][1] - pts[i][1];
       const segLen = Math.hypot(dx, dz) || 1;
@@ -869,26 +945,24 @@ export function addElevatedRoads(
       }
     }
 
+    // 僅柏油與補縫面有承載力，標線保留在原繪製批次，不參與車輪射線。
+    for (let k = asphaltStart; k < deckMb.idx.length; k++) collision.push(deckMb.idx[k]);
     // 2. 路面標線(兩側邊線於匯流區自動斷開 + 緊靠中央護欄時黃線隨內側緣內縮，絕不被護欄吞沒)
     const edgeOff = Math.max(0.5, halfW - 0.42);
     const innerEdgeOff = innerHalfW.map((ih) => Math.max(0.4, ih - (ih < halfW - 0.05 ? 0.34 : 0.42)));
-    add3DMarkStrip(deckMb, pts, elev, miters, innerEdgeOff, 0.16, yMarkAt, r.oneway ? yellowRgb : whiteRgb, false, edgeOpen[1]);
-    add3DMarkStrip(deckMb, pts, elev, miters, -edgeOff, 0.16, yMarkAt, whiteRgb, false, edgeOpen[-1]);
+    add3DMarkStrip(deckMb, pts, deckY, miters, innerEdgeOff, 0.16, yMarkAt, r.oneway ? yellowRgb : whiteRgb, false, edgeOpen[1]);
+    add3DMarkStrip(deckMb, pts, deckY, miters, -edgeOff, 0.16, yMarkAt, whiteRgb, false, edgeOpen[-1]);
     // 高架主線右側匯流／加減速車道開口處：原白實線改為白色短虛線，清楚標示可變換車道匯入區
     if (!isRamp && (r.highway === 'trunk' || r.highway === 'motorway') && edgeOpen[-1].some((open) => !open)) {
       const mergeSegs = edgeOpen[-1].map((open) => !open);
-      add3DMarkStrip(deckMb, pts, elev, miters, -edgeOff, 0.18, yMarkAt, whiteRgb, true, mergeSegs);
+      add3DMarkStrip(deckMb, pts, deckY, miters, -edgeOff, 0.18, yMarkAt, whiteRgb, true, mergeSegs);
     }
-    const lanes = r.lanes ?? (r.width >= 13.5 ? 4 : r.width >= 9.0 ? 3 : r.width >= 6.5 ? 2 : 1);
-    const innerShoulder = isMotorway && r.width >= 12 ? 0.75 : r.highway === 'trunk' && r.width >= 11 ? 0.5 : 0.35;
-    const outerShoulder = isMotorway && r.width >= 12 ? 2.0 : r.highway === 'trunk' && r.width >= 11 ? 1.1 : 0.45;
+    const lanes = r.lanes ?? bridgeProfile(r).lanes;
+    if (!r.oneway) add3DMarkStrip(deckMb, pts, deckY, miters, 0, 0.16, yMarkAt, yellowRgb, false);
     for (let k = 1; k < lanes; k++) {
-      const laneOffs = innerHalfW.map((ih) => {
-        const startOffV = ih - innerShoulder;
-        const spanV = Math.max(2.0, startOffV - (-halfW + outerShoulder));
-        return startOffV - (k * spanV) / lanes;
-      });
-      add3DMarkStrip(deckMb, pts, elev, miters, laneOffs, 0.16, yMarkAt, whiteRgb, true);
+      const laneOffs = innerHalfW.map((ih) => -bridgeLaneOffset(r, k, ih));
+      add3DMarkStrip(deckMb, pts, deckY, miters, laneOffs, 0.16, yMarkAt, whiteRgb, true);
+      if (!r.oneway) add3DMarkStrip(deckMb, pts, deckY, miters, -laneOffs[0], 0.16, yMarkAt, whiteRgb, true);
     }
 
     // 3. 梯形斜腹箱梁底板、立體紐澤西防撞護欄(含外側隔音遮擋牆、中央分隔島防眩板、高架路燈與門架指示牌)與橋墩(barrierMb)
@@ -915,7 +989,7 @@ export function addElevatedRoads(
 
     for (let i = 0; i < segCount; i++) {
       const e0 = elev[i], e1 = elev[i + 1];
-      const y0 = e0 + yRoadAt(e0), y1 = e1 + yRoadAt(e1);
+      const y0 = deckY[i], y1 = deckY[i + 1];
       const maxE = Math.max(e0, e1);
       const a = pts[i], b = pts[i + 1];
       const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -927,10 +1001,8 @@ export function addElevatedRoads(
       if (maxE >= cfg.minSlabY) {
         const abutment0 = e0 < 3.2;
         const abutment1 = e1 < 3.2;
-        const d0 = abutment0 ? y0 : Math.min(cfg.slabDepth, Math.max(0.24, e0 * 0.55));
-        const d1 = abutment1 ? y1 : Math.min(cfg.slabDepth, Math.max(0.24, e1 * 0.55));
-        const b0 = Math.max(0.0, y0 - d0);
-        const b1 = Math.max(0.0, y1 - d1);
+        const b0 = abutment0 ? groundY[i] : y0 - cfg.slabDepth;
+        const b1 = abutment1 ? groundY[i + 1] : y1 - cfg.slabDepth;
         const f0 = Math.max(b0, y0 - cfg.fasciaH);
         const f1 = Math.max(b1, y1 - cfg.fasciaH);
 
@@ -1137,18 +1209,24 @@ export function addElevatedRoads(
         }
       }
 
-      // 4. 下方混凝土橋墩(每 pierSpacing 一根,避開下方平面道路車道)
+      // 4. 下方混凝土橋墩，碰到下層車道就延長此跨，下一段重新尋找落點。
       pierAcc += segLen;
       if (pierAcc >= cfg.pierSpacing && (e0 + e1) * 0.5 >= cfg.minPierY) {
-        pierAcc = 0;
         const mid: Pt = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
         const midY = (y0 + y1) * 0.5 - cfg.slabDepth;
-        const onGroundRoad = groundRoads.some((gr) => distToPolyline(mid, gr.pts) < gr.width * 0.5 + 1.4);
+        const foot = terrain?.sampleY(...mid) ?? 0;
+        const capHalf = Math.max(2.2, halfW * 0.78);
+        const shaftRadius = Math.hypot(...cfg.pierHalf) + 0.15;
+        const capRadius = Math.hypot(capHalf, cfg.pierHalf[0] + 0.15) + 0.15;
+        const blocked = (road: { pts: Pt[]; width: number; elev?: number[] }) =>
+          crossesLowerRoad(mid, midY - cfg.capH, shaftRadius, capRadius, road, terrain);
         const tooCloseToPier = placedPiers.some((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < 14);
-        if (!onGroundRoad && !tooCloseToPier && midY > 2.0) {
+        if (!tooCloseToPier && midY > foot + 2.0 && !groundRoads.some(blocked)
+          && !contextPieces.some((other) => !isSameRoad(r, other) && blocked(other))) {
+          pierAcc = 0;
           placedPiers.push(mid);
-          addBox(barrierMb, mid, dir, cfg.pierHalf[0], cfg.pierHalf[1], 0, midY - cfg.capH, pierRgb, false);
-          addBox(barrierMb, mid, [-dir[1], dir[0]], Math.max(2.2, halfW * 0.78), cfg.pierHalf[0] + 0.15, midY - cfg.capH, midY, pierRgb);
+          addBox(barrierMb, mid, dir, cfg.pierHalf[0], cfg.pierHalf[1], foot, midY - cfg.capH, pierRgb, false);
+          addBox(barrierMb, mid, [-dir[1], dir[0]], capHalf, cfg.pierHalf[0] + 0.15, midY - cfg.capH, midY, pierRgb);
         }
       }
     }
@@ -1165,7 +1243,7 @@ export function addElevatedRoads(
         const ep = pts[endIdx];
         const ee = elev[endIdx];
         if (ee < cfg.minBarrierY || !onWorldEdge(ep)) return;
-        const baseY = ee + yRoadAt(ee);
+        const baseY = deckY[endIdx];
         const iHalf = innerHalfW[endIdx];
         const spanHalf = (iHalf + halfW) * 0.5 + 0.35;
         const shiftLeft = (iHalf - halfW) * 0.5;
@@ -1192,4 +1270,5 @@ export function addElevatedRoads(
       if (l1 >= 1e-3) emitEndBarricade(n - 1, [d1x / l1, d1z / l1]);
     }
   }
+  return Uint32Array.from(collision);
 }

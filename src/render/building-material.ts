@@ -10,7 +10,7 @@ import { CODE_SEED, CODE_SHOP } from '../world/gen/mesh';
 import { NIGHT } from '../config/look';
 import {
   FACADE_DETAIL, SILL_DROP, SILL_H, SILL_LIGHTEN, SILL_OVERHANG, WINDOW_GLINT_FRAC, WINDOW_STYLE_OLD, type BuildingLook,
-  FLOOR_HEIGHT, KIND, KIND_COUNT, SHOP_HEIGHT, SHOP_PILLAR_GAP, SHOP_PILLAR_W, WINDOW_FRAME_W, WINDOW_STYLE, WINDOW_TONE_MAX, WINDOW_TONE_MIN,
+  FLOOR_HEIGHT, KIND, KIND_COUNT, SHOP_HEIGHT, SHOP_OPENING, SHOP_PILLAR_GAP, SHOP_PILLAR_W, WINDOW_FRAME_W, WINDOW_STYLE, WINDOW_TONE_MAX, WINDOW_TONE_MIN,
 } from '../config/buildings';
 
 export { FLOOR_HEIGHT };
@@ -124,6 +124,29 @@ export const FRAGMENT = /* glsl */ `
     float isShutter = (1.0 - isTemple) * step(0.68, bayHash);
     float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
     vec3 bayCol = mix(uShopColor, vec3(0.56, 0.58, 0.60) * shutterSlat, isShutter);
+    // 騎樓在幾何上仍是可碰撞的牆。駕駛視距內用公尺尺度畫玻璃門、反光窗楣與下框。
+    // y、u 的導數已於條件式外計算；屋頂、傢俱、遠景、鐵捲門及廟宇不進入這段細節。
+    float shopLight = 1.0;
+    if (arcadeBand > 0.0 && isTemple < 0.5 && isShutter < 0.5 && vertical > 0.0 && max(wu, wy) < 0.30) {
+      float detail = 1.0 - smoothstep(0.065, 0.30, max(wu, wy));
+      float openU = pu - uPillarW;
+      float bayW = uPillarGap - uPillarW;
+      float doorW = ${SHOP_OPENING.width};
+      float doorX = mix(openU, bayW - openU, step(0.34, bayHash));
+      float door = 1.0 - smoothstep(doorW - wu, doorW + wu, doorX);
+      float halfW = ${SHOP_OPENING.frame} * 0.5;
+      float jamb = 1.0 - smoothstep(halfW - wu, halfW + wu, abs(doorX - doorW));
+      float head = 1.0 - smoothstep(halfW - wy, halfW + wy, abs(y - ${SHOP_OPENING.height}));
+      float plinth = (1.0 - door) * (1.0 - smoothstep(${SHOP_OPENING.plinth} - wy, ${SHOP_OPENING.plinth} + wy, y));
+      float bar = (1.0 - smoothstep(0.026 - wu, 0.026 + wu, abs(doorX - doorW + 0.14)))
+        * (1.0 - smoothstep(0.25 - wy, 0.25 + wy, abs(y - 1.1)));
+      float trim = max(plinth, max(jamb, head));
+      vec3 pane = mix(bayCol, uGlassLight, 0.14 + 0.24 * smoothstep(1.24, 1.98, y));
+      pane *= 1.0 - door * 0.23;
+      pane = mix(pane, diffuseColor.rgb * 0.72, trim);
+      bayCol = mix(bayCol, mix(pane, vec3(0.78), bar), detail);
+      shopLight = 1.0 - detail * max(trim, 0.8 * bar);
+    }
     // 騎樓頂部走廊暗影(2.05–2.32 m) + 柱邊凹影
     float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
     bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
@@ -141,6 +164,14 @@ export const FRAGMENT = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
+    // 斜坡低側裸露的裙腳：水泥色基座及水平伸縮縫。僅使用外牆本地高度，不移動屋頂或樓層。
+    if (y < 0.0 && isPlain < 0.5 && vertical > 0.0) {
+      float course = ${SHOP_OPENING.retainingCourse};
+      float lineY = abs(mod(-y + 0.5 * course, course) - 0.5 * course);
+      float joint = (1.0 - smoothstep(0.022 - wy, 0.022 + wy, lineY)) * (1.0 - smoothstep(0.08, 0.22, wy));
+      vec3 base = mix(diffuseColor.rgb, vec3(0.43, 0.45, 0.44), 0.42) * (0.84 - 0.16 * joint);
+      diffuseColor.rgb = mix(diffuseColor.rgb, base, vertical * smoothstep(0.0, 0.16, -y));
+    }
     // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓營業店面與橫招牌發光 ----
     if (uNight > 0.0) {
       float lh = fract(sin(dot(vec3(col, fl, seed), vec3(39.3468, 11.135, 83.155))) * 43758.5453);
@@ -150,7 +181,7 @@ export const FRAGMENT = /* glsl */ `
       diffuseColor.rgb = mix(diffuseColor.rgb, uNightGlass, uStrength * inner * vertical * (1.0 - litW) * uNight);
       totalEmissiveRadiance += wc * uWinGlow * litW * inner * vertical * uNight;
       // 廟宇一樓是柱廊(借用店面的畫法),夜裡不當店面發光(0042 驗收);拉下鐵捲門的店面夜裡也不亮
-      totalEmissiveRadiance += uShopGlowColor * arcadeBand * (1.0 - pillar) * (1.0 - isShutter) * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
+      totalEmissiveRadiance += uShopGlowColor * shopLight * arcadeBand * (1.0 - pillar) * (1.0 - isShutter) * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
       totalEmissiveRadiance += fasciaCol * 0.45 * fasciaBand * vertical * uNight * (kind == ${KIND.Temple} ? 0.0 : 1.0);
       totalEmissiveRadiance += diffuseColor.rgb * uSignGlow * glow * uNight;
     }

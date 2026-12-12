@@ -3,9 +3,10 @@
 
 import type { Origin } from './projection';
 import { subdivideElevatedPolyline } from './elevated';
+import { bridgeProfile, type BridgeStation } from './bridge-profile';
 
-/** 座標量化:世界座標(公尺)× QUANT 取整數 */
-export const QUANT = 10;
+import { QUANT } from './quant';
+export { QUANT };
 /** 下沉地標碗緣欄杆高(公尺,decisions/0035):遊戲碰撞量體的高度;地圖建置寫進 footprints 給 Blender 腳本用 */
 export const SINK_RAIL_H = 1.1;
 
@@ -200,6 +201,8 @@ export interface RoadWay {
   layer?: number;
   /** 各折點高度(公尺);長度為 points.length / 2;未提供時視為貼地(0) */
   elev?: number[];
+  /** 執行期高架橋斷面，和 points 一一對應，不寫回原始圖資 */
+  bridge?: BridgeStation[];
   /** 世界座標折線 [x0, z0, x1, z1, ...] */
   points: number[];
 }
@@ -226,7 +229,8 @@ export function roadWayOf(r: WorldRoad): RoadWay {
   if (elev && elev.some((y) => y > 0)) {
     const pts: [number, number][] = [];
     for (let i = 0; i + 1 < points.length; i += 2) pts.push([points[i], points[i + 1]]);
-    const sub = subdivideElevatedPolyline(pts, elev);
+    const sub = subdivideElevatedPolyline(pts, elev, undefined, 8);
+    r = { ...r, ...bridgeProfile(r) };
     points = sub.pts.flatMap((p) => [p[0], p[1]]);
     elev = sub.elev;
   }

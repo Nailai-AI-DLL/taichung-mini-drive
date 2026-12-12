@@ -1,0 +1,62 @@
+{
+  "all": {
+    "eligible": 6179,
+    "both": 6178,
+    "median": 0.5,
+    "p90": 1.75,
+    "p95": 2.5,
+    "over2": 385,
+    "over5": 42,
+    "withinhalf": 3637
+  },
+  "0-8": {
+    "eligible": 2482,
+    "both": 2482,
+    "median": 0.5,
+    "p90": 1.75,
+    "p95": 2.25,
+    "over2": 137,
+    "over5": 24,
+    "withinhalf": 1533
+  },
+  "8-12": {
+    "eligible": 1946,
+    "both": 1946,
+    "median": 0.5,
+    "p90": 1.75,
+    "p95": 2.25,
+    "over2": 108,
+    "over5": 9,
+    "withinhalf": 1114
+  },
+  "12-20": {
+    "eligible": 921,
+    "both": 920,
+    "median": 0.5,
+    "p90": 2.0,
+    "p95": 2.5,
+    "over2": 72,
+    "over5": 2,
+    "withinhalf": 503
+  },
+  "20-40": {
+    "eligible": 795,
+    "both": 795,
+    "median": 0.5,
+    "p90": 2.0,
+    "p95": 2.5,
+    "over2": 64,
+    "over5": 5,
+    "withinhalf": 464
+  },
+  "40-100": {
+    "eligible": 35,
+    "both": 35,
+    "median": 0.0,
+    "p90": 4.5,
+    "p95": 5.0,
+    "over2": 4,
+    "over5": 2,
+    "withinhalf": 23
+  }
+}

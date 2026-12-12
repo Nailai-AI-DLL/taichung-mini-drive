@@ -496,11 +496,11 @@
     {
       "id": "green-museumbrary",
       "name": "臺中綠美圖",
-      "osmIds": [1307220345],
-      "model": "models/landmarks/green-museumbrary.glb",
+      "osmIds": [1307220340, 1307220341, 1307220342, 1307220343, 1307220344, 1307220345, 1307220346],
+      "model": "models/landmarks/green-museumbrary-campus.glb",
       "height": 26,
       "heightSrc": "妹島和世設計 8 棟白色量體最高約 26 m(公開設計資料)",
-      "ref": [24.193054, 120.654512]
+      "ref": [24.192882, 120.654523]
     },
     {
       "id": "taichung-icce",

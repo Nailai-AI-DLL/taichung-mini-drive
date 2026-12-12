@@ -92,6 +92,8 @@ export const WINDOW_FRAME_W = 0.14;
 export const SHOP_HEIGHT = 3.0;
 export const SHOP_PILLAR_W = 0.5;
 export const SHOP_PILLAR_GAP = 4.0;
+/** 沿用低面數外牆。玻璃門、腰框與坡地擋土牆是近景材質細節，數值採公尺，不推定真實入口或基地。 */
+export const SHOP_OPENING = { width: 1.16, height: 2.06, frame: 0.065, plinth: 0.26, retainingCourse: 0.62 } as const;
 /**
  * 推論:建築外框離「路面寬 ≥ SHOP_ROAD_MIN 的道路」的人行道外緣 ≤ SHOP_REACH 公尺,一樓畫成店面。
  * 台中的騎樓、店面多在 8 m 以上的道路兩側,巷弄裡較少;實際法規門檻 not_stated。

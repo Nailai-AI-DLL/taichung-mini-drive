@@ -11,20 +11,25 @@ import { lonLatToTm2, lonLatToWorld, type Origin } from '../../src/map/projectio
 import { QUANT, SINK_RAIL_H, type WorldArea, type WorldBuilding, type WorldFurniture, type WorldJson, type WorldLandmark, type WorldRoad, type WorldStreet, type WorldWaterway } from '../../src/map/types';
 import { areaCentroid, assembleRings, centroid, cleanRing, interiorPoint, clipPolygon, clipPolyline, inRect, pointInPolygon, signedArea, type Pt, type Rect } from '../../src/world/gen/geom';
 import { clampParallelRoadWidths, defaultWidth, isDrivable, isOneway, resolveWidth, runsAlongside, splitWidth } from './lib/roads';
-import { buildingHeight, buildingKind, clearBuildingsOffRoads, hasShopTags, kindHeight, nearWideRoad, touchingCorners, type HeightSource } from './lib/buildings';
+import { buildingHeight, buildingKind, hasShopTags, kindHeight, nearWideRoad, touchingCorners, type HeightSource } from './lib/buildings';
+import { BuildingAudit, applyRoadClearance } from './lib/building-audit';
 import { KIND, SHOP_KINDS, type BuildingKind } from '../../src/config/buildings';
 import { clearSinkOffRoads } from './lib/sink';
 import { fillBuildings } from './lib/fill-buildings';
 import { speciesKind, treeScale } from './lib/gov-trees';
 import { decodeTreeKind, encodeTreeKind, TREE_SCALE_CODE } from '../../src/config/furniture';
-import { GOV_MIN_AREA, GOV_NO_SHOP_TYPES, GOV_ROW_TYPE, govKind, INHERIT_KINDS, inheritKind, readGovBuildings, simplifyRing } from './lib/gov-buildings';
+import { indexBuildingRings, GOV_MIN_AREA, GOV_NO_SHOP_TYPES, GOV_ROW_TYPE, govKind, INHERIT_KINDS, inheritKind, readGovBuildings, simplifyRing } from './lib/gov-buildings';
 import { buildViaduct } from './lib/rail';
 import { VIADUCT } from '../../src/config/viaduct';
 import { PLACE_CLEAR, placePickup } from './lib/places';
 import { intersectionSignals, placeFurniture, type FurnitureRoad } from './lib/furniture';
 import { crossingMarked, generateStreet, type StreetCrossing, type StreetResult, type StreetWay } from './lib/street';
 import { writeWorldTiles } from './lib/write-tiles';
-import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampWay } from '../../src/map/elevated';
+import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampEnabled, isInterchangeRampWay } from '../../src/map/elevated';
+import { clearStreetObstacles } from './lib/street-clearance';
+import { alignGroundMarks } from './lib/align-ground-marks';
+import { calibrateCorridors } from './lib/corridors';
+import { bridgeProfile } from '../../src/map/bridge-profile';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -171,6 +176,7 @@ function main() {
   const placeOsm = new Set((JSON.parse(readFileSync(join(ROOT, 'data/landmarks/places.json'), 'utf8')).places as { osm?: number }[]).flatMap((c) => (c.osm ? [c.osm] : [])));
 
   /** 建物圖建築 id → 房屋型態(B1B;只在建置端用,不進 world.json) */
+  const buildingAudit = new BuildingAudit();
   const govType = new Map<number, string>();
   /** 建物圖範圍內的 OSM 一般建築 → 高度來源 */
   const osmInGov = new Map<number, HeightSource>();
@@ -400,6 +406,66 @@ function main() {
   // 依相鄰平行單行車道的真實中心距夾制寬度，防止台 74／國道南北向與平面快慢車道重疊打架
   stats.roadsWidthClamped = clampParallelRoadWidths(roads, QUANT);
 
+  // 在建築裁切、行道樹／路燈擺放、接送點與高架高程求解之前先對國道／快道／匝道做平滑曲線加密，確保全部下游系統共用同一份平滑幾何
+  stats.highwaySmoothPts = smoothHighwayRoads(roads);
+
+
+  // 依台 74 雙向實際垂直中心距（perp）自適應高架單向寬度（BUG-018）：
+  // 置於街道傢俱生成之前，讓行道樹、路燈、號誌與公車站同步避開加寬後的 13.6 m 橋寬（確保 furniture.test.ts 零違規）
+  {
+    const elevTrunks = roads.filter(
+      (r) => r.highway === 'trunk' && r.oneway && !r.name.includes('地下道') && !r.name.includes('交流道'),
+    );
+    const trunkPts = new Map(elevTrunks.map((r) => [r, dequantPts(r.pts)]));
+    for (const r of elevTrunks) {
+      const pts = trunkPts.get(r)!;
+      let minPerp = Infinity;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+        if (l < 1) continue;
+        const ux = dx / l, uz = dz / l, lx = dz / l, lz = -dx / l;
+        for (const o of elevTrunks) {
+          if (o === r) continue;
+          const opts = trunkPts.get(o)!;
+          for (let j = 0; j + 1 < opts.length; j++) {
+            const oa = opts[j], ob = opts[j + 1];
+            const odx = ob[0] - oa[0], odz = ob[1] - oa[1], ol = Math.hypot(odx, odz);
+            if (ol < 1 || (ux * odx + uz * odz) / ol > -0.7) continue;
+            const t = Math.max(0, Math.min(1, ((mx - oa[0]) * odx + (mz - oa[1]) * odz) / (ol * ol)));
+            const rx = oa[0] + odx * t - mx, rz = oa[1] + odz * t - mz;
+            if (Math.abs(rx * ux + rz * uz) < 12) {
+              const perp = rx * lx + rz * lz;
+              if (perp > 3 && perp < 30 && perp < minPerp) minPerp = perp;
+            }
+          }
+        }
+      }
+      if (minPerp >= 14.2 && minPerp < Infinity) {
+        r.width = 13.6;
+        inc('trunkElevatedWidened');
+      }
+    }
+  }
+
+
+  // 建築避讓要使用最終高程與匝道位置；足夠淨空的地面建築可留在橋下。
+  stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);
+  stats.alignedRampPts = alignElevatedRamps(roads);
+
+  for (const road of roads) {
+    if (road.elev?.some(y => y > 0)) Object.assign(road, bridgeProfile(road), { sidewalk: 0 });
+  }
+  if (cfg.govLanes) {
+    const calibrated = calibrateCorridors(roads, dirname(join(ROOT, cfg.govLanes)), origin, rect);
+    stats.corridorsCalibrated = calibrated.length;
+    const dir = join(ROOT, 'data/osm/derived');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `corridors-${areaName}.json`), JSON.stringify(calibrated));
+  }
+  const active = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name);
+  const ground = (r: WorldRoad) => active(r) && !r.elev?.some(h => h > 0);
   let detailRect: Rect | undefined;
   if (cfg.detail) {
     if (cfg.detail === 'all') detailRect = rect;
@@ -408,13 +474,8 @@ function main() {
       const h = cfg.detail.half;
       detailRect = { minX: dx - h, minZ: dz - h, maxX: dx + h, maxZ: dz + h };
     }
-    const isElevHighway = (t: Record<string, string>) => {
-      if (!['trunk', 'trunk_link', 'motorway', 'motorway_link'].includes(t.highway)) return false;
-      if ((t.name ?? '').includes('地下道') || (t.tunnel && t.tunnel !== 'no') || parseInt(t.layer ?? '0', 10) < 0) return false;
-      return true;
-    };
     const sw: StreetWay[] = streetWays
-      .filter((w) => w.pieces.length && !isElevHighway(w.tags))
+      .filter(w => w.pieces.length && ground(w.pieces[0]))
       .map((w) => ({ id: w.id, name: w.tags.name ?? '', highway: w.tags.highway, oneway: isOneway(w.tags), width: w.pieces[0].width, sidewalk: w.pieces[0].sidewalk, ...(w.pieces[0].lanes && { lanes: w.pieces[0].lanes }), nodes: w.nodes, line: w.line }));
     streetRaw = generateStreet(sw, crossings);
     // 單行道緊貼對向時車道的起點(0046 驗收):給其他車輛排車道用
@@ -428,9 +489,6 @@ function main() {
     stats.streetMedians = street.medians.length;
     stats.streetJunctions = street.junctions!.length;
   }
-
-  // 在建築裁切、行道樹／路燈擺放、接送點與高架高程求解之前先對國道／快道／匝道做平滑曲線加密，確保全部下游系統共用同一份平滑幾何
-  stats.highwaySmoothPts = smoothHighwayRoads(roads);
 
   const bboxOf = (r: Pt[]) => {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -448,7 +506,7 @@ function main() {
     // 建物圖的測繪年份不明,近年完工的大樓可能沒收(樣張實測:OSM 標了 ≥ 40 m 的 428 棟有 77 棟在建物圖上沒有建築)。
     // 所以建物圖在 OSM 建築中心點沒有建築的,OSM 那棟留著(高度照 OSM 標籤或推估),其餘換成建物圖
     const govOuter = govRings.flatMap((rs) => rs.filter((r) => signedArea(r) > 0)).map((r) => ({ r, b: bboxOf(r) }));
-    const govCovers = (p: Pt) => govOuter.some(({ r, b }) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3] && pointInPolygon(p, r));
+    const govCovers = indexBuildingRings(govOuter);
     const replaced: { r: Pt[]; b: readonly [number, number, number, number]; t: number; s?: 1 }[] = [];
     for (let i = buildings.length - 1; i >= 0; i--) {
       const src = osmInGov.get(buildings[i].id);
@@ -461,6 +519,7 @@ function main() {
       inc(`heightFrom_${src}`, -1);
       if (buildings[i].rings.length > 1) inc('buildingsWithCourtyard', -1);
       inc('buildings', -1);
+      buildingAudit.remove(buildings[i], 'replaced-by-gov');
       inc('osmBuildingsReplacedByGov');
       // 建物圖沒有「廟宇、學校、公共建築、商辦」這類用途分類:換掉前記下來,落在它裡面的建物圖建築繼承(高度仍用建物圖樓層)
       if (INHERIT_KINDS.has(buildings[i].t) || buildings[i].s) replaced.push({ r: dequantPts(buildings[i].rings[0]), b: bboxOf(dequantPts(buildings[i].rings[0])), t: buildings[i].t, s: buildings[i].s });
@@ -468,6 +527,8 @@ function main() {
     }
     // 和所有保留的建築比(不只範圍內:範圍邊界上的 OSM 建築也可能和建物圖重疊)
     const kept = buildings.map((b) => dequantPts(b.rings[0])).map((r) => ({ r, b: bboxOf(r) }));
+    const keptAt = indexBuildingRings(kept);
+    const replacedAt = indexBuildingRings(replaced);
     for (const [gi, g] of gov.entries()) {
       // Shapefile 外環順時針(E-N 平面),轉到世界座標(z 反向)後變成逆時針 → 面積 > 0 的是外環
       const rings = govRings[gi];
@@ -475,14 +536,20 @@ function main() {
       const inners = rings.filter((r) => signedArea(r) < 0);
       for (const [k, outer] of outers.entries()) {
         if (k >= 64) throw new Error(`建物圖 ID ${g.id} 有 64 個以上外環,建築 id 會重複`);
+        const id = 8_000_000_000 + g.id * 64 + k;
         const area = signedArea(outer);
         if (area < GOV_MIN_AREA) {
+          buildingAudit.record(id, 'source-too-small', { outerM2: area });
           inc('govBuildingsTooSmall');
           continue;
         }
         const c = interiorPoint(outer);
-        if (!inRect(c, govRect) || !inRect(c, rect)) continue;
-        if (kept.some(({ r, b }) => c[0] >= b[0] && c[0] <= b[2] && c[1] >= b[1] && c[1] <= b[3] && pointInPolygon(c, r))) {
+        if (!inRect(c, govRect) || !inRect(c, rect)) {
+          buildingAudit.record(id, 'outside-map', { outerM2: area });
+          continue;
+        }
+        if (keptAt(c)) {
+          buildingAudit.record(id, 'under-osm', { outerM2: area });
           inc('govBuildingsUnderOsm');
           continue;
         }
@@ -490,7 +557,7 @@ function main() {
         const gk = govKind(g);
         let kind: BuildingKind = gk.kind;
         let shop: 1 | undefined;
-        const from = replaced.find(({ r, b }) => c[0] >= b[0] && c[0] <= b[2] && c[1] >= b[1] && c[1] <= b[3] && pointInPolygon(c, r));
+        const from = replacedAt(c);
         if (from) {
           const k2 = inheritKind(kind, g.floors, from.t);
           if (k2 !== kind) inc('govKindFromOsm');
@@ -498,8 +565,8 @@ function main() {
           if (from.s) shop = 1;
         }
         // 廟宇沒有樓層以外的高度資訊;建物圖的樓層是實測,照用
-        govType.set(8_000_000_000 + g.id * 64 + k, g.type);
-        buildings.push({ id: 8_000_000_000 + g.id * 64 + k, h: Math.round(gk.height * 10), t: kind, g: 1, ...(shop && SHOP_KINDS.includes(kind) && { s: shop }), rings: [outer, ...holes].map(qPts) });
+        govType.set(id, g.type);
+        buildings.push({ id, h: Math.round(gk.height * 10), t: kind, g: 1, ...(shop && SHOP_KINDS.includes(kind) && { s: shop }), rings: [outer, ...holes].map(qPts) });
         inc('buildings');
         inc('govBuildings');
         inc(`buildingKind_${Object.keys(KIND)[kind]}`);
@@ -585,6 +652,7 @@ function main() {
         );
       if (inPoly || inPaddedBox) {
         inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
+        buildingAudit.remove(buildings[i], 'landmark', { landmark: l.id });
         buildings.splice(i, 1);
         inc('buildingsRemovedUnderLandmarks');
         inc('buildings', -1);
@@ -592,30 +660,8 @@ function main() {
     }
   }
 
-  // ---- 建築不壓到車道(decisions/0026):伸進車道的部分切掉;路穿過建築(非服務道路)或切完剩太少就整棟拿掉 ----
   {
-    const res = clearBuildingsOffRoads(
-      buildings.map((b) => dequantPts(b.rings[0])),
-      roads.map((r) => ({ pts: dequantPts(r.pts), width: r.width, sidewalk: r.sidewalk, highway: r.highway, bridge: roadExtra.get(r.osmId)?.bridge })),
-    );
-    for (let i = buildings.length - 1; i >= 0; i--) {
-      const r = res[i];
-      if (r.status === 'clipped') {
-        const ring = cleanRing(dequantPts(qPts(r.ring)));
-        if (ring.length >= 3) {
-          buildings[i].rings[0] = qPts(ring);
-          inc('buildingsClippedOffRoad');
-          continue;
-        }
-        r.status = 'removed';
-      }
-      if (r.status === 'removed' || (r.status === 'through-service' && buildings[i].h < 50)) {
-        inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
-        buildings.splice(i, 1);
-        inc('buildingsRemovedOnRoad');
-        inc('buildings', -1);
-      } else if (r.status === 'through-service') inc('buildingsOverServiceRoad');
-    }
+    applyRoadClearance(buildings, roads, govType, buildingAudit, inc);
     // 清除與河道（waterways）水體重疊的建物（如綠川南岸突出河道的灰盒，BUG-016），以 100 m 網格加速查詢
     type WwSeg = { ax: number; az: number; dx: number; dz: number; l2: number; halfW: number };
     const wwGrid = new Map<string, WwSeg[]>();
@@ -660,6 +706,7 @@ function main() {
       }
       if (hitWater) {
         inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
+        buildingAudit.remove(buildings[i], 'water');
         buildings.splice(i, 1);
         inc('buildingsRemovedOnWater');
         inc('buildings', -1);
@@ -705,9 +752,6 @@ function main() {
     });
   }
 
-  // 最後實際留在地圖上的建物圖建築(扣掉地標挖除、0026 拿掉的)
-  if (govCfg) stats.govBuildingsFinal = buildings.filter((b) => b.g).length;
-
   // ---- 一樓店面:臨大路(人行道外緣 SHOP_REACH 內)的建築,一樓畫店面(decisions/0015 第三批) ----
   const nearRoad = nearWideRoad(
     buildings.map((b) => dequantPts(b.rings[0])),
@@ -731,45 +775,6 @@ function main() {
     if (b.s) inc('buildingShopfront');
     if (b.s && gt === GOV_ROW_TYPE) inc('buildingShopfrontRowHouse');
   });
-
-  // 依台 74 雙向實際垂直中心距（perp）自適應高架單向寬度（BUG-018）：
-  // 置於街道傢俱生成之前，讓行道樹、路燈、號誌與公車站同步避開加寬後的 13.6 m 橋寬（確保 furniture.test.ts 零違規）
-  {
-    const elevTrunks = roads.filter(
-      (r) => r.highway === 'trunk' && r.oneway && !r.name.includes('地下道') && !r.name.includes('交流道'),
-    );
-    const trunkPts = new Map(elevTrunks.map((r) => [r, dequantPts(r.pts)]));
-    for (const r of elevTrunks) {
-      const pts = trunkPts.get(r)!;
-      let minPerp = Infinity;
-      for (let i = 0; i + 1 < pts.length; i++) {
-        const a = pts[i], b = pts[i + 1];
-        const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
-        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
-        if (l < 1) continue;
-        const ux = dx / l, uz = dz / l, lx = dz / l, lz = -dx / l;
-        for (const o of elevTrunks) {
-          if (o === r) continue;
-          const opts = trunkPts.get(o)!;
-          for (let j = 0; j + 1 < opts.length; j++) {
-            const oa = opts[j], ob = opts[j + 1];
-            const odx = ob[0] - oa[0], odz = ob[1] - oa[1], ol = Math.hypot(odx, odz);
-            if (ol < 1 || (ux * odx + uz * odz) / ol > -0.7) continue;
-            const t = Math.max(0, Math.min(1, ((mx - oa[0]) * odx + (mz - oa[1]) * odz) / (ol * ol)));
-            const rx = oa[0] + odx * t - mx, rz = oa[1] + odz * t - mz;
-            if (Math.abs(rx * ux + rz * uz) < 12) {
-              const perp = rx * lx + rz * lz;
-              if (perp > 3 && perp < 30 && perp < minPerp) minPerp = perp;
-            }
-          }
-        }
-      }
-      if (minPerp >= 14.2 && minPerp < Infinity) {
-        r.width = 13.6;
-        inc('trunkElevatedWidened');
-      }
-    }
-  }
 
   // ---- 街道傢俱(decisions/0015 第四批):行道樹、路燈、號誌桿、機車、招牌、公車站;只在街道細節範圍內 ----
   let furniture: WorldFurniture | undefined;
@@ -800,7 +805,7 @@ function main() {
       }
       stats.govTreesInRect = govTrees.length;
     } else if (cfg.govTrees) console.warn(`找不到行道樹資料 ${cfg.govTrees},只用規則種樹`);
-    const fr: FurnitureRoad[] = roads.map((r) => ({ id: r.osmId, name: r.name, highway: r.highway, width: r.width, sidewalk: r.sidewalk, ...(roadExtra.get(r.osmId) ?? { lit: false, bridge: false }), pts: dequantPts(r.pts) }));
+    const fr: FurnitureRoad[] = roads.filter(active).map((r) => ({ id: r.osmId, name: r.name, highway: r.highway, width: r.width, sidewalk: r.sidewalk, ...(roadExtra.get(r.osmId) ?? { lit: false, bridge: false }), pts: dequantPts(r.pts) }));
     const f = placeFurniture(
       fr,
       {
@@ -947,7 +952,7 @@ function main() {
       JSON.parse(readFileSync(join(ROOT, 'data/landmarks/places.json'), 'utf8')).places;
     const rawById = new Map<number, OsmEl>(raw.elements.map((e: OsmEl) => [e.id, e]));
     const solids = [...buildings.map((b) => dequantPts(b.rings[0])), ...landmarks.flatMap((l) => l.rings.map((r) => dequantPts(r).map(([x, z]) => [x + l.x, z + l.z] as Pt)))];
-    const placeRoads = roads.map((r) => ({ name: r.name, highway: r.highway, width: r.width, pts: dequantPts(r.pts) }));
+    const placeRoads = roads.filter(ground).map((r) => ({ name: r.name, highway: r.highway, width: r.width, pts: dequantPts(r.pts) }));
     const mean = (pts: Pt[]): Pt => [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length];
     for (const c of cfgPlaces) {
       let anchor: Pt | null = null;
@@ -1003,6 +1008,7 @@ function main() {
       if (hitSign) {
         removedNearSignRings.push(ring);
         inc(`buildingKind_${Object.keys(KIND)[buildings[i].t]}`, -1);
+        buildingAudit.remove(buildings[i], 'place-sign');
         buildings.splice(i, 1);
         inc('buildingsRemovedNearPlaceSign');
         inc('buildings', -1);
@@ -1035,8 +1041,9 @@ function main() {
       stats.furnitureSigns = furniture.signs.length / 6;
     }
   }
-  stats.elevatedRoads = assignElevatedRoads(roads, ELEVATED_DECK_Y, roadExtra);
-  stats.alignedRampPts = alignElevatedRamps(roads);
+  // 招牌清場可能再移除數棟，最後才記錄實際輸出量體。
+  if (govCfg) stats.govBuildingsFinal = buildings.filter((b) => b.g).length;
+  stats.buildingsWithCourtyard = buildings.filter((b) => b.rings.length > 1).length;
   // 建置期清除會穿透高架隔音牆的平面路燈（BUG-009），及落入地下道車道／水體／過密重疊／包覆路燈的行道樹（BUG-012 / 014 / 015），確保 world.json 與碰撞數 100% 一致
   if (furniture) {
     const elevRoads = roads
@@ -1187,6 +1194,8 @@ function main() {
     ...(places.length && { places }),
   };
   cleanElevatedGroundStreet(json);
+  clearStreetObstacles(json);
+  alignGroundMarks(json);
   const outDir = join(ROOT, 'public/map', areaName);
   mkdirSync(outDir, { recursive: true });
   const text = JSON.stringify(json);
@@ -1194,6 +1203,7 @@ function main() {
   const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
   console.log(`輸出 ${outDir}/world.json(${kb(Buffer.byteLength(text))},gzip ${kb(gzipSync(text).byteLength)})`);
   writeWorldTiles(outDir, json);
+  buildingAudit.write(join(ROOT, 'data/osm/derived', `building-changes-${areaName}.jsonl`));
   console.log(JSON.stringify(stats, null, 2));
   console.log('出生點', spawn);
 }

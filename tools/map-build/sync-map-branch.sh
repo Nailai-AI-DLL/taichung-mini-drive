@@ -3,7 +3,7 @@
 # 版本綁定(decisions/0057):每次 push 另外存一個不會被覆蓋的版本 ref(refs/map-versions/<id>),
 # 並把 id 與 commit 寫進 main 的 map-data.lock;pull 預設照 lock 拉那一版並核對 commit。
 # 用法:
-#   bash tools/map-build/sync-map-branch.sh push [--remote <url_or_name>] [--branch <name>] [--dir <map_dir>] [--lock <file>]
+#   bash tools/map-build/sync-map-branch.sh push [--version-only] [--remote <url_or_name>] [--branch <name>] [--dir <map_dir>] [--lock <file>]
 #   bash tools/map-build/sync-map-branch.sh pull [--remote ...] [--branch ...] [--dir ...] [--lock <file>] [--latest]
 #   bash tools/map-build/sync-map-branch.sh lock [--remote ...] [--branch ...] [--lock <file>]   # 把分支目前那版存成版本並寫 lock(不重新上傳)
 set -euo pipefail
@@ -20,6 +20,7 @@ BRANCH="map-data"
 MAP_DIR="public/map"
 LOCK=""
 LATEST=0
+VERSION_ONLY=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -27,6 +28,7 @@ while [[ $# -gt 0 ]]; do
     --branch) BRANCH="$2"; shift 2 ;;
     --dir)    MAP_DIR="$2"; shift 2 ;;
     --lock)   LOCK="$2"; shift 2 ;;
+    --version-only) VERSION_ONLY=1; shift ;;
     --latest) LATEST=1; shift ;;
     *) echo "未知參數: $1" >&2; exit 1 ;;
   esac
@@ -84,6 +86,7 @@ if [[ "$ACTION" == "push" ]]; then
     echo "錯誤: 找不到 $MAP_DIR/range-a/world.json,請先建置或拉取地圖再 push" >&2
     exit 1
   fi
+  node tools/map-build/manifest.mjs verify "$MAP_DIR"
   switch_gh_account
   TMP_DIR="$(mktemp -d)"
   VERSION_ID="$(date -u +%Y%m%d-%H%M%S)"
@@ -99,17 +102,21 @@ if [[ "$ACTION" == "push" ]]; then
     git init -q
     git config user.name "$(git -C "$ROOT" config user.name || echo 'map-builder')"
     git config user.email "$(git -C "$ROOT" config user.email || echo 'map-builder@localhost')"
-    git add -A
+    git add -- range-a
+    if [[ -d m0 ]]; then git add -- m0; fi
     git commit -q -m "Update prebuilt map data ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
-    git push -q --force "$REMOTE_URL" "HEAD:refs/heads/$BRANCH"
+    if [[ "$VERSION_ONLY" == 0 ]]; then
+      git push -q --force "$REMOTE_URL" "HEAD:refs/heads/$BRANCH"
+    fi
     # 版本 ref 不用 --force:同一個 id 已存在就失敗,舊版永遠留著
     SHA="$(git rev-parse HEAD)"
     git push -q "$REMOTE_URL" "HEAD:refs/map-versions/$VERSION_ID-${SHA:0:7}"
     echo "$VERSION_ID-${SHA:0:7} $SHA" > "$TMP_DIR/.pushed"
   )
   read -r VERSION_ID PUSHED_SHA < "$TMP_DIR/.pushed"
+  test "$(git ls-remote "$REMOTE_URL" "refs/map-versions/$VERSION_ID" | cut -f1)" = "$PUSHED_SHA"
   write_lock "$VERSION_ID" "$PUSHED_SHA"
-  echo "已將 $MAP_DIR 覆蓋推送至 $BRANCH 分支(單一無歷史 commit),版本 $VERSION_ID;記得把 map-data.lock 一起 commit 到 main"
+  echo "已發布地圖版本 ${VERSION_ID}，請一併提交 map-data.lock"
 elif [[ "$ACTION" == "lock" ]]; then
   switch_gh_account
   TMP_DIR="$(mktemp -d)"
@@ -150,7 +157,24 @@ elif [[ "$ACTION" == "pull" ]]; then
       echo "錯誤: $REF 的 commit $GOT 與 map-data.lock 記錄的 $WANT 不同" >&2
       exit 1
     fi
-    git archive FETCH_HEAD | tar -x -C "$MAP_DIR"
+    mkdir "$TMP_DIR/incoming"
+    git archive FETCH_HEAD | tar -x -C "$TMP_DIR/incoming"
+    cd "$ROOT"
+    if [[ -f "$TMP_DIR/incoming/range-a/manifest.json" ]]; then
+      node tools/map-build/manifest.mjs verify "$TMP_DIR/incoming"
+    fi
+    # 僅替換受管理的圖資。若複製中斷，原版尚在，完整校驗後才交換目錄。
+    test -s "$TMP_DIR/incoming/range-a/world.json"
+    test -s "$TMP_DIR/incoming/range-a/index.json"
+    staging="$(mktemp -d "$MAP_DIR/.incoming.XXXXXX")"
+    cp -R "$TMP_DIR/incoming/range-a" "$staging/new"
+    if [[ -d "$MAP_DIR/range-a" ]]; then mv "$MAP_DIR/range-a" "$staging/previous"; fi
+    if ! mv "$staging/new" "$MAP_DIR/range-a"; then
+      if [[ -d "$staging/previous" ]]; then mv "$staging/previous" "$MAP_DIR/range-a"; fi
+      exit 1
+    fi
+    rm -rf "$staging"
+    if [[ -d "$TMP_DIR/incoming/m0" ]]; then cp -R "$TMP_DIR/incoming/m0" "$MAP_DIR/"; fi
   )
   echo "已從 $REF 拉取地圖至 $MAP_DIR"
 fi

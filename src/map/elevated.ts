@@ -1,7 +1,8 @@
 // 高架快速道路(如台 74 線 快官霧峰線)、陸橋(如光明陸橋)與上下匝道(trunk_link 等)的 3D 高程計算與平滑細分。
 // 不依賴 DOM 與 three.js,建置端與執行端共用。
 import type { Pt } from '../world/gen/geom';
-import { QUANT, type WorldJson, type WorldRoad } from './types';
+import { QUANT } from './quant';
+import type { WorldJson, WorldRoad } from './types';
 
 /** 國道一號（中山高速公路）主線連續路堤／跨越平面道路淨空高度（公尺） */
 export const MOTORWAY_DECK_Y = 6.0;
@@ -24,7 +25,9 @@ export const ENABLED_INTERCHANGES: readonly string[] | null = ['太原交流道'
 
 /** 判斷一條道路是否屬於交流道上下匝道（含 OSM 誤標為 trunk/motorway 但名稱含「交流道」的匝道，如太平交流道 osm=205582594） */
 export function isInterchangeRampWay(highway?: string, name?: string): boolean {
-  if (highway?.endsWith('_link')) return true;
+  // 一般市區轉向道是地面路網的一部分，不隨快速道路匝道開關隱藏。
+  if (highway === 'trunk_link' || highway === 'motorway_link') return true;
+  if (highway?.endsWith('_link') && name?.includes('交流道')) return true;
   if ((highway === 'trunk' || highway === 'motorway') && !!name?.includes('交流道')) return true;
   return false;
 }

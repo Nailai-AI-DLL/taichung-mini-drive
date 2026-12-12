@@ -297,3 +297,28 @@ describe('地標模型與外框對位', () => {
     });
   }
 });
+
+describe('水湳地標分棟與屋頂', () => {
+  const inputs = JSON.parse(readFileSync(join(__dirname, '../../data/landmarks/footprints-range-a.json'), 'utf8'));
+  it('綠美圖使用七個來源外環、八組高低屋頂，並保留舊圖使用的單棟模型', async () => {
+    const fp = inputs.landmarks['green-museumbrary'];
+    expect(fp.rings).toHaveLength(7);
+    const modelPath = join(__dirname, '../../public/models/landmarks/');
+    expect(existsSync(join(modelPath, 'green-museumbrary.glb'))).toBe(true);
+    const { verts } = await loadMesh(join(modelPath, 'green-museumbrary-campus.glb'));
+    const ys = new Set(verts.map((v) => Math.round(v.y * 10)));
+    for (const height of [17, 18, 19, 19.5, 21, 22.5, 24, 26]) expect(ys.has(height * 10)).toBe(true);
+    // 裙腳位於各自外框，廣場不填為單一底座。
+    const feet = verts.filter((v) => v.y < -2.7);
+    for (const ring of fp.rings) {
+      for (const [x, y] of ring) expect(feet.some((v) => Math.hypot(v.x - x, v.z + y) < 0.05)).toBe(true);
+    }
+  });
+
+  it('會展中心的屋頂以連續斷面起伏，最高點與地標設定一致', async () => {
+    const { verts } = await loadMesh(join(__dirname, '../../public/models/landmarks/taichung-icce.glb'));
+    const roofY = new Set(verts.filter((v) => v.y > 25).map((v) => Math.round(v.y * 10)));
+    expect(roofY.size).toBeGreaterThan(12);
+    expect(Math.max(...roofY)).toBe(inputs.landmarks['taichung-icce'].h * 10);
+  });
+});

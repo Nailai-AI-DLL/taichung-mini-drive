@@ -67,9 +67,11 @@ export function offsetLine(line: Pt[], d: number): Pt[] {
 
 /** 虛線:從折線起點開始,畫 on 公尺、空 off 公尺,回傳每一段實線 */
 export function dashes(line: Pt[], on: number, off: number): Pt[][] {
+  if (line.length < 2 || on <= 0 || off < 0) return [];
   const cum = cumLength(line);
   const total = cum[cum.length - 1];
   const out: Pt[][] = [];
-  for (let s = 0; s < total; s += on + off) out.push(sliceLine(line, cum, s, Math.min(total, s + on)));
+  // 短於半公尺的尾段在停止線前形成孤立白點，不延長到禁畫區。
+  for (let s = 0; total - s >= Math.min(on, 0.5); s += on + off) out.push(sliceLine(line, cum, s, Math.min(total, s + on)));
   return out.filter((d) => d.length >= 2);
 }

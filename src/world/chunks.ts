@@ -1,22 +1,23 @@
 // 把 world.json 的 2D 描述分到 250 m 格子,並生成單一格子的網格(docs/decisions/0012)。
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
 import { PALETTE, hexToRgb } from '../config/palette';
-import { isInterchangeRampEnabled, subdivideElevatedPolyline } from '../map/elevated';
+import { ensureBridgeClearance } from '../map/bridge-profile';
+import { isInterchangeRampEnabled } from '../map/elevated';
 import { QUANT, roadWayOf, type MeshArrays, type RoadWay, type WorldJson, type WorldStreet } from '../map/types';
 import type { WorldTileCatalog } from '../map/tiles';
-import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB } from '../config/street';
+import { BAR_GAP, BAR_LEN, BAR_W, CURB_W, DASH_OFF, DASH_ON, MEDIAN_CURB, MEDIAN_MIN, PAVE_OVERLAP } from '../config/street';
 import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, pointInPolygon, type Pt, type Rect } from './gen/geom';
 import { dashes, miterNormals, offsetLine } from './gen/polyline';
 import { MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addRibbon } from './gen/ribbon';
-import { addElevatedRoads, type ElevatedRoadPiece } from './gen/elevated-road';
-import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D } from './gen/terrain';
+import { addElevatedRoads, bridgeStations, type ElevatedRoadPiece } from './gen/elevated-road';
+import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
 import { extrude, PLAIN_CODE } from './gen/extrude';
 import { addRoofProps } from './gen/roof-props';
 import { addBox, addBusStop, addSign, addSignal, addStreetLight, propPoses, scooterPoses, type FurnitureColors, genTreePoses } from './gen/furniture';
 import { PROP_TREE_SCALE, propsMode } from '../config/props';
-import { addViaduct, viaductCollision, viaductSpans, type ViaductSrc } from './gen/viaduct';
+import { addViaduct, fitViaductPier, viaductCollision, viaductSpans, type ViaductSrc } from './gen/viaduct';
 import { BUS_POLE_HIT_R, BUS_SHELTER_D, BUS_SHELTER_H, BUS_SHELTER_L, LIGHT_HIT_R, POST_HIT_H, SCOOTER_H, SCOOTER_LEN, SCOOTER_SLOT, SIGNAL_HIT_R, TREE_HIT_R, furnitureShow } from '../config/furniture';
 import type { FurnitureCollision } from '../physics/world';
 import { FLOOR_HEIGHT, KIND, type BuildingKind } from '../config/buildings';
@@ -70,8 +71,10 @@ export interface ChunkSrc {
   cz: number;
   rect: Rect;
   roads: RoadPiece[];
-  /** 鄰近 15 m 範圍內的高架路段(供匝道與高架主線跨格匯流處判斷護欄開口) */
+  /** 鄰近 24 m 範圍內的高架路段(跨格判斷匯流開口和下層道路) */
   elevatedContext?: ElevatedRoadPiece[];
+  /** 鄰格延伸到本格邊緣的平面道路，供橋墩避讓使用 */
+  pierContext?: RoadPiece[];
   waterways: { pts: Pt[]; w: number }[];
   areas: { ring: Pt[]; k: 0 | 1 | 2 }[];
   /** t = 細分類(src/config/buildings.ts 的 KIND),s = 一樓畫店面 */
@@ -121,8 +124,10 @@ export interface ChunkMeshes {
   props: Float32Array;
   /** 每個地標外框擠出的量體(世界座標,順序同 ChunkSrc.landmarks):一律當碰撞體;模型載入失敗時拿來顯示 */
   landmarkSolids: MeshArrays[];
-  /** 3D 高架道路與匝道路面(含標線;物理摩擦係數 1.0) */
+  /** 3D 高架道路與匝道的可見路面，包含標線 */
   roadDeck?: MeshArrays;
+  /** 與 roadDeck 共用頂點，僅索引承載面，標線不進物理 */
+  roadDeckCollision?: Uint32Array;
   /** 3D 高架道路水泥防撞護欄、箱梁底板與橋墩(物理碰撞體) */
   roadBarrier?: MeshArrays;
   /** 3D DTM 地表網格(僅在地形模式存在;同時作為視覺地表與 Rapier 物理碰撞體) */
@@ -185,16 +190,19 @@ export function decodeWorld(json: WorldJson): World {
   const dr = json.meta.detailRect;
   const detailRect: Rect | null = dr ? { minX: dr[0], minZ: dr[1], maxX: dr[2], maxZ: dr[3] } : null;
   const at = (p: Pt) => get(Math.floor(p[0] / size), Math.floor(p[1] / size));
-  for (const r of json.roads) {
-    if (!isInterchangeRampEnabled(r.highway, r.name)) continue;
-    const pts = toPts(r.pts);
-    const rawElev = r.elev ? r.elev.map((v) => v / QUANT) : undefined;
-    const isElev = !!rawElev && rawElev.some((y) => y > 0.05);
-    if (isElev) {
-      // 台 74 高架主線依建置期雙向間距自適應（西／南寬段 13.6 m、東／北緊靠段 9.6 m，BUG-018）；國道一號單向主線統一為 13.6 m（BUG-007）
-      const effWidth = r.highway === 'trunk' && r.oneway ? (r.width >= 11 ? r.width : 9.6) : r.highway === 'motorway' && r.oneway ? 13.6 : r.width;
-      const effLanes = r.highway === 'trunk' && r.oneway ? 3 : r.lanes;
-      const sub = subdivideElevatedPolyline(pts, rawElev!, undefined, 8);
+  const activeRoads = json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
+  const roads = activeRoads.map(roadWayOf);
+  ensureBridgeClearance(roads);
+  const bridges = new Map<RoadWay, ElevatedRoadPiece>();
+  for (let roadIndex = 0; roadIndex < activeRoads.length; roadIndex++) {
+    const r = activeRoads[roadIndex];
+    const way = roads[roadIndex];
+    if (way.elev?.some((y) => y > 0.05)) {
+      const { width: effWidth, lanes: effLanes } = way;
+      const pts: Pt[] = [];
+      for (let i = 0; i + 1 < way.points.length; i += 2) pts.push([way.points[i], way.points[i + 1]]);
+      const sub = { ...way, pts, elev: way.elev };
+      bridges.set(way, sub);
       each(sub.pts, 24, (c) => {
         for (const piece of clipPolyline3D(sub.pts, sub.elev, c.rect)) {
           c.roads.push({
@@ -229,12 +237,31 @@ export function decodeWorld(json: WorldJson): World {
       });
       continue;
     }
+    const pts = toPts(r.pts);
     each(pts, 0, (c) => {
       for (const piece of clipPolyline(pts, c.rect)) {
         const curbs = detailRect && r.sidewalk > 0 ? clipPolyline(piece, detailRect) : [];
         c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway, name: r.name });
       }
     });
+  }
+  for (const [way, bridge] of bridges) {
+    way.bridge = bridgeStations(bridge, (p) => at(p).elevatedContext ?? []);
+  }
+  // 格線只切道路中心線，鄰格車道仍可能延伸到本格橋墩。僅保留鄰近格界的路段參照。
+  for (const c of chunks.values()) {
+    if (!c.elevatedContext) continue;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (!dx && !dz) continue;
+      const other = chunks.get(chunkKey(c.cx + dx, c.cz + dz));
+      if (!other) continue;
+      for (const road of other.roads) {
+        if (road.elev) continue;
+        const b = bbox(road.pts), pad = road.width / 2 + 2;
+        if (b.minX - pad <= c.rect.maxX && b.maxX + pad >= c.rect.minX && b.minZ - pad <= c.rect.maxZ && b.maxZ + pad >= c.rect.minZ)
+          (c.pierContext ??= []).push(road);
+      }
+    }
   }
   if (json.street) assignStreet(json.street, at, each);
   for (const w of json.waterways) {
@@ -263,9 +290,20 @@ export function decodeWorld(json: WorldJson): World {
     const vd = (p: Pt) => (at(p).furniture.viaduct ??= { spans: [], piers: [], stations: [] });
     for (const l of json.viaduct.lines) for (const sp of viaductSpans(toPts(l))) vd([(sp[0][0] + sp[1][0]) / 2, (sp[0][1] + sp[1][1]) / 2]).spans.push(sp);
     const ps = json.viaduct.piers;
+    const piers: ViaductSrc['piers'] = [];
     for (let i = 0; i + 2 < ps.length; i += 3) {
       const p: Pt = [ps[i] / QUANT, ps[i + 1] / QUANT];
-      vd(p).piers.push({ p, a: ps[i + 2] / 1000 });
+      piers.push({ p, a: ps[i + 2] / 1000 });
+    }
+    for (let i = 0; i < piers.length; i++) {
+      const roads: RoadPiece[] = [], spans: ViaductSrc['spans'] = [];
+      each([piers[i].p], 50, (c) => {
+        roads.push(...c.roads);
+        if (c.furniture.viaduct) spans.push(...c.furniture.viaduct.spans);
+      });
+      const pier = fitViaductPier(piers[i], roads, spans, piers);
+      piers[i] = pier;
+      vd(pier.p).piers.push(pier);
     }
     for (const st of json.viaduct.stations) vd([st.x, st.z]).stations.push({ name: st.name, p: [st.x, st.z], a: st.a / 1000, bridges: (st.b ?? []).map((b) => [[b[0], b[1]], [b[2], b[3]]] as [Pt, Pt]) });
   }
@@ -302,7 +340,7 @@ export function decodeWorld(json: WorldJson): World {
   // 沒有任何內容的格子不保留
   for (const [k, c] of chunks)
     if (!c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) chunks.delete(k);
-  return { json, roads: json.roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name)).map(roadWayOf), chunkSize: size, chunks };
+  return { json, roads, chunkSize: size, chunks };
 }
 
 /** 街道細節分格:依包圍盒放進經過的每一格(標線平移 ≤ 半個路寬、分隔島半寬、枕木紋範圍都在 pad 內) */
@@ -423,7 +461,6 @@ function addRiverBridgeRailings(
   areas: readonly { ring: Pt[]; k: 0 | 1 | 2 }[],
 ) {
   const waterPolys = areas.filter((a) => a.k === 2);
-  if (!waterways.length && !waterPolys.length) return;
   const concreteRgb = hexToRgb('#D8DCE0');
   const railRgb = hexToRgb('#5A6772');
   const pinkRgb = hexToRgb('#F472B6');
@@ -458,7 +495,7 @@ function addRiverBridgeRailings(
       const len = Math.hypot(dx, dz);
       if (len < 1.0) continue;
       const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
-      if (!isNamedBridge && !isOverWater(mx, mz)) continue;
+      // 護欄沿整條具名橋跨延續，格內的水域只決定塔柱位置，不能在格界切斷護欄。
       const dir: Pt = [dx / len, dz / len];
       const sn: Pt = [dz / len, -dx / len];
       const sides: readonly (1 | -1)[] = r.oneway ? [-1] : [1, -1];
@@ -608,6 +645,14 @@ export function buildChunk(
   const gRoad = new MeshBuilder();
   for (const r of groundRoads) addRibbon(gRoad, lineForGround(r.pts), r.width, Y_ROAD, road, true, maxCross);
   for (const j of c.street.junctions) gRoad.flatPolygon(j, Y_ROAD, road, [], maxPolyEdge);
+  // 只有配對單行道會獨立輸出一組黃實線。此處兩側共用中線，路緣不應露出。
+  // 補面隨中軸裁切，兩端不加圓蓋，避免侵入分隔島、側道或河道。
+  for (const s of c.street.strips) {
+    if (s.m.length !== 2 || !s.m.every((m) => m.c === 1 && !m.d)) continue;
+    for (const line of clipPolyline(s.line, c.rect)) {
+      addRibbon(gRoad, lineForGround(line), MEDIAN_MIN + 2 * PAVE_OVERLAP, Y_ROAD, road, false);
+    }
+  }
 
   // 3. 分隔島、斑馬線與車道標線(renderOrder = 3, depthWrite = false):永遠清晰浮在路面上方
   const gMarks = new MeshBuilder();
@@ -622,31 +667,36 @@ export function buildChunk(
   for (const q of st.quads) if (q.k === QuadKind.MedianTop) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const q of st.quads) if (q.k === QuadKind.Bar) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const m of st.marks) {
-    // 適度加寬 10–15 cm 的細車道線(白線 20 cm、雙黃線單條 14 cm 保留中央 6 cm 縫隙),避免 3D 遠距次像素斷裂模糊
-    const markW = m.w <= 0.16 ? (m.c ? Math.max(m.w, 0.14) : Math.max(m.w, 0.20)) : m.w;
+    // 雙黃實線沿用設計寬與間距，避免兩筆靠近後黏合。白線維持原本的遠距加寬。
+    const markW = !m.c && m.w <= 0.16 ? 0.20 : m.w;
     addRibbon(gMarks, lineForMark(m.pts), markW, Y_MARK, m.c ? yellow : white, false);
   }
 
   const groundArr = gBase.toArrays();
-  const roadSurfaceArr = gRoad.toArrays();
   const roadMarksArr = gMarks.toArrays();
   if (elevation) {
     if (groundArr.index.length) drapeMeshArrays(groundArr, elevation);
-    if (roadSurfaceArr.index.length) drapeMeshArrays(roadSurfaceArr, elevation);
-    if (roadMarksArr.index.length) drapeMeshArrays(roadMarksArr, elevation);
+    const surface = terrainSurface(c.rect, elevation);
+    if (gRoad.idx.length) drapePavement(gRoad, surface, Y_ROAD);
+    if (roadMarksArr.index.length) drapeMeshArrays(roadMarksArr, surface);
   }
+
+  const roadSurfaceArr = gRoad.toArrays();
 
   const deckMb = new MeshBuilder({ wall: true });
   const barrierMb = new MeshBuilder({ wall: true });
+  let roadDeckCollision: Uint32Array | undefined;
   if (elevatedRoads.length) {
-    addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, groundRoads, undefined, worldBounds);
+    const lowerRoads = c.pierContext ? groundRoads.concat(c.pierContext) : groundRoads;
+    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation);
   }
+  const riverStart = barrierMb.pos.length;
   addRiverBridgeRailings(barrierMb, groundRoads, c.waterways, c.areas);
   const roadDeckArr = deckMb.toArrays();
   const roadBarrierArr = barrierMb.toArrays();
-  if (elevation) {
-    if (roadDeckArr.index.length) drapeMeshArrays(roadDeckArr, elevation);
-    if (roadBarrierArr.index.length) drapeMeshArrays(roadBarrierArr, elevation);
+  // 高架橋板與護欄已按橋軸定高，只有平面河橋護欄逐點貼地。
+  if (elevation && riverStart < roadBarrierArr.position.length) {
+    drapeMeshArrays({ ...roadBarrierArr, position: roadBarrierArr.position.subarray(riverStart) }, elevation);
   }
 
   const b = new MeshBuilder({ wall: true });
@@ -688,6 +738,7 @@ export function buildChunk(
     roofProps: props.toArrays(),
     landmarkSolids,
     roadDeck: roadDeckArr,
+    roadDeckCollision,
     roadBarrier: roadBarrierArr,
     ...(elevation && { terrain: buildChunkTerrain(c.rect, elevation, sunkHoles) }),
   };

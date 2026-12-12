@@ -44,8 +44,8 @@ export class WorldChunkManager {
         if (m.terrain?.index.length) {
           bodies.push(addStaticRoadDeck(pw, m.terrain.position, m.terrain.index));
         }
-        if (m.roadDeck?.index.length) {
-          bodies.push(addStaticRoadDeck(pw, m.roadDeck.position, m.roadDeck.index));
+        if (m.roadDeck && m.roadDeckCollision?.length) {
+          bodies.push(addStaticRoadDeck(pw, m.roadDeck.position, m.roadDeckCollision));
         }
         if (this.roadDeckMeshes) {
           for (const d of this.roadDeckMeshes(m)) bodies.push(addStaticRoadDeck(pw, d.position, d.index));

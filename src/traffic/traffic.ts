@@ -3,6 +3,7 @@
 // 車身以固定速率追上去(轉彎才會圓)。到折點時,如果那裡接了別條路,依機率直走或轉彎。
 // 前方有車或玩家就煞車;被卡太久就消失重生。
 import type { RoadWay } from '../map/types';
+import { bridgeLaneOffset } from '../map/bridge-profile';
 import { wayPointY } from '../map/road-index';
 import { TRAFFIC } from '../config/traffic';
 import { EDGE_INSET, LANE_MAX, LANE_MIN } from '../config/street';
@@ -118,7 +119,7 @@ export class Traffic {
   private ptY(w: number, i: number): number {
     const wy = wayPointY(this.ways[w], i);
     if (!this.terrainY) return wy;
-    const [x, z] = this.pt(w, i);
+    const [x, z] = this.ways[w].bridge?.[i].anchor ?? this.pt(w, i);
     return this.terrainY(x, z) + wy;
   }
 
@@ -136,14 +137,21 @@ export class Traffic {
   /** 車道上的目標點:中心線上的點往行車方向右側偏 lane 公尺(x 向右、z 向下的座標:右側 = (−dz, dx)) */
   target(c: Pick<TrafficCar, 'way' | 'from' | 'dir' | 's' | 'lane'>): { x: number; y: number; z: number; dx: number; dz: number; pitch: number } {
     const g = this.seg(c);
-    const x = g.ax + g.dx * c.s - g.dz * c.lane;
-    const z = g.az + g.dz * c.s + g.dx * c.lane;
+    const way = this.ways[c.way];
     const t = Math.max(0, Math.min(1, c.s / g.len));
+    let lane = c.lane;
+    if (way.bridge && way.oneway) {
+      const a = way.bridge[c.from].innerHalfWidth, b = way.bridge[c.from + c.dir].innerHalfWidth;
+      const start = bridgeLaneOffset(way, 0);
+      const k = (lane - start) / (bridgeLaneOffset(way, 1) - start);
+      lane = bridgeLaneOffset(way, k, a + (b - a) * t);
+    }
+    const x = g.ax + g.dx * c.s - g.dz * lane;
+    const z = g.az + g.dz * c.s + g.dx * lane;
     let y = g.ay + (g.by - g.ay) * t;
     let pitch = g.pitch;
-    if (this.terrainY) {
-      // 在 3D 地形上精確取車子所在位置 (x, z) 的地表高程 + 高架相對高度,並以車頭前後 3 m 差值算俯仰角
-      const way = this.ways[c.way];
+    if (this.terrainY && !way.bridge) {
+      // 平面車道隨地面起伏。高架沿橋板兩端插值，避免外側車道再次取樣橋下地形。
       const rel0 = wayPointY(way, c.from);
       const rel1 = wayPointY(way, c.from + c.dir);
       const relY = rel0 + (rel1 - rel0) * t;
@@ -157,6 +165,9 @@ export class Traffic {
 
   private laneOf(w: number, u: number): number {
     const way = this.ways[w];
+    if (way.bridge && way.lanes) {
+      return bridgeLaneOffset(way, Math.min(way.lanes - 1, Math.floor(u * way.lanes)) + 0.5);
+    }
     // 有道路圖車道數(0046):和標線同一套排法(tools/map-build/lib/street.ts lanePlan),從內側往外每條 min(LANE_MAX, 可用寬 / 車道數)
     if (way.lanes) {
       // 單行:從左緣(或緊貼對向時的分界 ls)往右排到右緣;雙向:從中心線往右
@@ -199,7 +210,15 @@ export class Traffic {
     else if (turns.length) next = turns[Math.floor(this.rand() * turns.length)];
     else if (!this.ways[c.way].oneway) next = { w: c.way, from: at, dir: (-c.dir) as 1 | -1 }; // 死路迴轉
     if (!next) return false;
-    if (next.w !== c.way || next.dir !== c.dir) c.lane = this.laneOf(next.w, this.rand());
+    if (next.w !== c.way || next.dir !== c.dir) {
+      const prev = this.ways[c.way], to = this.ways[next.w];
+      if (prev.bridge && to.bridge && prev.highway === to.highway && to.lanes) {
+        // 同一條橋的 OSM 分段或換寬處保持原車道，不因切換 way 突然橫越車道。
+        const start = bridgeLaneOffset(prev, 0);
+        const k = Math.floor((c.lane - start) / (bridgeLaneOffset(prev, 1) - start));
+        c.lane = bridgeLaneOffset(to, Math.max(0, Math.min(to.lanes - 1, k)) + 0.5);
+      } else c.lane = this.laneOf(next.w, this.rand());
+    }
     c.way = next.w;
     c.from = next.from;
     c.dir = next.dir;

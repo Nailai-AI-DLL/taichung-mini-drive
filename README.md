@@ -10,15 +10,15 @@ Requirements: Node.js 22, Python 3, and Google Chrome (only for browser tests an
 
 ```bash
 npm install
-npm run map:pull   # download the built map from the map-data branch (required once after cloning)
+npm run map:pull   # fetch the map version pinned in map-data.lock (required once after cloning)
 npm run dev
 ```
 
 Open http://localhost:5173 and choose a mode on the title screen: **Free explore** (key 1) or **Pick up Cici** (key 2).
 
-The built map is not on `main`: it lives on the orphan `map-data` branch, and `npm run map:pull` copies it into `public/map/range-a/` (ignored by git). Without it the game shows a loading error.
+`npm run map:pull` downloads the prebuilt map from its separate Git ref into `public/map/range-a/` (ignored by git). Without it the game shows a loading error.
 
-`map-data.lock` pins the map version that matches this code: `map:pull` fetches that exact version and checks its commit, so old revisions stay reproducible. `npm run map:pull:latest` fetches the newest map instead.
+`map-data.lock` pins the map version that matches this code: `map:pull` fetches that exact version and checks its commit, so old revisions stay reproducible. `npm run map:pull:latest` fetches the shared `map-data` branch instead, which may be older or incompatible. Run the pinned pull again after switching branches.
 
 ## How to play
 
@@ -73,8 +73,14 @@ npm run map:build:range-a      # 5. build public/map/range-a/world.json
 npm run map:tile:range-a       # 6. optional, regenerate index + 1 km tiles from world.json without altering it
 npm run map:elevation:range-a  # 7. terrain heights from the 20 m DTM
 npm run map:skyline:range-a    # 8. distant mountain skyline
-npm run map:push               # 9. publish to the map-data branch and update map-data.lock (commit it)
+node tools/map-build/manifest.mjs write     # 9. capture source and output hashes
+npm run map:verify                         # 10. verify all map files before publishing
+npm run map:push -- --version-only         # 11. pin an immutable version on this branch
+# npm run map:release runs steps 5–9 together and requires all local source files.
+# Omit --version-only only to also replace the shared map-data branch.
 ```
+
+For range A, keep the 2025 R0002 centreline files (SHP and DBF) beside the R0003 surface SHP as listed in `tools/map-build/manifest.mjs`. The builder writes per-way observations to `data/osm/derived/corridors-range-a.json` and building changes to `data/osm/derived/building-changes-range-a.jsonl`. Keep these local. The published manifest contains source hashes and output checksums. See the [map comparison](docs/qa/2026-12-12-map.md).
 
 The data sources, dataset IDs and download steps are listed in `docs/research/data-sources.md`.
 

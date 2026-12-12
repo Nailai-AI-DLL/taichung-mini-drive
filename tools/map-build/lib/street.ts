@@ -210,6 +210,10 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
 
   // ---- 對向車道配對(分隔島、緊貼時的雙黃線)----
   const pairs = pairSamples(ways, cums);
+  const mergedZones = zones.map(mergeZones);
+  const byWay = new Map(ways.map((w, i) => [w, i]));
+  // 分隔寬度在 60 cm 門檻附近隨量測略變時，不能只在兩條黃線中間插一小截路緣。
+  for (const ps of pairs) bridgeNarrowSeams(ps);
 
   // ---- 縱向標線與停止線 ----
   const strips: StreetResult['strips'] = [];
@@ -219,14 +223,20 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
     if (isMinor(x)) return;
     const cum = cums[xi];
     const len = cum[cum.length - 1];
-    const merged = mergeZones(zones[xi]);
+    const merged = mergedZones[xi];
     // 一半以上的取樣點在左側緊貼(或重疊)對向車道:分界取路口範圍外兩條中心線最近距離的一半,
     // 車道線從這裡往右排,才不會越過中線
     const ps = pairs[xi].filter((p) => !merged.some((z) => p.s >= z.s0 && p.s <= z.s1));
     const touching = ps.filter(isTouching);
     const shared = ps.length && touching.length * 2 >= ps.length ? Math.min(x.width / 2, Math.min(...touching.map((p) => p.d)) / 2) : undefined;
     // 只要路段有緊貼對向車道區段即畫雙黃線，避免半段分隔島、半段緊貼的幹道（如崇德路三段）雙黃線憑空消失（BUG-015）
-    if (touching.length >= 2) strips.push(...pairYellow(x, ps));
+    if (touching.length >= 2) {
+      // 兩個方向的路口與停止線都要讓，不能讓較小 ID 的標線穿過另一向的停止線。
+      const clear = (s: number, zone: Zone) => s < zone.s0 - (zone.stop ? STOP_W : 0) || s > zone.s1;
+      strips.push(...pairYellow(x, ps.filter((p) =>
+        merged.every((z) => clear(p.s, z)) &&
+        mergedZones[byWay.get(p.y)!].every((z) => clear(p.otherS, z)))));
+    }
     if (shared !== undefined) {
       // lanePlan 的單行 + shared:左緣 = shared − YELLOW_HALF(左正右負)→ 往右的距離取負號
       if (x.oneway) laneStart[x.id] = -(shared - YELLOW_HALF);
@@ -251,7 +261,20 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
       const a = g.a + (stopA ? STOP_W : 0);
       const b = g.b - (stopB ? STOP_W : 0);
       if (b - a < STRIP_MIN_LEN) continue;
-      strips.push({ pts: sliceLine(x.line, cum, a, b), m: plan, way: x.id });
+      // 同名雙向道分成兩條單行道時，白線須隨可用斷面逐線終止，保留中央分向線。
+      const spans = new Map<string, { start: number; end: number; marks: Mark[] }>();
+      for (const mark of plan) {
+        const [start, end] = x.oneway ? laneSpan(x, ps, mark, len, a, b) : [a, b];
+        if (end - start < STRIP_MIN_LEN) continue;
+        const key = start + ',' + end;
+        let span = spans.get(key);
+        if (!span) spans.set(key, span = { start, end, marks: [] });
+        span.marks.push(mark);
+      }
+      for (const { start, end, marks } of spans.values()) {
+        const pts = stripAxis(sliceLine(x.line, cum, start, end), marks.some((m) => m.c && !m.d));
+        strips.push({ pts, m: marks, way: x.id });
+      }
       const stopLine = (s: number, from: number, to: number) => {
         const { p, dir } = pointAt(x.line, cum, s);
         const n = leftNormal(dir);
@@ -271,6 +294,8 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
       if (stopA) approach(a - STOP_W / 2, false);
     }
   });
+
+  joinPairEndpoints(strips, ways, nodeWays);
 
   // 分隔島只在路口路面與枕木紋本身讓開(真實的分隔島頭停在穿越道邊),不像標線還要讓出停止線的距離
   // 單行道上「只從外側(右手邊)接進來、在這裡結束」的 T 字路口不會穿過分隔帶,分隔島照樣連續;其他路口都讓開
@@ -508,8 +533,97 @@ class SegmentGrid {
   }
 }
 
+/**
+ * 量化到公寸後，路口裁切留下的短段會讓數公尺外的偏移線反向。
+ * 保留實際端點，只略過貼近頭尾且對中線影響很小的折點。
+ * 雙向道的雙黃線借用同一條軸作局部二次曲線，白線一起轉，避免轉角處交叉。
+ */
+export function stripAxis(line: Pt[], round: boolean, steps = 3): Pt[] {
+  const len = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const short = (a: Pt, b: Pt, c: Pt) =>
+    len(a, b) <= 1.5 && Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) <= 0.5 * len(a, c);
+  if (line.length > 2 && short(line[0], line[1], line[2])) line.splice(1, 1);
+  if (line.length > 2 && short(line.at(-1)!, line.at(-2)!, line.at(-3)!)) line.splice(-2, 1);
+  if (!round || line.length < 3) return line;
+  const out = [line[0]];
+  for (let i = 1; i + 1 < line.length; i++) {
+    const a = line[i - 1], b = line[i], c = line[i + 1];
+    const ab = len(a, b), bc = len(b, c);
+    const sin = Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) / (ab * bc || 1);
+    // 短弧在 10 cm 量化下容易引入鋸齒，且不改變銳角路口的原始走向。
+    const d = Math.min(7, ab * (i === 1 ? 0.8 : 0.45), bc * (i === line.length - 2 ? 0.8 : 0.45), 1.4 / sin);
+    if (sin < 0.08 || d < 1.8) {
+      out.push(b);
+      continue;
+    }
+    for (let j = 0; j <= steps; j++) {
+      const t = j / steps, u = d * (1 - t) ** 2 / ab, v = d * t ** 2 / bc;
+      out.push([b[0] + u * (a[0] - b[0]) + v * (c[0] - b[0]), b[1] + u * (a[1] - b[1]) + v * (c[1] - b[1])]);
+    }
+  }
+  out.push(line.at(-1)!);
+  return out;
+}
+
+/** 兩條單行道在同一端點收束時，內側車道不足半條車道寬就停止該筆白線。 */
+function laneSpan(x: StreetWay, ps: PairSample[], mark: Mark, len: number, start: number, end: number): [number, number] {
+  const minHalf = mark.o + YELLOW_HALF + LANE_MIN / 2;
+  if (minHalf <= 0) return [start, end];
+  for (const p of ps) {
+    if (p.d / 2 >= minHalf || !p.left) continue;
+    // 一對道路可能在頭尾同時接合，限制處理到該端附近，不可吃掉遠端的完整車道。
+    if (p.s < len / 2 && x.nodes[0] === p.y.nodes.at(-1)) start = Math.max(start, p.s + PAIR_STEP);
+    if (p.s >= len / 2 && x.nodes.at(-1) === p.y.nodes[0]) end = Math.min(end, p.s - PAIR_STEP);
+  }
+  return [start, end];
+}
+
+/** 僅消除同一組對向道路間 ≤ 3 m、偏離分隔島門檻不到 10 cm 的寬度抖動。 */
+function bridgeNarrowSeams(samples: PairSample[]): void {
+  let begin = -1;
+  for (let i = 0; i < samples.length; i++) {
+    const p = samples[i];
+    if (!p.left || p.gap >= MEDIAN_MIN + 0.1) {
+      begin = -1;
+      continue;
+    }
+    if (p.gap >= MEDIAN_MIN) continue;
+    if (begin >= 0 && i > begin + 1 && p.s - samples[begin].s <= 4 * PAIR_STEP &&
+        samples.slice(begin, i).every((q, k) => q.y === p.y && samples[begin + k + 1].s - q.s <= PAIR_STEP * PAIR_BREAK)) {
+      for (let k = begin + 1; k < i; k++) samples[k].seam = true;
+    }
+    begin = i;
+  }
+}
+
+/** 只銜接共用節點、沒有第三條道路、朝向一致的配對中線。禁止跨路口直接吸附最近端點。 */
+function joinPairEndpoints(strips: StreetResult['strips'], ways: StreetWay[], nodeWays: Map<number, number[]>): void {
+  const groups = new Map<number, Pt[][]>();
+  for (const s of strips) {
+    if (s.m.length !== 2 || !s.m.every((m) => m.c && !m.d)) continue;
+    const group = groups.get(s.way) ?? [];
+    group.push(s.pts);
+    groups.set(s.way, group);
+  }
+  for (const x of ways) {
+    if (!groups.has(x.id)) continue;
+    const node = x.nodes.at(-1)!;
+    const next = (nodeWays.get(node) ?? []).map((j) => ways[j]).filter((w) => w !== x && !isMinor(w));
+    if (next.length !== 1 || next[0].nodes[0] !== node) continue;
+    for (const a of groups.get(x.id)!) for (const b of groups.get(next[0].id) ?? []) {
+      const p = a.at(-1)!, q = b[0];
+      const gap = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (gap > PAIR_STEP * PAIR_BREAK || gap < 1e-5) continue;
+      const u = tangentAt(a, a.length - 1), v = tangentAt(b, 0);
+      const facing = (d: Pt) => (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1] > 0.9 * gap;
+      if (!facing(u) || !facing(v) || u[0] * v[0] + u[1] * v[1] < 0.98) continue;
+      a[a.length - 1] = b[0] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    }
+  }
+}
+
 /** 緊貼(空隙 < MEDIAN_MIN 或重疊)且對向車道在左手邊(台灣靠右行駛) */
-const isTouching = (p: PairSample) => p.gap < MEDIAN_MIN && p.left;
+const isTouching = (p: PairSample) => p.left && (p.gap < MEDIAN_MIN || p.seam === true);
 
 /**
  * 緊貼的對向車道之間的雙黃線:沿兩條中心線的中點畫,兩條黃線由同一條折線平移 ±(線寬 + 間隔) / 2,
@@ -522,7 +636,11 @@ function pairYellow(x: StreetWay, ps: PairSample[]): StreetResult['strips'] {
   let run: Pt[] = [];
   let lastS = -Infinity;
   const flush = () => {
-    if (run.length >= 2) out.push({ pts: simplifyLine(smoothLine(run, Math.round(YELLOW_SMOOTH / PAIR_STEP)), YELLOW_SIMPLIFY), m, way: x.id });
+    if (run.length >= 2) {
+      const pts = stripAxis(simplifyLine(smoothLine(run, Math.round(YELLOW_SMOOTH / PAIR_STEP)), YELLOW_SIMPLIFY), false);
+      // 預留兩端量化誤差，避免輸出 1 m 左右的孤立雙黃線。
+      if (cumLength(pts).at(-1)! >= STRIP_MIN_LEN + 0.1) out.push({ pts, m, way: x.id });
+    }
     run = [];
   };
   for (const p of ps) {
@@ -591,6 +709,10 @@ interface PairSample {
   /** 對向車道在行進方向的左手邊 */
   left: boolean;
   y: StreetWay;
+  /** 最近點在對向 way 上的里程。 */
+  otherS: number;
+  /** 寬度門檻附近的短暫波動，兩側均屬共用中心線。 */
+  seam?: boolean;
 }
 
 /**
@@ -611,7 +733,7 @@ function pairSamples(ways: StreetWay[], cums: number[][]): PairSample[][] {
     const len = cum[cum.length - 1];
     for (let s = 0; s <= len; s += PAIR_STEP) {
       const { p, dir } = pointAt(x.line, cum, s);
-      let best: { d: number; q: Pt; y: StreetWay } | null = null;
+      let best: { d: number; q: Pt; y: StreetWay; s: number } | null = null;
       for (const j of sibs) {
         const y = ways[j];
         for (let i = 0; i + 1 < y.line.length; i++) {
@@ -626,14 +748,14 @@ function pairSamples(ways: StreetWay[], cums: number[][]): PairSample[][] {
           const tc = Math.min(1, Math.max(0, t));
           const q: Pt = [a[0] + ex * tc, a[1] + ez * tc];
           const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-          if (!best || d < best.d) best = { d, q, y };
+          if (!best || d < best.d) best = { d, q, y, s: cums[j][i] + tc * Math.sqrt(l2) };
         }
       }
       // 太遠的不是同一條路的另一向
       if (!best || best.d > x.width / 2 + best.y.width / 2 + MEDIAN_MAX) continue;
       const n = leftNormal(dir);
       const left = (best.q[0] - p[0]) * n[0] + (best.q[1] - p[1]) * n[1] > 0;
-      out.push({ s, p, q: best.q, d: best.d, gap: best.d - x.width / 2 - best.y.width / 2, left, y: best.y });
+      out.push({ s, p, q: best.q, d: best.d, gap: best.d - x.width / 2 - best.y.width / 2, left, y: best.y, otherS: best.s });
     }
     return out;
   });
@@ -677,7 +799,7 @@ function medians(ways: StreetWay[], cums: number[][], zones: Zone[][], pairs: Pa
       const exclude = new Set([xi, index.get(ps.y)!]);
       const ok =
         ps.y.id > x.id &&
-        ps.gap >= MEDIAN_MIN &&
+        !ps.seam && ps.gap >= MEDIAN_MIN &&
         ps.gap <= MEDIAN_MAX &&
         !merged.some((z) => ps.s >= z.s0 && ps.s <= z.s1) &&
         ![0, ps.gap * MEDIAN_PROBE, -ps.gap * MEDIAN_PROBE].some((t) => grid.onRoad(probe(t), exclude));

@@ -31,9 +31,9 @@ export function roundCorners(ring: Pt[], radius = CORNER_RADIUS, segments = CORN
     const l1 = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
     const l2 = Math.hypot(next[0] - cur[0], next[1] - cur[1]);
     const d = Math.min(radius, l1 * 0.3, l2 * 0.3);
-    // 幾乎共線的頂點不需要圓角
+    // 凹角圓弧會向投影外膨出，讓已經挖掉的車道或中庭又被牆面佔用。接近共線也不必增加頂點。
     const cross = (cur[0] - prev[0]) * (next[1] - cur[1]) - (cur[1] - prev[1]) * (next[0] - cur[0]);
-    if (sharp?.[i] || d < 0.05 || Math.abs(cross) < 1e-6 * l1 * l2 + 1e-9) {
+    if (sharp?.[i] || d < 0.05 || cross < 1e-6 * l1 * l2 + 1e-9) {
       out.push(cur);
       continue;
     }
@@ -68,6 +68,12 @@ export function insetRing(ring: Pt[], d: number): Pt[] | null {
     const dot = mx * n1[0] + mz * n1[1];
     if (dot < 0.3) return null; // 太尖的角,放棄女兒牆
     out.push([cur[0] + (mx * d) / dot, cur[1] + (mz * d) / dot]);
+  }
+  // 窄角的小邊可能在內縮後反向，女兒牆就會扭成蝴蝶結。這類屋頂改保留完整平頂。
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const dot = (ring[j][0] - ring[i][0]) * (out[j][0] - out[i][0]) + (ring[j][1] - ring[i][1]) * (out[j][1] - out[i][1]);
+    if (dot <= 1e-8) return null;
   }
   // 內縮後面積要明顯為正且變小,否則視為自交
   const a0 = signedArea(ring);
@@ -105,9 +111,9 @@ export function extrude(
   const flip = signedArea(ring0) <= 0;
   const ccw = flip ? [...ring0].reverse() : ring0;
   const sharp = sharp0 && flip ? [...sharp0].reverse() : sharp0;
-  const ring = roundCorners(ccw, CORNER_RADIUS, CORNER_SEGMENTS, sharp);
-  // 中庭:先轉成逆時針做圓角,再反轉成順時針;順時針環用 addWalls 的公式,法向量正好朝向中庭內側
-  const holes = holes0.map((h) => roundCorners(signedArea(h) > 0 ? h : [...h].reverse()).reverse());
+  // 窄中庭的內外牆分別圓角可能互穿。沿用建圖時已驗證的整組輪廓，中庭繞向使法線朝內。
+  const ring = holes0.length ? ccw : roundCorners(ccw, CORNER_RADIUS, CORNER_SEGMENTS, sharp);
+  const holes = holes0.map((h) => signedArea(h) < 0 ? h : [...h].reverse());
   const area = signedArea(ring);
   const inner = parapet && !holes.length && area > 150 && height > 5 ? insetRing(ring, PARAPET_INSET) : null;
   const top = inner ? height + PARAPET_HEIGHT : height;

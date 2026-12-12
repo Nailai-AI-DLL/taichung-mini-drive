@@ -22,6 +22,8 @@ from common import (  # noqa: E402
     footprint_prism,
     join,
     load_footprint,
+    min_area_rect,
+    ring_area,
     mat,
     offset_ring,
     render_previews,
@@ -30,7 +32,7 @@ from common import (  # noqa: E402
     smooth,
     triangle_count,
 )
-from landmark_kit import EdgeFrame, box_uv, edge_facing  # noqa: E402
+from landmark_kit import AxisFrame, EdgeFrame, box_uv, edge_facing  # noqa: E402
 
 SKIRT = 2.8
 
@@ -172,7 +174,11 @@ def build_hanshin(fp):
 # 3. 臺中綠美圖(妹島和世 8 棟錯落純白透光擴張網方盒 + 挑空柱列 + 灰綠入口雨遮)
 def build_museumbrary(fp):
     rings, H = load_footprint(fp, 'green-museumbrary')
-    ring = rings[0]
+    # 本地 OSM 1307220340–346 共七個相連外環，343 為圖書館總館，345 為美術館。
+    # 場館說明 https://tgm.taichung.gov.tw/zh/about 為八棟。西北雙翼在同一外環；
+    # 只在上層沿窄接點分成兩個量體。分棟線、高差與入口表現為美術推估，不增畫基地。
+    if len(rings) != 7:
+        raise ValueError('綠美圖需重新建圖取得七個 OSM 外環')
     m_plaza = mat('gm_plaza', '#D5D8D4', roughness=0.85)
     m_white = mat('gm_white', '#F5F7F7', roughness=0.65)
     m_mesh = mat('gm_mesh', '#E2E9E8', roughness=0.4)
@@ -180,31 +186,79 @@ def build_museumbrary(fp):
     m_green = mat('gm_green', '#5E8C7F', roughness=0.65)
 
     parts = []
-    # 基座與挑空一樓玻璃大廳(貼合 OSM 外框)
-    parts.append(footprint_prism('plinth', ring, -SKIRT, 1.0, m_plaza))
-    parts.append(footprint_prism('ground', safe_offset(ring, -0.5), 1.0, 5.5, m_glass))
-    add_mullions(parts, safe_offset(ring, -0.3), 1.0, 5.5, 4.5, 0.22, m_white)
-    # 主量體層 + 錯落純白漂浮方盒(妹島和世代表性建築語彙)
-    parts.append(footprint_prism('mid', ring, 5.5, 16.0, m_mesh))
-    x0, y0, x1, y1 = ring_bbox(ring)
-    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
-    w, d = (x1 - x0), (y1 - y0)
-    cubes = [
-        (-w * 0.16, -d * 0.12, w * 0.26, d * 0.24, H),
-        (w * 0.14, -d * 0.10, w * 0.24, d * 0.22, H - 3.0),
-        (-w * 0.10, d * 0.14, w * 0.25, d * 0.22, H - 1.8),
-        (w * 0.15, d * 0.12, w * 0.20, d * 0.20, H - 5.0),
-    ]
-    for idx, (ox, oy, cw, cd, ch) in enumerate(cubes):
-        parts.append(rbox(f'cube{idx}', (cx + ox, cy + oy, (15.5 + ch) / 2.0), (cw, cd, ch - 15.5), m_white if idx % 2 == 0 else m_mesh))
-        # 頂部細白邊框
-        parts.append(rbox(f'cap{idx}', (cx + ox, cy + oy, ch - 0.3), (cw + 0.5, cd + 0.5, 0.6), m_white))
-    # 東北側(中科路方向)灰綠入口大挑簷
-    front = edge_facing(ring, 45.0, min_len=8)
-    if front:
-        hw = min(front.len * 0.4, 14.0)
-        parts.append(box_uv('entry', front, -hw, hw, 0, 2.2, 4.8, 6.2, m_green))
+    # 用外環面積排序，避免原始 ways 先後順序變更時換錯量體。
+    ordered = sorted(rings, key=ring_area)
+    for ring in ordered:
+        parts.append(footprint_prism('plinth', ring, -SKIRT, 0.36, m_plaza))
+        # 柱距約 4.5 m。底層玻璃比上方白盒內縮，從道路可見挑空陰影。
+        parts.append(footprint_prism('lobby', safe_offset(ring, -1.4), 0.36, 5.6, m_glass))
+        add_mullions(parts, safe_offset(ring, -0.48), 0.36, 5.6, 4.5, 0.19, m_white)
+        parts.append(footprint_prism('gallery', ring, 5.6, 6.2, m_white))
+
+    wing = ordered[-1]
+    left, right = (min(range(len(wing)), key=lambda i: math.dist(wing[i], point))
+                   for point in [(-42.1, 29.0), (-34.5, 30.2)])
+    left, right = sorted([left, right])
+    wings = [wing[left:right + 1], wing[right:] + wing[:left + 1]]
+    if min(map(ring_area, wings)) < 400 or abs(sum(map(ring_area, wings)) - ring_area(wing)) > 0.1:
+        raise ValueError('綠美圖西北翼外環已變更，請重新核對分棟線')
+    for i, (ring, rise) in enumerate(zip(ordered[:-1] + wings, [17, 19, 21, 19.5, H, 24, 18, 22.5])):
+        panel = safe_offset(ring, -0.22)
+        # 白色量體中間留連續高窗，屋頂以一圈薄白色收邊，無需透明混色。
+        parts.append(footprint_prism('screen', panel, 6.2, rise - 3.6, m_white if i % 2 else m_mesh))
+        add_mullions(parts, panel, 6.2, rise - 3.6, 4.8, 0.065, m_mesh if i % 2 else m_white, -0.05, 0.14)
+        parts.append(footprint_prism('clerestory', safe_offset(ring, -0.55), rise - 3.6, rise - 2.1, m_glass))
+        parts.append(footprint_prism('cap', panel, rise - 2.1, rise - 0.35, m_mesh))
+        parts.append(footprint_prism('rim', safe_offset(ring, -0.08), rise - 0.35, rise, m_white))
+    # 中科路側外緣，在朝東北且長度足夠的牆段中取最外側。避免把雨遮放進兩館之間。
+    facades = [edge_facing(r, 45.0, min_len=8) for r in rings]
+    front = max((f for f in facades if abs(f.bearing() - 45) < 35), key=lambda f: f.ox + f.oy)
+    hw = min(front.len * 0.4, 14.0)
+    parts.append(box_uv('entry', front, -hw, hw, -1.5, 2.2, 4.8, 5.5, m_green))
     return finalize(parts, 'green-museumbrary'), H, 45.0
+
+
+def carpet_roof(ring, high, material):
+    """沿實際屋頂長軸每隔約 6 m 切斷面，頂面連成起伏曲線，外緣逐段對齊會展中心輪廓。"""
+    cx, cy, angle, length, _ = min_area_rect(ring)
+    axis = AxisFrame(cx, cy, math.cos(angle), math.sin(angle))
+    uv = [axis.uv(x, y) for x, y in ring]
+    n = 2 * math.ceil(length / 12)
+    sections = sorted({round(u, 5) for u, _ in uv} | {round(length * (i / n - 0.5), 5) for i in range(n + 1)})
+    verts, faces = [], []
+    prev = None
+    for u in sections:
+        samples = []
+        for j, (x, y) in enumerate(uv):
+            a, b = uv[j - 1]
+            if abs(u - x) < 1e-5:
+                samples.append(y)
+            elif min(x, a) < u < max(x, a):
+                samples.append(y + (u - x) * (b - y) / (a - x))
+        # 最外端可能只有一點，使用三角扇收頭。
+        lo, hi = min(samples), max(samples)
+        cross = [lo, hi] if hi - lo > 0.001 else [lo]
+        z = high - 4.4 * math.sin(3.5 * math.pi * u / length) ** 2
+        idx = len(verts)
+        verts.extend(axis.p(u, v, h) for h in (22.6, z) for v in cross)
+        row = [idx, idx + len(cross) - 1, idx + len(cross) * 2 - 1, idx + len(cross)]
+        if prev:
+            for k in range(4):
+                face = tuple(dict.fromkeys([prev[k - 1], prev[k], row[k], row[k - 1]]))
+                if len(face) > 2:
+                    faces.append(face)
+        elif len(cross) == 2:
+            faces.append(tuple(reversed(row)))
+        prev = row
+    if len(set(prev)) == 4:
+        faces.append(tuple(prev))
+    me = bpy.data.meshes.new('wave')
+    me.from_pydata(verts, [], faces)
+    me.update()
+    obj = bpy.data.objects.new('wave', me)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(material)
+    return obj
 
 
 # 4. 臺中國際會展中心(波浪「魔毯大屋頂」+ 藍玻璃展館立面 + 暖木屋簷肋條)
@@ -221,24 +275,20 @@ def build_icce(fp):
     parts.append(footprint_prism('plinth', ring, -SKIRT, 2.0, m_base))
     parts.append(footprint_prism('hall', safe_offset(ring, -1.5), 2.0, 20.5, m_glass))
     add_mullions(parts, safe_offset(ring, -1.3), 2.0, 20.5, 8.0, 0.35, m_roof)
-    # 招牌波浪「魔毯大屋頂」:主挑簷 + 5 段起伏白色波浪頂棚 + 暖木底襯
-    parts.append(footprint_prism('soffit', safe_offset(ring, 0.8), 20.0, 21.5, m_wood))
-    parts.append(footprint_prism('carpet', safe_offset(ring, 1.4), 21.5, 24.0, m_roof))
-    x0, y0, x1, y1 = ring_bbox(ring)
-    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
-    span_x = (x1 - x0) * 0.65
-    span_y = (y1 - y0) * 0.34
-    # 依長軸方向(約 20°)放 5 道高低起伏波浪屋頂脊
-    ang = math.radians(20.0)
-    for k, (t, wh) in enumerate([(-0.36, 26.8), (-0.18, 29.2), (0.0, H), (0.18, 28.6), (0.36, 26.4)]):
-        px = cx + math.cos(ang) * span_x * t
-        py = cy + math.sin(ang) * span_x * t
-        parts.append(rbox(f'wave{k}', (px, py, (23.5 + wh) / 2.0), (span_x * 0.22, span_y, wh - 23.5), m_roof, rot_z=ang))
+    # 長軸取自外環。大屋頂從立面一路延伸到挑簷，保留暖木色底襯。
+    parts.append(footprint_prism('soffit', safe_offset(ring, 0.8), 20.0, 22.6, m_wood))
+    parts.append(carpet_roof(safe_offset(ring, 1.4), H, m_roof))
     # 北側(黎明路／中央公園側)鋼藍主入口雨遮
     front = edge_facing(ring, 340.0, min_len=20)
     if front:
         hw = min(front.len * 0.28, 30.0)
-        parts.append(box_uv('entry', front, -hw, hw, 0, 2.4, 6.0, 8.2, m_blue))
+        parts.append(box_uv('entry', front, -hw, hw, -1.5, 2.4, 6.0, 8.2, m_blue))
+        # 挑簷底的木色和雙層柱列提供近距離尺度。
+        parts.append(box_uv('ceiling', front, -hw, hw, -1.5, 2.2, 5.72, 6.0, m_wood))
+        for i in range(9):
+            u = (i / 4 - 1) * (hw - 1.0)
+            parts.append(box_uv('entry-column', front, u - 0.2, u + 0.2, 1.0, 1.4, 0.0, 5.72, m_roof))
+            parts.append(box_uv('entry-head', front, u - 2.6, u + 2.6, -1.55, -1.25, 4.8, 5.2, m_wood))
     return finalize(parts, 'taichung-icce'), H, 340.0
 
 
@@ -273,8 +323,8 @@ def build_decathlon(fp):
 BUILDERS = [
     ('intercontinental-stadium', build_stadium, True, 290),
     ('hanshin-intercontinental', build_hanshin, True, 250),
-    ('green-museumbrary', build_museumbrary, True, 110),
-    ('taichung-icce', build_icce, True, 300),
+    ('green-museumbrary', build_museumbrary, True, 298),
+    ('taichung-icce', build_icce, True, 680),
     ('decathlon-beitun', build_decathlon, True, 150),
 ]
 
@@ -283,11 +333,16 @@ if __name__ == '__main__':
     out_dir, preview_dir, footprint_path = sys.argv[sys.argv.index('--') + 1:][:3]
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(preview_dir, exist_ok=True)
+    selected = sys.argv[sys.argv.index('--') + 4:]
     for lid, fn, do_preview, dist in BUILDERS:
+        if selected and lid not in selected:
+            continue
         reset()
         model, H, front_bearing = fn(footprint_path)
         tris = triangle_count([model])
-        export_glb(os.path.join(out_dir, f'{lid}.glb'), [model])
+        # 舊圖仍然指向單棟模型；新檔名使兩種地圖各自對位。
+        filename = 'green-museumbrary-campus' if lid == 'green-museumbrary' else lid
+        export_glb(os.path.join(out_dir, f'{filename}.glb'), [model])
         if do_preview:
             az = 90 - front_bearing
             render_previews(os.path.join(preview_dir, lid), target=(0, 0, H * 0.45), distance=dist, size=(1200, 800), views={

@@ -1,5 +1,6 @@
 // Step 1 & Step 3 單元測試:雲端地圖載入器、map-data 獨立無歷史分支同步腳本、DTM 地形網格高程取樣、2.5D 立體交叉路網(高架橋/匝道)、AI 車流防跨層轉彎、回到路面與招牌空間計算。
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -276,9 +277,26 @@ describe('map-data 獨立無歷史分支同步腳本 (tools/map-build/sync-map-b
       const srcDir = join(tmp, 'src-map');
       const dstDir = join(tmp, 'dst-map');
       execFileSync('git', ['init', '--bare', '-q', bare]);
-      mkdirSync(join(srcDir, 'range-a'), { recursive: true });
-      writeFileSync(join(srcDir, 'range-a/world.json'), '{"ver":1}');
-      writeFileSync(join(srcDir, 'range-a/skyline.json'), '{"sky":1}');
+      const writeFixture = (revision: number) => {
+        const root = join(srcDir, 'range-a');
+        mkdirSync(join(root, 'tiles'), { recursive: true });
+        const meta = { builtAt: 'test', stats: { corridorsCalibrated: 1, govBuildingsFinal: 1 } };
+        const world = { meta, version: 2, revision, roads: [] };
+        const files: Record<string, { sha256: string; bytes: number }> = {};
+        for (const [name, data] of Object.entries({
+          'world.json': world,
+          'index.json': { ...world, tiles: ['0_0'] },
+          'tiles/0_0.json': { tx: 0, tz: 0, buildings: [] },
+          'skyline.json': { sky: 1 }, 'elevation.json': { heights: [1] },
+        })) {
+          const json = JSON.stringify(data);
+          writeFileSync(join(root, name), json);
+          files[name] = { bytes: Buffer.byteLength(json), sha256: createHash('sha256').update(json).digest('hex') };
+        }
+        writeFileSync(join(root, 'manifest.json'), JSON.stringify({ version: 1, builtAt: 'test', files }));
+      };
+      const version = (dir: string) => JSON.parse(readFileSync(join(dir, 'range-a/world.json'), 'utf8')).revision;
+      writeFixture(1);
 
       const script = join(process.cwd(), 'tools/map-build/sync-map-branch.sh');
       const lock1 = join(tmp, 'lock1');
@@ -286,7 +304,7 @@ describe('map-data 獨立無歷史分支同步腳本 (tools/map-build/sync-map-b
       execFileSync('bash', [script, 'push', '--remote', bare, '--branch', 'map-data', '--dir', srcDir, '--lock', lock1]);
 
       // 第二次修改後再 push:分支上仍應只有 1 個 commit(不累積歷史)
-      writeFileSync(join(srcDir, 'range-a/world.json'), '{"ver":2}');
+      writeFixture(2);
       execFileSync('bash', [script, 'push', '--remote', bare, '--branch', 'map-data', '--dir', srcDir, '--lock', lock2]);
 
       const count = execFileSync('git', ['-C', bare, 'rev-list', '--count', 'refs/heads/map-data'], { encoding: 'utf8' }).trim();
@@ -294,19 +312,32 @@ describe('map-data 獨立無歷史分支同步腳本 (tools/map-build/sync-map-b
 
       // pull 到全新目錄:檔案與最新版一致,且不含巢狀 .git
       execFileSync('bash', [script, 'pull', '--remote', bare, '--branch', 'map-data', '--dir', dstDir, '--lock', lock2]);
-      expect(readFileSync(join(dstDir, 'range-a/world.json'), 'utf8')).toBe('{"ver":2}');
+      expect(version(dstDir)).toBe(2);
       expect(readFileSync(join(dstDir, 'range-a/skyline.json'), 'utf8')).toBe('{"sky":1}');
       expect(existsSync(join(dstDir, '.git'))).toBe(false);
 
       // 版本綁定(decisions/0057):照舊的 lock 仍拉得到第 1 版;--latest 拉分支最新版
       const old = join(tmp, 'old-map');
       execFileSync('bash', [script, 'pull', '--remote', bare, '--dir', old, '--lock', lock1]);
-      expect(readFileSync(join(old, 'range-a/world.json'), 'utf8')).toBe('{"ver":1}');
+      expect(version(old)).toBe(1);
       const latest = join(tmp, 'latest-map');
       execFileSync('bash', [script, 'pull', '--remote', bare, '--dir', latest, '--lock', lock1, '--latest']);
-      expect(readFileSync(join(latest, 'range-a/world.json'), 'utf8')).toBe('{"ver":2}');
+      expect(version(latest)).toBe(2);
       const versions = execFileSync('git', ['-C', bare, 'for-each-ref', '--format=%(refname)', 'refs/map-versions/'], { encoding: 'utf8' }).trim().split('\n');
       expect(versions).toHaveLength(2);
+
+      // 支線發布不改 map-data；拉取須清除上次版本多出的 Tile。
+      writeFixture(3);
+      const lockV = join(tmp, 'lockV');
+      execFileSync('bash', [script, 'push', '--version-only', '--remote', bare, '--dir', srcDir, '--lock', lockV]);
+      writeFileSync(join(dstDir, 'range-a/tiles/stale.json'), '{}');
+      execFileSync('bash', [script, 'pull', '--remote', bare, '--dir', dstDir, '--lock', lockV]);
+      expect(version(dstDir)).toBe(3);
+      expect(existsSync(join(dstDir, 'range-a/tiles/stale.json'))).toBe(false);
+      execFileSync('bash', [script, 'pull', '--latest', '--remote', bare, '--dir', dstDir, '--lock', lockV]);
+      expect(version(dstDir)).toBe(2);
+      writeFileSync(join(srcDir, 'range-a/elevation.json'), '{}');
+      expect(() => execFileSync('bash', [script, 'push', '--remote', bare, '--dir', srcDir, '--lock', lockV], { stdio: 'pipe' })).toThrow();
 
       // lock 的 commit 對不上就拒絕
       writeFileSync(lock1, readFileSync(lock1, 'utf8').replace(/^commit=.*$/m, 'commit=0000000000000000000000000000000000000000'));

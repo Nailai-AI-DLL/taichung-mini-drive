@@ -10,7 +10,13 @@ export interface ViaductSrc {
   /** 橋面的一小段(兩端點) */
   spans: [Pt, Pt][];
   /** 墩柱:位置、橋的方向(弧度) */
-  piers: { p: Pt; a: number }[];
+  piers: {
+    p: Pt; a: number;
+    /** 偏心墩的帽梁向軌道側加長量，正負代表方向 */
+    extension?: number;
+    /** 分隔島過窄，柱腳朝來車面加警示帶 */
+    warning?: boolean;
+  }[];
   /** bridges = 空橋 [站體端, 建築端](decisions/0033) */
   stations: { name: string; p: Pt; a: number; bridges?: [Pt, Pt][] }[];
 }
@@ -24,6 +30,74 @@ export function viaductSpans(line: Pt[], maxLen = VIADUCT.spanLen): [Pt, Pt][] {
     for (let k = 0; k < n; k++) out.push([[a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]]);
   }
   return out;
+}
+
+type Pier = ViaductSrc['piers'][number];
+type PierRoad = { pts: Pt[]; width: number; elev?: number[] };
+
+/**
+ * 舊圖的平行道路只檢查兩側中線，柱身會跨入車行空間。
+ * 以最終路寬檢查整個旋轉柱盒，優先留在原位置；有必要才沿軌道調整或用偏心帽梁。
+ * 窄分隔島放不下整個柱寬時，選擇侵入兩側最少的位置。顯示與碰撞只讀這份結果。
+ */
+export function fitViaductPier(
+  pier: Pier, nearRoads: readonly PierRoad[], spans: ViaductSrc['spans'], neighbors: readonly Pier[], cfg = VIADUCT,
+): Pier {
+  const [x, z] = pier.p;
+  const roads: { a: Pt; dx: number; dz: number; l2: number; half: number }[] = [];
+  const reach = Math.max(...cfg.pierShift) + 2 * cfg.pierSideMax + cfg.capHalf[0] + 2;
+  for (const r of nearRoads) {
+    const half = r.width / 2, pad = reach + half;
+    for (let i = 0; i + 1 < r.pts.length; i++) {
+      if (r.elev && Math.min(r.elev[i], r.elev[i + 1]) > cfg.deckY) continue;
+      const a = r.pts[i], b = r.pts[i + 1];
+      if (x < Math.min(a[0], b[0]) - pad || x > Math.max(a[0], b[0]) + pad ||
+          z < Math.min(a[1], b[1]) - pad || z > Math.max(a[1], b[1]) + pad) continue;
+      const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+      if (l2 > 1e-6) roads.push({ a, dx, dz, l2, half });
+    }
+  }
+  const margin = (px: number, pz: number, ux: number, uz: number) => {
+    let min = Infinity;
+    for (const { a, dx, dz, l2, half } of roads) {
+      const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2));
+      const ox = px - a[0] - t * dx, oz = pz - a[1] - t * dz;
+      const d = Math.hypot(ox, oz);
+      if (d < 1e-6) return -Infinity;
+      const extent = (Math.abs(ox * ux + oz * uz) * cfg.pierHalf[0] + Math.abs(oz * ux - ox * uz) * cfg.pierHalf[1]) / d;
+      min = Math.min(min, d - half - extent);
+    }
+    return min;
+  };
+  const ux = Math.cos(pier.a), uz = Math.sin(pier.a);
+  let best = pier, score = margin(x, z, ux, uz);
+  if (score >= 0) return best;
+  const close = neighbors.filter((p) => p !== pier && Math.hypot(p.p[0] - x, p.p[1] - z) < reach + cfg.stationPierSpacing);
+  // 局部軌道的真實方向決定柱盒朝向與最大橫移，不能把原圖已偏移的柱心再當軌道軸。
+  for (const [a, b] of spans) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+    if (len < 1e-4) continue;
+    const vx = dx / len, vz = dz / len;
+    for (const s of cfg.pierShift) {
+      const u = (x + s * ux - a[0]) * vx + (z + s * uz - a[1]) * vz;
+      if (u < 0 || u > len) continue;
+      const qx = a[0] + u * vx, qz = a[1] + u * vz;
+      if (Math.hypot(qx - x - s * ux, qz - z - s * uz) > cfg.pierSideMax + 1) continue;
+      const maxSide = cfg.pierSideMax + cfg.capHalf[0];
+      for (let offset = -Math.floor(maxSide * 4) / 4; offset <= maxSide; offset += 0.25) {
+        const px = qx - offset * vz, pz = qz + offset * vx;
+        const extension = -Math.sign(offset) * Math.max(0, Math.abs(offset) - cfg.pierSideMax);
+        const clearance = margin(px, pz, vx, vz);
+        const cost = Math.hypot(px - x, pz - z) * 0.02 + Math.abs(extension) * 0.05;
+        const value = Math.min(clearance, cfg.pierClear) - cost;
+        if (value <= score || close.some(({ p }) => Math.hypot(p[0] - px, p[1] - pz) < cfg.stationPierSpacing * 0.6)) continue;
+        best = { p: [px, pz], a: Math.atan2(vz, vx), extension };
+        score = value;
+      }
+    }
+  }
+  if (margin(...best.p, Math.cos(best.a), Math.sin(best.a)) < 0) return { ...best, warning: true };
+  return best;
 }
 
 type Rgb = [number, number, number];
@@ -127,8 +201,24 @@ export function addViaduct(mb: MeshBuilder, v: ViaductSrc, cfg = VIADUCT, overhe
   for (const p of v.piers) {
     const d: Pt = [Math.cos(p.a), Math.sin(p.a)];
     addBox(mb, p.p, d, cfg.pierHalf[0], cfg.pierHalf[1], 0, cfg.deckY - cfg.capH, pier, false);
+    if (p.warning) {
+      const stripe = [hexToRgb('#F8C33C'), hexToRgb('#292F32')];
+      for (const side of [-1, 1]) {
+        const x = p.p[0] + side * d[0] * (cfg.pierHalf[0] + 0.005);
+        const z = p.p[1] + side * d[1] * (cfg.pierHalf[0] + 0.005);
+        const corner = (s: number, y: number): [number, number, number] =>
+          [x - s * d[1] * cfg.pierHalf[1], y, z + s * d[0] * cfg.pierHalf[1]];
+        for (let k = 0; k < 5; k++) {
+          const y = 0.25 + k * 0.24;
+          quad(mb, [corner(-1, y), corner(1, y + 0.35), corner(1, y + 0.59), corner(-1, y + 0.24)],
+            [side * d[0], 0, side * d[1]], stripe[k % 2]);
+        }
+      }
+    }
     // 帽梁橫跨橋面:長邊垂直於橋
-    addBox(mb, p.p, [-d[1], d[0]], cfg.capHalf[0], cfg.capHalf[1], cfg.deckY - cfg.capH, cfg.deckY, pier);
+    const extra = (p.extension ?? 0) / 2;
+    const center: Pt = [p.p[0] - d[1] * extra, p.p[1] + d[0] * extra];
+    addBox(mb, center, [-d[1], d[0]], cfg.capHalf[0] + Math.abs(extra), cfg.capHalf[1], cfg.deckY - cfg.capH, cfg.deckY, pier);
   }
   for (const s of v.stations) addStation(overheadMb, s, cfg);
 }

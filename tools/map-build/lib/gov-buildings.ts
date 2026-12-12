@@ -2,6 +2,7 @@
 // 檔案:ESRI Shapefile(.shp 多邊形 + .shx 索引 + .dbf 屬性),座標 TWD97 TM2 121 分帶,屬性 UTF-8。
 // 不用外部套件:Shapefile 格式簡單,直接讀位元組。只在建置端使用。
 import { closeSync, openSync, readSync, readFileSync } from 'node:fs';
+import { pointInPolygon, type Pt } from '../../../src/world/gen/geom';
 import { FLOOR_HEIGHT, KIND, type BuildingKind } from '../../../src/config/buildings';
 
 /** 一筆建物(座標仍是 TM2 公尺) */
@@ -190,3 +191,27 @@ export function inheritKind(own: BuildingKind, floors: number, from: number | un
 export const GOV_ROW_TYPE = '3';
 /** 房屋型態「獨戶」「雙併」:住宅，臨路也不開店、不掛招牌(0041 D) */
 export const GOV_NO_SHOP_TYPES: ReadonlySet<string> = new Set(['1', '2']);
+
+/**
+ * OSM 和市府圖層套疊需多次按點查詢數十萬個外環。每格保持來源先後順序，
+ * 最終仍以原本的閉外接框與點入多邊形判斷，讓重疊紀錄的用途繼承次序不變。
+ */
+export function indexBuildingRings<T extends { r: Pt[]; b: readonly [number, number, number, number] }>(rows: T[]) {
+  const cell = 50;
+  const grid = new Map<string, T[]>();
+  for (const row of rows) {
+    const [x0, z0, x1, z1] = row.b;
+    for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++) {
+      for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) {
+        const key = i + ',' + j;
+        let group = grid.get(key);
+        if (!group) grid.set(key, (group = []));
+        group.push(row);
+      }
+    }
+  }
+  return (p: Pt) => {
+    const group = grid.get(Math.floor(p[0] / cell) + ',' + Math.floor(p[1] / cell));
+    return group?.find(({ r, b }) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3] && pointInPolygon(p, r));
+  };
+}
