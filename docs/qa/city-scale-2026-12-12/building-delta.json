@@ -1,0 +1,499 @@
+{
+  "method": {
+    "unit": "合併同源分片。只計 g=1，量化外環扣除內院，面積單位 m²。負 ID 用 floor(-id/1024) 回溯並核對 children。",
+    "comparison": "原始與新版至少一版留存的來源聯集。better/worse 僅指兩版均存在時淨面積增加或減少。分類按 0.005 m² 精度，unchanged 不保證形狀相同。分布按非零樣本。",
+    "profiles": "裁切紀錄關聯 154 個 OSM 道路編號時可能包含未改街廓。nearSections 另要求任一版外環距對應有限新舊路段不超過街半寬加裁切餘量及 0.1 m 量化容差。逐段可重複，不可相加。",
+    "attribution": "比較實際版本而非單獨因果。相鄰道路、地標、水體、其他校正與裁切餘量亦可能改變留存。面積非地籍或樓地板面積。",
+    "csv": "來源表列全部面積異動、道路紀錄相關及原始 472 側來源。分片表另含來源總面積相同而分片變動者。逐側表不可直接加總。",
+    "baseline": "原始 472 側依來源 ID 去重。targeted 另限 R0002 與涉入 OSM 道路皆命中規則。"
+  },
+  "old": {
+    "builtAt": "2026-12-12T13:44:30.248Z",
+    "sha256": "446589e01246cbbfe826a01e2ef7de7ff26292ef2a026bd364fa5caf67e38698",
+    "auditSha256": "fdea564b391e7b592a6598e821bc75b0e5b70091323387729141c238ff2e5246",
+    "gameRows": 284062,
+    "govRows": 281674,
+    "splitChildren": 183,
+    "govSources": 281491,
+    "holes": 789,
+    "netM2": 27350501.395
+  },
+  "current": {
+    "builtAt": "2026-12-12T14:23:05.231Z",
+    "sha256": "4c4eff38ce8125a867b866ca49a395d0f89ea3efe48df0316fa9703aca91cb6e",
+    "auditSha256": "4518f82a8e6b5b74562bb303f16fd39698d5734bb52aec19535b0eae1c7369fc",
+    "gameRows": 284148,
+    "govRows": 281760,
+    "splitChildren": 182,
+    "govSources": 281578,
+    "holes": 790,
+    "netM2": 27369713.5
+  },
+  "profilesHash": "100c558c23b4d8dffd0476bbe421b6e9d8980ad73e12f5ffea6557710056ef55",
+  "baselineHash": "6fcb4786aa78231952ccf7f41bcaaf001552e8999d0f42f75a340963495f9439",
+  "baselineVersion": "6C-2",
+  "baselineProfilesHash": "e62351243f73f8ff3da4dd7551cc174ebce94424650d1872b433e8382114b079",
+  "baselineAreasHash": "8d356d4595b50ae915a4210abe841271c6ce2ee6254d522ea859b55beb014dca",
+  "excludedSections": 47,
+  "totalSections": 230,
+  "totalWays": 197,
+  "global": {
+    "n": 281578,
+    "unchanged": 280172,
+    "better": 1318,
+    "worse": 1,
+    "removed": 0,
+    "restored": 87,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 27350501.395,
+    "newM2": 27369713.5,
+    "deltaM2": 19212.105,
+    "gainM2": 19212.135,
+    "lossM2": 0.03,
+    "betterM2": 16449.125,
+    "worseM2": 0.03,
+    "restoredM2": 2763.01,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 281491,
+      "min": 2.4,
+      "p10": 16.635,
+      "p50": 61.295,
+      "p90": 170.59,
+      "max": 15268.505
+    },
+    "newDistribution": {
+      "n": 281578,
+      "min": 2.4,
+      "p10": 16.635,
+      "p50": 61.335,
+      "p90": 170.695,
+      "max": 15268.505
+    },
+    "gains": {
+      "n": 1405,
+      "min": 0.025,
+      "p10": 3.04,
+      "p50": 8.615,
+      "p90": 28.7,
+      "max": 264.11
+    },
+    "losses": {
+      "n": 1,
+      "min": 0.03,
+      "p10": 0.03,
+      "p50": 0.03,
+      "p90": 0.03,
+      "max": 0.03
+    }
+  },
+  "pieceIds": {
+    "n": 281762,
+    "unchanged": 280351,
+    "better": 1320,
+    "worse": 1,
+    "removed": 2,
+    "restored": 88,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 27350501.395,
+    "newM2": 27369713.5,
+    "deltaM2": 19212.105,
+    "gainM2": 19316.325,
+    "lossM2": 104.22,
+    "betterM2": 16546.21,
+    "worseM2": 0.03,
+    "restoredM2": 2770.115,
+    "removedM2": 104.19,
+    "oldDistribution": {
+      "n": 281674,
+      "min": 2.4,
+      "p10": 16.6,
+      "p50": 61.275,
+      "p90": 170.405,
+      "max": 15268.505
+    },
+    "newDistribution": {
+      "n": 281760,
+      "min": 2.4,
+      "p10": 16.6,
+      "p50": 61.3075,
+      "p90": 170.54,
+      "max": 15268.505
+    },
+    "gains": {
+      "n": 1408,
+      "min": 0.025,
+      "p10": 3.015,
+      "p50": 8.61,
+      "p90": 28.7,
+      "max": 264.11
+    },
+    "losses": {
+      "n": 3,
+      "min": 0.03,
+      "p10": 0.03,
+      "p50": 46.86,
+      "p90": 46.86,
+      "max": 57.33
+    }
+  },
+  "auditedWays": 154,
+  "auditedSections": 183,
+  "loggedWays": {
+    "n": 3745,
+    "unchanged": 2339,
+    "better": 1318,
+    "worse": 1,
+    "removed": 0,
+    "restored": 87,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 416921.05,
+    "newM2": 436133.155,
+    "deltaM2": 19212.105,
+    "gainM2": 19212.135,
+    "lossM2": 0.03,
+    "betterM2": 16449.125,
+    "worseM2": 0.03,
+    "restoredM2": 2763.01,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 3658,
+      "min": 3.78,
+      "p10": 30.52,
+      "p50": 70.0525,
+      "p90": 214.295,
+      "max": 3480.905
+    },
+    "newDistribution": {
+      "n": 3745,
+      "min": 3.315,
+      "p10": 30.29,
+      "p50": 73.115,
+      "p90": 216.85,
+      "max": 3530.86
+    },
+    "gains": {
+      "n": 1405,
+      "min": 0.025,
+      "p10": 3.04,
+      "p50": 8.615,
+      "p90": 28.7,
+      "max": 264.11
+    },
+    "losses": {
+      "n": 1,
+      "min": 0.03,
+      "p10": 0.03,
+      "p50": 0.03,
+      "p90": 0.03,
+      "max": 0.03
+    }
+  },
+  "nearSections": {
+    "n": 1413,
+    "unchanged": 7,
+    "better": 1318,
+    "worse": 1,
+    "removed": 0,
+    "restored": 87,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 136575.41,
+    "newM2": 155787.515,
+    "deltaM2": 19212.105,
+    "gainM2": 19212.135,
+    "lossM2": 0.03,
+    "betterM2": 16449.125,
+    "worseM2": 0.03,
+    "restoredM2": 2763.01,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 1326,
+      "min": 3.78,
+      "p10": 31.42,
+      "p50": 64.5,
+      "p90": 188.885,
+      "max": 3480.905
+    },
+    "newDistribution": {
+      "n": 1413,
+      "min": 3.315,
+      "p10": 32.075,
+      "p50": 70.775,
+      "p90": 202.88,
+      "max": 3530.86
+    },
+    "gains": {
+      "n": 1405,
+      "min": 0.025,
+      "p10": 3.04,
+      "p50": 8.615,
+      "p90": 28.7,
+      "max": 264.11
+    },
+    "losses": {
+      "n": 1,
+      "min": 0.03,
+      "p10": 0.03,
+      "p50": 0.03,
+      "p90": 0.03,
+      "max": 0.03
+    }
+  },
+  "loggedOutsideSections": {
+    "n": 2332,
+    "unchanged": 2332,
+    "better": 0,
+    "worse": 0,
+    "removed": 0,
+    "restored": 0,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 280345.64,
+    "newM2": 280345.64,
+    "deltaM2": 0,
+    "gainM2": 0,
+    "lossM2": 0,
+    "betterM2": 0,
+    "worseM2": 0,
+    "restoredM2": 0,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 2332,
+      "min": 5.65,
+      "p10": 28.72,
+      "p50": 74.35,
+      "p90": 232.325,
+      "max": 3357.15
+    },
+    "newDistribution": {
+      "n": 2332,
+      "min": 5.65,
+      "p10": 28.72,
+      "p50": 74.35,
+      "p90": 232.325,
+      "max": 3357.15
+    },
+    "gains": {
+      "n": 0
+    },
+    "losses": {
+      "n": 0
+    }
+  },
+  "outsideLoggedWays": {
+    "n": 277833,
+    "unchanged": 277833,
+    "better": 0,
+    "worse": 0,
+    "removed": 0,
+    "restored": 0,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 26933580.345,
+    "newM2": 26933580.345,
+    "deltaM2": 0,
+    "gainM2": 0,
+    "lossM2": 0,
+    "betterM2": 0,
+    "worseM2": 0,
+    "restoredM2": 0,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 277833,
+      "min": 2.4,
+      "p10": 16.56,
+      "p50": 61.16,
+      "p90": 169.925,
+      "max": 15268.505
+    },
+    "newDistribution": {
+      "n": 277833,
+      "min": 2.4,
+      "p10": 16.56,
+      "p50": 61.16,
+      "p90": 169.925,
+      "max": 15268.505
+    },
+    "gains": {
+      "n": 0
+    },
+    "losses": {
+      "n": 0
+    }
+  },
+  "originalSides": 472,
+  "originalSources": {
+    "n": 471,
+    "unchanged": 287,
+    "better": 184,
+    "worse": 0,
+    "removed": 0,
+    "restored": 0,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 82066.69,
+    "newM2": 86397.675,
+    "deltaM2": 4330.985,
+    "gainM2": 4330.985,
+    "lossM2": 0,
+    "betterM2": 4330.985,
+    "worseM2": 0,
+    "restoredM2": 0,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 471,
+      "min": 3.78,
+      "p10": 32.965,
+      "p50": 82.1,
+      "p90": 458.61,
+      "max": 3480.905
+    },
+    "newDistribution": {
+      "n": 471,
+      "min": 6.445,
+      "p10": 40.135,
+      "p50": 85.435,
+      "p90": 462.33,
+      "max": 3530.86
+    },
+    "gains": {
+      "n": 184,
+      "min": 0.73,
+      "p10": 6.71,
+      "p50": 14.82,
+      "p90": 46.76,
+      "max": 264.11
+    },
+    "losses": {
+      "n": 0
+    }
+  },
+  "targetedSides": 185,
+  "targetedSources": {
+    "n": 184,
+    "unchanged": 0,
+    "better": 184,
+    "worse": 0,
+    "removed": 0,
+    "restored": 0,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 33128.73,
+    "newM2": 37459.715,
+    "deltaM2": 4330.985,
+    "gainM2": 4330.985,
+    "lossM2": 0,
+    "betterM2": 4330.985,
+    "worseM2": 0,
+    "restoredM2": 0,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 184,
+      "min": 3.78,
+      "p10": 32.04,
+      "p50": 79.355,
+      "p90": 389.78,
+      "max": 3480.905
+    },
+    "newDistribution": {
+      "n": 184,
+      "min": 7.035,
+      "p10": 47.78,
+      "p50": 92.9975,
+      "p90": 412.855,
+      "max": 3530.86
+    },
+    "gains": {
+      "n": 184,
+      "min": 0.73,
+      "p10": 6.71,
+      "p50": 14.82,
+      "p90": 46.76,
+      "max": 264.11
+    },
+    "losses": {
+      "n": 0
+    }
+  },
+  "untargetedOriginal": {
+    "n": 287,
+    "unchanged": 287,
+    "better": 0,
+    "worse": 0,
+    "removed": 0,
+    "restored": 0,
+    "absentBoth": 0,
+    "nonzeroAtMost001": 0,
+    "smallGain": 0,
+    "smallLoss": 0,
+    "oldM2": 48937.96,
+    "newM2": 48937.96,
+    "deltaM2": 0,
+    "gainM2": 0,
+    "lossM2": 0,
+    "betterM2": 0,
+    "worseM2": 0,
+    "restoredM2": 0,
+    "removedM2": 0,
+    "oldDistribution": {
+      "n": 287,
+      "min": 6.445,
+      "p10": 35.445,
+      "p50": 82.835,
+      "p90": 458.61,
+      "max": 1232.38
+    },
+    "newDistribution": {
+      "n": 287,
+      "min": 6.445,
+      "p10": 35.445,
+      "p50": 82.835,
+      "p90": 458.61,
+      "max": 1232.38
+    },
+    "gains": {
+      "n": 0
+    },
+    "losses": {
+      "n": 0
+    }
+  },
+  "sharedProfileSources": 16,
+  "priorReasonsOfRestored": {
+    "small-remainder": 81,
+    "centreline": 5,
+    "degenerate": 1
+  },
+  "checks": {
+    "verifiedLineage": true,
+    "verifiedProfileGeometry": true,
+    "verifiedBaselineAreas": 472,
+    "sourceDetails": 4012,
+    "pieceDetails": 4029,
+    "profilesWithNoNearby": [
+      "1050828247@-5949/-2069",
+      "444913348@11014/-37033",
+      "41444888@11813/-8559"
+    ]
+  }
+}

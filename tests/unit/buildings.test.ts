@@ -314,10 +314,11 @@ describe('範圍 A 實際資料', () => {
     });
     let shared = 0;
     for (const list of users.values()) {
-      if (new Set(list.map((u) => u.b)).size < 2) continue;
+      if (!list.some((u) => u.b !== list[0].b)) continue;
       for (const u of list) {
         shared++;
-        expect(bs[u.b].c ?? []).toContain(u.i);
+        // 全圖逐點驗證，以原生索引測試省下每個頂點建立斷言物件的成本。
+        if (!bs[u.b].c?.includes(u.i)) throw new Error(`共用角點未標記：建物 ${bs[u.b].id} 頂點 ${u.i}`);
       }
     }
     expect(shared).toBeGreaterThan(10000);

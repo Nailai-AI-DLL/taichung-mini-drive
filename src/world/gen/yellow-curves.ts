@@ -53,5 +53,42 @@ export function yellowAxis(line: Pt[], marks: Marks): Pt[] {
     last = s;
   }
   out.push(line.at(-1)!);
+  // 密集連彎的轉角會疊加。只有兩側都另有車道虛線時才允許加長平滑區，
+  // 同時保留至少 2.5 m 到相鄰虛線的距離，不在兩幅分隔的中央補面上放寬。
+  const lanes = marks.filter(m => !m.c && m.d).map(m => m.o / 100);
+  const room = Math.min(0.8, ...lanes.map(Math.abs).map(w => w - 2.5));
+  if (turns.length < 3 || room <= 0.18 || !lanes.some(o => o < 0) || !lanes.some(o => o > 0) || gentle(out)) return out;
+  for (const radius of [5, 6, 7.5, 9.5]) {
+    const r = Math.min(radius, total / 2);
+    const count = Math.ceil(total / 0.8);
+    const curve: Pt[] = [line[0]];
+    for (let i = 1; i < count; i++) {
+      const s = total * i / count;
+      let x = 0, z = 0;
+      for (const { at, dx, dz } of turns) {
+        if (Math.abs(s - at) >= r) continue;
+        // 對端點奇延拓，整合轉向時不截短靠近路口的平滑區，也不移動端點。
+        const weight = (t: number) => Math.max(0, r - Math.abs(t - at)) ** 2;
+        const k = (weight(s) - weight(-s) - weight(2 * total - s)) / (4 * r);
+        x += dx * k;
+        z += dz * k;
+      }
+      if (Math.hypot(x, z) > room) return out;
+      const [px, pz] = pointAt(line, cum, s).p;
+      curve.push([px + x, pz + z]);
+    }
+    curve.push(line.at(-1)!);
+    if (gentle(curve)) return curve;
+  }
   return out;
+}
+
+// 以每個頂點前後的單位切線估計曲率，目標最小轉彎半徑 26 m。
+function gentle(line: Pt[]) {
+  for (let i = 1; i + 1 < line.length; i++) {
+    const [x, z] = line[i], [ax, az] = line[i - 1], [bx, bz] = line[i + 1];
+    const a = Math.hypot(x - ax, z - az), b = Math.hypot(bx - x, bz - z);
+    if (!a || !b || 52 * Math.hypot((x - ax) / a - (bx - x) / b, (z - az) / a - (bz - z) / b) > a + b) return false;
+  }
+  return true;
 }

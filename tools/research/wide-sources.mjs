@@ -145,7 +145,8 @@ for (const c of w.chunks.values()) {
     c.rect.maxZ > q.z-100 && c.rect.minZ < q.z+100);
   if (!near.length) continue;
   const run = (roads, street) => buildChunk({
-    ...c, roads, areas: [], waterways: [], buildings: [], landmarks: [], street,
+    // 只保留道路兩側鋪面與路緣，不把街廓內的開放空間併入向量區間。
+    ...c, roads, openSpaces: [], areas: [], waterways: [], buildings: [], landmarks: [], street,
     furniture: { trees: [], treeKinds: [], signals: [], busStops: [], signs: [], scooters: [], lights: [] },
   }, false, w.elevation, [], w.json.meta.bounds);
   const base = { junctions: [], strips: [], crosswalks: [], medians: [] };

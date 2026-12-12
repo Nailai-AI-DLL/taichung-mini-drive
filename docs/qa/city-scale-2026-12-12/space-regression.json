@@ -1,0 +1,514 @@
+{
+  "method": {
+    "key": "R0002 id + direction，固定原始 472 側。未入選、換棟、參照改變均不計入配對改善。",
+    "masked": "同源，|faceDiff| > 2 m 且 |gapDiff| < 1 m。faceWithin2 僅指建物差回到 2 m 內。",
+    "delta": "新減舊，AbsDelta 為絕對誤差新減舊，正值變差。±0.01 m 內列 stable，僅為報表容差。",
+    "motion": "gapDelta = faceDelta - edgeDelta。jointOffset 同向部分抵銷，oppositeOffset 反向疊加。只描述幾何。",
+    "drivers": "changeDriver 比較前後建物與街緣位移絕對值，residualDriver 比較新圖兩者的殘餘誤差絕對值。差距 ≤0.01 m 為 tie。",
+    "narrow": "名義 < 8 m。原始、現況母體各列，同源配對另列。雙側同源才計樓距，街寬占比變化為百分點。",
+    "precision": "spacing.csv 四位小數重算。P90 取 floor((n-1)×0.9)。退樣無 profiles.jsonl 狀態時為 unreported。"
+  },
+  "fixed": {
+    "segments": 463,
+    "n": 472,
+    "status": {
+      "retained": 472
+    },
+    "exitReason": {},
+    "transitions": {
+      "same->same": 472
+    },
+    "threshold": {
+      "stillMasked": 287,
+      "faceWithin2": 185
+    },
+    "motion": {
+      "stable": 287,
+      "jointOffset": 185
+    },
+    "changeDriver": {
+      "tie": 300,
+      "edge": 57,
+      "face": 115
+    },
+    "residualDriver": {
+      "edge": 119,
+      "face": 344,
+      "tie": 9
+    },
+    "face": {
+      "stable": 287,
+      "improved": 185
+    },
+    "edge": {
+      "stable": 287,
+      "improved": 185
+    },
+    "gap": {
+      "stable": 304,
+      "worse": 73,
+      "improved": 95
+    },
+    "pairedBefore": {
+      "n": 472,
+      "categories": {
+        "same": 472
+      },
+      "matched": 472,
+      "masked": 472,
+      "gapOver2": 0,
+      "overlapHalf": 0,
+      "continuous": 331,
+      "absFace": {
+        "n": 472,
+        "p50": 2.4849,
+        "p90": 3.9789
+      },
+      "absEdge": {
+        "n": 472,
+        "p50": 2.25,
+        "p90": 3.75
+      },
+      "absGap": {
+        "n": 472,
+        "p50": 0.2845,
+        "p90": 0.5964
+      }
+    },
+    "pairedAfter": {
+      "n": 472,
+      "categories": {
+        "same": 472
+      },
+      "matched": 472,
+      "masked": 287,
+      "gapOver2": 0,
+      "overlapHalf": 0,
+      "continuous": 343,
+      "absFace": {
+        "n": 472,
+        "p50": 2.1299,
+        "p90": 3.5966
+      },
+      "absEdge": {
+        "n": 472,
+        "p50": 2,
+        "p90": 3.5
+      },
+      "absGap": {
+        "n": 472,
+        "p50": 0.272,
+        "p90": 0.5736
+      }
+    },
+    "newOverlaps": 0,
+    "resolvedOverlaps": 0,
+    "newGapOver2": 0,
+    "resolvedGapOver2": 0,
+    "narrow": {
+      "n": 135,
+      "status": {
+        "retained": 135
+      },
+      "exitReason": {},
+      "transitions": {
+        "same->same": 135
+      },
+      "threshold": {
+        "stillMasked": 90,
+        "faceWithin2": 45
+      },
+      "motion": {
+        "stable": 90,
+        "jointOffset": 45
+      },
+      "changeDriver": {
+        "tie": 93,
+        "edge": 23,
+        "face": 19
+      },
+      "residualDriver": {
+        "edge": 39,
+        "face": 94,
+        "tie": 2
+      },
+      "face": {
+        "stable": 90,
+        "improved": 45
+      },
+      "edge": {
+        "stable": 90,
+        "improved": 45
+      },
+      "gap": {
+        "stable": 93,
+        "worse": 19,
+        "improved": 23
+      },
+      "pairedBefore": {
+        "n": 135,
+        "categories": {
+          "same": 135
+        },
+        "matched": 135,
+        "masked": 135,
+        "gapOver2": 0,
+        "overlapHalf": 0,
+        "continuous": 84,
+        "absFace": {
+          "n": 135,
+          "p50": 2.4196,
+          "p90": 4.3411
+        },
+        "absEdge": {
+          "n": 135,
+          "p50": 2.25,
+          "p90": 4
+        },
+        "absGap": {
+          "n": 135,
+          "p50": 0.2807,
+          "p90": 0.6086
+        }
+      },
+      "pairedAfter": {
+        "n": 135,
+        "categories": {
+          "same": 135
+        },
+        "matched": 135,
+        "masked": 90,
+        "gapOver2": 0,
+        "overlapHalf": 0,
+        "continuous": 90,
+        "absFace": {
+          "n": 135,
+          "p50": 2.1235,
+          "p90": 3.1998
+        },
+        "absEdge": {
+          "n": 135,
+          "p50": 2,
+          "p90": 3.5
+        },
+        "absGap": {
+          "n": 135,
+          "p50": 0.2771,
+          "p90": 0.578
+        }
+      },
+      "newOverlaps": 0,
+      "resolvedOverlaps": 0,
+      "newGapOver2": 0,
+      "resolvedGapOver2": 0
+    }
+  },
+  "currentMasked": 287,
+  "newlyMasked": [],
+  "narrow": {
+    "n": 7408,
+    "status": {
+      "retained": 6184,
+      "unmatched": 1218,
+      "newMatch": 6
+    },
+    "exitReason": {},
+    "transitions": {
+      "same->same": 6184,
+      "neither->neither": 797,
+      "different->different": 348,
+      "referenceOnly->referenceOnly": 34,
+      "different->same": 6,
+      "gameOnly->gameOnly": 35,
+      "axis->axis": 4
+    },
+    "threshold": {
+      "faceWithin2": 6070,
+      "unpaired": 1224,
+      "stillMasked": 90,
+      "largeFaceGapAtLeast1": 24
+    },
+    "motion": {
+      "stable": 6111,
+      "edgeOnly": 25,
+      "jointOffset": 47,
+      "faceOnly": 1
+    },
+    "changeDriver": {
+      "tie": 6114,
+      "edge": 49,
+      "face": 21
+    },
+    "residualDriver": {
+      "face": 1943,
+      "edge": 4004,
+      "tie": 237
+    },
+    "face": {
+      "stable": 6137,
+      "improved": 47
+    },
+    "edge": {
+      "stable": 6112,
+      "improved": 72
+    },
+    "gap": {
+      "stable": 6114,
+      "improved": 50,
+      "worse": 20
+    },
+    "pairedBefore": {
+      "n": 6184,
+      "categories": {
+        "same": 6184
+      },
+      "matched": 6184,
+      "masked": 135,
+      "gapOver2": 422,
+      "overlapHalf": 0,
+      "continuous": 3767,
+      "absFace": {
+        "n": 6184,
+        "p50": 0.0328,
+        "p90": 1.0663
+      },
+      "absEdge": {
+        "n": 6184,
+        "p50": 0.5,
+        "p90": 2
+      },
+      "absGap": {
+        "n": 6184,
+        "p50": 0.5031,
+        "p90": 1.5428
+      }
+    },
+    "pairedAfter": {
+      "n": 6184,
+      "categories": {
+        "same": 6184
+      },
+      "matched": 6184,
+      "masked": 90,
+      "gapOver2": 404,
+      "overlapHalf": 0,
+      "continuous": 3776,
+      "absFace": {
+        "n": 6184,
+        "p50": 0.0326,
+        "p90": 1.0133
+      },
+      "absEdge": {
+        "n": 6184,
+        "p50": 0.5,
+        "p90": 1.75
+      },
+      "absGap": {
+        "n": 6184,
+        "p50": 0.5024,
+        "p90": 1.5361
+      }
+    },
+    "newOverlaps": 0,
+    "resolvedOverlaps": 0,
+    "newGapOver2": 0,
+    "resolvedGapOver2": 18,
+    "changedRows": 85,
+    "before": {
+      "n": 7408,
+      "categories": {
+        "same": 6184,
+        "neither": 797,
+        "different": 354,
+        "referenceOnly": 34,
+        "gameOnly": 35,
+        "axis": 4
+      },
+      "matched": 6184,
+      "masked": 135,
+      "gapOver2": 422,
+      "overlapHalf": 0,
+      "continuous": 3767,
+      "absFace": {
+        "n": 6184,
+        "p50": 0.0328,
+        "p90": 1.0663
+      },
+      "absEdge": {
+        "n": 6184,
+        "p50": 0.5,
+        "p90": 2
+      },
+      "absGap": {
+        "n": 6184,
+        "p50": 0.5031,
+        "p90": 1.5428
+      }
+    },
+    "after": {
+      "n": 7408,
+      "categories": {
+        "same": 6190,
+        "neither": 797,
+        "different": 348,
+        "referenceOnly": 34,
+        "gameOnly": 35,
+        "axis": 4
+      },
+      "matched": 6190,
+      "masked": 90,
+      "gapOver2": 404,
+      "overlapHalf": 0,
+      "continuous": 3778,
+      "absFace": {
+        "n": 6190,
+        "p50": 0.0327,
+        "p90": 1.0133
+      },
+      "absEdge": {
+        "n": 6190,
+        "p50": 0.5,
+        "p90": 1.75
+      },
+      "absGap": {
+        "n": 6190,
+        "p50": 0.5023,
+        "p90": 1.5361
+      }
+    },
+    "streets": {
+      "before": {
+        "n": 2713,
+        "refWidth": {
+          "n": 2713,
+          "p50": 7.5481,
+          "p90": 21.0113
+        },
+        "gameWidth": {
+          "n": 2713,
+          "p50": 8.2001,
+          "p90": 21.4393
+        },
+        "widthDiff": {
+          "n": 2713,
+          "p50": 0.3854,
+          "p90": 1.542
+        },
+        "absWidthDiff": {
+          "n": 2713,
+          "p50": 0.3909,
+          "p90": 1.5441
+        },
+        "pctPointDiff": {
+          "n": 2713,
+          "p50": -4.9443,
+          "p90": 4.8224
+        },
+        "absPctPointDiff": {
+          "n": 2713,
+          "p50": 6.751,
+          "p90": 22.1016
+        }
+      },
+      "after": {
+        "n": 2719,
+        "refWidth": {
+          "n": 2719,
+          "p50": 7.5378,
+          "p90": 21.0113
+        },
+        "gameWidth": {
+          "n": 2719,
+          "p50": 8.1488,
+          "p90": 21.4393
+        },
+        "widthDiff": {
+          "n": 2719,
+          "p50": 0.3821,
+          "p90": 1.4693
+        },
+        "absWidthDiff": {
+          "n": 2719,
+          "p50": 0.39,
+          "p90": 1.4699
+        },
+        "pctPointDiff": {
+          "n": 2719,
+          "p50": -4.949,
+          "p90": 4.7191
+        },
+        "absPctPointDiff": {
+          "n": 2719,
+          "p50": 6.7391,
+          "p90": 21.6103
+        }
+      },
+      "pairedBefore": {
+        "n": 2713,
+        "refWidth": {
+          "n": 2713,
+          "p50": 7.5481,
+          "p90": 21.0113
+        },
+        "gameWidth": {
+          "n": 2713,
+          "p50": 8.2001,
+          "p90": 21.4393
+        },
+        "widthDiff": {
+          "n": 2713,
+          "p50": 0.3854,
+          "p90": 1.542
+        },
+        "absWidthDiff": {
+          "n": 2713,
+          "p50": 0.3909,
+          "p90": 1.5441
+        },
+        "pctPointDiff": {
+          "n": 2713,
+          "p50": -4.9443,
+          "p90": 4.8224
+        },
+        "absPctPointDiff": {
+          "n": 2713,
+          "p50": 6.751,
+          "p90": 22.1016
+        }
+      },
+      "pairedAfter": {
+        "n": 2713,
+        "refWidth": {
+          "n": 2713,
+          "p50": 7.5481,
+          "p90": 21.0113
+        },
+        "gameWidth": {
+          "n": 2713,
+          "p50": 8.1514,
+          "p90": 21.4393
+        },
+        "widthDiff": {
+          "n": 2713,
+          "p50": 0.3799,
+          "p90": 1.4693
+        },
+        "absWidthDiff": {
+          "n": 2713,
+          "p50": 0.3884,
+          "p90": 1.4699
+        },
+        "pctPointDiff": {
+          "n": 2713,
+          "p50": -4.9299,
+          "p90": 4.7191
+        },
+        "absPctPointDiff": {
+          "n": 2713,
+          "p50": 6.7197,
+          "p90": 21.606
+        }
+      }
+    }
+  }
+}

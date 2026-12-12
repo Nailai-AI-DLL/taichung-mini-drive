@@ -213,7 +213,12 @@ function drive(scene, start, steps) {
 await R.init();
 const results = [],
   rows = [];
-for (const site of sites) {
+// 固定路徑維持與 6C-2 逐筆可比。另查兩個引道端，進入側從 9.6 m 寬的中清地下道起步。
+const contactSites = [
+  { id: 't74-exit', type: 'grade', road: 667428330, x: -522.5, z: -3682.3, extra: [-5.2, 5.2] },
+  { id: 't74-entry', type: 'grade', road: 667428331, approach: 103304801, x: -529.9, z: -3698.0, offsets: [-3.2, 0, 3.2] },
+];
+for (const site of process.argv.includes('--contacts') ? contactSites : sites) {
   const { id, type, road, x, z } = site;
   const hit = roads.near(x, z, 16).find((t) => t.way.osmId === road);
   assert(hit && (!site.reverse || !hit.way.oneway), 'Missing route ' + id);
@@ -259,6 +264,7 @@ for (const site of sites) {
     x0,
     z0,
     roadWidth: way.width,
+    ...(site.approach && { approach: site.approach }),
     lanes,
     relativeY: hit.y,
     ...(type === 'mrt' && {
@@ -281,7 +287,7 @@ for (const site of sites) {
       for (const { offset, kind } of lines) {
         const sx = x0 - dx * back - dz * offset,
           sz = z0 - dz * back + dx * offset;
-        const y = surface(meshes, road, sx, sz);
+        const y = surface(meshes, site.approach ?? road, sx, sz);
         const run = drive(scene, { x: sx, z: sz, y, heading, dx, dz, x0, z0 }, steps);
         const { removedTriangles, removedBoxes } = scene;
         report.runs.push({ kind, control, removedTriangles, removedBoxes, offset, ...run });

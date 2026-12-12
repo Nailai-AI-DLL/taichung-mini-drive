@@ -1,5 +1,5 @@
 // 白線先在整條街上分好虛線，再銜接共端點的內彎，最後才依分格取捨或裁切。
-import { DASH_OFF, DASH_ON, EDGE_W, ZONE_MAX } from '../../config/street';
+import { DASH_OFF, DASH_ON, EDGE_W, STOP_W, ZONE_MAX } from '../../config/street';
 import type { WorldStreet } from '../../map/types';
 import type { Pt } from './geom';
 import { dashes, offsetLine } from './polyline';
@@ -44,7 +44,10 @@ function paintedEnd(e: End, m: Mark) {
 
 export function whiteSeams(strips: readonly Strip[]) {
   const ends = new Map<string, End[]>();
+  const stops: ReturnType<typeof segment>[] = [];
   for (const s of strips) {
+    if (s.line.length === 2 && s.m.some((m) => !m.c && !m.o && !m.d && m.w === STOP_W * 100))
+      stops.push(segment(s.line, true));
     if (s.line.length < 2 || !s.m.some(white)) continue;
     for (const head of [true, false]) {
       const k = key(head ? s.line[0] : s.line.at(-1)!);
@@ -106,6 +109,20 @@ export function whiteSeams(strips: readonly Strip[]) {
         }
       }
     }
+    // 十公分量化後，彎道分隔線末端可能略穿過垂直停止線的中心。
+    // 只收回末段，讓兩道漆仍有 5 cm 搭接，保留虛線週期、停止線及路口內部。
+    if (!m.d && m.w < EDGE_W * 100 && stops.length)
+      for (const head of [true, false]) {
+        const a = segment(out[0], head);
+        let trim = 0;
+        for (const b of stops) {
+          if (Math.abs(a.p[0] - b.p[0]) > b.len + 0.1 || Math.abs(a.p[1] - b.p[1]) > b.len + 0.1) continue;
+          const hit = intersect(a, b);
+          if (!hit || hit.sin < 0.95 || hit.f > 0.1 || Math.min(hit.g, b.len - hit.g) < 0.2) continue;
+          trim = Math.max(trim, hit.f + (STOP_W / 2 - 0.05) / hit.sin);
+        }
+        if (trim > 0 && a.len - trim >= 0.5) replace(0, head, at(a.p, a.v, trim));
+      }
     return out;
   };
 }

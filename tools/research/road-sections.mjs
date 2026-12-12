@@ -73,7 +73,8 @@ drawReference();
 for (const c of w.chunks.values()) {
   if (!c.roads.length && !c.street.junctions.length && !c.street.medians.length) continue;
   const m = buildChunk({
-    ...c, areas:[], waterways:[], buildings:[], landmarks:[],
+    // 廣場、停車通道、公園步道屬街廓內地表，不計入道路斷面。
+    ...c, openSpaces:[], areas:[], waterways:[], buildings:[], landmarks:[],
     street:{...c.street, strips:[], crosswalks:[]},
     furniture:{...c.furniture, signals:[], busStops:[], signs:[], scooters:[], trees:[]},
   }, false, w.elevation, [], bounds);

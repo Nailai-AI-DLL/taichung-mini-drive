@@ -522,18 +522,22 @@ describe('範圍 A 實際資料', () => {
     expect(bad).toEqual([]);
   });
 
-  it('每格的碰撞形狀數 = 該格傢俱數;全區加總 = world.json 的傢俱總數(分格不重複、不遺失)', () => {
-    let total = 0;
+  it('逐格計算每件傢俱與捷運門架的兩隻柱腳，全區來源數不重複、不遺失', () => {
+    let total = 0, portals = 0;
     for (const c of world.chunks.values()) {
       const fc = furnitureCollision(c);
       const shelters = c.furniture.busStops.filter((b) => b.shelter).length;
       expect(fc.posts.length).toBe(c.furniture.trees.length + c.furniture.lights.length + c.furniture.signals.length + c.furniture.busStops.length - shelters);
-      expect(fc.boxes.length).toBe(c.furniture.scooters.length + shelters + (c.furniture.viaduct?.piers.length ?? 0));
+      const piers = c.furniture.viaduct?.piers ?? [];
+      const frames = piers.filter(p => p.portalHalf !== undefined).length;
+      portals += frames;
+      expect(fc.boxes.length).toBe(c.furniture.scooters.length + shelters + piers.length + frames);
       expect(c.furniture.treeKinds.length).toBe(c.furniture.trees.length);
       total += fc.posts.length + fc.boxes.length;
     }
-    // 高架捷運的墩柱也是長方體碰撞(decisions/0030)
-    expect(total).toBe(fu.trees.length / 3 + fu.lights.length / 3 + fu.signals.length / 4 + fu.scooters.length / 5 + fu.busStops.length / 4 + (world.json.viaduct?.piers.length ?? 0) / 3);
+    // 普通墩各有一個碰撞盒。每座門架的第二隻柱腳再增加一個。
+    expect(portals).toBe(4);
+    expect(total - portals).toBe(fu.trees.length / 3 + fu.lights.length / 3 + fu.signals.length / 4 + fu.scooters.length / 5 + fu.busStops.length / 4 + (world.json.viaduct?.piers.length ?? 0) / 3);
   });
 
   it('傢俱網格:代碼只有 PLAIN_CODE(不畫窗)與 GLOW_CODE(招牌板、號誌燈夜裡發光,0042);不進三角網格碰撞體(碰撞改用圓柱)', () => {

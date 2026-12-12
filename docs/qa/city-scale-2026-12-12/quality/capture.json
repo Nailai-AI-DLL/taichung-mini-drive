@@ -1,0 +1,245 @@
+{
+  "results": [
+    {
+      "name": "portal",
+      "view": {
+        "x": 3635,
+        "y": 40.525,
+        "z": -536,
+        "lx": 3680.616873469622,
+        "lz": -530.0754025574321,
+        "ly": 42.10268466228172
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 55,
+      "triangles": 3611745,
+      "calls": 145,
+      "quality": "balanced",
+      "vehicles": 30,
+      "textures": 29,
+      "geometries": 160
+    },
+    {
+      "name": "portal",
+      "view": {
+        "x": 3635,
+        "y": 40.525,
+        "z": -536,
+        "lx": 3680.616873469622,
+        "lz": -530.0754025574321,
+        "ly": 42.10268466228172
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 55,
+      "triangles": 3685514,
+      "calls": 132,
+      "quality": "low",
+      "vehicles": 30,
+      "textures": 29,
+      "geometries": 160
+    },
+    {
+      "name": "portal",
+      "view": {
+        "x": 3635,
+        "y": 40.525,
+        "z": -536,
+        "lx": 3680.616873469622,
+        "lz": -530.0754025574321,
+        "ly": 42.10268466228172
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 55,
+      "triangles": 3685532,
+      "calls": 150,
+      "quality": "high",
+      "vehicles": 30,
+      "textures": 35,
+      "geometries": 160
+    },
+    {
+      "name": "portal",
+      "view": {
+        "x": 3635,
+        "y": 40.525,
+        "z": -536,
+        "lx": 3680.616873469622,
+        "lz": -530.0754025574321,
+        "ly": 42.10268466228172
+      },
+      "night": false,
+      "tiles": 14,
+      "chunks": 55,
+      "triangles": 3685527,
+      "calls": 145,
+      "quality": "balanced",
+      "vehicles": 30,
+      "textures": 35,
+      "geometries": 160
+    },
+    {
+      "name": "shops-night",
+      "view": {
+        "x": -1841.5,
+        "y": 4.139266875000001,
+        "z": 299.38,
+        "lx": -1827.0051172059805,
+        "lz": 308.2624756001711,
+        "ly": 6.414836864953435
+      },
+      "night": true,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 2460794,
+      "calls": 157,
+      "quality": "balanced",
+      "vehicles": 30,
+      "textures": 43,
+      "geometries": 168
+    },
+    {
+      "name": "shops-night",
+      "view": {
+        "x": -1841.5,
+        "y": 4.139266875000001,
+        "z": 299.38,
+        "lx": -1827.0051172059805,
+        "lz": 308.2624756001711,
+        "ly": 6.414836864953435
+      },
+      "night": true,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 2460781,
+      "calls": 144,
+      "quality": "low",
+      "vehicles": 30,
+      "textures": 43,
+      "geometries": 168
+    },
+    {
+      "name": "shops-night",
+      "view": {
+        "x": -1841.5,
+        "y": 4.139266875000001,
+        "z": 299.38,
+        "lx": -1827.0051172059805,
+        "lz": 308.2624756001711,
+        "ly": 6.414836864953435
+      },
+      "night": true,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 2460799,
+      "calls": 162,
+      "quality": "high",
+      "vehicles": 30,
+      "textures": 43,
+      "geometries": 168
+    },
+    {
+      "name": "shops-night",
+      "view": {
+        "x": -1841.5,
+        "y": 4.139266875000001,
+        "z": 299.38,
+        "lx": -1827.0051172059805,
+        "lz": 308.2624756001711,
+        "ly": 6.414836864953435
+      },
+      "night": true,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 2460794,
+      "calls": 157,
+      "quality": "balanced",
+      "vehicles": 30,
+      "textures": 43,
+      "geometries": 168
+    },
+    {
+      "name": "grain",
+      "view": {
+        "x": -1838,
+        "y": 3.264999999999999,
+        "z": 300,
+        "lx": -1834.8533980447507,
+        "lz": 303.88572980728486,
+        "ly": 1.7997422165915118
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 4686505,
+      "calls": 166,
+      "quality": "balanced",
+      "vehicles": 30,
+      "textures": 45,
+      "geometries": 179
+    },
+    {
+      "name": "grain",
+      "view": {
+        "x": -1838,
+        "y": 3.264999999999999,
+        "z": 300,
+        "lx": -1834.8533980447507,
+        "lz": 303.88572980728486,
+        "ly": 1.7997422165915118
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 4686492,
+      "calls": 153,
+      "quality": "low",
+      "vehicles": 30,
+      "textures": 45,
+      "geometries": 179
+    },
+    {
+      "name": "grain",
+      "view": {
+        "x": -1838,
+        "y": 3.264999999999999,
+        "z": 300,
+        "lx": -1834.8533980447507,
+        "lz": 303.88572980728486,
+        "ly": 1.7997422165915118
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 4686510,
+      "calls": 171,
+      "quality": "high",
+      "vehicles": 30,
+      "textures": 45,
+      "geometries": 179
+    },
+    {
+      "name": "grain",
+      "view": {
+        "x": -1838,
+        "y": 3.264999999999999,
+        "z": 300,
+        "lx": -1834.8533980447507,
+        "lz": 303.88572980728486,
+        "ly": 1.7997422165915118
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 43,
+      "triangles": 4686505,
+      "calls": 166,
+      "quality": "balanced",
+      "vehicles": 30,
+      "textures": 45,
+      "geometries": 179
+    }
+  ],
+  "errors": []
+}

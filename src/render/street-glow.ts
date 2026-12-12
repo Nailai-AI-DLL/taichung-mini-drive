@@ -1,7 +1,8 @@
-// 夜間路燈與店面只照在柏油、道路標線、人行道和路緣。局部單通道照度圖跨越道路分塊，
+// 夜間路燈與店面照在柏油、標線、鋪面和路緣。局部單通道照度圖跨越道路分塊，
 // 由既有材質依世界 XZ 取樣，不另畫光圈平面，不增加幾何、碰撞、陰影或逐燈的光源。
 import * as THREE from 'three';
 import { LIGHT_LENS_OFFSET } from '../config/furniture';
+import { GROUND_CLASS, PAVING_DETAIL, PAVING_UNIFORMS, pavementGrain } from './paving-detail';
 import { PALETTE } from '../config/palette';
 import type { ShopFront } from '../world/gen/frontage';
 import { shopBrightness } from '../world/gen/night-shops';
@@ -69,20 +70,20 @@ export class StreetGlow {
       this.update(e[12], e[14]);
     };
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uGrain = { value: pavementGrain() };
       shader.uniforms.uStreetNight = this.night;
       shader.uniforms.uPavement = { value: pavement };
-      shader.uniforms.uWalkColor = { value: new THREE.Color(PALETTE.sidewalk) };
       shader.uniforms.uCurbColor = { value: new THREE.Color(PALETTE.curb) };
       shader.uniforms.uStreetMask = this.mask;
       shader.uniforms.uStreetCenter = this.center;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vStreetXZ;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+        .replace('#include <common>', '#include <common>\nvarying float vPaving;\nvarying vec2 vStreetXZ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n' + GROUND_CLASS);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vStreetXZ;
+          ${PAVING_UNIFORMS}
           uniform bool uStreetNight, uPavement;
-          uniform vec3 uWalkColor, uCurbColor;
+          uniform vec3 uCurbColor;
           uniform sampler2D uStreetMask;
           uniform vec2 uStreetCenter;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -91,7 +92,7 @@ export class StreetGlow {
             float d2 = dot(delta, delta);
             // 半徑 210 m 以外完全淡出。跨越 64 m 格線前仍留足邊界。
             // 同批次中的河川、湖泊與綠地不接收照度。色票和頂點皆已轉為線性 RGB。
-            bool receive = !uPavement || distance(diffuseColor.rgb, uWalkColor) < 0.001
+            bool receive = !uPavement || vPaving > 0.5
                            || distance(diffuseColor.rgb, uCurbColor) < 0.001;
             if (receive && d2 < 44100.0) {
               vec2 uv = (vStreetXZ - uStreetCenter) / ${SIZE}.0 + 0.5;
@@ -99,9 +100,10 @@ export class StreetGlow {
               // 保留柏油和白線的反射率差異。光暈同樣受色調映射與遠霧影響。
               totalEmissiveRadiance += weight * vec3(1.0, 0.72, 0.38) * (0.055 + diffuseColor.rgb * (uPavement ? 0.36 : 0.61));
             }
-          }`);
+          }
+          ${PAVING_DETAIL}`);
     };
-    mat.customProgramCacheKey = () => 'street-glow-v2';
+    mat.customProgramCacheKey = () => 'street-glow-v3';
   }
 
   /** 每個真正的臨街騎樓都有與材質共享的店格。店面和道路照明分兩階段載入。 */

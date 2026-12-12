@@ -1,0 +1,433 @@
+{
+  "builtAt": "2026-12-12T14:23:05.231Z",
+  "dt": 0.01667,
+  "method": {
+    "passed": "車身通過原測點 5 m 以上且全程無車身碰撞衝量。輪胎落地不算碰撞。",
+    "ls": "固定 6C-2 的 ls 右移半車寬加 0.05 m。edge 為原路幅的固定偏移，皆不隨柱位變動。",
+    "control": "只移除目標柱體。removedBoxes 與 removedTriangles 均為零時為同條件重跑。"
+  },
+  "controlsWithRemoval": 0,
+  "summary": {
+    "under": {
+      "runs": 0,
+      "passed": 0,
+      "chassisContacts": 0,
+      "worstDropKmh": 0
+    },
+    "grade": {
+      "runs": 8,
+      "passed": 8,
+      "chassisContacts": 0,
+      "worstDropKmh": 0
+    },
+    "mrt": {
+      "runs": 0,
+      "passed": 0,
+      "chassisContacts": 0,
+      "worstDropKmh": 0
+    },
+    "edge": {
+      "runs": 0,
+      "passed": 0,
+      "chassisContacts": 0,
+      "worstDropKmh": 0
+    },
+    "ls": {
+      "runs": 0,
+      "passed": 0,
+      "chassisContacts": 0,
+      "worstDropKmh": 0
+    },
+    "control": {
+      "runs": 0,
+      "passed": 0,
+      "chassisContacts": 0,
+      "worstDropKmh": 0
+    }
+  },
+  "results": [
+    {
+      "id": "t74-exit",
+      "type": "grade",
+      "road": 667428330,
+      "x": -522.5,
+      "z": -3682.3,
+      "heading": 64.79888,
+      "x0": -522.5,
+      "z0": -3682.3,
+      "roadWidth": 13.6,
+      "lanes": [
+        -4.3,
+        -0.3,
+        3.7
+      ],
+      "relativeY": 0,
+      "runs": [
+        {
+          "kind": "lane",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": -4.3,
+          "x": -547.85621,
+          "z": -3675.12,
+          "y": 35.56666,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -547.8562,
+              "z": -3675.12012,
+              "y": 36.46496,
+              "forward": -25.99994,
+              "lat": -4.3001,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -547.8562,
+              "z": -3675.12012,
+              "y": 36.46053,
+              "forward": -25.99994,
+              "lat": -4.3001,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -498.47345,
+            "z": -3698.34863,
+            "y": 37.57541,
+            "forward": 28.57313,
+            "lat": -4.29067,
+            "kmh": 83.88241
+          },
+          "passed": true,
+          "longestAirborne": 0
+        },
+        {
+          "kind": "lane",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": -0.3,
+          "x": -546.15303,
+          "z": -3671.50072,
+          "y": 35.56731,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -546.15302,
+              "z": -3671.50073,
+              "y": 36.46561,
+              "forward": -25.99999,
+              "lat": -0.3,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -546.15302,
+              "z": -3671.50073,
+              "y": 36.46119,
+              "forward": -25.99999,
+              "lat": -0.3,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -496.73727,
+            "z": -3694.74585,
+            "y": 37.54048,
+            "forward": 28.61,
+            "lat": -0.29155,
+            "kmh": 83.96879
+          },
+          "passed": true,
+          "longestAirborne": 0
+        },
+        {
+          "kind": "lane",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": 3.7,
+          "x": -544.44984,
+          "z": -3667.88145,
+          "y": 35.56791,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -544.44983,
+              "z": -3667.88135,
+              "y": 36.46621,
+              "forward": -26.00004,
+              "lat": 3.70009,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -544.44983,
+              "z": -3667.88135,
+              "y": 36.46178,
+              "forward": -26.00004,
+              "lat": 3.70009,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -495.01477,
+            "z": -3691.13916,
+            "y": 37.50797,
+            "forward": 28.63284,
+            "lat": 3.70529,
+            "kmh": 84.03129
+          },
+          "passed": true,
+          "longestAirborne": 0
+        },
+        {
+          "kind": "legacy",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": -5.2,
+          "x": -548.23943,
+          "z": -3675.93433,
+          "y": 35.56652,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -548.23944,
+              "z": -3675.93433,
+              "y": 36.46481,
+              "forward": -26.00001,
+              "lat": -5.2,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -548.23944,
+              "z": -3675.93433,
+              "y": 36.46039,
+              "forward": -26.00001,
+              "lat": -5.2,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -498.86688,
+            "z": -3699.15796,
+            "y": 37.58292,
+            "forward": 28.56176,
+            "lat": -5.19049,
+            "kmh": 83.86022
+          },
+          "passed": true,
+          "longestAirborne": 0
+        },
+        {
+          "kind": "legacy",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": 5.2,
+          "x": -543.81114,
+          "z": -3666.52422,
+          "y": 35.5681,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -543.81116,
+              "z": -3666.52417,
+              "y": 36.46639,
+              "forward": -26.00004,
+              "lat": 5.20004,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -543.81116,
+              "z": -3666.52417,
+              "y": 36.46196,
+              "forward": -26.00004,
+              "lat": 5.20004,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -494.37274,
+            "z": -3689.78345,
+            "y": 37.50096,
+            "forward": 28.6365,
+            "lat": 5.20534,
+            "kmh": 84.04155
+          },
+          "passed": true,
+          "longestAirborne": 0
+        }
+      ]
+    },
+    {
+      "id": "t74-entry",
+      "type": "grade",
+      "road": 667428331,
+      "x": -529.9,
+      "z": -3698,
+      "heading": 246.42529,
+      "x0": -529.9,
+      "z0": -3698,
+      "roadWidth": 13.6,
+      "approach": 103304801,
+      "lanes": [
+        -4.3,
+        -0.3,
+        3.7
+      ],
+      "relativeY": 0,
+      "runs": [
+        {
+          "kind": "legacy",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": -3.2,
+          "x": -504.79015,
+          "z": -3705.46563,
+          "y": 36.8347,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -504.79016,
+              "z": -3705.46558,
+              "y": 37.733,
+              "forward": -25.99997,
+              "lat": -3.20005,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -504.79016,
+              "z": -3705.46558,
+              "y": 37.72857,
+              "forward": -25.99997,
+              "lat": -3.20005,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -557.95721,
+            "z": -3682.25317,
+            "y": 36.34273,
+            "forward": 32.0134,
+            "lat": -3.21126,
+            "kmh": 90.25528
+          },
+          "passed": true,
+          "longestAirborne": 0
+        },
+        {
+          "kind": "legacy",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": 0,
+          "x": -506.06998,
+          "z": -3708.39856,
+          "y": 36.86743,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -506.06998,
+              "z": -3708.39844,
+              "y": 37.76572,
+              "forward": -25.99995,
+              "lat": -0.00011,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -506.06998,
+              "z": -3708.39844,
+              "y": 37.7613,
+              "forward": -25.99995,
+              "lat": -0.00011,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -559.17926,
+            "z": -3685.20117,
+            "y": 36.34217,
+            "forward": 31.95442,
+            "lat": -0.02055,
+            "kmh": 90.18499
+          },
+          "passed": true,
+          "longestAirborne": 0
+        },
+        {
+          "kind": "legacy",
+          "control": false,
+          "removedTriangles": 0,
+          "removedBoxes": 0,
+          "offset": 3.2,
+          "x": -507.3498,
+          "z": -3711.33148,
+          "y": 36.90016,
+          "contacts": {},
+          "shock": {
+            "delta": 0,
+            "before": {
+              "frame": 1,
+              "x": -507.34979,
+              "z": -3711.33154,
+              "y": 37.79845,
+              "forward": -26.00003,
+              "lat": 3.20005,
+              "kmh": 0
+            },
+            "after": {
+              "frame": 2,
+              "x": -507.34979,
+              "z": -3711.33154,
+              "y": 37.79403,
+              "forward": -26.00003,
+              "lat": 3.20005,
+              "kmh": 0
+            }
+          },
+          "last": {
+            "frame": 270,
+            "x": -560.39734,
+            "z": -3688.16943,
+            "y": 36.34256,
+            "forward": 31.88369,
+            "lat": 3.18714,
+            "kmh": 90.1598
+          },
+          "passed": true,
+          "longestAirborne": 0
+        }
+      ]
+    }
+  ]
+}

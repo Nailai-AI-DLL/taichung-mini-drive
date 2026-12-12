@@ -61,3 +61,22 @@ it('不平移直線、孤線、銳角或退化線段', () => {
   expect(yellowAxis(kink, [yellow[0]])).toBe(kink);
   expect(yellowAxis(kink, [dash])).toBe(kink);
 });
+
+it('樂業二路連彎兩側有足夠車道時加長平滑區，保留雙線端點與白線位置', () => {
+  const line: Pt[] = [[3644.7,3453.5],[3641,3452.1],[3638.8,3451.4],[3636.5,3451],[3634.1,3450.9],[3576.5,3452.7]];
+  const marks = [...yellow, { ...dash, o: 285 }, { ...dash, o: -285 }];
+  const curve = yellowAxis(line, marks);
+  expect(curve[0]).toEqual(line[0]);
+  expect(curve.at(-1)).toEqual(line.at(-1));
+  const cum = cumLength(curve);
+  let peak = 0;
+  for (let s = 1; s + 1 <= cum.at(-1)!; s += 0.1) {
+    const [x,z] = pointAt(curve, cum, s).p;
+    const [ax,az] = pointAt(curve, cum, s-1).p;
+    const [bx,bz] = pointAt(curve, cum, s+1).p;
+    peak = Math.max(peak, Math.abs((x-ax)*(bz-az)-(z-az)*(bx-ax))/Math.hypot(bx-ax,bz-az));
+  }
+  expect(peak).toBeLessThan(0.02);
+  expect(yellowAxis(line, [...yellow, dash])).toEqual(yellowAxis(line, yellow));
+  expect(yellowAxis(line, [...yellow, dash, { ...dash, o: -250 }])).toEqual(yellowAxis(line, yellow));
+});

@@ -1,0 +1,17 @@
+{
+  "tiles": 134,
+  "show": {
+    "trees": true,
+    "scooters": false
+  },
+  "fronts": 16637,
+  "pairs": 6165,
+  "crossChunk": 104,
+  "crossTile": 29,
+  "sweeps": 208,
+  "clear": 208,
+  "sealed": 58,
+  "reloaded": 58,
+  "unloaded": 104,
+  "failures": []
+}

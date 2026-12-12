@@ -6,6 +6,7 @@
 // 遠處窗格小於幾個像素時,改畫「平均覆蓋率」的均勻色,避免摩爾紋。
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
+import { DECK_CLASS, PAVING_DETAIL, PAVING_UNIFORMS, pavementGrain } from './paving-detail';
 import { shopAtlas } from './shop-atlas';
 import { FACADE_STRIDE, STREET_FACE } from '../world/gen/facade';
 import { DISTRICT } from '../world/gen/district';
@@ -26,6 +27,7 @@ export const AO_STRENGTH = 0.22;
 /** 片段著色器(匯出給測試檢查拆代碼的寫法和 packBuildingCode 一致) */
 export const FRAGMENT = /* glsl */ `
   #include <color_fragment>
+  ${PAVING_DETAIL}
   if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
     vec3 ink = texture2D(uShopSigns, vec2(-1.0 - vWall.x, vBandY)).rgb;
     // 圖集招牌專用頂點色，解回商店亮度。不影響其他 GLOW_CODE 物件的發光。
@@ -272,6 +274,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
   const color = (hex: string) => new THREE.Color(hex);
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
+      uGrain: { value: pavementGrain() },
       uShopSigns: { value: shopAtlas() },
       uFloor: { value: FLOOR_HEIGHT },
       uAoHeight: { value: AO_HEIGHT },
@@ -295,8 +298,10 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
       ...NIGHT_UNIFORMS,
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vWall;\nvarying vec2 vFacade;\nvarying float vBandY;\nvarying float vUp;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vStreetXZ;\nvarying float vPaving;\nvarying vec2 vWall;\nvarying vec2 vFacade;\nvarying float vBandY;\nvarying float vUp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
+        ${DECK_CLASS}
         float meta = floor(aWall.y / ${FACADE_STRIDE}.0);
         vWall = vec2(aWall.x, mod(aWall.y, ${FACADE_STRIDE}.0));
         vFacade = vec2(mod(meta, ${STREET_FACE}.0), step(${STREET_FACE}.0, meta));
@@ -306,6 +311,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
       .replace(
         '#include <common>',
         `#include <common>
+        ${PAVING_UNIFORMS}
         varying vec2 vWall;
         varying vec2 vFacade;
         varying float vBandY;
