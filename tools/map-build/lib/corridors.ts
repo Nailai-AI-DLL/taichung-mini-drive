@@ -12,7 +12,7 @@ interface Segment {
   road?: WorldRoad;
 }
 
-function spatialIndex(edges: Segment[]) {
+export function spatialIndex(edges: Segment[]) {
   const index = new Flatbush(edges.length);
   for (const { x, z, dx, dz } of edges) {
     index.add(Math.min(x, x + dx), Math.min(z, z + dz), Math.max(x, x + dx), Math.max(z, z + dz));
@@ -35,7 +35,7 @@ function spatialIndex(edges: Segment[]) {
   };
 }
 
-function surfaceEdges(file: string, { e, n }: Origin, rect: Rect) {
+export function surfaceEdges(file: string, { e, n }: Origin, rect: Rect) {
   const d = readFileSync(file);
   if (d.readInt32LE(108) !== 15 || d.length !== 108 + d.readInt32BE(104) * 2)
     throw new Error('R0003 預期為單筆 PolygonZ');

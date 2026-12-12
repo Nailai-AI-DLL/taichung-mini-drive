@@ -33,6 +33,7 @@ import { refineMarkings } from './lib/mark-refine';
 import { alignServiceWays } from './lib/service-alignments';
 import { applyCorridorTransitions } from './lib/corridor-transitions';
 import { calibrateCorridors } from './lib/corridors';
+import { calibrateLaneProportions } from './lib/lane-proportions';
 import { bridgeProfile } from '../../src/map/bridge-profile';
 import { smoothHighwayRoads } from '../../src/map/highway-smooth';
 
@@ -478,6 +479,11 @@ function main() {
     stats.corridorTransitions = transitions.length;
     writeFileSync(join(dir, `corridor-transitions-${areaName}.json`), JSON.stringify(transitions));
     writeFileSync(join(dir, `corridors-${areaName}.json`), JSON.stringify(calibrated));
+    const laneExclusions = new Set(roads.filter(r => roadExtra.get(r.osmId)?.bridge).map(r => r.osmId));
+    for (const id of alignedServices.keys()) laneExclusions.add(id);
+    const laneFits = calibrateLaneProportions(roads, dirname(join(ROOT, cfg.govLanes)), origin, rect, laneExclusions);
+    stats.laneProportionsCalibrated = laneFits.length;
+    writeFileSync(join(dir, `lane-proportions-${areaName}.json`), JSON.stringify(laneFits));
   }
   const active = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name);
   const ground = (r: WorldRoad) => active(r) && !r.elev?.some(h => h > 0);
