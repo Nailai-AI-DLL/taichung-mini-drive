@@ -57,6 +57,24 @@ it('左右皆受阻或超出區塊就保留原狀', () => {
   expect(m.idx).toHaveLength(0);
 });
 
+it('同店橫移導引從簷下開始，轉入另一開間後仍在後牆前', () => {
+  const { m, c, shop } = setup();
+  c.furniture.lights = [];
+  shop.depth = 1.05;
+  const key = signature(shop);
+  try {
+    loadEntryRoutes([{ target: key, source: key, via: 'sibling', bay: 0, sourceBay: 1, offset: 0, rearOffset: 0 }]);
+    addEntryGuides(m, c, [shop], 0.02);
+    expect(shop.entryRoutes?.[0].points.map(([x]) => x)).toEqual([6, 6, 2]);
+    const depths = m.pos.filter((_, i) => i % 3 === 2);
+    expect(Math.min(...depths)).toBeCloseTo(0.04);
+    expect(Math.max(...depths)).toBeLessThan(shop.depth);
+    expect(Math.min(...m.pos.filter((_, i) => i % 3 === 0))).toBeLessThan(3);
+  } finally {
+    loadEntryRoutes(routes as RoutePlan[]);
+  }
+});
+
 it('候選表只鋪簷下導引磚，門面幾何變化或撤除候選時即失效', () => {
   const { m, c, shop } = setup();
   c.furniture.lights = [];

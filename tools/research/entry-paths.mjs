@@ -1,6 +1,7 @@
 // 在已載入 Rapier 碰撞鄰域搜尋。只接受來回皆能掃過、起訖不在其他建物內的路線。
 // 固定半徑 0.30 m，候選多留 2 cm。入口由簷外 1.5 m 起步，終點為原開間後牆前 35 cm。
 import Flatbush from 'flatbush';
+import { RoadIndex } from '../../src/map/road-index.ts';
 import { pointInPolygon } from '../../src/world/gen/geom.ts';
 import { routePoints, signature } from '../../src/world/gen/entry-routes.ts';
 
@@ -27,6 +28,7 @@ export function entrySearch(world) {
     world.json.roads.filter((r) => !r.layer && !r.elev),
     (r) => r.osmId,
   );
+  const ground = new RoadIndex(world.roads.filter((r) => !r.layer && !r.elev));
   return (shop, bay, shops, clear) => {
     const pitch = Math.hypot(shop.b[0] - shop.a[0], shop.b[1] - shop.a[1]) / shop.bays;
     const attempt = (source, sourceBay, via, offset, through = []) => {
@@ -77,8 +79,42 @@ export function entrySearch(world) {
         current = source;
       }
     }
-    return sidewalk(shop, bay, pitch, roads.get(shop.roadId) ?? [], inside, clear);
+    return (
+      sidewalk(shop, bay, pitch, roads.get(shop.roadId) ?? [], inside, clear) ??
+      rearPassage(shop, bay, pitch, ground, inside, clear)
+    );
   };
+}
+
+// 淺騎樓的半深線可能碰柱。保留原路徑優先，最後才找同一店內、貼近後牆的第二條線。
+// 不依賴別棟開口，起點與所有平面道路留足膠囊半徑，終點仍須落在目標開間內。
+export function rearPassage(shop, bay, pitch, ground, inside, clear) {
+  if (shop.bays < 2) return;
+  const key = signature(shop);
+  const shifts = [0];
+  for (let k = 1; k / 20 <= pitch / 2 - 0.55; k++) shifts.push(k / 20, -k / 20);
+  const others = Array.from({ length: shop.bays }, (_, i) => i)
+    .filter((i) => i !== bay)
+    .sort((a, b) => Math.abs(a - bay) - Math.abs(b - bay));
+  const host = [shop.id];
+  for (const sourceBay of others) {
+    for (const offset of shifts) {
+      const plan = { target: key, source: key, via: 'sibling', sourceBay, bay, offset, rearOffset: 0 };
+      const points = routePoints(shop, shop, plan);
+      if (!points) continue;
+      const [p, q] = points;
+      if (inside(p, []) || inside(q, host)) continue;
+      const near = ground.near(...p);
+      if (!near.some((h) => h.way.osmId === shop.roadId) || near.some((h) => h.distance - h.way.width / 2 < 0.32))
+        continue;
+      if (!clear([p, q])) continue;
+      for (const rearOffset of shifts) {
+        const candidate = { ...plan, rearOffset };
+        const path = routePoints(shop, shop, candidate);
+        if (path && !inside(path[2], host) && clear(path)) return candidate;
+      }
+    }
+  }
 }
 
 // 由原開間終點反向搜尋到簷外 1.5 m。候選點之間每一步都雙向掃掠，

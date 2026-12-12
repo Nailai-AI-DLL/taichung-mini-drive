@@ -1,14 +1,8 @@
-import { EDGE_INSET, LANE_MAX, LANE_MIN } from '../config/street';
-import type { RoadWay } from './types';
+import { LANE_MIN } from '../config/street';
+import { markedLanes } from './lane-layout';
 import type { RoadIndex } from './road-index';
 
-/** 與建圖 street.ts lanePlan 相同，左右並行的單行道從共用分界往右排。 */
-export function markedLanes(way: RoadWay) {
-  const start = way.oneway ? (way.ls ?? -way.width / 2 + EDGE_INSET) : 0;
-  const room = way.width / 2 - EDGE_INSET - start;
-  const count = Math.max(1, Math.min(way.lanes ?? 1, Math.floor(room / LANE_MIN)));
-  return { start, width: Math.min(LANE_MAX, room / count), count };
-}
+export { markedLanes } from './lane-layout';
 
 type Start = { x: number; z: number; headingDeg: number };
 

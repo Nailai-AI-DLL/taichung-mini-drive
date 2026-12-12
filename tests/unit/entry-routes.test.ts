@@ -44,6 +44,17 @@ it('同店繞行必須抵達指定開間，偏移不得把終點放到門框上'
   expect(routePoints(target, target, { ...path, via: 'offset' })).toBeUndefined();
 });
 
+it('同店後牆橫移維持原進深終點，拒絕跨店、同開間及終點偏出有效開間', () => {
+  const rear = { ...plan, source: signature(target), via: 'sibling' as const, rearOffset: -0.7 };
+  const path = routePoints(target, target, rear)!;
+  expect(path.map(([x]) => x)).toEqual([6, 6, 9.3]);
+  expect(path[0][1]).toBe(-1.5);
+  expect(path.slice(1).every(([,z]) => z === target.depth - 0.35)).toBe(true);
+  expect(routePoints(target, source, { ...plan, rearOffset: 0 })).toBeUndefined();
+  for (const patch of [{ sourceBay: 1 }, { rearOffset: Infinity }, { rearOffset: -1.46 }, { offset: 1.46 }])
+    expect(routePoints(target, target, { ...rear, ...patch })).toBeUndefined();
+});
+
 it('全圖已驗證的替代路徑每個門面與開間最多一組，入口與終點均在有效開間內', () => {
   const seen = new Set<string>();
   function decode(key: string): ShopFront {

@@ -11,7 +11,7 @@ import { bridgeLaneOffset } from '../map/bridge-profile';
 import { wayPointY } from '../map/road-index';
 import { TRAFFIC } from '../config/traffic';
 import { laneTurn, type TurnPath } from './lane-turn';
-import { markedLanes } from '../map/player-lane';
+import { markedLanes } from '../map/lane-layout';
 
 /** 未給車速和車頭向量的定位預覽視為靜止的一般車。 */
 export interface TrafficPlayer {
@@ -111,10 +111,17 @@ export class Traffic {
     private readonly terrainY?: (x: number, z: number) => number,
     readonly signals?: TrafficSignals,
   ) {
-    // 雙向共用窄巷仍開放玩家通行。車流尚無會車讓道，兩側不足 2.5 m 時不生成或轉入。
-    this.usable = ways.map((w) => !cfg.skipHighways.includes(w.highway) && w.points.length >= 4 &&
-      (w.highway !== 'residential' || w.oneway || w.width >= 5));
-    this.busOk = ways.map((w, i) => this.usable[i] && cfg.busRoads.includes(w.highway));
+    // 共用窄巷仍開放玩家通行。沒有會車讓道時，所有平面雙向路都需至少 5 m。
+    // 生成和轉入共用同一條件，車身兩側各留 10 cm。高架沿用橋板斷面。
+    this.usable = [];
+    this.busOk = [];
+    for (const w of ways) {
+      const width = w.bridge ? Infinity : markedLanes(w, cfg.laneWidth).width;
+      const drive = !cfg.skipHighways.includes(w.highway) && w.points.length >= 4 &&
+        (w.oneway || w.width >= 5 || !!w.bridge) && width >= cfg.body[2] + 0.2;
+      this.usable.push(drive);
+      this.busOk.push(drive && cfg.busRoads.includes(w.highway) && width >= cfg.bus.size[2] + 0.2);
+    }
     ways.forEach((w, wi) => {
       if (!this.usable[wi]) return;
       const p = w.points;
@@ -197,11 +204,7 @@ export class Traffic {
       const start = bridgeLaneOffset(way, 0);
       return { start, width: bridgeLaneOffset(way, 1) - start, count: way.lanes };
     }
-    if (way.lanes) return markedLanes(way);
-    const start = way.oneway ? -way.width / 2 : 0;
-    const room = way.width / 2 - start;
-    const count = Math.max(1, Math.round(room / this.cfg.laneWidth));
-    return { start, width: room / count, count };
+    return markedLanes(way, this.cfg.laneWidth);
   }
 
   private laneOf(w: number, u: number): number {

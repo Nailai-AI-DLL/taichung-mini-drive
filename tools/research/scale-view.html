@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>臺中街道比例查核 · 8A / 9A</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.5 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;color:#162c3d;background:#edf1f3;font-variant-numeric:tabular-nums}
+body{max-width:1640px;margin:auto;padding:18px 24px}
+button,input{font:inherit;color:inherit;border:1px solid #cad4db;border-radius:8px;background:white;padding:8px 13px;min-height:40px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#14796f}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #e89238;outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:.04em}h2{font-size:22px;line-height:1.3;overflow-wrap:anywhere}
+header,nav,.row,.segment,.filters,.tools,.legend{display:flex;gap:8px;align-items:center}
+header,.row{justify-content:space-between}
+small,.note,.kicker{font-size:13px;color:#546878}.kicker{font-weight:700;color:#087265;letter-spacing:.08em}
+.segment{padding:3px;background:#dce4e9;border-radius:11px;gap:2px}
+.segment button{border:none;background:none;padding:7px 20px}.segment [aria-pressed=true],.filters [aria-pressed=true]{color:white;background:#163c50}
+nav{margin:15px 0 12px;flex-wrap:wrap}input{flex:1;min-width:225px}.filters{flex-wrap:wrap;gap:5px}
+.filters button{font-size:14px;padding:8px 11px}.filters b{margin-left:7px;font-weight:500;opacity:.86}
+main{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:14px;align-items:start}
+#map,aside{border-radius:15px;overflow:hidden}#map{position:sticky;top:10px;color:white;background:#0f2334;height:clamp(500px,calc(100dvh - 181px),940px)}
+canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.tools{position:absolute;top:14px;right:14px;flex-direction:column;gap:6px}
+.tools button,.tag,.legend,#hover{color:#f5f9ff;background:#102637ef;border:1px solid #365061;font-size:13px;padding:6px 10px;border-radius:8px}
+.tools button{font-size:21px;width:43px;line-height:1;padding:0}.tools button:nth-child(n+3){font-size:13px}
+.tools button:hover{background:#304e65}
+.tag,.legend,#hover{position:absolute;pointer-events:none}.tag{top:14px;left:14px}.legend{bottom:12px;right:12px;gap:12px}
+.legend i{background:var(--c);display:inline-block;width:12px;height:4px;border-radius:3px;vertical-align:middle;margin-right:5px}
+#hover{white-space:nowrap;box-shadow:0 4px 18px #0018;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+aside{background:white;border:1px solid #d8e0e6}
+.pager{padding:9px 14px;border-bottom:1px solid #dfe6ec;color:#4c6474;font-size:13px}
+.pager button{font-size:18px;min-width:40px;min-height:35px;padding:3px}
+#info,#empty{padding:16px 18px}.title{margin:4px 0 7px}.pill{padding:4px 8px;background:#e3f3ee;color:#096656;border-radius:6px;font-size:13px;font-weight:650;white-space:nowrap}
+h3{font-size:15px;margin:15px 0 6px;display:flex;align-items:baseline;gap:8px}h3 small{font-weight:400}
+table{border-collapse:collapse;font-size:14px;width:100%;text-align:right}td,th{padding:5px 7px;border-bottom:1px solid #e9edef}
+th{font-size:13px;color:#5b6a77}td:first-child,th:first-child{text-align:left;padding-left:0}
+td:not(:first-child),th:not(:first-child){width:25%}
+[data-version="0"] td:nth-child(2),[data-version="0"] th:nth-child(2),[data-version="1"] td:last-child,[data-version="1"] th:last-child{background:#e4f4f1;color:#076356;font-weight:700}
+.bars{background:#f3f6f9;padding:10px 12px;border-radius:9px;display:grid;grid-template-columns:auto 1fr 44px;gap:5px 9px;align-items:center;font-size:13px}
+.bars b{text-align:right}.bars i{height:8px;background:#b8c8d2;display:block;border-radius:0 3px 3px 0}
+p.note{margin-top:7px}.details{padding:0 18px 15px;color:#536a78;font-size:13px}summary{cursor:pointer;font-weight:700;color:#245a66}.details p{margin-top:7px}
+footer{font-size:12px;color:#536a78;padding:12px 0}
+@media(max-width:900px){
+ body{padding:12px}main{grid-template-columns:minmax(0,1fr) 320px;gap:9px}#info{padding:14px}#map{height:70dvh}.legend{font-size:12px;gap:9px}
+}
+@media(max-width:740px){
+ body{padding:10px}header{gap:4px}h1{font-size:19px}.kicker{font-size:11px}.segment button{padding:6px 12px;min-height:36px}
+ nav{margin:11px 0 9px;gap:7px}input{width:100%;font-size:16px}.filters{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+ .filters button{font-size:12px;padding:5px 0;min-height:36px}.filters b{margin-left:3px}
+ main{display:block}#map{position:relative;top:0;height:clamp(295px,43dvh,510px);margin-bottom:10px}
+ .tag{top:8px;left:8px;font-size:11px}.tools{right:8px;top:8px}.tools button{width:39px;min-height:39px}
+ .legend{right:8px;bottom:8px;font-size:11px;gap:8px;padding:5px 7px}.legend i{width:8px;margin-right:3px}
+ #hover{display:none}.pager{padding:7px 12px}.pager button{min-height:38px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="kicker">台中市 · RANGE A</div><h1>街道比例查核</h1></div>
+  <div class="segment" aria-label="地圖版本"><button>8A</button><button>9A</button></div>
+</header>
+<nav aria-label="查詢斷面">
+  <input id="query" type="search" placeholder="搜尋路名、行政區或 R0002 編號" aria-label="路名、行政區或 R0002 編號">
+  <div class="filters"></div>
+</nav>
+<main>
+  <div id="map">
+    <canvas aria-label="臺中街道方向圖，可拖移、縮放及點選，鍵盤可使用左右鍵切換斷面" tabindex="0"></canvas>
+    <span class="tag"></span>
+    <div class="tools"><button aria-label="放大">＋</button><button aria-label="縮小">−</button><button title="縮放至篩選結果">全覽</button><button title="放大至已選斷面">定位</button></div>
+    <div class="legend"><span><i style="--c:#9db0c0"></i>±2 m 內</span><span><i style="--c:#64efb8"></i>已修正</span><span><i style="--c:#ffab63"></i>過寬</span><span><i style="--c:#55caff"></i>過窄</span></div>
+    <div id="hover" hidden></div>
+  </div>
+  <aside>
+    <div class="row pager"><button aria-label="上一筆">←</button><span id="index" aria-live="polite"></span><button aria-label="下一筆">→</button></div>
+    <div id="empty" hidden>沒有符合的斷面。請切回「全部」或更換關鍵字。</div>
+    <div id="info" aria-live="polite"></div>
+    <details class="details"><summary>如何閱讀量測值</summary>
+      <p>地圖北向朝上。短線表示道路走向，選取箭頭沿市府 R0002 中心線的取樣方向，與可行駛方向無關。面向箭頭判定左右。</p>
+      <p>街寬為中點與前後 6 m 共三站的光柵跨度中位數。參考採 R0003 路面，遊戲含柏油、路緣、步道及分隔帶。寬度差＝遊戲減參考，寬路另附向量法覆核。</p>
+      <p>已修正指 8A 街寬差超過 ±2 m，9A 回到範圍內。過寬與過窄依所選版本判斷。間距變動指兩版同源街側的任一間距改變至少 0.1 m。</p>
+      <p>間距從中站的街緣量到該側最近牆面。負值表示投影重疊，空值表示無讀值。同源指該版與市府量到相同建物，異源不可直接比較。牆面差正值表示比參考離中心線更遠。</p>
+    </details>
+  </aside>
+</main>
+<footer>資料取自 8A、9A 遊戲斷面量測，參考臺中市政府 R0002、R0003 與建物資料。方向符號不代表實際路段長度。圖面可拖移、滾輪或雙指縮放。</footer>
+<script>
+'use strict';
+const raw = /*SUMMARY_DATA*/;
+const $ = (s) => document.querySelector(s);
+const map = $('#map'), canvas = $('canvas'), ctx = canvas.getContext('2d'), tip = $('#hover');
+const colors = ['#9db0c0','#64efb8','#ffab63','#55caff'];
+const names = ['範圍內','已修正','過寬','過窄'];
+const number = n => n.toLocaleString('en-US');
+const fmt = (n,signed=false) => n == null ? '—' : (signed && n > 0 ? '+' : '') + String(+n.toFixed(3));
+const norm = s => s.normalize('NFKC').replaceAll('台','臺').replace(/\s/g,'').toLowerCase();
+const segments = raw.map(([id,road,district,x,z,heading,nominal,ref,a,b]) => {
+  const rad = heading * Math.PI / 180;
+  const delta = [a,b].map(v => v ? v[0] - ref : null);
+  const fixed = a && b && Math.abs(delta[0]) > 2 && Math.abs(delta[1]) <= 2;
+  const gap = a && b && [2,3].some(j => !a[j][0] && !b[j][0] && Math.abs(a[j][2]-b[j][2]) >= .09999);
+  const status = delta.map((d,i) => d > 2 ? 2 : d < -2 ? 3 : fixed && i ? 1 : 0);
+  return {id,road,district,x,z,heading,nominal,ref,a,b,delta,fixed,gap,status,dx:Math.sin(rad),dz:-Math.cos(rad),key:norm(district+road)};
+});
+let version=1, filter=0, selected=segments.find(s=>s.fixed) || segments[0], active=[];
+let W=0,H=0,scale=1,cx=0,cz=0,fitScale=1,frame=0;
+const filters=['全部','已修正','過寬','過窄','間距變動','清除查詢'];
+const buttons=filters.map((label,i)=>{
+  const b=document.createElement('button');
+  b.append(label,document.createElement('b'));
+  b.onclick=()=>{filter=i===5?0:i;if(i===5)$('#query').value='';refresh()};
+  $('.filters').append(b);
+  return b;
+});
+const versions=[...document.querySelectorAll('.segment button')];
+versions.forEach((b,i)=>b.onclick=()=>{version=i;refresh()});
+$('#query').oninput=()=>{filter=0;refresh()};
+const prev=$('.pager button'), next=$('.pager button:last-child');
+function refresh(){
+  const q=norm($('#query').value).replace(/^#|^r0002[-#]?/,'');
+  const matches=segments.filter(s=>(version?s.b:s.a) && (!q || +q===s.id || s.key.includes(q)));
+  const groups=[matches,matches.filter(s=>s.fixed),matches.filter(s=>s.status[version]===2),matches.filter(s=>s.status[version]===3),matches.filter(s=>s.gap)];
+  active=groups[filter];
+  versions.forEach((b,i)=>b.setAttribute('aria-pressed',i===version));
+  groups.forEach((g,i)=>{buttons[i].setAttribute('aria-pressed',i===filter);buttons[i].lastChild.textContent=number(g.length)});
+  const exact=q && active.find(s=>s.id===+q);
+  if(exact || !active.includes(selected)) selected=exact || active[0];
+  $('.tag').textContent=(version?'9A':'8A')+' · '+number(active.length)+' 個斷面';
+  tip.hidden=true;
+  details();
+  fit();
+}
+function details(){
+  const s=selected;
+  $('#empty').hidden=!!s;
+  $('#info').hidden=!s;
+  prev.disabled=next.disabled=active.length<2;
+  $('#index').textContent=number(active.indexOf(s)+1)+' / '+number(active.length)+' 筆';
+  if(!s)return;
+  const {a,b,ref}=s;
+  const table=(labels,rows)=>'<table><thead><tr>'+labels.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  const bars=[['市府',ref,'#8399aa'],['8A',a?.[0],'#3b6482'],['9A',b?.[0],'#058276']];
+  const max=Math.max(ref,a?.[0]||0,b?.[0]||0);
+  const status=!a || !b ? '單版樣本' : s.fixed ? '9A 已修正' : names[s.status[version]];
+  let html='<div class="kicker" id="place"></div><div class="row title"><h2></h2><span class="pill">'+status+'</span></div>'+
+    '<small>中心線 '+s.heading+'°　X '+s.x+'　Z '+s.z+'</small>'+
+    '<h3>街寬 <small>公尺 · 名義寬度 '+s.nominal+'</small></h3><div class="bars">'+
+    bars.map(([label,w,c])=>'<span>'+label+'</span><div><i style="width:'+((w||0)*100/max)+'%;background:'+c+'"></i></div><b>'+fmt(w)+'</b>').join('')+'</div>';
+  const metric=(label,f)=>[label,...[a,b].map((v,i)=>v?fmt(f(v,i),true):'—')];
+  const widths=[metric('街寬差',(v,i)=>s.delta[i]),metric('中心偏移',v=>v[1])];
+  if(a?.[4]!=null || b?.[4]!=null)widths.push(metric('向量寬差',v=>v[4]));
+  html+=table(['相對市府 · m','8A','9A'],widths)+'<p class="note">街寬差為正表示較寬。中心偏移為正向左，負值向右。</p>';
+  const cat=['同源','異源','未命中','僅市府','僅遊戲','穿軸'];
+  for(const j of [2,3]){
+    const left=a?.[j], right=b?.[j], target=(left || right)[1];
+    const cells=(f)=>[left,right].map(side=>side?f(side):'—');
+    html+='<h3>'+(j===2?'左側':'右側')+'建物間距 <small>市府 '+(target==null?'未命中':fmt(target)+' m')+'</small></h3>'+
+      table(['中站 · m','8A','9A'],[
+        ['建物比對',...cells(v=>cat[v[0]])],
+        ['街緣到牆面',...cells(v=>fmt(v[2]))],
+        ['同源牆面差',...cells(v=>v[0]===0?fmt(v[3],true):'—')]
+      ]);
+  }
+  $('#info').dataset.version=version;
+  $('#info').innerHTML=html+'<p class="note">間距負值表示投影重疊。異源表示量到不同建物。</p>';
+  $('#place').textContent=s.district+'  /  #'+s.id;
+  $('h2').textContent=s.road || '無名路';
+}
+function render(){
+  if(!frame)frame=requestAnimationFrame(draw);
+}
+function fit(){
+  const rows=active.length?active:segments;
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+  for(const s of rows){x0=Math.min(x0,s.x);x1=Math.max(x1,s.x);z0=Math.min(z0,s.z);z1=Math.max(z1,s.z)}
+  cx=(x0+x1)/2;cz=(z0+z1)/2;
+  scale=Math.min((W-88)/Math.max(x1-x0,300),(H-105)/Math.max(z1-z0,260));
+  fitScale=Math.min(W/13700,H/9200,scale);
+  render();
+}
+function resize(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const initial=!W;
+  W=canvas.clientWidth;H=canvas.clientHeight;
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(initial || !dragged)fit();else render();
+}
+function nice(value){
+  const n=10**Math.floor(Math.log10(value));
+  return n*([1,2,5,10].find(m=>m*n>=value) || 10);
+}
+function draw(){
+  frame=0;
+  ctx.clearRect(0,0,W,H);
+  const grid=nice(65/scale)*scale;
+  ctx.strokeStyle='#23394a';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=(W/2-cx*scale)%grid;x<W;x+=grid){ctx.moveTo(x,0);ctx.lineTo(x,H)}
+  for(let y=(H/2-cz*scale)%grid;y<H;y+=grid){ctx.moveTo(0,y);ctx.lineTo(W,y)}
+  ctx.stroke();
+  const size=Math.min(12,Math.max(2,scale*21));
+  ctx.lineCap='round';
+  for(const group of [0,1,3,2]){
+    ctx.beginPath();
+    ctx.globalAlpha=group?1:scale<.15?.56:.88;
+    ctx.strokeStyle=colors[group];ctx.lineWidth=group?3.5:Math.min(3,1.3+scale*2);
+    for(const s of active){
+      if(s.status[version]!==group)continue;
+      const x=W/2+(s.x-cx)*scale,y=H/2+(s.z-cz)*scale;
+      if(x< -14||y< -14||x>W+14||y>H+14)continue;
+      const length=group?size+1.5:size;
+      ctx.moveTo(x-length*s.dx,y-length*s.dz);ctx.lineTo(x+length*s.dx,y+length*s.dz);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  if(selected){
+    const s=selected,x=W/2+(s.x-cx)*scale,y=H/2+(s.z-cz)*scale;
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle='#102638';ctx.strokeStyle='white';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.rotate(s.heading*Math.PI/180);
+    ctx.beginPath();ctx.moveTo(-5,-13);ctx.lineTo(0,-21);ctx.lineTo(5,-13);ctx.closePath();ctx.fillStyle='white';ctx.fill();
+    ctx.strokeStyle=colors[s.status[version]];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.stroke();ctx.restore();
+  }
+  ctx.fillStyle='#d8e4eb';ctx.font='12px system-ui';
+  ctx.fillText('↑ 北',15,71);
+  const m=nice(32/scale),l=m*scale;
+  ctx.fillText(m>=1000?m/1000+' km':m+' m',15,H-26);
+  ctx.fillRect(15,H-19,l,2);
+  if(!active.length){ctx.textAlign='center';ctx.fillText('沒有符合的斷面',W/2,H/2);ctx.textAlign='start'}
+}
+function locate(){
+  if(!selected)return;
+  cx=selected.x;cz=selected.z;scale=Math.max(scale,Math.min(W,H)/280);
+  dragged=true;render();
+}
+function step(delta){
+  if(!active.length)return;
+  selected=active[(active.indexOf(selected)+delta+active.length)%active.length];
+  details();
+  if(Math.abs(selected.x-cx)*scale>W/2-55 || Math.abs(selected.z-cz)*scale>H/2-55){
+    cx=selected.x;cz=selected.z;dragged=true;
+  }
+  render();
+}
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+canvas.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+};
+function zoom(f,x=W/2,y=H/2){
+  const newScale=Math.max(fitScale,Math.min(14,scale*f));
+  cx+=(x-W/2)*(1/scale-1/newScale);cz+=(y-H/2)*(1/scale-1/newScale);
+  scale=newScale;dragged=true;tip.hidden=true;render();
+}
+const tools=document.querySelectorAll('.tools button');
+tools[0].onclick=()=>zoom(1.6);tools[1].onclick=()=>zoom(1/1.6);
+tools[2].onclick=()=>{dragged=false;fit()};tools[3].onclick=locate;
+const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+function nearest(x,y){
+  let best=null,limit=17;
+  for(const s of active){
+    const u=(s.x-cx)*scale+W/2-x,v=(s.z-cz)*scale+H/2-y;
+    if(Math.abs(u)>limit||Math.abs(v)>limit)continue;
+    const d=Math.hypot(u,v);
+    if(d<limit){limit=d;best=s}
+  }
+  return best;
+}
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.25),...point(e));
+},{passive:false});
+const pointers=new Map();
+let dragged=false,start=null;
+function gesture(){
+  const [a,b]=pointers.values();
+  return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]:a;
+}
+canvas.onpointerdown=e=>{
+  if(e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,point(e));start=pointers.size===1?point(e):null;
+  tip.hidden=true;
+};
+canvas.onpointermove=e=>{
+  const [x,y]=point(e);
+  if(!pointers.has(e.pointerId)){
+    if(e.pointerType!=='mouse')return;
+    const s=nearest(x,y);
+    tip.hidden=!s;
+    if(s){
+      tip.textContent=s.road+'  #'+s.id+'   '+fmt(s.delta[version],true)+' m';
+      tip.style.left=Math.max(5,Math.min(W-tip.offsetWidth-5,x+13))+'px';
+      tip.style.top=Math.max(6,y-48)+'px';
+    }
+    return;
+  }
+  const a=gesture();
+  pointers.set(e.pointerId,[x,y]);
+  const b=gesture();
+  if(start && Math.hypot(x-start[0],y-start[1])<4)return;
+  if(start){a[0]=start[0];a[1]=start[1];start=null}
+  cx-=(b[0]-a[0])/scale;cz-=(b[1]-a[1])/scale;
+  if(a[2])zoom(b[2]/a[2],b[0],b[1]);
+  dragged=true;render();
+};
+canvas.onpointerup=e=>{
+  if(pointers.delete(e.pointerId) && start){
+    const s=nearest(...point(e));
+    if(s){selected=s;details();render()}
+  }
+  start=null;
+};
+canvas.onpointercancel=e=>{pointers.delete(e.pointerId);start=null};
+canvas.onpointerleave=()=>tip.hidden=true;
+resize();refresh();
+new ResizeObserver(resize).observe(map);
+</script>
+</body>
+</html>

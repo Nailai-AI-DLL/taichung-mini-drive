@@ -3,9 +3,10 @@
 import {
   ANTI_PARALLEL, BAR_LEN, MEDIAN_NOSE, CENTER_MIN_W, CONTINUE_SIN, CROSSWALK_MAX_H, DOUBLE_GAP, EDGE_INSET, EDGE_W, PAVE_BAND_REACH,
   JUNCTION_PAD, PAVE_MAX_GAP, PAVE_OVERLAP, PAVE_STEP,
-  LANE, LANE_MAX, LANE_MIN, LINE_W, MARK_MIN_W, MEDIAN_MAX, MEDIAN_MIN, MEDIAN_PROBE, MIN_SIN, PAIR_BREAK, PAIR_STEP, SLOW_LANE_MIN, YELLOW_SIMPLIFY, YELLOW_SMOOTH,
+  LANE_MIN, LINE_W, MARK_MIN_W, MEDIAN_MAX, MEDIAN_MIN, MEDIAN_PROBE, MIN_SIN, PAIR_BREAK, PAIR_STEP, YELLOW_SIMPLIFY, YELLOW_SMOOTH,
   STOP_CLEAR, STOP_END_MIN, STOP_MIN_W, STOP_W, STRIP_MIN_LEN, ZONE_MAX, ZONE_MERGE,
 } from '../../../src/config/street';
+import { laneSection } from '../../../src/map/lane-layout';
 import { pointInPolygon, type Pt } from '../../../src/world/gen/geom';
 import { cumLength, leftNormal, pointAt, sliceLine } from '../../../src/world/gen/polyline';
 
@@ -106,14 +107,9 @@ export function lanePlan(w: Pick<StreetWay, 'width' | 'oneway' | 'sidewalk' | 'l
   // 有道路圖車道數(0046)就照它排,車道寬 = 路面 ÷ 車道數(限制在 LANE_MIN–LANE_MAX);沒有就每 LANE 公尺一條
   const lanesFrom = (inner: number, outer: number, sign: 1 | -1) => {
     const room = Math.abs(outer - inner);
-    let lanes = Math.max(1, Math.floor(room / LANE));
-    let lw = LANE;
-    if (w.lanes) {
-      lanes = Math.max(1, Math.min(w.lanes, Math.floor(room / LANE_MIN)));
-      lw = Math.min(LANE_MAX, room / lanes);
-    }
+    const { count: lanes, width: lw, slow } = laneSection(room, w.lanes);
     for (let k = 1; k < lanes; k++) out.push(white(inner + sign * k * lw, true));
-    if (room - lanes * lw >= SLOW_LANE_MIN) out.push(white(inner + sign * lanes * lw, false));
+    if (slow) out.push(white(inner + sign * lanes * lw, false));
     return lanes;
   };
   if (w.oneway && shared !== undefined) {

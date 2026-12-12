@@ -9,6 +9,8 @@ export interface RoutePlan {
   source: string;
   sourceBay: number;
   offset: number;
+  /** 同店沿後牆前 35 cm 橫移時，終點相對目標開間中心的位移。未指定則走原半深路線。 */
+  rearOffset?: number;
   /** 從目標開間中心量的橫向位移、向內進深。僅供從前方繞行的路線。 */
   approach?: Pt[];
   /** 由來源到目標依序經過的同格店面。 */
@@ -45,6 +47,18 @@ export function routePoints(
     Math.abs(plan.offset) > width(source) / (2 * source.bays) - 0.55
   )
     return;
+  if (plan.rearOffset !== undefined) {
+    if (
+      plan.via !== 'sibling' ||
+      source !== f ||
+      plan.bay === plan.sourceBay ||
+      !Number.isFinite(plan.rearOffset) ||
+      Math.abs(plan.rearOffset) > width(f) / (2 * f.bays) - 0.55
+    )
+      return;
+    const rear = f.depth - 0.35;
+    return [at(f, start, -1.5), at(f, start, rear), at(f, end + plan.rearOffset, rear)];
+  }
   if (plan.via === 'sidewalk') {
     const path = plan.approach;
     if (

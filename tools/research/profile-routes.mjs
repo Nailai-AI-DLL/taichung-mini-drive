@@ -2,17 +2,21 @@
 // 47 個分段加上敦化路雙向三條線與環中東路北向分流。每段一條 12 m 直行軌跡。
 // 從量化路軸中點前後 6 m 的弦取方向，靠右行車。路線由本版產生，不作舊圖校正依據。
 import { readFileSync, writeFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import assert from 'node:assert/strict';
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const rules = read('data/osm/derived/section-profiles-range-a.json');
 // 可用第三個參數選取從 6C-2 開始新增的斷面，舊版 51 條仍可獨立重播。
 const blocks = process.argv[3] === '8A';
-const city = blocks || process.argv[3] === '7A';
+const scale = process.argv[3] === '9A';
+const city = scale || blocks || process.argv[3] === '7A';
 const key = (r) => [r.osmId, ...r.start].join('/');
 const previous = new Set(read('docs/qa/street-refinement-2026-12-12/sections.json').flatMap((t) => t.rules.map(key)));
 assert.equal(previous.size, 47);
 const through7 = new Set(read('docs/qa/city-scale-2026-12-12/sections.json').flatMap(t => t.rules.map(key)));
 assert.equal(through7.size, 230);
+const through8 = new Map(read('docs/qa/drive-8-2026-12-12/map/sections.json').flatMap(t => t.rules.map(r => [key(r), r])));
+assert.equal(through8.size, 270);
 const { roads } = read('public/map/range-a/index.json');
 const result = [];
 function route(r, refs, at) {
@@ -47,7 +51,12 @@ function route(r, refs, at) {
 }
 for (const { osmId, rules: list } of rules)
   for (const row of list) {
-    if (blocks ? through7.has(key(row)) : city ? previous.has(key(row)) || !through7.has(key(row)) : !previous.has(key(row))) continue;
+    const id = key(row);
+    // 9A 重新校正永春東七路，仍保留原本的節點與 R0002 編號。
+    const selected = scale ? !isDeepStrictEqual(through8.get(id), row)
+      : blocks ? through8.has(id) && !through7.has(id)
+      : city ? through7.has(id) && !previous.has(id) : previous.has(id);
+    if (!selected) continue;
     const r = roads.filter((t) => t.osmId === osmId && t.pts[0] === row.start[0] && t.pts[1] === row.start[1]);
     assert.equal(r.length, 1);
     assert.deepEqual(r[0].pts.slice(-2), row.end);
@@ -63,7 +72,7 @@ if (!city) {
     );
   assert.equal(new Set(result.map((r) => r.id)).size, 51);
 } else {
-  assert.equal(result.length, blocks ? 40 : 183);
+  assert.equal(result.length, scale ? rules.flatMap(t => t.rules).length - through8.size + 1 : blocks ? 40 : 183);
   assert.equal(new Set(result.map((r) => r.id)).size, result.length);
 }
 writeFileSync(process.argv[2], JSON.stringify(result, null, 2) + '\n');

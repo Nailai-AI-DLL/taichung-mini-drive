@@ -1,0 +1,279 @@
+{
+  "indexSha256": "a47251d9299a5a57cd887b0361bad40d0c256d1573a758b2921e90bf482387df",
+  "builtAt": "2026-12-12T17:21:28.317Z",
+  "conditions": "同圖、同車寬與設定。限 AI 可走的無層級平面路段，長度不計方向。缺車道數且達標線門檻時，每向白虛線數加一為汽車道數。外側白實線外另計機慢車道。停止線按每車道准許最寬車種，在已配對的橫斷面核對。觸界截線保留原數並分列。不含轉角掃掠、牆面或動態碰撞。",
+  "lanePlanReplay": {
+    "index": 13253,
+    "synthetic": 228536,
+    "changed": 0
+  },
+  "before": {
+    "all": {
+      "pieces": 7302,
+      "ways": 6880,
+      "km": 1437.099
+    },
+    "inferred": {
+      "pieces": 366,
+      "ways": 356,
+      "km": 49.431
+    },
+    "extra": {
+      "pieces": 287,
+      "ways": 280,
+      "km": 27.541
+    },
+    "extraBeyondSlow": {
+      "pieces": 74,
+      "ways": 70,
+      "km": 6.863
+    },
+    "missing": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "carOverhang": {
+      "pieces": 5,
+      "ways": 5,
+      "km": 0.488
+    },
+    "busOverhang": {
+      "pieces": 5,
+      "ways": 5,
+      "km": 0.299
+    },
+    "busTight": {
+      "pieces": 22,
+      "ways": 18,
+      "km": 3.428
+    },
+    "tooNarrow": {
+      "pieces": 11,
+      "ways": 11,
+      "km": 2.558
+    },
+    "measuredStopLines": {
+      "lanes": 6485,
+      "beyondLine": 55,
+      "boundaryCases": 2,
+      "minClearanceM": -5.40218,
+      "examples": [
+        {
+          "osmId": 232235179,
+          "name": "環中路四段",
+          "x": -3326.05651,
+          "z": 4000.05257,
+          "lane": 1,
+          "spareM": -5.40218,
+          "boundary": true,
+          "line": [
+            [
+              -3326,
+              4000
+            ],
+            [
+              -3321.7,
+              3996
+            ]
+          ]
+        },
+        {
+          "osmId": 232235179,
+          "name": "環中路四段",
+          "x": -3326.05651,
+          "z": 4000.05257,
+          "lane": 2,
+          "spareM": -1.65218,
+          "boundary": true,
+          "line": [
+            [
+              -3326,
+              4000
+            ],
+            [
+              -3321.7,
+              3996
+            ]
+          ]
+        },
+        {
+          "osmId": 1567194096,
+          "name": "中科路",
+          "x": -568.70749,
+          "z": -3132.5025,
+          "lane": 2,
+          "spareM": -0.05,
+          "boundary": false,
+          "line": [
+            [
+              -568.7,
+              -3132.5
+            ],
+            [
+              -563.3,
+              -3130.7
+            ]
+          ]
+        },
+        {
+          "osmId": 1567194097,
+          "name": "中科路",
+          "x": -392.08844,
+          "z": -2895.10946,
+          "lane": 2,
+          "spareM": -0.05,
+          "boundary": false,
+          "line": [
+            [
+              -392.1,
+              -2895.1
+            ],
+            [
+              -396.5,
+              -2891.5
+            ]
+          ]
+        },
+        {
+          "osmId": 738166054,
+          "name": "中科路",
+          "x": -375.51162,
+          "z": -2875.29209,
+          "lane": 2,
+          "spareM": -0.05,
+          "boundary": false,
+          "line": [
+            [
+              -375.5,
+              -2875.3
+            ],
+            [
+              -370.8,
+              -2878.5
+            ]
+          ]
+        },
+        {
+          "osmId": 738166054,
+          "name": "中科路",
+          "x": -352.31398,
+          "z": -2686.39902,
+          "lane": 2,
+          "spareM": -0.05,
+          "boundary": false,
+          "line": [
+            [
+              -352.3,
+              -2686.4
+            ],
+            [
+              -358,
+              -2686
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "after": {
+    "all": {
+      "pieces": 7291,
+      "ways": 6869,
+      "km": 1434.54
+    },
+    "inferred": {
+      "pieces": 366,
+      "ways": 356,
+      "km": 49.431
+    },
+    "extra": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "extraBeyondSlow": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "missing": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "carOverhang": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "busOverhang": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "busTight": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "tooNarrow": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "measuredStopLines": {
+      "lanes": 6395,
+      "beyondLine": 2,
+      "boundaryCases": 2,
+      "minClearanceM": -5.40218,
+      "examples": [
+        {
+          "osmId": 232235179,
+          "name": "環中路四段",
+          "x": -3326.05651,
+          "z": 4000.05257,
+          "lane": 1,
+          "spareM": -5.40218,
+          "boundary": true,
+          "line": [
+            [
+              -3326,
+              4000
+            ],
+            [
+              -3321.7,
+              3996
+            ]
+          ]
+        },
+        {
+          "osmId": 232235179,
+          "name": "環中路四段",
+          "x": -3326.05651,
+          "z": 4000.05257,
+          "lane": 2,
+          "spareM": -1.65218,
+          "boundary": true,
+          "line": [
+            [
+              -3326,
+              4000
+            ],
+            [
+              -3321.7,
+              3996
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "sampled": true,
+    "marked": true,
+    "widths": true,
+    "interiorStopLines": true,
+    "lanePlanStable": true
+  }
+}

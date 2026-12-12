@@ -1,0 +1,185 @@
+{
+  "method": "threeStations",
+  "baseline": 11911,
+  "current": 11911,
+  "paired": 11911,
+  "above2Before": 721,
+  "above2After": 671,
+  "exits": [],
+  "added": [],
+  "recovered": [
+    2177,
+    2641,
+    3175,
+    6849,
+    6883,
+    7005,
+    8575,
+    11633,
+    11990,
+    12047,
+    14710,
+    14770,
+    14789,
+    14977,
+    15409,
+    16261,
+    17460,
+    47309,
+    48307,
+    48436,
+    48468,
+    48767,
+    49180,
+    49527,
+    50216,
+    50577,
+    64685,
+    65723,
+    85456,
+    95668,
+    95794,
+    96515,
+    97165,
+    97171,
+    97277,
+    97881,
+    97961,
+    99156,
+    99655,
+    99656,
+    99658,
+    100695,
+    101093,
+    101158,
+    101854,
+    101898,
+    101913,
+    102881,
+    103374,
+    127577
+  ],
+  "status": {
+    "remaining": {
+      "over": 308,
+      "under": 363
+    }
+  },
+  "groups": {
+    "gaps": {
+      "over": 12,
+      "under": 3
+    },
+    "defaultResidential": {
+      "over": 123,
+      "under": 58
+    },
+    "sidewalk": {
+      "over": 42,
+      "under": 0
+    },
+    "defaultService": {
+      "over": 5,
+      "under": 72
+    },
+    "mixed": {
+      "over": 77,
+      "under": 61
+    },
+    "narrow": {
+      "over": 0,
+      "under": 168
+    },
+    "asphalt": {
+      "over": 48,
+      "under": 0
+    },
+    "wide": {
+      "over": 1,
+      "under": 1
+    }
+  },
+  "highway": {
+    "unresolved": {
+      "over": 90,
+      "under": 65
+    },
+    "residential": {
+      "over": 163,
+      "under": 136
+    },
+    "service": {
+      "over": 31,
+      "under": 102
+    },
+    "tertiary": {
+      "over": 1,
+      "under": 42
+    },
+    "living_street": {
+      "over": 1,
+      "under": 0
+    },
+    "unclassified": {
+      "over": 14,
+      "under": 11
+    },
+    "secondary": {
+      "over": 8,
+      "under": 6
+    },
+    "tertiary_link": {
+      "over": 0,
+      "under": 1
+    }
+  },
+  "name": {
+    "unresolved": {
+      "over": 90,
+      "under": 65
+    },
+    "same": {
+      "over": 60,
+      "under": 188
+    },
+    "different": {
+      "over": 114,
+      "under": 63
+    },
+    "unknown": {
+      "over": 44,
+      "under": 47
+    }
+  },
+  "stationsOver2": {
+    "1": {
+      "over": 3,
+      "under": 9
+    },
+    "2": {
+      "over": 15,
+      "under": 34
+    },
+    "3": {
+      "over": 290,
+      "under": 320
+    }
+  },
+  "centreOver2": 167,
+  "actions": {
+    "wide": "先以 wide-sources 向量法分開主線、側道和明渠，保留已通過的分幅",
+    "gaps": "查核參考與遊戲斷面的缺口、中央分隔和鄰路，勿填平空隙",
+    "mixed": "比對實際路口面、平行路和跨段寬度，確認道路身分",
+    "defaultResidential": "查核住宅街道的預設路幅、車道數和步道，按原節點分段",
+    "defaultService": "先核實通行巷道或私有出入口，再查建物淨空和車道需求",
+    "sidewalk": "柏油未明顯超寬，先查兩側步道、騎樓和門面",
+    "asphalt": "柏油已超寬，核對車道與通行下限，再評估局部收窄",
+    "narrow": "核實有無漏量另一幅及沿線建物退縮，保留必要淨空"
+  },
+  "hashes": {
+    "baseline": "1476fd6e92932ef6f66151e97258c4e7edc06fea5daa4216bb0091182a9b43f5",
+    "current": "16e2cf3bb2f7a7dd1b4234b91b9334936d2cccd4e3cbf9770203a934271dffd9",
+    "profiles": "c0fc26ae7aab6bf4e1cbf67f08959345355a763e339dd2a636c8b36fc8645d5c",
+    "index": "a47251d9299a5a57cd887b0361bad40d0c256d1573a758b2921e90bf482387df"
+  }
+}

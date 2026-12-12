@@ -122,10 +122,8 @@ export function addEntryGuides(
         const u = dx / len,
           v = dz / len;
         const at = (t: number, w: number): Pt => [x + u * t - v * w, z + v * t + u * w];
-        const entry =
-          plan.via !== 'sidewalk' && i === 1
-            ? (1.5 * len) / (source.depth - (plan.via === 'offset' ? 0.35 : source.depth / 2) + 1.5)
-            : 0;
+        // 三種直入路徑的首段都從簷外 1.5 m 垂直走入，內部轉折可在半深或後牆前。
+        const entry = plan.via !== 'sidewalk' && i === 1 ? 1.5 : 0;
         for (let t = entry + 0.16; t + 0.12 < len; t += 0.34) {
           if (plan.via === 'sidewalk') {
             const [px, pz] = at(t, 0);

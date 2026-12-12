@@ -24,7 +24,7 @@ export const blockProfiles: Profile[] = [
   { osmId: 651102522, name: '大觀路', refs: [14717], start: [-17694, 21162], end: [-17702, 21898], before: [10, 2.5], after: [7.0, 1.5] },
   { osmId: 116743121, name: '豐功路', refs: [14791], start: [-20798, 38930], end: [-19762, 38952], before: [15, 4], after: [12.0, 4] },
   { osmId: 379320691, name: '永春東路801巷', refs: [15808], start: [-17677, 34544], end: [-17713, 35266], before: [7, 1.5], after: [6.0, 0] },
-  { osmId: 639588265, name: '永春東七路', refs: [17236], start: [-26657, 26415], end: [-26803, 27159], before: [17, 4], after: [12.0, 4] },
+  { osmId: 639588265, name: '永春東七路', refs: [17236], start: [-26657, 26415], end: [-26803, 27159], before: [17, 4], after: [12.0, 4], shift: 2.5 },
   { osmId: 444907261, name: '龍富九路', refs: [17465], start: [-35230, 34646], end: [-34057, 34267], before: [10, 2.5], after: [7.0, 2.5] },
   { osmId: 444907260, name: '龍富七路', refs: [17470], start: [-33697, 39209], end: [-32827, 38373], before: [10, 2.5], after: [7.0, 2.5] },
   { osmId: 203971017, name: '宜昌東路', refs: [48437], start: [59556, 29614], end: [59740, 29057], before: [9, 2.5], after: [9, 2.5], shift: 1.9 },
