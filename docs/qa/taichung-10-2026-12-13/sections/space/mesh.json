@@ -1,0 +1,43 @@
+{
+  "builtAt": "2026-12-13T03:55:17.306Z",
+  "tiles": 134,
+  "patches": 1408,
+  "chunks": 529,
+  "triangles": 146297,
+  "samples": 585188,
+  "maxErrorM": 0.00012410031613717398,
+  "belowGround": 0,
+  "outside": 0,
+  "groups": {
+    "plaza": {
+      "patches": 165,
+      "planM2": 107968.25533127112,
+      "meshM2": 107968.21873163339,
+      "triangles": 27153
+    },
+    "corner": {
+      "patches": 22,
+      "planM2": 17256.195376565607,
+      "meshM2": 17256.208684169687,
+      "triangles": 4802
+    },
+    "parking": {
+      "patches": 295,
+      "planM2": 69968.72157054645,
+      "meshM2": 69968.72491256191,
+      "triangles": 21956
+    },
+    "path": {
+      "patches": 914,
+      "planM2": 106365.92909825647,
+      "meshM2": 106365.88837423456,
+      "triangles": 91060
+    },
+    "scrub": {
+      "patches": 12,
+      "planM2": 14039.631178498734,
+      "meshM2": 14039.631064385176,
+      "triangles": 1326
+    }
+  }
+}

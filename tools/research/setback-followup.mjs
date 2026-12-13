@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sectionBaselines } from './section-baselines.mjs';
 
 const [base, out, version = '5B-4'] = process.argv.slice(2);
-assert(['5B-4','6C-2','7C','8A'].includes(version));
+assert(version === '5B-4' || sectionBaselines[version]?.history);
 const followup = version !== '5B-4';
 assert(base && out && resolve(base) !== resolve(out), '請指定歷史目錄與不同的新版目錄');
 const key = r => r.id + '/' + r.direction;
@@ -49,7 +50,7 @@ function table(dir, filename) {
 
 const baseline = table(base,followup ? 'setback-followup.csv' : 'setback-review.csv');
 if (followup) {
-  assert.equal(baseline.size,version === '8A' ? 287 : version === '7C' ? 472 : 526);
+  assert.equal(baseline.size,sectionBaselines[version].history);
   for (const [k,r] of baseline) {
     if (r.newMasked !== '1') baseline.delete(k);
     else Object.assign(r,{building:r.newGameId,faceDiff:+r.newFaceDiff,edgeDiff:+r.newEdgeDiff,gapDiff:+r.newGapDiff});
@@ -61,7 +62,7 @@ if (version === '8A') {
   assert(masked(restored) && restored.gameId === '8011515584');
   baseline.set(key(restored), {...restored, building: restored.gameId, osmIds:'639588265', cohort:'restored'});
 }
-assert.equal(baseline.size,version === '8A' ? 279 : version === '7C' ? 287 : followup ? 472 : 526,'歷史基準筆數不符');
+assert.equal(baseline.size,sectionBaselines[version].masked,'歷史基準筆數不符');
 assert.equal([...before.values()].filter(masked).length,baseline.size);
 const rows = [];
 for (const [k,r] of baseline) {

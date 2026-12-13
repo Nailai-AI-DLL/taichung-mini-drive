@@ -19,6 +19,8 @@ export interface Profile {
   end: Pt;
   before: [number, number];
   after: [number, number];
+  // 10A 包含少數路名相異且按形狀比對的街段。中間折點、車道或來源更新時須重查。
+  source?: { highway: string; lanes: number | null; widthFrom: WorldRoad['widthFrom']; via: number[] };
   shift?: number; // 順 OSM 行進方向，右側為正
   oneway?: boolean;
   sharedLane?: true;
@@ -97,6 +99,12 @@ export function applySectionProfiles<T extends Source>(
           p.before[0] !== r.width ||
           p.before[1] !== r.sidewalk ||
           !p.refs.length ||
+          (p.source &&
+            (p.source.highway !== r.highway ||
+              p.source.lanes !== (r.lanes ?? null) ||
+              p.source.widthFrom !== r.widthFrom ||
+              p.source.via.length !== 2 * (b - a - 1) ||
+              p.source.via.some((v, k) => v !== r.pts[2 * (a + 1) + k]))) ||
           (p.sharedLane
             ? r.highway !== 'residential' || r.oneway || (r.lanes ?? 1) !== 1 || r.widthFrom !== 'default' ||
               p.after[1] !== 0 || !(p.after[0] >= 3.5 && p.after[0] < 5)

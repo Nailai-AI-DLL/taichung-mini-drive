@@ -36,6 +36,49 @@ describe('白線銜接與匯流退讓', () => {
       expect(whiteSeams([a])(a, m, [a.line])[0]).toBe(a.line);
     }
   });
+  it('寧夏路的白線末端位於停止線內，按法向修剪，保留超出色帶及斜交的異常供查核', () => {
+    const m = { ...solid, o: 0 };
+    const bar = {
+      line: [
+        [240.4, 61.6],
+        [235.7, 54.8],
+      ] as Pt[],
+      m: [{ ...m, w: 40 }],
+    };
+    const line: Pt[] = [
+      [243.1, 54.7],
+      [238.2, 58.6],
+    ];
+    const s = { line, m: [m] };
+    const [x, z] = whiteSeams([bar, s])(s, m, [line])[0][1];
+    expect((6.8 * (x - 240.4) - 4.7 * (z - 61.6)) / Math.hypot(4.7, 6.8)).toBeCloseTo(0.15, 6);
+    const stop = {
+      ...bar,
+      line: [
+        [-4, 0],
+        [4, 0],
+      ] as Pt[],
+    };
+    const through: Pt[][] = [
+      [
+        [0, 4],
+        [0, -0.201],
+      ],
+      [
+        [1, 1],
+        [0, -0.15],
+      ],
+      [
+        [0, 0.5],
+        [0, -0.11],
+      ],
+    ];
+    for (const path of through) {
+      const a = { line: path, m: [m] };
+      expect(whiteSeams([a, stop])(a, m, [path])[0]).toBe(path);
+    }
+  });
+
   it('文心二段兩節虛線共用接點，維持相位，兩種載入順序相同', () => {
     const a = {
       line: [

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>臺中街道比例查核 · 8A / 9A</title>
+<title>臺中街道比例查核 · /*BASE_VERSION*/ / /*NEXT_VERSION*/</title>
 <style>
 *{box-sizing:border-box}
 :root{font:15px/1.5 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;color:#162c3d;background:#edf1f3;font-variant-numeric:tabular-nums}
@@ -40,6 +40,9 @@ td:not(:first-child),th:not(:first-child){width:25%}
 [data-version="0"] td:nth-child(2),[data-version="0"] th:nth-child(2),[data-version="1"] td:last-child,[data-version="1"] th:last-child{background:#e4f4f1;color:#076356;font-weight:700}
 .bars{background:#f3f6f9;padding:10px 12px;border-radius:9px;display:grid;grid-template-columns:auto 1fr 44px;gap:5px 9px;align-items:center;font-size:13px}
 .bars b{text-align:right}.bars i{height:8px;background:#b8c8d2;display:block;border-radius:0 3px 3px 0}
+.profile{display:block;width:100%;background:#f4f7fa;border-radius:9px}
+.profile text{font-size:12px;fill:#25465c;font-weight:600}
+.profile .active{stroke:#0d3348;stroke-width:1.5px}
 p.note{margin-top:7px}.details{padding:0 18px 15px;color:#536a78;font-size:13px}summary{cursor:pointer;font-weight:700;color:#245a66}.details p{margin-top:7px}
 footer{font-size:12px;color:#536a78;padding:12px 0}
 @media(max-width:900px){
@@ -48,7 +51,7 @@ footer{font-size:12px;color:#536a78;padding:12px 0}
 @media(max-width:740px){
  body{padding:10px}header{gap:4px}h1{font-size:19px}.kicker{font-size:11px}.segment button{padding:6px 12px;min-height:36px}
  nav{margin:11px 0 9px;gap:7px}input{width:100%;font-size:16px}.filters{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
- .filters button{font-size:12px;padding:5px 0;min-height:36px}.filters b{margin-left:3px}
+ .filters button:last-child{grid-column:1/-1}.filters button{font-size:12px;padding:5px 0;min-height:36px}.filters b{margin-left:3px}
  main{display:block}#map{position:relative;top:0;height:clamp(295px,43dvh,510px);margin-bottom:10px}
  .tag{top:8px;left:8px;font-size:11px}.tools{right:8px;top:8px}.tools button{width:39px;min-height:39px}
  .legend{right:8px;bottom:8px;font-size:11px;gap:8px;padding:5px 7px}.legend i{width:8px;margin-right:3px}
@@ -59,7 +62,7 @@ footer{font-size:12px;color:#536a78;padding:12px 0}
 <body>
 <header>
   <div><div class="kicker">台中市 · RANGE A</div><h1>街道比例查核</h1></div>
-  <div class="segment" aria-label="地圖版本"><button>8A</button><button>9A</button></div>
+  <div class="segment" aria-label="地圖版本"><button>/*BASE_VERSION*/</button><button>/*NEXT_VERSION*/</button></div>
 </header>
 <nav aria-label="查詢斷面">
   <input id="query" type="search" placeholder="搜尋路名、行政區或 R0002 編號" aria-label="路名、行政區或 R0002 編號">
@@ -80,15 +83,27 @@ footer{font-size:12px;color:#536a78;padding:12px 0}
     <details class="details"><summary>如何閱讀量測值</summary>
       <p>地圖北向朝上。短線表示道路走向，選取箭頭沿市府 R0002 中心線的取樣方向，與可行駛方向無關。面向箭頭判定左右。</p>
       <p>街寬為中點與前後 6 m 共三站的光柵跨度中位數。參考採 R0003 路面，遊戲含柏油、路緣、步道及分隔帶。寬度差＝遊戲減參考，寬路另附向量法覆核。</p>
-      <p>已修正指 8A 街寬差超過 ±2 m，9A 回到範圍內。過寬與過窄依所選版本判斷。間距變動指兩版同源街側的任一間距改變至少 0.1 m。</p>
+      <p>已修正指 /*BASE_VERSION*/ 街寬差超過 ±2 m，/*NEXT_VERSION*/ 回到範圍內。過寬與過窄依所選版本判斷。間距變動指兩版同源街側的任一間距改變至少 0.1 m。</p>
+      <p>「牆面待查」指所選版本至少一側同源牆面相差逾 2 m，街緣至牆面的間距差卻小於 1 m。兩者可能一起偏移。此處按斷面計數，同一斷面的左右側在報告中分開列。</p>
       <p>間距從中站的街緣量到該側最近牆面。負值表示投影重疊，空值表示無讀值。同源指該版與市府量到相同建物，異源不可直接比較。牆面差正值表示比參考離中心線更遠。</p>
     </details>
   </aside>
 </main>
-<footer>資料取自 8A、9A 遊戲斷面量測，參考臺中市政府 R0002、R0003 與建物資料。方向符號不代表實際路段長度。圖面可拖移、滾輪或雙指縮放。</footer>
+<footer>資料取自 /*BASE_VERSION*/、/*NEXT_VERSION*/ 遊戲斷面量測，參考臺中市政府 R0002、R0003 與建物資料。方向符號不代表實際路段長度。圖面可拖移、滾輪或雙指縮放。近看時的街道色帶依遊戲骨架繪製，省略路口細節與高架。路網 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a>。</footer>
 <script>
 'use strict';
 const raw = /*SUMMARY_DATA*/;
+const roads = (/*BACKDROP*/).map(([mask,name,w,pts])=>{
+  let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+  const path=new Path2D();
+  for(let i=0;i<pts.length;i+=2){
+    const x=pts[i]/10,z=pts[i+1]/10;
+    minX=Math.min(x,minX);maxX=Math.max(x,maxX);
+    minZ=Math.min(z,minZ);maxZ=Math.max(z,maxZ);
+    if(i)path.lineTo(x,z);else path.moveTo(x,z);
+  }
+  return {mask,name,w,path,minX,minZ,maxX,maxZ};
+}).sort((a,b)=>b.w-a.w);
 const $ = (s) => document.querySelector(s);
 const map = $('#map'), canvas = $('canvas'), ctx = canvas.getContext('2d'), tip = $('#hover');
 const colors = ['#9db0c0','#64efb8','#ffab63','#55caff'];
@@ -106,31 +121,56 @@ const segments = raw.map(([id,road,district,x,z,heading,nominal,ref,a,b]) => {
 });
 let version=1, filter=0, selected=segments.find(s=>s.fixed) || segments[0], active=[];
 let W=0,H=0,scale=1,cx=0,cz=0,fitScale=1,frame=0;
-const filters=['全部','已修正','過寬','過窄','間距變動','清除查詢'];
+const filters=['全部','已修正','過寬','過窄','間距變動','牆面待查','清除查詢'];
 const buttons=filters.map((label,i)=>{
   const b=document.createElement('button');
   b.append(label,document.createElement('b'));
-  b.onclick=()=>{filter=i===5?0:i;if(i===5)$('#query').value='';refresh()};
+  b.onclick=()=>{const clear=i===filters.length-1;filter=clear?0:i;if(clear)$('#query').value='';refresh()};
   $('.filters').append(b);
   return b;
 });
 const versions=[...document.querySelectorAll('.segment button')];
-versions.forEach((b,i)=>b.onclick=()=>{version=i;refresh()});
+versions.forEach((b,i)=>b.onclick=()=>{version=i;refresh(true)});
 $('#query').oninput=()=>{filter=0;refresh()};
 const prev=$('.pager button'), next=$('.pager button:last-child');
-function refresh(){
+function refresh(keepView=false){
   const q=norm($('#query').value).replace(/^#|^r0002[-#]?/,'');
   const matches=segments.filter(s=>(version?s.b:s.a) && (!q || +q===s.id || s.key.includes(q)));
-  const groups=[matches,matches.filter(s=>s.fixed),matches.filter(s=>s.status[version]===2),matches.filter(s=>s.status[version]===3),matches.filter(s=>s.gap)];
+  const groups=[matches,matches.filter(s=>s.fixed),matches.filter(s=>s.status[version]===2),matches.filter(s=>s.status[version]===3),matches.filter(s=>s.gap),
+    matches.filter(s=>[2,3].some(j=>(version?s.b:s.a)[j][6]))];
   active=groups[filter];
   versions.forEach((b,i)=>b.setAttribute('aria-pressed',i===version));
   groups.forEach((g,i)=>{buttons[i].setAttribute('aria-pressed',i===filter);buttons[i].lastChild.textContent=number(g.length)});
   const exact=q && active.find(s=>s.id===+q);
   if(exact || !active.includes(selected)) selected=exact || active[0];
-  $('.tag').textContent=(version?'9A':'8A')+' · '+number(active.length)+' 個斷面';
+  $('.tag').textContent=(version?'/*NEXT_VERSION*/':'/*BASE_VERSION*/')+' · '+number(active.length)+' 個斷面';
   tip.hidden=true;
   details();
-  fit();
+  if(keepView===true && filter<2)render();else fit();
+}
+// 中站街緣與最近牆面皆相對同一條市府軸線。不可用三站跨度中位數平分左右兩側。
+function profile(a,b) {
+  const rows=[['市府',a||b,4,'#879eb0'],['/*BASE_VERSION*/',a,5,'#3b6482'],['/*NEXT_VERSION*/',b,5,'#058276']];
+  const sides=rows.map(([,v,k])=>v?[2,3].map(j=>{
+    const edge=v[j][k],gap=v[j][k-3],sign=j===2?-1:1;
+    return {edge:sign*edge,wall:gap==null?null:sign*(edge+gap),same:v[j][0]===0};
+  }):[]);
+  const extent=Math.max(3,...sides.flatMap(row=>row.map(t=>Math.max(Math.abs(t.edge),Math.abs(t.wall||0)))));
+  const unit=124/extent,x=d=>+(176+d*unit).toFixed(2);
+  let svg='<svg class="profile" viewBox="0 0 320 104" role="img" aria-label="中站依同一比例與軸線比較市府及兩版遊戲的街道外緣及兩側牆面">';
+  rows.forEach(([label,v,k,color],i)=>{
+    const y=26+29*i;
+    svg+='<text x="9" y="'+(y+4)+'">'+label+'</text>';
+    if(!v)return;
+    const [l,r]=sides[i];
+    svg+='<path stroke="#b5c7d2" d="M47 '+y+'H305"/><rect class="'+(i===version+1?'active':'')+'" x="'+x(l.edge)+'" y="'+(y-6)+'" width="'+(x(r.edge)-x(l.edge))+'" height="12" rx="2" fill="'+color+'"/>';
+    for(const t of sides[i]){
+      if(t.wall==null)continue;
+      const pos=x(t.wall);
+      svg+='<path stroke="#142e40" stroke-width="3" '+(i&&!t.same?'stroke-dasharray="3 2"':'')+' d="M'+pos+' '+(y-10)+'v20"/>';
+    }
+  });
+  return svg+'<path stroke="#e88926" stroke-width="1.6" stroke-dasharray="4 3" d="M176 5V98"/><text x="46" y="12">左</text><text x="294" y="12">右</text></svg>';
 }
 function details(){
   const s=selected;
@@ -141,9 +181,9 @@ function details(){
   if(!s)return;
   const {a,b,ref}=s;
   const table=(labels,rows)=>'<table><thead><tr>'+labels.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-  const bars=[['市府',ref,'#8399aa'],['8A',a?.[0],'#3b6482'],['9A',b?.[0],'#058276']];
+  const bars=[['市府',ref,'#8399aa'],['/*BASE_VERSION*/',a?.[0],'#3b6482'],['/*NEXT_VERSION*/',b?.[0],'#058276']];
   const max=Math.max(ref,a?.[0]||0,b?.[0]||0);
-  const status=!a || !b ? '單版樣本' : s.fixed ? '9A 已修正' : names[s.status[version]];
+  const status=!a || !b ? '單版樣本' : s.fixed ? '/*NEXT_VERSION*/ 已修正' : names[s.status[version]];
   let html='<div class="kicker" id="place"></div><div class="row title"><h2></h2><span class="pill">'+status+'</span></div>'+
     '<small>中心線 '+s.heading+'°　X '+s.x+'　Z '+s.z+'</small>'+
     '<h3>街寬 <small>公尺 · 名義寬度 '+s.nominal+'</small></h3><div class="bars">'+
@@ -151,14 +191,16 @@ function details(){
   const metric=(label,f)=>[label,...[a,b].map((v,i)=>v?fmt(f(v,i),true):'—')];
   const widths=[metric('街寬差',(v,i)=>s.delta[i]),metric('中心偏移',v=>v[1])];
   if(a?.[4]!=null || b?.[4]!=null)widths.push(metric('向量寬差',v=>v[4]));
-  html+=table(['相對市府 · m','8A','9A'],widths)+'<p class="note">街寬差為正表示較寬。中心偏移為正向左，負值向右。</p>';
+  html+=table(['相對市府 · m','/*BASE_VERSION*/','/*NEXT_VERSION*/'],widths)+'<p class="note">街寬差為正表示較寬。中心偏移為正向左，負值向右。</p>';
+  html+='<h3>中站橫斷面 <small>同一比例尺</small></h3>'+profile(a,b)+
+    '<p class="note">色帶為街寬，橘線為市府中軸。深色直線標出最近牆面，遊戲未配對時用虛線，無讀值則留白。</p>';
   const cat=['同源','異源','未命中','僅市府','僅遊戲','穿軸'];
   for(const j of [2,3]){
     const left=a?.[j], right=b?.[j], target=(left || right)[1];
     const cells=(f)=>[left,right].map(side=>side?f(side):'—');
     html+='<h3>'+(j===2?'左側':'右側')+'建物間距 <small>市府 '+(target==null?'未命中':fmt(target)+' m')+'</small></h3>'+
-      table(['中站 · m','8A','9A'],[
-        ['建物比對',...cells(v=>cat[v[0]])],
+      table(['中站 · m','/*BASE_VERSION*/','/*NEXT_VERSION*/'],[
+        ['建物比對',...cells(v=>v[6]?'同源待查':cat[v[0]])],
         ['街緣到牆面',...cells(v=>fmt(v[2]))],
         ['同源牆面差',...cells(v=>v[0]===0?fmt(v[3],true):'—')]
       ]);
@@ -192,6 +234,30 @@ function nice(value){
   const n=10**Math.floor(Math.log10(value));
   return n*([1,2,5,10].find(m=>m*n>=value) || 10);
 }
+function streetLayer(){
+  if(scale<.17 || !roads.length)return;
+  const visible=[],dx=W/2/scale+30,dz=H/2/scale+30;
+  ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-cx,-cz);
+  ctx.lineJoin=ctx.lineCap='round';
+  for(const r of roads){
+    if(!(r.mask & (1<<version)) || r.minX>cx+dx || r.maxX<cx-dx || r.minZ>cz+dz || r.maxZ<cz-dz)continue;
+    ctx.lineWidth=r.w;ctx.strokeStyle='#1c3548';ctx.stroke(r.path);
+    if(scale>.75 && r.name)visible.push(r);
+  }
+  ctx.restore();
+  const labels=[], names=new Set();
+  ctx.save();ctx.font='12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;
+  ctx.strokeStyle='#0f2334';ctx.fillStyle='#a6bdcc';
+  for(const r of visible){
+    const x=W/2+((r.minX+r.maxX)/2-cx)*scale,y=H/2+((r.minZ+r.maxZ)/2-cz)*scale;
+    const h=ctx.measureText(r.name).width/2+7;
+    if(names.has(r.name)||x<h||x>W-66-h||y<50||y>H-48||labels.some(([a,b,w])=>Math.abs(x-a)<w+h&&Math.abs(y-b)<35))continue;
+    if(active.some(s=>Math.abs(x-W/2-(s.x-cx)*scale)<h+14 && Math.abs(y-H/2-(s.z-cz)*scale)<26))continue;
+    labels.push([x,y,h]);names.add(r.name);ctx.strokeText(r.name,x,y);ctx.fillText(r.name,x,y);
+    if(labels.length>=18)break;
+  }
+  ctx.restore();
+}
 function draw(){
   frame=0;
   ctx.clearRect(0,0,W,H);
@@ -200,6 +266,7 @@ function draw(){
   for(let x=(W/2-cx*scale)%grid;x<W;x+=grid){ctx.moveTo(x,0);ctx.lineTo(x,H)}
   for(let y=(H/2-cz*scale)%grid;y<H;y+=grid){ctx.moveTo(0,y);ctx.lineTo(W,y)}
   ctx.stroke();
+  streetLayer();
   const size=Math.min(12,Math.max(2,scale*21));
   ctx.lineCap='round';
   for(const group of [0,1,3,2]){

@@ -1,0 +1,95 @@
+{
+  "method": {
+    "pairing": "使用原始兩表的區塊、建物、道路、門面中心、寬深、法向、開間數、序號和開間座標逐值配對。精度限於 CSV。門面配置變動分列退樣及新增。",
+    "access": "依直進、偏移、轉彎的順序採第一個通過項。pathPass=1 的實測替代路線另列，重複通過不累加。未通過只表示所測路線受阻。",
+    "scope": "固定 271 筆不含原本可通行但本次失去通行的樣本。退樣不計改善，新增不計恢復。建物缺席只指未列入門面表。"
+  },
+  "baseline": {
+    "fronts": 16629,
+    "bays": 26440,
+    "accessible": 26169,
+    "blocked": 271,
+    "center": 26078,
+    "offsetOnly": 47,
+    "pathOnly": 44,
+    "pathPass": 44,
+    "hashes": {
+      "fronts": "0e232478e034437b47cc212094c0fac5ec524ef2a4018d7f77d67cb9405f30a0",
+      "entries": "ca9f455d57cb5d4c6e5ac0cf9069342555a4182e8114ca918bd7fb168f672294"
+    }
+  },
+  "current": {
+    "fronts": 16655,
+    "bays": 26452,
+    "accessible": 26181,
+    "blocked": 271,
+    "center": 26091,
+    "offsetOnly": 47,
+    "pathOnly": 43,
+    "pathPass": 43,
+    "hashes": {
+      "fronts": "05d244bbc9bf9dbe9a22c973122a1b0314261a6f9b0e1953c1ff2de03a2237ec",
+      "entries": "980ad901be0bb5e3c3c45f68d6a1fb8c5fe1f38f2d426e3ebb879bea609a0bbb"
+    }
+  },
+  "comparable": {
+    "fronts": 16452,
+    "bays": 26155,
+    "oldAccessible": 25884,
+    "newAccessible": 25884,
+    "recovered": 0,
+    "lost": 0,
+    "changes": {
+      "stable": 25884,
+      "stillBlocked": 271
+    }
+  },
+  "fixed": {
+    "n": 271,
+    "matched": 271,
+    "recovered": 0,
+    "recoveredBy": {},
+    "stillBlocked": 271,
+    "retired": 0
+  },
+  "retired": {
+    "n": 285,
+    "byRoute": {
+      "center": 283,
+      "path": 1,
+      "offset": 1
+    },
+    "reasons": {
+      "frontGeometryOrChunk": 142,
+      "buildingNotInFronts": 73,
+      "bayCountChanged": 43,
+      "roadChanged": 27
+    }
+  },
+  "added": {
+    "n": 297,
+    "byRoute": {
+      "center": 296,
+      "offset": 1
+    },
+    "reasons": {
+      "frontGeometryOrChunk": 142,
+      "buildingNotInFronts": 113,
+      "bayCountChanged": 19,
+      "roadChanged": 23
+    }
+  },
+  "paths": {
+    "attempted": 43,
+    "n": 43,
+    "byVia": {
+      "sibling": 21,
+      "offset": 6,
+      "sidewalk": 2,
+      "shared": 14
+    },
+    "byStatus": {
+      "stable": 43
+    }
+  }
+}

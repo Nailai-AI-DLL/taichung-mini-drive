@@ -111,16 +111,22 @@ export function whiteSeams(strips: readonly Strip[]) {
         }
       }
     }
-    // 十公分量化後，彎道分隔線末端可能略穿過垂直停止線的中心。
+    // 寧夏路等彎道的獨立白線會因軸線平移和分米量化而越過停止線中心。
+    // 沿停止線法向量測。僅校正端點仍在色帶內的線段，不能遮蔽真正穿越路口的錯線。
     // 只收回末段，讓兩道漆仍有 5 cm 搭接，保留虛線週期、停止線及路口內部。
     if (!m.d && m.w < EDGE_W * 100 && stops.length)
       for (const head of [true, false]) {
         const a = segment(out[0], head);
         let trim = 0;
         for (const b of stops) {
-          if (Math.abs(a.p[0] - b.p[0]) > b.len + 0.1 || Math.abs(a.p[1] - b.p[1]) > b.len + 0.1) continue;
+          if (Math.abs(a.p[0] - b.p[0]) > b.len + STOP_W || Math.abs(a.p[1] - b.p[1]) > b.len + STOP_W) continue;
           const hit = intersect(a, b);
-          if (!hit || hit.sin < 0.95 || hit.f > 0.1 || Math.min(hit.g, b.len - hit.g) < 0.2) continue;
+          if (
+            !hit ||
+            hit.sin < 0.95 ||
+            hit.f * hit.sin > STOP_W / 2 ||
+            Math.min(hit.g, b.len - hit.g) < STOP_W / 2
+          ) continue;
           trim = Math.max(trim, hit.f + (STOP_W / 2 - 0.05) / hit.sin);
         }
         if (trim > 0 && a.len - trim >= 0.5) replace(0, head, at(a.p, a.v, trim));

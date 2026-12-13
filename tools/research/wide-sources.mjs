@@ -1,4 +1,4 @@
-// node --import tsx tools/research/wide-sources.mjs <current.csv> <profiles.jsonl> <out-dir>
+// node --import tsx tools/research/wide-sources.mjs <current.csv> <profiles.jsonl> <out-dir> [wide-sources.json|wide-regression.csv]
 // 以 R0002 三站法線直接切 R0003 向量與遊戲 XZ 三角形，保留每個連續區間。
 // 僅診斷來源，不影響原斷面判準。線上正方向 (dz, -dx)，範圍 ±60 m，單位公尺。
 import { identifyStreet } from './road-identity.mjs';
@@ -27,7 +27,16 @@ for (const line of lines) {
 if (!selected.has(64709)) selected.set(64709, null); // 舊版曾納入的雙十路一段，另列退出原因
 // Optional previous wide-sources.json keeps exits visible. Include a canal control in its own class.
 if (baseline) {
-  for (const t of JSON.parse(read(baseline))) if (!selected.has(t.id)) selected.set(t.id,null);
+  // 正式報告只保留寬路比較表。僅從第一欄取固定編號，所有法線與寬度均須再量。
+  const raw = read(baseline, 'utf8');
+  let ids;
+  if (baseline.endsWith('.csv')) {
+    const [header, ...rows] = raw.trim().split(/\r?\n/);
+    assert(header.startsWith('id,road,group,'));
+    ids = rows.map(row => Number(row.split(',')[0].replaceAll('"','')));
+  } else ids = JSON.parse(raw).map(t => t.id);
+  assert(ids.length && ids.every(id => Number.isSafeInteger(id) && id > 0) && new Set(ids).size === ids.length);
+  for (const id of ids) if (!selected.has(id)) selected.set(id,null);
   selected.set(15791,null);
 }
 const targets = [];

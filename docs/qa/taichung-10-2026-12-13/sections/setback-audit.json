@@ -1,0 +1,152 @@
+{
+  "method": {
+    "sides": "固定 9A 的 254 個 R0002 中站側。same 且 |faceDiff| > 2 m、|gapDiff| < 1 m 才是 masked。原側缺站、參照改變或換棟不計改善。新超差另列。",
+    "classes": "僅同源才分解。masked 優先，其餘以立面、間距是否逾 2 m 分組，兩者都未逾限再檢查街緣。保留全部未配對類別。門面非法律建築線。",
+    "driver": "兩側街緣差之平均為半寬分量，該側餘量為中心分量。絕對值差 ≤0.25 m 為混合。對側風險為建物不動，移中心或還原參考外緣後，足跡與街道重疊 >0.5 m。未外推至路口及整段。",
+    "clearance": "裁切道路取同源建物的 clearance 紀錄，無法歸因到單一街側。removedM2 僅單次裁切，不能加總作為建物實際損失。",
+    "entries": "入口採全區靜態 Rapier 未通過清單。location 取第一次直行碰撞所在 250 m 格與 1 km 磚。其餘僅對首撞鄰棟的平面足跡作診斷，未扣騎樓或加入其他碰撞，不等同不可通行。",
+    "projection": "開間兩側各留 0.55 m。coincidentWall 為全有效寬與鄰棟共邊。其餘以 5 cm 側移掃描半徑 0.32 m，依後牆前 0.35 m、門口、整條直線全受阻的順序分類。hitStart 與 hitEnd 只取正中、半徑 0.30 m，起點距簷 0.70 m。",
+    "overlap": "整數分米外環與所有孔的頂點完全相同，只消除閉點、繞向、起點及內院次序差異。分戶欄位依 ids 排列，parts 是 world.buildings 從 0 起算的索引，座標為第一棟外環首點。門面另按 CSV 三位小數中點、法向、寬、深與開間數配對。不同高度、類型或來源均保留，不能據此認定為可刪除的重複建物。"
+  },
+  "hashes": {
+    "base": "82a2e0ffbfc13686c365f76e9bf656790ae6f21e85006a516a39de5c967c954e",
+    "spacing": "0a55d51669ba8fc4e5952c6a526875fd062dd81b7225447a3376b609f3b216f5",
+    "world": "903520dd2ba590fb8ae43d93e8db89c917404a30052e9fc88d4ced8ed3c0de2f",
+    "changes": "df9d746593ef1845feb798812e7b01c5f9bc8c3c5f6daa3210591e9c8c0006a4",
+    "fronts": "05d244bbc9bf9dbe9a22c973122a1b0314261a6f9b0e1953c1ff2de03a2237ec",
+    "entries": "980ad901be0bb5e3c3c45f68d6a1fb8c5fe1f38f2d426e3ebb879bea609a0bbb",
+    "entry-unresolved": "e62179b06f91d40247d56f088170f5c35b58d89b01e80194199ed75d92c350e6"
+  },
+  "baseline": {
+    "sides": 23822,
+    "same": 17809,
+    "byCategory": {
+      "within2": 16147,
+      "neither": 4750,
+      "different": 827,
+      "gameOnly": 280,
+      "gapAndFace": 25,
+      "referenceOnly": 146,
+      "masked": 254,
+      "gapOnly": 1297,
+      "edgeOnly": 60,
+      "faceOnly": 26,
+      "axis": 10
+    },
+    "gapOver2": 1322,
+    "faceOver2": 305,
+    "streetOverlapHalf": 0,
+    "asphaltOverlapHalf": 0,
+    "masked": 254,
+    "segments": 253,
+    "sources": 254,
+    "byDriver": {
+      "centre": 216,
+      "width": 29,
+      "combined": 9
+    },
+    "outward": 254,
+    "allSame": 211,
+    "continuous": 173,
+    "oppositeUnknown": 39,
+    "oppositeRiskIfRecentered": 42,
+    "oppositeRiskIfRefEdge": 7
+  },
+  "current": {
+    "sides": 23822,
+    "same": 17821,
+    "byCategory": {
+      "within2": 16315,
+      "neither": 4750,
+      "different": 816,
+      "gameOnly": 280,
+      "gapAndFace": 23,
+      "referenceOnly": 145,
+      "masked": 196,
+      "gapOnly": 1209,
+      "edgeOnly": 53,
+      "faceOnly": 25,
+      "axis": 10
+    },
+    "gapOver2": 1232,
+    "faceOver2": 244,
+    "streetOverlapHalf": 0,
+    "asphaltOverlapHalf": 0,
+    "masked": 196,
+    "segments": 195,
+    "sources": 196,
+    "byDriver": {
+      "centre": 171,
+      "width": 17,
+      "combined": 8
+    },
+    "outward": 196,
+    "allSame": 161,
+    "continuous": 129,
+    "oppositeUnknown": 35,
+    "oppositeRiskIfRecentered": 36,
+    "oppositeRiskIfRefEdge": 7
+  },
+  "fixed": {
+    "n": 254,
+    "status": {
+      "stable": 192,
+      "improved": 62
+    },
+    "outcome": {
+      "stillMasked": 196,
+      "within2": 58
+    }
+  },
+  "newKeys": [],
+  "noClearanceRecord": [],
+  "multipleRoads": 20,
+  "entrances": {
+    "fronts": 16655,
+    "bays": 26452,
+    "blocked": 271,
+    "blockedFronts": 149,
+    "hosts": 149,
+    "obstacles": 133,
+    "firstObstacle": {
+      "neighbor": 271
+    },
+    "location": {
+      "otherChunk": 58,
+      "otherTile": 16,
+      "sameChunk": 197
+    },
+    "reason": {
+      "coincidentWall": 136,
+      "mouthCovered": 36,
+      "rearCovered": 81,
+      "checkOtherObstacles": 5,
+      "straightCovered": 13
+    },
+    "openEnds": {
+      "0": 253,
+      "1": 14,
+      "2": 4
+    },
+    "otherBayPass": 28,
+    "hostMasked": 0,
+    "obstacleMasked": 1,
+    "obstacleCutByRoad": 185,
+    "hitStart": 136,
+    "hitEnd": 106
+  },
+  "overlap": {
+    "groups": 1134,
+    "members": 2271,
+    "distinctIds": 2270,
+    "origin": {
+      "other": 3,
+      "allGov": 1131
+    },
+    "sameHeight": 1125,
+    "shopTaggedGroups": 75,
+    "sharedFrontGroups": 26,
+    "sharedFronts": 52,
+    "blockedInGroups": 4
+  }
+}

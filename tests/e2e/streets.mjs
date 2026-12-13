@@ -6,11 +6,13 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
+// 比較存檔版本時，地形和前端必須來自同一份建置。
+const outDir = process.env.STREET_BUILD_DIR ?? 'dist';
 const output = process.argv[2] || 'tests/e2e/out/streets';
 const matrix = process.argv.includes('--quality');
 const filter = process.argv[3] === '--quality' ? undefined : process.argv[3]?.split(',');
 const qualities = matrix ? ['balanced', 'low', 'high', 'balanced'] : [null];
-const { minX, minZ, cols, rows, step, heights, quant } = JSON.parse(readFileSync('public/map/range-a/elevation.json', 'utf8'));
+const { minX, minZ, cols, rows, step, heights, quant } = JSON.parse(readFileSync(join(outDir, 'map/range-a/elevation.json'), 'utf8'));
 function ground(x, z) {
   const u = Math.max(0, Math.min(cols-1.001,(x-minX)/step)), v = Math.max(0, Math.min(rows-1.001,(z-minZ)/step));
   const i = Math.floor(u), j = Math.floor(v), at = (row) => (heights[row*cols+i]*(1+i-u)+heights[row*cols+i+1]*(u-i))/quant;
@@ -62,7 +64,7 @@ const shots = process.env.STREET_SHOTS ? JSON.parse(readFileSync(process.env.STR
   ['shop-day', -1401, -1428, 1.9, 302.47119, 13.03840, 2.5],
   ['west-repeat', -1741, -1346, 2.4, 95.19443, 11.04536, 3.8, true],
 ];
-const server = await preview({preview:{host:'127.0.0.1',port:0,strictPort:true},logLevel:'error'});
+const server = await preview({build:{outDir},preview:{host:'127.0.0.1',port:0,strictPort:true},logLevel:'error'});
 const results = [], errors = [];
 mkdirSync(output, { recursive:true });
 let browser;

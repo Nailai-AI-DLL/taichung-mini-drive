@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sectionBaselines } from './section-baselines.mjs';
 
 // 保留 5A 的預設 529 側。對 5B-4 基準必須明示 5B-4，且另行驗證固定樣本數。
 const [baseline, output, version = '5A'] = process.argv.slice(2);
-assert(['5A','5B-4','6C-2','7C','8A'].includes(version));
-const expected = version === '8A' ? 279 : version === '7C' ? 287 : version === '6C-2' ? 472 : version === '5B-4' ? 526 : 529;
+assert(Object.hasOwn(sectionBaselines,version));
+const expected = sectionBaselines[version].masked;
 assert(baseline && output && resolve(baseline) !== resolve(output), '請指定歷史與新圖兩個不同目錄');
 const fields = ['id','road','district','x','z','nominal','direction','category','refId','gameId',
   'refEdge','gameEdge','refFace','gameFace','refGap','gameGap','asphaltGap','edgeDiff','faceDiff','gapDiff','allSame','continuous'];

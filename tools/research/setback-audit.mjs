@@ -1,14 +1,14 @@
-// Node 22: node tools/research/setback-audit.mjs <out> [QA directory] [world.json] [building-changes-range-a.jsonl]
-// 直接從 8A 全圖中站重建母體，包含永春東七路新命中的右側。不可從原 287 列篩選。
+// Node 22: node tools/research/setback-audit.mjs <out> [QA directory] [world.json] [building-changes-range-a.jsonl] [8A|9A]
+// 從指定的全圖中站重建母體，含新命中的街側。不可只從前期的固定清單篩選。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tsImport } from 'tsx/esm/api';
+import { sectionBaselines } from './section-baselines.mjs';
 
 const { prepareWalls } = await tsImport('../../src/world/gen/extrude.ts', import.meta.url);
-const base = 'docs/qa/drive-8-2026-12-12/map';
 const read = (file) => readFileSync(file, 'utf8');
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const count = (list, fn) => list.filter(fn).length;
@@ -252,13 +252,15 @@ function summarize(list) {
   };
 }
 
-function review(before, after, events) {
+function review(before, after, events, expected, version) {
   const old = [...before.values()],
     now = [...after.values()];
   const fixed = old.filter(masked);
   assert.equal(old.length, 23822);
-  assert.equal(fixed.length, 279);
-  assert(masked(before.get('17236/right')));
+  assert.equal(fixed.length, expected);
+  const yongchun = before.get('17236/right');
+  assert.equal(yongchun.gameId, '8011515584');
+  assert.equal(masked(yongchun), version === '8A');
   const keys = new Set([...fixed.map(key), ...now.filter(masked).map(key)]);
   const rows = [...keys].map((k) => {
     const a = before.get(k),
@@ -564,10 +566,13 @@ function entrances(fronts, entries, blocked, buildings, events, maskedSources) {
 
 export function audit(
   out,
-  qa = base,
+  qa = sectionBaselines['8A'].path,
   map = 'public/map/range-a/world.json',
   changes = 'data/osm/derived/building-changes-range-a.jsonl',
+  version = '8A',
 ) {
+  assert(['8A', '9A'].includes(version));
+  const { path: base, masked: expected } = sectionBaselines[version];
   assert(out && resolve(out) !== resolve(base), '請指定新的輸出目錄');
   const hashes = {};
   function input(name, path) {
@@ -594,7 +599,7 @@ export function audit(
       .map((line) => JSON.parse(line)),
     (e) => source(e.id),
   );
-  const { rows, report } = review(before, after, events);
+  const { rows, report } = review(before, after, events, expected, version);
   const dir = join(qa, 'frontage');
   const files = ['fronts', 'entries', 'entry-unresolved'];
   const tables = existsSync(join(dir, 'entry-unresolved.csv'))
@@ -613,7 +618,7 @@ export function audit(
   const result = {
     method: {
       sides:
-        '固定 8A 的 279 個 R0002 中站側。same 且 |faceDiff| > 2 m、|gapDiff| < 1 m 才是 masked。原側缺站、參照改變或換棟不計改善。新超差另列。',
+        '固定 ' + version + ' 的 ' + expected + ' 個 R0002 中站側。same 且 |faceDiff| > 2 m、|gapDiff| < 1 m 才是 masked。原側缺站、參照改變或換棟不計改善。新超差另列。',
       classes:
         '僅同源才分解。masked 優先，其餘以立面、間距是否逾 2 m 分組，兩者都未逾限再檢查街緣。保留全部未配對類別。門面非法律建築線。',
       driver:

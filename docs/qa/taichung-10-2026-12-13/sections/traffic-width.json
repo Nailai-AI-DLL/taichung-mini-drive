@@ -1,0 +1,104 @@
+{
+  "indexSha256": "945c1cdeb7c237e90aaf5c82267ecc9724953500f24ed4a7967949464c7bc74c",
+  "builtAt": "2026-12-13T03:55:17.306Z",
+  "conditions": "同圖、同車寬與設定。限 AI 可走的無層級平面路段，長度不計方向。缺車道數且達標線門檻時，每向白虛線數加一為汽車道數。外側白實線外另計機慢車道。停止線按每車道准許最寬車種，在已配對的橫斷面核對。觸界截線保留原數並分列。不含轉角掃掠、牆面或動態碰撞。",
+  "after": {
+    "all": {
+      "pieces": 7481,
+      "ways": 6870,
+      "km": 1434.535
+    },
+    "inferred": {
+      "pieces": 372,
+      "ways": 356,
+      "km": 49.431
+    },
+    "extra": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "extraBeyondSlow": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "missing": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "carOverhang": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "busOverhang": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "busTight": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "tooNarrow": {
+      "pieces": 0,
+      "ways": 0,
+      "km": 0
+    },
+    "measuredStopLines": {
+      "lanes": 6408,
+      "beyondLine": 2,
+      "boundaryCases": 2,
+      "minClearanceM": -5.40218,
+      "examples": [
+        {
+          "osmId": 232235179,
+          "name": "環中路四段",
+          "x": -3326.05651,
+          "z": 4000.05257,
+          "lane": 1,
+          "spareM": -5.40218,
+          "boundary": true,
+          "line": [
+            [
+              -3326,
+              4000
+            ],
+            [
+              -3321.7,
+              3996
+            ]
+          ]
+        },
+        {
+          "osmId": 232235179,
+          "name": "環中路四段",
+          "x": -3326.05651,
+          "z": 4000.05257,
+          "lane": 2,
+          "spareM": -1.65218,
+          "boundary": true,
+          "line": [
+            [
+              -3326,
+              4000
+            ],
+            [
+              -3321.7,
+              3996
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "sampled": true,
+    "marked": true,
+    "widths": true,
+    "interiorStopLines": true
+  }
+}

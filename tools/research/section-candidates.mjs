@@ -1,4 +1,4 @@
-// node tools/research/section-candidates.mjs <current.csv> <out-dir> [profiles.jsonl]
+// node tools/research/section-candidates.mjs <current.csv> <out-dir> [profiles.jsonl] [8A|9A]
 // 只列查核方向。道路索引沒有路口面、分隔帶和建物，不能據此直接覆寫道路。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -6,8 +6,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import Flatbush from 'flatbush';
+import { sectionBaselines } from './section-baselines.mjs';
 
-const baseline = 'docs/qa/drive-8-2026-12-12/map/current.csv';
 const index = 'public/map/range-a/index.json';
 const over = (delta) => Math.abs(delta) > 2;
 const median = (values) => values.sort((a, b) => a - b)[1];
@@ -120,7 +120,7 @@ function classify(r, road, gaps) {
   return r.asphalt_fill > r.gov_span + 0.5 ? 'asphalt' : 'sidewalk';
 }
 
-export function analyze(before, after, roads, profiles) {
+export function analyze(before, after, roads, profiles, version = '8A') {
   const match = matcher(roads);
   const rows = [];
   const exits = [...before.keys()].filter((id) => !after.has(id));
@@ -146,7 +146,7 @@ export function analyze(before, after, roads, profiles) {
     rows.push({
       id, road: r.road, district: r.district, x: r.x, z: r.z, nominal: r.ref_width,
       gov: r.gov_span, game: r.street_span, asphalt: r.asphalt_fill, centre: r.centre_delta,
-      delta8A: old?.delta, delta: r.delta, status: !old ? 'added' : over(old.delta) ? 'remaining' : 'regressed',
+      ['delta' + version]: old?.delta, delta: r.delta, status: !old ? 'added' : over(old.delta) ? 'remaining' : 'regressed',
       direction: r.delta > 0 ? 'over' : 'under',
       stationsOver2: profiles ? p.samples.filter((s) => over(s.street[0] - s.ref[0])).length : '',
       gaps: +!!gaps, matches: hits.length, osmId: road?.osmId, osmName: road?.name, name,
@@ -175,7 +175,9 @@ export function analyze(before, after, roads, profiles) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [csv, out, jsonl] = process.argv.slice(2);
+  const [csv, out, jsonl, version = '8A'] = process.argv.slice(2);
+  assert(['8A','9A'].includes(version));
+  const baseline = join(sectionBaselines[version].path,'current.csv');
   assert(out, '需要 current.csv、輸出目錄，可另附 profiles.jsonl');
   const hashes = {};
   const read = (name, file) => {
@@ -192,7 +194,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       profiles.set(p.id, p);
     }
   }
-  const { rows, summary } = analyze(before, after, JSON.parse(read('index', index)).roads, profiles);
+  const { rows, summary } = analyze(before, after, JSON.parse(read('index', index)).roads, profiles, version);
   mkdirSync(out, { recursive: true });
   const quote = (v) => typeof v === 'string' ? '"' + v.replaceAll('"', '""') + '"' : v ?? '';
   const lines = rows.map((r) => Object.values(r).map(quote).join(','));

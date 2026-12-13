@@ -101,3 +101,23 @@ it('同步退縮處理的 47 段均可由原軸套用，發布後能對回量化
     for (let j = 1; j < pieces.length; j++) expect(pieces[j].pts.slice(0, 2)).toEqual(pieces[j - 1].pts.slice(-2));
   }
 });
+
+it('形狀配對要精確符合原始折點、車道、路種與寬度來源，舊資料不得沿用到新路線', () => {
+  const source = { highway: 'residential', lanes: 1, widthFrom: 'gov' as const, via: [-3973, 23282, -4463, 23282] };
+  const current = fixture();
+  expect(applySectionProfiles(current.roads, current.ways, [], [{ ...rule, source }])).toHaveLength(1);
+  for (const change of [
+    { via: [] },
+    { via: [...source.via, -4788, 23281] },
+    { via: [-3973, 23283, -4463, 23282] },
+    { lanes: null },
+    { highway: 'service' },
+    { widthFrom: 'default' as const },
+  ]) {
+    const { roads, ways } = fixture();
+    const before = structuredClone({ roads, ways });
+    const stale = { ...rule, source: { ...source, ...change } };
+    expect(applySectionProfiles(roads, ways, [], [stale])).toHaveLength(0);
+    expect({ roads, ways }).toEqual(before);
+  }
+});

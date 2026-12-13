@@ -4,9 +4,14 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { entryArguments } from './section-baselines.mjs';
 
-const [base, current, out = current] = process.argv.slice(2).filter((arg) => arg !== '--7c' && arg !== '--8a');
-assert(base && current, 'Usage: node entry-regression.mjs <baseline-frontage> <new-frontage> [output-dir] [--7c|--8a]');
+const { values, version, record } = entryArguments(process.argv.slice(2), '6C-2');
+const [base, current, out = current] = values;
+assert(
+  base && current,
+  'Usage: node entry-regression.mjs <baseline-frontage> <new-frontage> [output-dir] [--7c|--8a|--9a]',
+);
 const count = (rows, test) => rows.filter(test).length;
 const key = (...fields) => fields.join('/');
 const location = (r) => key(r.cx, r.cz, r.building, r.roadId);
@@ -99,12 +104,10 @@ function load(dir) {
 
 const old = load(base),
   next = load(current);
-const compare8A = process.argv.includes('--8a');
-const compare7C = process.argv.includes('--7c');
 assert.deepEqual(
   [old.summary.fronts, old.summary.bays, old.summary.blocked],
-  compare8A ? [16638, 26476, 273] : compare7C ? [16637, 26471, 279] : [16673, 26552, 307],
-  compare8A ? 'expected complete 8A baseline' : compare7C ? 'expected complete 7C baseline' : 'expected complete 6C-2 baseline',
+  record.entries,
+  'expected complete ' + version + ' baseline',
 );
 function reason(e, other) {
   if (other.byFront.has(e.front.key)) return 'bayPosition';

@@ -1,7 +1,7 @@
 // node tools/research/street-space.mjs <rays.jsonl> <5A output folder>
 // Primary population uses the historical 4A raster. Wide examples use a second, vector measurement.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { first } from './space-rays.mjs';
 
@@ -10,7 +10,10 @@ const vectors = new Map(JSON.parse(readFileSync(join(out,'wide-sources.json'))).
 const rows = [], samples = [], cards = [];
 const pictures = new Map();
 for (const [file,folder] of [['views','views'],['extra-views','extra'],['service-views','service']]) {
-  for (const [name] of JSON.parse(readFileSync(join(out,file+'.json')))) {
+  // 有同版照片才附連結。尺寸驗證可在拍攝之前執行，也不需要借用舊版清單。
+  const path = join(out,file+'.json');
+  if (!existsSync(path)) continue;
+  for (const [name] of JSON.parse(readFileSync(path))) {
     const [id,view] = name.split('-');
     if (!Number.isInteger(+id)) continue;
     if (!pictures.has(+id)) pictures.set(+id,{});

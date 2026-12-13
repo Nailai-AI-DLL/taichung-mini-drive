@@ -9,7 +9,8 @@ const rules = read('data/osm/derived/section-profiles-range-a.json');
 // 可用第三個參數選取從 6C-2 開始新增的斷面，舊版 51 條仍可獨立重播。
 const blocks = process.argv[3] === '8A';
 const scale = process.argv[3] === '9A';
-const city = scale || blocks || process.argv[3] === '7A';
+const district = process.argv[3] === '10A';
+const city = district || scale || blocks || process.argv[3] === '7A';
 const key = (r) => [r.osmId, ...r.start].join('/');
 const previous = new Set(read('docs/qa/street-refinement-2026-12-12/sections.json').flatMap((t) => t.rules.map(key)));
 assert.equal(previous.size, 47);
@@ -17,6 +18,12 @@ const through7 = new Set(read('docs/qa/city-scale-2026-12-12/sections.json').fla
 assert.equal(through7.size, 230);
 const through8 = new Map(read('docs/qa/drive-8-2026-12-12/map/sections.json').flatMap(t => t.rules.map(r => [key(r), r])));
 assert.equal(through8.size, 270);
+const through9 = new Map(read('docs/qa/taichung-9-2026-12-13/scale/sections.json').flatMap(t => t.rules.map(r => [key(r), r])));
+assert.equal(through9.size, 349);
+if (district) {
+  const current = new Map(rules.flatMap(t => t.rules.map(r => [key(r), r])));
+  for (const [id, row] of through9) assert.deepEqual(current.get(id), row, '既有校正段異動 ' + id);
+}
 const { roads } = read('public/map/range-a/index.json');
 const result = [];
 function route(r, refs, at) {
@@ -53,7 +60,7 @@ for (const { osmId, rules: list } of rules)
   for (const row of list) {
     const id = key(row);
     // 9A 重新校正永春東七路，仍保留原本的節點與 R0002 編號。
-    const selected = scale ? !isDeepStrictEqual(through8.get(id), row)
+    const selected = district ? !through9.has(id) : scale ? through9.has(id) && !isDeepStrictEqual(through8.get(id), row)
       : blocks ? through8.has(id) && !through7.has(id)
       : city ? through7.has(id) && !previous.has(id) : previous.has(id);
     if (!selected) continue;
@@ -72,7 +79,7 @@ if (!city) {
     );
   assert.equal(new Set(result.map((r) => r.id)).size, 51);
 } else {
-  assert.equal(result.length, scale ? rules.flatMap(t => t.rules).length - through8.size + 1 : blocks ? 40 : 183);
+  assert.equal(result.length, district ? rules.flatMap(t => t.rules).length - through9.size : scale ? through9.size - through8.size + 1 : blocks ? 40 : 183);
   assert.equal(new Set(result.map((r) => r.id)).size, result.length);
 }
 writeFileSync(process.argv[2], JSON.stringify(result, null, 2) + '\n');
