@@ -382,6 +382,11 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=e=>{pointers.delete(e.pointerId);start=null};
 canvas.onpointerleave=()=>tip.hidden=true;
+// 從街景比較直接選取 R0002 斷面。只接受當前版本有資料的數字編號。
+const sectionId=new URLSearchParams(location.search).get('id');
+if (/^\d{1,7}$/.test(sectionId) && segments.some(s=>s.id===Number(sectionId)&&s.b)) {
+  $('#query').value=sectionId;
+}
 resize();refresh();
 new ResizeObserver(resize).observe(map);
 </script>

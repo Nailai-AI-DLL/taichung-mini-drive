@@ -3,6 +3,7 @@ import { hexToRgb } from '../../config/palette';
 import { BAR_LEN } from '../../config/street';
 import { QUANT } from '../../map/quant';
 import type { ChunkSrc } from '../chunks';
+import type { ElevatedRoadPiece } from './elevated-road';
 import type { ElevationSampler } from '../surface';
 import { pointInPolygon, type Pt } from './geom';
 import type { MeshBuilder } from './mesh';
@@ -106,17 +107,18 @@ function facesStreet(c: ChunkSrc, n: Nose) {
   return c.street.junctions.some((ring) => [2, 6, 10, 14].some((d) => pointInPolygon(at(n, -d, 0), ring)));
 }
 
-// 直接檢查柏油和補面三角形，包括未覆蓋中心點的邊角穿插。
-function onPavement(m: MeshBuilder, n: Nose) {
+// 檢查整個島頭，包括未覆蓋中心點的邊角穿插。橋體只排除三個頂點都高於保護區的面。
+function overlaps(m: MeshBuilder, n: Nose, margin: number, ceiling = Infinity) {
   const p = m.pos,
     ix = m.idx,
     mid = at(n, 1, 0),
-    R = 1.8;
+    R = Math.hypot(depth / 2 + margin, n.half + margin);
   for (let i = 0; i < ix.length; i += 3) {
     const a = 3 * ix[i],
       b = 3 * ix[i + 1],
       c = 3 * ix[i + 2];
     if (
+      Math.min(p[a + 1], p[b + 1], p[c + 1]) > ceiling ||
       Math.min(p[a], p[b], p[c]) > mid[0] + R ||
       Math.max(p[a], p[b], p[c]) < mid[0] - R ||
       Math.min(p[a + 2], p[b + 2], p[c + 2]) > mid[1] + R ||
@@ -128,19 +130,45 @@ function onPavement(m: MeshBuilder, n: Nose) {
       [p[b], p[b + 2]],
       [p[c], p[c + 2]],
     ];
-    if (cutsEdge(n, tri, 0.06) || pointInPolygon(mid, tri)) return true;
+    if (cutsEdge(n, tri, margin) || pointInPolygon(mid, tri)) return true;
   }
   return false;
 }
 
-function clear(c: ChunkSrc, n: Nose, own: Pt[], surface?: ElevationSampler) {
+interface BridgeMeshes {
+  deck: MeshBuilder;
+  structure: MeshBuilder;
+  trim: MeshBuilder;
+}
+
+function clear(c: ChunkSrc, n: Nose, own: Pt[], surface?: ElevationSampler, bridge?: BridgeMeshes) {
   const mid = at(n, 1, 0);
   const near = (line: Pt[], r: number) => line.some((p, i) => i > 0 && intersects(n, line[i - 1], p, r));
+  // 高架匝道的平面投影可以經過地面島頭。只有本格有對應橋體時才改用三維判斷。
+  // 其他橋面、僅在鄰格的路段及缺少高程的情況繼續避讓。
+  let checkBridge = false;
+  const blocks = (r: ChunkSrc['roads'][number] | ElevatedRoadPiece, pad: number) => {
+    if (!near(r.pts, r.width / 2 + pad)) return false;
+    if (
+      !bridge ||
+      !surface ||
+      !r.osmId ||
+      !r.oneway ||
+      r.highway !== 'trunk_link' ||
+      r.elev?.length !== r.pts.length ||
+      !r.elev.every(Number.isFinite) ||
+      // 與 buildChunk 的高架分流條件相同。裁切後可能只剩匝道貼地的起始段。
+      !c.roads.some((p) => p.osmId === r.osmId && p.elev?.some((y) => y > 0.05) && near(p.pts, p.width / 2 + pad))
+    )
+      return true;
+    checkBridge = true;
+    return false;
+  };
   if (
     c.areas.some((a) => a.k === 2 && (pointInPolygon(mid, a.ring) || cutsEdge(n, a.ring, 0.5))) ||
     c.waterways.some((w) => near(w.pts, w.w / 2 + 0.8)) ||
-    c.elevatedContext?.some((r) => near(r.pts, r.width / 2 + 1)) ||
-    c.roads.some((r) => (r.layer || r.elev || r.name?.includes('橋')) && near(r.pts, r.width / 2 + 2))
+    c.elevatedContext?.some((r) => blocks(r, 1)) ||
+    c.roads.some((r) => (r.layer || r.elev || r.name?.includes('橋')) && blocks(r, 2))
   )
     return false;
   const f = c.furniture;
@@ -163,6 +191,13 @@ function clear(c: ChunkSrc, n: Nose, own: Pt[], surface?: ElevationSampler) {
   if (surface) {
     const heights = [0, depth].flatMap((s) => [-n.half, n.half].map((w) => surface.sampleY(...at(n, s, w))));
     if (Math.max(...heights) - Math.min(...heights) > 0.2) return false;
+    if (checkBridge) {
+      if (!bridge?.deck.idx.length) return false;
+      // 檢查 3.25 m 公車高度及 0.25 m 餘裕。橋墩、箱梁和飾板均不可侵入島頭外 0.5 m。
+      const ceiling = Math.max(...heights, surface.sampleY(...mid)) + 3.5;
+      const meshes = [bridge.deck, bridge.structure, bridge.trim];
+      if (!Number.isFinite(ceiling) || meshes.some((m) => overlaps(m, n, 0.5, ceiling))) return false;
+    }
   }
   return true;
 }
@@ -230,6 +265,7 @@ export function addMedianNoses(
   road: MeshBuilder,
   y: number,
   surface?: ElevationSampler,
+  bridge?: BridgeMeshes,
 ) {
   const noses: Nose[] = [];
   const { minX, minZ, maxX, maxZ } = c.rect;
@@ -240,7 +276,7 @@ export function addMedianNoses(
       // 鄰格路口及水域可能未載入，跨格短段不補畫。
       if (Math.min(x - minX, z - minZ, maxX - x, maxZ - z) < 16) continue;
       const n = shape(end ? line.slice(-5).reverse() : line.slice(0, 5), end ? ws.slice(-4).reverse() : ws.slice(0, 4));
-      if (!n || !facesStreet(c, n) || !clear(c, n, line, surface) || onPavement(road, n)) continue;
+      if (!n || !facesStreet(c, n) || !clear(c, n, line, surface, bridge) || overlaps(road, n, 0.06)) continue;
       draw(marks, n, y + 0.008);
       noses.push(n);
     }

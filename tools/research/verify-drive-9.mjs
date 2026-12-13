@@ -1,4 +1,4 @@
-// node tools/research/verify-drive-9.mjs [9E 報告目錄]
+// node tools/research/verify-drive-9.mjs [報告目錄] [--repeat] [drive|drive-repeat]
 // 驗證存檔的完整性與評估門檻。重新跑即時駕駛、串流與啟動測試的指令見 9E 報告。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -12,7 +12,7 @@ const ids = ['wenxin', 'chongde', 't74'];
 const sum = (items, field) => items.reduce((n, r) => n + r[field], 0);
 const routes = read('routes'),
   scans = read('route-scans'),
-  drive = read('drive');
+  drive = read(process.argv[4] ?? 'drive');
 const index = 'public/map/range-a/index.json';
 assert.equal(drive.indexHash, hash(index));
 assert.equal(drive.routesHash, hash(join(dir, 'routes.json')));
@@ -70,8 +70,11 @@ for (const [i, route] of routes.entries()) {
   }
 }
 
-const before = read('stream-before'),
+// 9E 比較修正地圖邊界前後，後續版本則用同一份新資料從空白程序執行兩遍。
+const repeat = process.argv[3] === '--repeat';
+const before = read(repeat ? 'stream-replay' : 'stream-before'),
   stream = read('stream');
+if (repeat) assert.deepEqual(stream, before);
 assert.equal(stream.builtAt, JSON.parse(readFileSync(index)).meta.builtAt);
 assert.equal(stream.sha256, before.sha256);
 assert.equal(stream.tiles, 134);
@@ -84,7 +87,7 @@ assert.equal(stream.chunkUnloads, stream.furnished);
 assert.equal(stream.passes.length, 2);
 assert.equal(before.passes.length, 2);
 for (const [i, p] of stream.passes.entries()) {
-  assert.equal(before.passes[i].outsideMap, 46);
+  if (!repeat) assert.equal(before.passes[i].outsideMap, 46);
   assert.equal(p.stops, stream.tiles);
   assert.equal(p.extraEmptyKeys + p.tiles + p.chunks + p.liveAfterGC, 0);
   assert.equal(p.retainedBaseKeys, stream.terrainAndBaseKeys);

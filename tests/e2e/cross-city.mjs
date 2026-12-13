@@ -24,6 +24,7 @@ function ground(x, z) {
 }
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true }, logLevel: 'error' });
 const report = {
+  build: hash('dist/index.html'),
   routesHash: hash(routesPath),
   indexHash: hash('public/map/range-a/index.json'),
   viewport: { width: 1920, height: 1080 },
@@ -112,6 +113,7 @@ try {
         if (!g.driveArea().ready) throw Error('起點未載入 ' + id);
         const windows = [],
           times = [],
+          slowFrames = [],
           tiles = new Set(),
           cells = new Set(),
           roads = new Set();
@@ -184,6 +186,25 @@ try {
           if (min > err) {
             err = min;
             worst = { x: rnd(s.x), z: rnd(s.z), progress: rnd(progress) };
+          }
+          // 物理測試仍以 34 ms 計數，另外記下約兩次刷新以上的間隔以便定位。
+          // perf 是整頁最慢的五幀，沒有相同幀號就留空，避免誤判原因。
+          if (dt > 25) {
+            const state = g.state();
+            const sample = g.perf().find((p) => p.at === state.frames - 1 && Math.abs(p.ms - dt) < 0.1);
+            slowFrames.push({
+              t: rnd(elapsed),
+              ms: rnd(dt),
+              metres: rnd(progress),
+              x: rnd(s.x),
+              z: rnd(s.z),
+              night,
+              tiles: state.tilesLoaded,
+              chunks: state.chunksLoaded,
+              calls: state.drawCalls,
+              heapMiB: rnd(performance.memory.usedJSHeapSize / 1048576),
+              previousWork: sample?.prev ?? null,
+            });
           }
           maxDrop = Math.max(maxDrop, expected - s.y);
           cells.add(Math.floor(s.x / 250) + ',' + Math.floor(s.z / 250));
@@ -274,6 +295,7 @@ try {
           distinctTiles: tiles.size,
           roads: [...roads],
           timing: distribution(times),
+          slowFrames,
           windows,
         };
       },
@@ -288,6 +310,7 @@ try {
   assert(report.returns.every((r) => r.ready));
   for (const r of report.runs) {
     assert.equal(r.stop, 'complete', r.id);
+    assert.equal(r.slowFrames.filter((f) => f.ms > 34).length, r.timing.over34);
     assert.equal(r.notReady + r.stats.impacts + r.stats.relocations, 0, r.id);
     assert(r.stats.maxAirborne <= 12 && r.maxOffset < 1.5 && r.maxDrop <= 0.3 && r.timing.fps >= 58, r.id);
   }

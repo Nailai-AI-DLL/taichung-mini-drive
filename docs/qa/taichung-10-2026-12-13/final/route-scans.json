@@ -1,0 +1,122 @@
+[
+  {
+    "id": "wenxin",
+    "meters": 3839.586,
+    "maxTurn": 4.085,
+    "gradePercent": 1.869,
+    "minMargin": 3.57,
+    "start": [
+      -569.262,
+      -230.817,
+      0
+    ],
+    "end": [
+      3108.196,
+      -604.75,
+      0
+    ],
+    "scans": [
+      {
+        "offset": 0,
+        "samples": 3981,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.029
+      },
+      {
+        "offset": -0.5,
+        "samples": 3981,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.03
+      },
+      {
+        "offset": 0.5,
+        "samples": 3981,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.029
+      }
+    ]
+  },
+  {
+    "id": "chongde",
+    "meters": 3849.384,
+    "maxTurn": 1.727,
+    "gradePercent": 1.489,
+    "minMargin": 3.05,
+    "start": [
+      2551.6,
+      191.621,
+      0
+    ],
+    "end": [
+      2716.681,
+      -3653.208,
+      0
+    ],
+    "scans": [
+      {
+        "offset": 0,
+        "samples": 4031,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.033
+      },
+      {
+        "offset": -0.5,
+        "samples": 4031,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.032
+      },
+      {
+        "offset": 0.5,
+        "samples": 4031,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.032
+      }
+    ]
+  },
+  {
+    "id": "t74",
+    "meters": 4238.181,
+    "maxTurn": 1.133,
+    "gradePercent": 3.697,
+    "minMargin": 3.558,
+    "start": [
+      194.399,
+      -3872.08,
+      8.517
+    ],
+    "end": [
+      4427.012,
+      -3855.083,
+      14.088
+    ],
+    "scans": [
+      {
+        "offset": 0,
+        "samples": 4241,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.04
+      },
+      {
+        "offset": -0.5,
+        "samples": 4241,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.033
+      },
+      {
+        "offset": 0.5,
+        "samples": 4241,
+        "missing": 0,
+        "blocked": 0,
+        "maxDelta": 0.047
+      }
+    ]
+  }
+]

@@ -117,6 +117,80 @@ describe('分隔島端部黃黑導引', () => {
     expect(make(block(), road).noses).toHaveLength(0);
   });
 
+  function rampCase() {
+    const c = block();
+    const ramp = {
+      osmId: 123,
+      pts: [
+        [101, 70],
+        [101, 130],
+      ] as Pt[],
+      elev: [8.5, 8.5],
+      width: 5.5,
+      highway: 'trunk_link',
+      oneway: true,
+    };
+    c.elevatedContext = [ramp];
+    c.roads.push({ ...ramp, curbs: [], sidewalk: 0 });
+    const surface = { ...FLAT_ELEVATION, sampleY: () => 30 };
+    const bridge = { deck: new MeshBuilder(), structure: new MeshBuilder(), trim: new MeshBuilder() };
+    function slab(m: MeshBuilder, h: number, x = 101) {
+      m.flatPolygon(
+        [
+          [x - 2, 98],
+          [x + 2, 98],
+          [x + 2, 102],
+          [x - 2, 102],
+        ],
+        h,
+        [0, 0, 0],
+      );
+    }
+    slab(bridge.deck, 38.5);
+    const run = () =>
+      addMedianNoses(new MeshBuilder(), c, new MeshBuilder(), 0.045, surface, bridge).map((n) => n.dir[0]);
+    return { c, bridge, run, slab };
+  }
+
+  it('高架匝道只在俯視投影重疊時，保留有實際淨空的地面島頭', () => {
+    const { c, run, bridge, slab } = rampCase();
+    slab(bridge.structure, 37.55);
+    expect(run()).toEqual([1, -1]);
+    // 只有鄰格高程，沒有本格對應網格。
+    c.roads.pop();
+    expect(run()).toEqual([-1]);
+  });
+
+  it('以貼地後的高度檢查低橋、橋墩與飾板，包含只擦到保護區邊緣的面', () => {
+    for (const part of ['deck', 'structure', 'trim'] as const) {
+      const { run, bridge, slab } = rampCase();
+      // 島頭沿 x 延伸至 102.12，面從 102.50 開始，仍落在外側 0.5 m 內。
+      slab(bridge[part], 33.3, 104.5);
+      expect(run()).toEqual([-1]);
+    }
+    const { run, bridge } = rampCase();
+    bridge.deck.idx.length = 0;
+    expect(run()).toEqual([-1]);
+  });
+
+  it('遇到不完整或無法驗證的匝道高程不補畫，其他橋面仍避讓', () => {
+    const { c, run } = rampCase();
+    const local = c.roads.at(-1)!;
+    local.elev = [8.5, NaN];
+    expect(run()).toEqual([-1]);
+    local.elev = [8.5];
+    expect(run()).toEqual([-1]);
+    local.elev = [8.5, 8.5];
+    local.highway = 'trunk';
+    expect(run()).toEqual([-1]);
+  });
+
+  it('裁切後貼地的匝道不能借用同格其他橋面通過檢查', () => {
+    const { c, run } = rampCase();
+    c.roads.at(-1)!.elev = [0, 0.05];
+    expect(run()).toEqual([-1]);
+  });
+
   it('保護橋面、明渠、水面、斑馬線和街道物件', () => {
     const cases: ((c: ChunkSrc) => void)[] = [
       (c) =>

@@ -887,6 +887,18 @@ export function buildChunk(
     }
   }
 
+  // 先建立橋體，讓地面島頭檢查匝道下緣與實際橋墩。繪圖及碰撞仍沿用原有批次。
+  const deckMb = new MeshBuilder({ wall: true });
+  const barrierMb = new MeshBuilder({ wall: true });
+  // 高架接縫和建築附加物共用純顯示批次，不加入車輪或車身碰撞。
+  const props = new MeshBuilder({ wall: true });
+  props.code = PLAIN_CODE;
+  let roadDeckCollision: Uint32Array | undefined;
+  if (elevatedRoads.length) {
+    const lowerRoads = c.pierContext ? groundRoads.concat(c.pierContext) : groundRoads;
+    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation, surface, props);
+  }
+
   // 3. 分隔島、斑馬線與車道標線(renderOrder = 3, depthWrite = false):永遠清晰浮在路面上方
   if (surface && gRoad.idx.length) drapePavement(gRoad, surface, Y_ROAD);
   const roadSurfaceArr = gRoad.toArrays();
@@ -903,7 +915,10 @@ export function buildChunk(
   // 先畫分隔島(底緣 → 植栽),再畫枕木紋斑馬線,最後畫白/黃車道標線
   for (const q of st.quads) if (q.k === QuadKind.MedianCurb) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const q of st.quads) if (q.k === QuadKind.MedianTop) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
-  if (c.street.medians.length) addMedianNoses(gMarks, c, gRoad, Y_MARK, surface);
+  if (c.street.medians.length) {
+    const bridge = elevatedRoads.length ? { deck: deckMb, structure: barrierMb, trim: props } : undefined;
+    addMedianNoses(gMarks, c, gRoad, Y_MARK, surface, bridge);
+  }
   for (const q of st.quads) if (q.k === QuadKind.Bar) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const m of st.marks) {
     // 雙黃實線沿用設計寬與間距，避免兩筆靠近後黏合。白線維持原本的遠距加寬。
@@ -925,16 +940,6 @@ export function buildChunk(
     if (roadMarksArr.position.length > symbolEnd) drapeMeshArrays({ ...roadMarksArr, position: roadMarksArr.position.subarray(symbolEnd) }, surface);
   }
 
-  const deckMb = new MeshBuilder({ wall: true });
-  const barrierMb = new MeshBuilder({ wall: true });
-  // 高架接縫和建築附加物共用純顯示批次，不加入車輪或車身碰撞。
-  const props = new MeshBuilder({ wall: true });
-  props.code = PLAIN_CODE;
-  let roadDeckCollision: Uint32Array | undefined;
-  if (elevatedRoads.length) {
-    const lowerRoads = c.pierContext ? groundRoads.concat(c.pierContext) : groundRoads;
-    roadDeckCollision = addElevatedRoads(deckMb, barrierMb, elevatedRoads, c.elevatedContext ?? elevatedRoads, lowerRoads, undefined, worldBounds, elevation, surface, props);
-  }
   const riverStart = barrierMb.pos.length;
   addRiverBridgeRailings(barrierMb, groundRoads, c.waterways, c.areas);
   const roadDeckArr = deckMb.toArrays();

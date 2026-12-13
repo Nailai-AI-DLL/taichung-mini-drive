@@ -115,12 +115,28 @@ try {
       let last = await frame();
       const repositionMs = last - setup;
       const t0 = last;
+      // 測試會在遊戲迴圈外逐幀定位。分開量測落地成本及 RAF 間隔，不把整段停頓歸因於繪圖。
+      const slowFrames = [];
+      let previousX = x0, previousTeleportMs = null, maxTeleportMs = 0;
       await new Promise((done) => {
         const step = (now) => {
-          frameMs.push(now - last);
+          const dt = now - last;
+          frameMs.push(dt);
           last = now;
           const t = (now - t0) / 1000;
-          g.teleport(x0 + 72 * t, z, 90);
+          if (dt > 25) {
+            const s = g.state();
+            const match = g.perf().find((p) => p.at === s.frames - 1 && Math.abs(p.ms - dt) < 0.1);
+            slowFrames.push({
+              t, ms: dt, previousX, previousTeleportMs, tiles: s.tilesLoaded, chunks: s.chunksLoaded,
+              previousWork: match?.prev ?? null,
+            });
+          }
+          previousX = x0 + 72 * t;
+          const begin = performance.now();
+          g.teleport(previousX, z, 90);
+          previousTeleportMs = performance.now() - begin;
+          maxTeleportMs = Math.max(maxTeleportMs, previousTeleportMs);
           if (t < secs) requestAnimationFrame(step);
           else done();
         };
@@ -131,6 +147,7 @@ try {
       const stallThresholdMs = 34;
       return {
         repositionMs,
+        z, slowFrames, maxTeleportMs,
         distanceM: 72 * secs,
         worstFrameMs: frameMs[frameMs.length - 1],
         p99FrameMs: frameMs[Math.floor(frameMs.length * 0.99)],

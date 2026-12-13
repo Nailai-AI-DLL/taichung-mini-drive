@@ -1,5 +1,5 @@
 // npm run build && node tests/e2e/service-drive.mjs [輸出 JSON] [建置目錄] [逗號分隔的路段]
-// 同一批 R0002 中站前後各 6 m。不依遊戲路軸移動起點，也不把駛過當成零接觸的證據。
+// 同一批 R0002 中站前後各 6 m。不依遊戲路軸移動起點。另記錄物理步的碰撞事件和逐幀載入情形。
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -39,7 +39,7 @@ try {
   await page.click('button[data-play="free"]');
   await page.waitForFunction(() => window.__game?.state().carModelLoaded);
   for (const route of samples) {
-    const data = await page.evaluate(async ({ x, z, dx, dz }) => {
+    const data = await page.evaluate(async ({ x, z, dx, dz, id }) => {
       const g = window.__game,
         frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
       const a = x - 6 * dx,
@@ -48,19 +48,27 @@ try {
       const brake = { throttle: 0, brake: 1, steer: 0, handbrake: true };
       g.setInput(brake);
       g.teleport(a, b, heading);
-      // 等待目的地圖磚、建築與街道傢俱，等載入數穩定後再重設一次起點。
+      // 舊建置沒有 driveArea。串流地圖的磚數即使穩定在零也不能起跑。
+      const ready = (s) =>
+        s.chunksLoaded > 0 &&
+        !s.travelling &&
+        (!s.tilesTotal || s.tilesLoaded > 0) &&
+        (!g.driveArea || g.driveArea().ready);
       let stable = 0,
         last = -1;
-      for (let i = 0; i < 240 && stable < 36; i++) {
+      for (let i = 0; i < 600 && stable < 36; i++) {
         await frame();
         const s = g.state();
-        stable = s.tilesLoaded === last && s.chunksLoaded > 0 && !s.travelling ? stable + 1 : 0;
+        stable = s.tilesLoaded === last && ready(s) ? stable + 1 : 0;
         last = s.tilesLoaded;
       }
-      if (stable < 36) throw new Error('目的地載入逾時');
+      if (stable < 36) throw new Error('目的地載入逾時 ' + id);
       g.teleport(a, b, heading);
       for (let i = 0; i < 12; i++) await frame();
       const start = g.state();
+      if (!ready(start) || Math.hypot(start.x - a, start.z - b) > 1) throw new Error('起點未就緒 ' + id);
+      g.monitorDrive?.(true);
+      let notReady = 0;
       let maxDrift = 0,
         progress = 0,
         maxStep = 0,
@@ -71,6 +79,7 @@ try {
       while (progress < 12 && performance.now() - now < 6000) {
         await frame();
         const s = g.state();
+        if (!ready(s)) notReady++;
         frames++;
         progress = (s.x - a) * dx + (s.z - b) * dz;
         maxDrift = Math.max(maxDrift, Math.abs((s.x - a) * dz - (s.z - b) * dx));
@@ -78,9 +87,29 @@ try {
         prev = s;
       }
       g.setInput(brake);
+      const stats = g.driveSample?.().stats;
+      g.monitorDrive?.(false);
       const autoRight = prev.autoRight - start.autoRight;
-      const passed = progress >= 12 && maxDrift < 0.85 && maxStep < 2 && autoRight === 0;
-      return { passed, progress, maxDrift, maxStep, autoRight, frames, kmh: prev.speedKmh, tiles: start.tilesLoaded };
+      const passed =
+        progress >= 12 &&
+        maxDrift < 0.85 &&
+        maxStep < 2 &&
+        autoRight === 0 &&
+        notReady === 0 &&
+        (!stats || (stats.steps > 0 && stats.impacts === 0 && stats.relocations === 0 && stats.maxAirborne <= 12));
+      return {
+        passed,
+        progress,
+        maxDrift,
+        maxStep,
+        autoRight,
+        frames,
+        kmh: prev.speedKmh,
+        tiles: start.tilesLoaded,
+        areaChecked: !!g.driveArea,
+        notReady,
+        stats,
+      };
     }, route);
     results.push({ id: route.id, ...data });
     console.log(route.id, data.passed, data.progress.toFixed(2), data.maxDrift.toFixed(2));

@@ -72,6 +72,11 @@ const chunks = new ChunkStreamer(world, {
     active.set(c.key, { m });
     summary.chunkLoads++;
     sample(m.buildings.position);
+    if (m.land) {
+      summary.landLoads = (summary.landLoads ?? 0) + 1;
+      sample(m.land.position);
+      sample(m.land.pattern);
+    }
   },
   onFurniture(c, f) {
     const r = active.get(c.key);

@@ -1,0 +1,281 @@
+{
+  "version": "20261213-035948-afe2153",
+  "base": "/taichung-mini-drive/",
+  "build": "ccce7b86642ce3b9fa1f1aefdc1043e5623f4ef183bb7cfea3925c3ebc853d09",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "errors": [],
+  "runs": [
+    {
+      "fallback": false,
+      "samples": [
+        {
+          "id": "rice-balanced",
+          "night": false,
+          "quality": "balanced",
+          "calls": 113,
+          "triangles": 203538,
+          "tiles": 22,
+          "chunks": 55,
+          "png": "993fb2c8c01c3e92f0bc152ad5dfca4d8fc3d969e5ca1fb2f6c346d3cf3231db"
+        },
+        {
+          "id": "rice-low",
+          "night": false,
+          "quality": "low",
+          "calls": 100,
+          "triangles": 203525,
+          "tiles": 22,
+          "chunks": 55,
+          "png": "321f0a0cf3eb4c80e7ecc70aaf6fbd465f2269992c0805a03904dfe67c2c7e4b"
+        },
+        {
+          "id": "rice-high",
+          "night": false,
+          "quality": "high",
+          "calls": 118,
+          "triangles": 203543,
+          "tiles": 22,
+          "chunks": 55,
+          "png": "074a3b4896de99523c86c891498ef5bca578c30711baf18256db6cf5d072fb34"
+        },
+        {
+          "id": "taiyuan-lot-balanced",
+          "night": false,
+          "quality": "balanced",
+          "calls": 150,
+          "triangles": 534363,
+          "tiles": 11,
+          "chunks": 58,
+          "png": "2dc56769b2cefeb805d78daffebc4c6c375b958234256d331b38196dcbba2047"
+        },
+        {
+          "id": "taiyuan-lot-low",
+          "night": false,
+          "quality": "low",
+          "calls": 137,
+          "triangles": 534350,
+          "tiles": 11,
+          "chunks": 58,
+          "png": "7d4d3ea13598de91eaaaa1a718ee69be6d9adccb8bc438861b3d2b3f1bd6c4a6"
+        },
+        {
+          "id": "taiyuan-lot-high",
+          "night": false,
+          "quality": "high",
+          "calls": 155,
+          "triangles": 534368,
+          "tiles": 11,
+          "chunks": 58,
+          "png": "f3ce707c8b8435d232321bf1574f8d44732622e8611d17598a33e80bdafbbd55"
+        },
+        {
+          "id": "minquan-night-balanced",
+          "night": true,
+          "quality": "balanced",
+          "calls": 126,
+          "triangles": 672600,
+          "tiles": 16,
+          "chunks": 53,
+          "png": "c47a3cb5f97036d634e9300c0a16792c6b73c870e28815f6b4b2293e99bc314c"
+        },
+        {
+          "id": "minquan-night-low",
+          "night": true,
+          "quality": "low",
+          "calls": 113,
+          "triangles": 672587,
+          "tiles": 16,
+          "chunks": 53,
+          "png": "8b090fae8d54e2fbe2ad39f71e4e6700d04748cd5d19d353ca3b70b07186cd0d"
+        },
+        {
+          "id": "minquan-night-high",
+          "night": true,
+          "quality": "high",
+          "calls": 131,
+          "triangles": 672605,
+          "tiles": 16,
+          "chunks": 53,
+          "png": "19bdd5df11732cfeaef10306d3775136b43b1679448cd110d9e692c01aef14f0"
+        }
+      ],
+      "mapFiles": 44,
+      "tileFiles": 41
+    },
+    {
+      "fallback": true,
+      "samples": [
+        {
+          "id": "rice-balanced",
+          "night": false,
+          "quality": "balanced",
+          "calls": 124,
+          "triangles": 203538,
+          "tiles": 22,
+          "chunks": 55,
+          "png": "993fb2c8c01c3e92f0bc152ad5dfca4d8fc3d969e5ca1fb2f6c346d3cf3231db"
+        },
+        {
+          "id": "rice-low",
+          "night": false,
+          "quality": "low",
+          "calls": 111,
+          "triangles": 203525,
+          "tiles": 22,
+          "chunks": 55,
+          "png": "321f0a0cf3eb4c80e7ecc70aaf6fbd465f2269992c0805a03904dfe67c2c7e4b"
+        },
+        {
+          "id": "rice-high",
+          "night": false,
+          "quality": "high",
+          "calls": 129,
+          "triangles": 203543,
+          "tiles": 22,
+          "chunks": 55,
+          "png": "1e055994fd34f1bb1104e7ca426ad16b8eb28a2b9d4fabdc23c9d82216b42212"
+        },
+        {
+          "id": "taiyuan-lot-balanced",
+          "night": false,
+          "quality": "balanced",
+          "calls": 165,
+          "triangles": 534363,
+          "tiles": 11,
+          "chunks": 58,
+          "png": "2dc56769b2cefeb805d78daffebc4c6c375b958234256d331b38196dcbba2047"
+        },
+        {
+          "id": "taiyuan-lot-low",
+          "night": false,
+          "quality": "low",
+          "calls": 152,
+          "triangles": 534350,
+          "tiles": 11,
+          "chunks": 58,
+          "png": "7d4d3ea13598de91eaaaa1a718ee69be6d9adccb8bc438861b3d2b3f1bd6c4a6"
+        },
+        {
+          "id": "taiyuan-lot-high",
+          "night": false,
+          "quality": "high",
+          "calls": 170,
+          "triangles": 534368,
+          "tiles": 11,
+          "chunks": 58,
+          "png": "82827b05317c89e9b12732b8508920ec0f0b4aa1f4c7e40c88c8060affdfaf31"
+        },
+        {
+          "id": "minquan-night-balanced",
+          "night": true,
+          "quality": "balanced",
+          "calls": 136,
+          "triangles": 672600,
+          "tiles": 16,
+          "chunks": 53,
+          "png": "c47a3cb5f97036d634e9300c0a16792c6b73c870e28815f6b4b2293e99bc314c"
+        },
+        {
+          "id": "minquan-night-low",
+          "night": true,
+          "quality": "low",
+          "calls": 123,
+          "triangles": 672587,
+          "tiles": 16,
+          "chunks": 53,
+          "png": "8b090fae8d54e2fbe2ad39f71e4e6700d04748cd5d19d353ca3b70b07186cd0d"
+        },
+        {
+          "id": "minquan-night-high",
+          "night": true,
+          "quality": "high",
+          "calls": 141,
+          "triangles": 672605,
+          "tiles": 16,
+          "chunks": 53,
+          "png": "8381c8d8f0d94d87a99038b6ebfd7163c6e02da51bbfc65242def4ebc3c0dea8"
+        }
+      ],
+      "mapFiles": 44,
+      "tileFiles": 41
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "rice-balanced",
+      "extraCalls": 11,
+      "pixels": 921600,
+      "over12": 0,
+      "meanMaxChannel": 0,
+      "redRange": 234
+    },
+    {
+      "id": "rice-low",
+      "extraCalls": 11,
+      "pixels": 921600,
+      "over12": 0,
+      "meanMaxChannel": 0,
+      "redRange": 234
+    },
+    {
+      "id": "rice-high",
+      "extraCalls": 11,
+      "pixels": 921600,
+      "over12": 28,
+      "meanMaxChannel": 0.06763,
+      "redRange": 235
+    },
+    {
+      "id": "taiyuan-lot-balanced",
+      "extraCalls": 15,
+      "pixels": 921600,
+      "over12": 0,
+      "meanMaxChannel": 0,
+      "redRange": 244
+    },
+    {
+      "id": "taiyuan-lot-low",
+      "extraCalls": 15,
+      "pixels": 921600,
+      "over12": 0,
+      "meanMaxChannel": 0,
+      "redRange": 244
+    },
+    {
+      "id": "taiyuan-lot-high",
+      "extraCalls": 15,
+      "pixels": 921600,
+      "over12": 84,
+      "meanMaxChannel": 0.15764,
+      "redRange": 244
+    },
+    {
+      "id": "minquan-night-balanced",
+      "extraCalls": 10,
+      "pixels": 921600,
+      "over12": 0,
+      "meanMaxChannel": 0,
+      "redRange": 254
+    },
+    {
+      "id": "minquan-night-low",
+      "extraCalls": 10,
+      "pixels": 921600,
+      "over12": 0,
+      "meanMaxChannel": 0,
+      "redRange": 252
+    },
+    {
+      "id": "minquan-night-high",
+      "extraCalls": 10,
+      "pixels": 921600,
+      "over12": 136,
+      "meanMaxChannel": 0.33123,
+      "redRange": 250
+    }
+  ],
+  "chrome": "159.0.8154.59"
+}

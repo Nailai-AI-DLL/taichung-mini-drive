@@ -1,0 +1,477 @@
+{
+  "index": "945c1cdeb7c237e90aaf5c82267ecc9724953500f24ed4a7967949464c7bc74c",
+  "builds": {
+    "before": "ad6119730284d5770bd5e4ba97e4c8d25cab21362847bd1df01c950fb1f9d525",
+    "after": "4af36ffba26be4ebb20681e2e170edda304484beb96786393384de6fc511c0f9"
+  },
+  "chrome": "159.0.8154.59",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+  "units": "ms",
+  "samples": 6144,
+  "views": [
+    {
+      "name": "seventh",
+      "night": false,
+      "tiles": 11,
+      "chunks": 52,
+      "before": {
+        "calls": 211,
+        "triangles": 1199899,
+        "medianGpuP50": 10.422,
+        "medianGpuP95": 14.296,
+        "worstGpuP95": 15.543,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 211,
+        "triangles": 1199899,
+        "medianGpuP50": 10.09,
+        "medianGpuP95": 13.744,
+        "worstGpuP95": 14.182,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.19,
+        -0.353,
+        -1.765,
+        -0.753
+      ],
+      "medianPairedChange": -0.553
+    },
+    {
+      "name": "city",
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "before": {
+        "calls": 281,
+        "triangles": 1987049,
+        "medianGpuP50": 11.761,
+        "medianGpuP95": 16.078,
+        "worstGpuP95": 16.938,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 281,
+        "triangles": 1987049,
+        "medianGpuP50": 10.133,
+        "medianGpuP95": 14.441,
+        "worstGpuP95": 17.343,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -1.034,
+        -1.148,
+        -3.707,
+        -0.701
+      ],
+      "medianPairedChange": -1.091
+    },
+    {
+      "name": "city-night",
+      "night": true,
+      "tiles": 13,
+      "chunks": 53,
+      "before": {
+        "calls": 271,
+        "triangles": 1911368,
+        "medianGpuP50": 11.985,
+        "medianGpuP95": 17.362,
+        "worstGpuP95": 19.335,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 271,
+        "triangles": 1911368,
+        "medianGpuP50": 10.847,
+        "medianGpuP95": 14.794,
+        "worstGpuP95": 18.005,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -1.792,
+        -0.313,
+        -3.236,
+        0.011
+      ],
+      "medianPairedChange": -1.052
+    },
+    {
+      "name": "arcade",
+      "night": false,
+      "tiles": 17,
+      "chunks": 56,
+      "before": {
+        "calls": 162,
+        "triangles": 1204533,
+        "medianGpuP50": 11.799,
+        "medianGpuP95": 14.643,
+        "worstGpuP95": 15.917,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 162,
+        "triangles": 1204533,
+        "medianGpuP50": 10.689,
+        "medianGpuP95": 15.46,
+        "worstGpuP95": 15.732,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -2.018,
+        -0.744,
+        -1.262,
+        0.001
+      ],
+      "medianPairedChange": -1.003
+    },
+    {
+      "name": "central",
+      "night": false,
+      "tiles": 23,
+      "chunks": 54,
+      "before": {
+        "calls": 123,
+        "triangles": 757026,
+        "medianGpuP50": 9.733,
+        "medianGpuP95": 13.524,
+        "worstGpuP95": 13.716,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 123,
+        "triangles": 757026,
+        "medianGpuP50": 9.914,
+        "medianGpuP95": 13.444,
+        "worstGpuP95": 13.648,
+        "worstFrameP95": 16.7
+      },
+      "pairedGpuP50Changes": [
+        -0.664,
+        -0.635,
+        0.225,
+        0.137
+      ],
+      "medianPairedChange": -0.249
+    },
+    {
+      "name": "market",
+      "night": true,
+      "tiles": 23,
+      "chunks": 59,
+      "before": {
+        "calls": 177,
+        "triangles": 1129841,
+        "medianGpuP50": 9.964,
+        "medianGpuP95": 13.602,
+        "worstGpuP95": 13.957,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 177,
+        "triangles": 1129841,
+        "medianGpuP50": 9.799,
+        "medianGpuP95": 13.669,
+        "worstGpuP95": 13.847,
+        "worstFrameP95": 16.7
+      },
+      "pairedGpuP50Changes": [
+        -0.746,
+        -0.097,
+        -0.432,
+        0.387
+      ],
+      "medianPairedChange": -0.265
+    },
+    {
+      "name": "taiyuan",
+      "night": false,
+      "tiles": 25,
+      "chunks": 55,
+      "before": {
+        "calls": 138,
+        "triangles": 879020,
+        "medianGpuP50": 10.644,
+        "medianGpuP95": 13.91,
+        "worstGpuP95": 14.513,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 138,
+        "triangles": 879020,
+        "medianGpuP50": 10.722,
+        "medianGpuP95": 14.053,
+        "worstGpuP95": 14.521,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.915,
+        0.959,
+        0.392,
+        -0.089
+      ],
+      "medianPairedChange": 0.152
+    },
+    {
+      "name": "seventh-back",
+      "night": false,
+      "tiles": 21,
+      "chunks": 46,
+      "before": {
+        "calls": 211,
+        "triangles": 1198101,
+        "medianGpuP50": 11.495,
+        "medianGpuP95": 14.383,
+        "worstGpuP95": 15.502,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 211,
+        "triangles": 1198101,
+        "medianGpuP50": 10.189,
+        "medianGpuP95": 13.555,
+        "worstGpuP95": 15.209,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -2.158,
+        -0.478,
+        -1.11,
+        -0.003
+      ],
+      "medianPairedChange": -0.794
+    },
+    {
+      "name": "rice",
+      "night": false,
+      "tiles": 26,
+      "chunks": 55,
+      "before": {
+        "calls": 113,
+        "triangles": 203538,
+        "medianGpuP50": 7.027,
+        "medianGpuP95": 9.931,
+        "worstGpuP95": 10.271,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 113,
+        "triangles": 203538,
+        "medianGpuP50": 6.937,
+        "medianGpuP95": 10.059,
+        "worstGpuP95": 10.407,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.701,
+        0.125,
+        0.515,
+        -0.092
+      ],
+      "medianPairedChange": 0.017
+    },
+    {
+      "name": "rice-drive",
+      "night": false,
+      "tiles": 26,
+      "chunks": 55,
+      "before": {
+        "calls": 126,
+        "triangles": 519805,
+        "medianGpuP50": 6.753,
+        "medianGpuP95": 9.669,
+        "worstGpuP95": 10.016,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 126,
+        "triangles": 519805,
+        "medianGpuP50": 7.374,
+        "medianGpuP95": 9.962,
+        "worstGpuP95": 10.052,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.561,
+        0.237,
+        1.817,
+        0.112
+      ],
+      "medianPairedChange": 0.174
+    },
+    {
+      "name": "taiyuan-lot",
+      "night": false,
+      "tiles": 11,
+      "chunks": 58,
+      "before": {
+        "calls": 150,
+        "triangles": 534813,
+        "medianGpuP50": 7.927,
+        "medianGpuP95": 11.811,
+        "worstGpuP95": 12.125,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 150,
+        "triangles": 534813,
+        "medianGpuP50": 8.66,
+        "medianGpuP95": 12.072,
+        "worstGpuP95": 12.111,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -4.281,
+        1.434,
+        3.051,
+        0.274
+      ],
+      "medianPairedChange": 0.854
+    },
+    {
+      "name": "minquan-night",
+      "night": true,
+      "tiles": 16,
+      "chunks": 53,
+      "before": {
+        "calls": 126,
+        "triangles": 672600,
+        "medianGpuP50": 10.444,
+        "medianGpuP95": 13.459,
+        "worstGpuP95": 13.561,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 126,
+        "triangles": 672600,
+        "medianGpuP50": 10.045,
+        "medianGpuP95": 13.069,
+        "worstGpuP95": 13.813,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.918,
+        -0.805,
+        0.97,
+        -0.349
+      ],
+      "medianPairedChange": -0.577
+    },
+    {
+      "name": "median-day",
+      "night": false,
+      "tiles": 14,
+      "chunks": 42,
+      "before": {
+        "calls": 56,
+        "triangles": 186677,
+        "medianGpuP50": 7.724,
+        "medianGpuP95": 11.569,
+        "worstGpuP95": 11.619,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 56,
+        "triangles": 186699,
+        "medianGpuP50": 7.7,
+        "medianGpuP95": 11.384,
+        "worstGpuP95": 11.667,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.263,
+        -0.891,
+        0.302,
+        1.23
+      ],
+      "medianPairedChange": 0.019
+    },
+    {
+      "name": "median-night",
+      "night": true,
+      "tiles": 14,
+      "chunks": 42,
+      "before": {
+        "calls": 50,
+        "triangles": 123505,
+        "medianGpuP50": 7.497,
+        "medianGpuP95": 11.444,
+        "worstGpuP95": 11.546,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 50,
+        "triangles": 123527,
+        "medianGpuP50": 7.846,
+        "medianGpuP95": 11.488,
+        "worstGpuP95": 11.511,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        -0.272,
+        0.241,
+        0.658,
+        0.454
+      ],
+      "medianPairedChange": 0.348
+    },
+    {
+      "name": "median-close",
+      "night": false,
+      "tiles": 14,
+      "chunks": 42,
+      "before": {
+        "calls": 55,
+        "triangles": 186666,
+        "medianGpuP50": 6.483,
+        "medianGpuP95": 9.16,
+        "worstGpuP95": 9.298,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 55,
+        "triangles": 186688,
+        "medianGpuP50": 6.741,
+        "medianGpuP95": 9.33,
+        "worstGpuP95": 9.402,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        0.151,
+        0.188,
+        0.375,
+        0.028
+      ],
+      "medianPairedChange": 0.169
+    },
+    {
+      "name": "median-over",
+      "night": false,
+      "tiles": 14,
+      "chunks": 42,
+      "before": {
+        "calls": 56,
+        "triangles": 188837,
+        "medianGpuP50": 8.2,
+        "medianGpuP95": 11.537,
+        "worstGpuP95": 12.003,
+        "worstFrameP95": 16.8
+      },
+      "after": {
+        "calls": 56,
+        "triangles": 188859,
+        "medianGpuP50": 8.044,
+        "medianGpuP95": 11.963,
+        "worstGpuP95": 12.041,
+        "worstFrameP95": 16.8
+      },
+      "pairedGpuP50Changes": [
+        0.168,
+        -1.214,
+        0.022,
+        0.76
+      ],
+      "medianPairedChange": 0.095
+    }
+  ]
+}

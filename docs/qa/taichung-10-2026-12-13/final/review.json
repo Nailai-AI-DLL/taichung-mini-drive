@@ -1,0 +1,112 @@
+{
+  "chrome": "159.0.8154.59",
+  "offline": true,
+  "checks": [
+    {
+      "width": 1440,
+      "mobile": false,
+      "additionalWidths": [
+        768,
+        930,
+        1024,
+        1280,
+        1920
+      ],
+      "images": 158,
+      "night": 5,
+      "categories": [
+        531,
+        196,
+        226,
+        127
+      ],
+      "paired": [
+        29,
+        30
+      ],
+      "joint": [
+        3061,
+        8128,
+        12068,
+        130045
+      ],
+      "fullMapAfterResize": true,
+      "middleStation": 8128,
+      "shared": 11,
+      "stations": [
+        1376,
+        100158
+      ],
+      "routes": [
+        "wenxin",
+        "chongde",
+        "t74"
+      ],
+      "peaks": [
+        [
+          49.9,
+          16.8,
+          16.8
+        ],
+        [
+          33.3,
+          16.8,
+          16.8
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "mobile": true,
+      "additionalWidths": [
+        320,
+        360,
+        430
+      ],
+      "images": 158,
+      "night": 5,
+      "categories": [
+        531,
+        196,
+        226,
+        127
+      ],
+      "paired": [
+        29,
+        30
+      ],
+      "joint": [
+        3061,
+        8128,
+        12068,
+        130045
+      ],
+      "fullMapAfterResize": true,
+      "middleStation": 8128,
+      "shared": 11,
+      "stations": [
+        1376,
+        100158
+      ],
+      "routes": [
+        "wenxin",
+        "chongde",
+        "t74"
+      ],
+      "peaks": [
+        [
+          49.9,
+          16.8,
+          16.8
+        ],
+        [
+          33.3,
+          16.8,
+          16.8
+        ]
+      ],
+      "errors": []
+    }
+  ]
+}

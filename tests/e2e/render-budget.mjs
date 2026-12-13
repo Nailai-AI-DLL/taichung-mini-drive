@@ -1,5 +1,5 @@
-// npm run build && node tests/e2e/render-budget.mjs <輸出目錄> [建置目錄]
-// 3 次新頁面開場與 8 個固定機位。分開記錄畫面間隔及 WebGL 送繪區間，未取得有效 GPU 計時時回傳 null。
+// npm run build && node tests/e2e/render-budget.mjs <輸出目錄> [建置目錄] [--land] [--median]
+// 3 次新頁面開場與 8 個基本機位。分開記錄畫面間隔及 WebGL 送繪區間，未取得有效 GPU 計時時回傳 null。
 import assert from 'node:assert/strict';
 import { preview } from 'vite';
 import { chromium } from 'playwright-core';
@@ -26,6 +26,16 @@ const ground = (x, z) => {
   const y = (r) => (heights[r * cols + i] * (1 + i - u) + heights[r * cols + i + 1] * (u - i)) / quant;
   return y(j) * (1 + j - v) + y(j + 1) * (v - j);
 };
+// 10E 額外納入大面積地表、沿路近景和騎樓夜景。原有八站順序不變。
+const additions = process.argv.includes('--land') ? [
+  ['rice', -2838, -2145, 61, 3, 105, 0],
+  ['rice-drive', -2888, -2240, 3, 83, 68, 1.3],
+  ['taiyuan-lot', 6285, 353, 93, 0, 120, 0],
+  ['minquan-night', 1060.7, 1591.7, 2.05, -73, 9.5, 1.5, true],
+] : [];
+if (process.argv.includes('--median')) {
+  additions.push(...JSON.parse(fs.readFileSync('docs/qa/taichung-10-2026-12-13/final/median/views.json', 'utf8')));
+}
 const views = [
   ['seventh', -1820, 123, 57, 114, 260, 28],
   ['city', -1970, -560, 100, 159, 545, 7],
@@ -35,6 +45,7 @@ const views = [
   ['market', -1506, -1290, 2.6, 177, 26, 3.3, true],
   ['taiyuan', 3754, 129, 3.6, 75, 26, 1.9],
   ['seventh-back', -1820, 123, 57, 114, 260, 28],
+  ...additions,
 ].map(([name, x, z, h, heading, d, aim, night = false]) => {
   const a = (heading * Math.PI) / 180,
     lx = x + Math.sin(a) * d,

@@ -1,0 +1,100 @@
+{
+  "tiles": 134,
+  "chunks": 1719,
+  "hashes": {
+    "collisions": "94f46541a3b8840708339e41d2742978d79d13cd2249cc95efd0cb4087490d6b",
+    "furniture": "76b9a63a6ccc0ca7b9714dab397eaefc1919d7225c40f88dfa53e0179ad27460",
+    "fronts": "2180e12b4e7e22238db9426596e4de2c6096a65fb8e2738087c1eef83e6b0a19",
+    "roads": "fc10cbfa426fb73009a47d19c699d2ae465da531db21b99179649c9bd03bdb4b",
+    "marks": "9188fff20b956d5f3081d5d415a19f9d745ddf619b7d5ca0b5014eee718eb65e",
+    "withoutNose": "9f067ab72d3c48dafc10a5c873befbfe11a531fe8378fff4e44591edefcce1fb",
+    "closed": "38a663b45e69fdcfc4c7136a345ccfbdc58619b089f646352343f9fe58300cee",
+    "terrain": "21020c21d9b68e1ae6825e9bb8ae694fef87b83963885e28da0ceab0fb058255",
+    "index": "945c1cdeb7c237e90aaf5c82267ecc9724953500f24ed4a7967949464c7bc74c"
+  },
+  "total": {
+    "buildings": 284299,
+    "physicalTriangles": 8851379,
+    "drawnTriangles": 8823040,
+    "propsTriangles": 3669374,
+    "fronts": 16655,
+    "visibleFronts": 16629,
+    "shopBays": 26452,
+    "customColor": 17,
+    "landmarks": 48,
+    "groundTriangles": 2624487,
+    "groundBatches": 1622
+  },
+  "groups": {
+    "neutral": {
+      "count": 196819,
+      "houses": 170786,
+      "apartments": 24824,
+      "shops": 33251,
+      "towers": 5091,
+      "colors": 4636
+    },
+    "other": {
+      "count": 69427,
+      "houses": 0,
+      "apartments": 0,
+      "shops": 0,
+      "towers": 143,
+      "colors": 12
+    },
+    "shuinan": {
+      "count": 4872,
+      "houses": 4491,
+      "apartments": 354,
+      "shops": 576,
+      "towers": 83,
+      "colors": 1295
+    },
+    "seventh": {
+      "count": 523,
+      "houses": 0,
+      "apartments": 461,
+      "shops": 151,
+      "towers": 329,
+      "colors": 226
+    },
+    "fengjia": {
+      "count": 4475,
+      "houses": 3693,
+      "apartments": 725,
+      "shops": 1214,
+      "towers": 191,
+      "colors": 740
+    },
+    "named": {
+      "count": 17,
+      "houses": 1,
+      "apartments": 0,
+      "shops": 4,
+      "towers": 0,
+      "colors": 15
+    },
+    "central": {
+      "count": 8166,
+      "houses": 6344,
+      "apartments": 1669,
+      "shops": 1662,
+      "towers": 341,
+      "colors": 1677
+    }
+  },
+  "doors": [
+    {
+      "id": 8023356992,
+      "roadId": 898487486,
+      "bays": 1,
+      "depth": 1.75
+    },
+    {
+      "id": 8023357056,
+      "roadId": 898487486,
+      "bays": 1,
+      "depth": 1.75
+    }
+  ]
+}

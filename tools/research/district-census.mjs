@@ -25,6 +25,21 @@ assert.equal(world.tiles.available.size, world.tiles.loaded.size);
 const hash = () => createHash('sha256');
 const parts = { collisions: hash(), furniture: hash(), fronts: hash(), roads: hash(), marks: hash() };
 const inspectLand = process.argv.includes('--land');
+// --without-nose=x,z 額外計算一次略過指定島頭的全圖標線雜湊。正常統計仍使用原始網格。
+const omit = process.argv
+  .find((arg) => arg.startsWith('--without-nose='))
+  ?.split('=')[1]
+  .split(',')
+  .map(Number);
+let base,
+  removed = 0;
+if (omit) {
+  assert(omit.length === 2 && omit.every(Number.isFinite));
+  const { MEDIAN_NOSE_BASE } = await moduleOf('world/gen/median-noses');
+  const { hexToRgb } = await moduleOf('config/palette');
+  base = hexToRgb(MEDIAN_NOSE_BASE);
+  parts.withoutNose = hash();
+}
 const { extrudeBuilding, planBuildings } = await moduleOf('world/chunks');
 const { MeshBuilder } = await moduleOf('world/gen/mesh');
 const { FrontageIndex } = await moduleOf('world/gen/frontage');
@@ -75,6 +90,27 @@ function geometry(h, m) {
   h.update(JSON.stringify([m.position.length, m.index.length]));
   h.update(m.position).update(m.index);
 }
+function withoutNose(m) {
+  const { position: p, index, color } = m;
+  for (let j = 0; j + 5 < p.length; j += 3) {
+    if (color[j] !== base[0] || color[j + 1] !== base[1] || color[j + 2] !== base[2]) continue;
+    const x = (p[j] + p[j + 3]) / 2,
+      z = (p[j + 2] + p[j + 5]) / 2;
+    if (Math.hypot(x - omit[0], z - omit[1]) > 0.001) continue;
+    // 一個底板、六片黃線、四片反光框與鏡面。11 個四邊形不共用頂點。
+    const a = j / 3,
+      b = a + 44;
+    const take = index.filter((v) => v >= a && v < b);
+    assert.equal(take.length, 66);
+    assert.equal(new Set(take).size, 44);
+    removed++;
+    return {
+      position: p.filter((_, i) => i < j || i >= 3 * b),
+      index: index.filter((v) => v < a || v >= b).map((v) => (v >= b ? v - 44 : v)),
+    };
+  }
+  return m;
+}
 for (const [key, c] of [...world.chunks.entries()].sort(([a], [b]) => a.localeCompare(b, 'en'))) {
   const m = buildChunk(c, false, world.elevation, holes, world.json.meta.bounds);
   for (const h of Object.values(parts)) h.update(key + '|');
@@ -90,6 +126,7 @@ for (const [key, c] of [...world.chunks.entries()].sort(([a], [b]) => a.localeCo
   for (const surface of [m.roadSurface, m.roadDeck, m.roadBarrier]) if (surface) geometry(parts.roads, surface);
   if (m.roadDeckCollision) parts.roads.update(m.roadDeckCollision);
   geometry(parts.marks, m.roadMarks);
+  if (omit) geometry(parts.withoutNose, withoutNose(m.roadMarks));
   total.buildings += c.buildings.length;
   total.landmarks += m.landmarkSolids.length;
   total.physicalTriangles += m.buildings.index.length / 3;
@@ -115,6 +152,7 @@ for (const [key, c] of [...world.chunks.entries()].sort(([a], [b]) => a.localeCo
   }
 }
 for (const g of Object.values(groups)) g.colors = g.colors.size;
+if (omit) assert.equal(removed, 1, '必須只命中一處島頭');
 const hashes = Object.fromEntries(Object.entries(parts).map(([name, h]) => [name, h.digest('hex')]));
 hashes.index = hash().update(readFileSync('public/map/range-a/index.json')).digest('hex');
 writeFileSync(
