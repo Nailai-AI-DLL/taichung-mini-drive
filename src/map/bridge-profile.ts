@@ -13,6 +13,7 @@ export interface BridgeStation {
   /** 共構橋取分隔帶軸線，獨立橋取路軸。橋面與車流都只在這一點取地形基準。 */
   anchor: [number, number];
   innerHalfWidth: number;
+  mergeApron?: number;
 }
 
 export function bridgeProfile(r: BridgeRoad) {

@@ -400,7 +400,9 @@ function isSideInMergeZone(
       const d = Math.hypot(px - qx, pz - qz);
       if (d > other.width / 2 + 0.15) continue;
       const oy = (other.elev[j] ?? 0) + ((other.elev[j + 1] ?? 0) - (other.elev[j] ?? 0)) * t;
-      if (Math.abs(py - oy) < 2.5) return true;
+      // 同向分匯流只有同高時可以切除護欄，否則側向換道會直接跌落下層。
+      const link = selfPiece.highway?.endsWith('_link') || other.highway?.endsWith('_link');
+      if (Math.abs(py - oy) < (link ? 0.05 : 2.5)) return true;
     }
   }
   return false;
@@ -476,7 +478,7 @@ export function bridgeStations(
     const near = contextAt(p);
     const sn = segNormal(pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]);
     const dir: Pt = [-sn[1], sn[0]];
-    const plain = { anchor: p, innerHalfWidth: half };
+    const plain: BridgeStation = { anchor: p, innerHalfWidth: half };
     if (!road.oneway || e < cfg.minBarrierY) return plain;
     const median = (q: Pt, y: number, r: ElevatedRoadPiece, n: Pt, d: Pt) => {
       const hw = r.width / 2;
@@ -506,6 +508,12 @@ export function bridgeStations(
         best = distance;
         const { anchor } = median(q, dy, r, [dz / len, -dx / len], [dx / len, dz / len]);
         plain.anchor = [p[0] + weight * (anchor[0] - p[0]), p[1] + weight * (anchor[1] - p[1])];
+        // 匯流補齊兩側瀝青的夾縫，僅在內側既有 46 cm 翼板上鋪面，維持名義車道及護欄位置。
+        const inside = (q[0] - p[0]) * sn[0] + (q[1] - p[1]) * sn[1];
+        if (inside > 0 && Math.abs(e - dy) < 0.22) {
+          const cover = Math.min(0.43, (1.6 - edge) * 0.65, edge + 0.38);
+          plain.mergeApron = Math.max(0, cover);
+        } else plain.mergeApron = 0;
       }
     }
     return plain;
@@ -597,6 +605,29 @@ function jerseySection(
       pt(0.31, bh),
     ],
   };
+}
+
+/** 分流端面依現有護欄梯形放樣。僅進入裝飾批次，不改變橋板、車道及車身碰撞。 */
+function markDivider(trim: MeshBuilder, section: JerseyProfile, dir: Pt) {
+  const p = section.pts;
+  const face = (right: boolean, t: number): [number, number, number] => {
+    const a = right ? p[4] : p[1], b = right ? p[3] : p[2];
+    return [
+      a[0] + t * (b[0] - a[0]) - dir[0] * 0.008,
+      a[1] + t * (b[1] - a[1]),
+      a[2] + t * (b[2] - a[2]) - dir[1] * 0.008,
+    ];
+  };
+  // 兩個端面各朝可通行側向下傾斜。相鄰色帶共邊，避免疊圖閃爍。
+  const yellow: Rgb = [255, 192, 32], black: Rgb = [32, 35, 38];
+  const cut = (k: number, outer: boolean) => {
+    const t = k === 0 ? 0 : k === 5 ? 1 : k / 5 + (outer ? 0.08 : -0.08);
+    return face(outer, t);
+  };
+  for (let k = 0; k < 5; k++) {
+    quad(trim, [cut(k, false), cut(k + 1, false), cut(k + 1, true), cut(k, true)],
+      [-dir[0], 0, -dir[1]], k % 2 ? black : yellow);
+  }
 }
 
 /** 封閉紐澤西護欄與頂部綠框的實心端蓋（開口處與路段起訖端不再空心單面） */
@@ -817,10 +848,11 @@ function deckProfile(r: ElevatedRoadPiece, contextPieces: readonly ElevatedRoadP
   const deckY = elev.map((e, k) => e + yRoadAt(e) + groundY[k]);
 
   const innerHalfW = stations.map((s) => s.innerHalfWidth);
+  const edgeWidth = stations.map((s) => s.innerHalfWidth + (s.mergeApron ?? 0));
   // 1. 3D 瀝青路面(deckMb)：雙向間距略負（如洲際路）時，內側路緣收齊共用中央護欄底線避免對向重疊 Z-fighting
   const leftDeck: Pt[] = pts.map((p, k) => [
-    p[0] + miters[k][0] * innerHalfW[k],
-    p[1] + miters[k][1] * innerHalfW[k],
+    p[0] + miters[k][0] * edgeWidth[k],
+    p[1] + miters[k][1] * edgeWidth[k],
   ]);
   // 引道低端接的是物理地形三角面。只在尚未起護欄的接地帶讓左右緣接回各自的
   // 地形高度，升高後漸退至原橋板。兩側都取實際斜接端點，分格邊界共用相同取樣。
@@ -862,6 +894,20 @@ export function addElevatedRoads(
   const whiteRgb = hexToRgb(PALETTE.markWhite);
   const yellowRgb = hexToRgb(PALETTE.markYellow);
   const slabSideRgb = hexToRgb(cfg.colors.slabSide);
+  // 護欄開口中，匝道與主線保留 1.5 cm 抗閃爍高差。側面上緣沿用路面色及朝上的
+  // 光照法線，往下漸變回混凝土。保留側面的繞序，渲染不再出現斜穿開口的假標線。
+  const fascia = (corners: [number, number, number][], normal: [number, number, number], merge: boolean) => {
+    const first = barrierMb.vertexCount;
+    quad(barrierMb, corners, normal, slabSideRgb);
+    if (!merge) return;
+    for (const v of [first + 1, first + 2]) {
+      const k = 3 * v;
+      barrierMb.nor[k] = 0;
+      barrierMb.nor[k + 1] = 1;
+      barrierMb.nor[k + 2] = 0;
+      for (let j = 0; j < 3; j++) barrierMb.col[k + j] = roadRgb[j];
+    }
+  };
   const slabWebRgb = hexToRgb(cfg.colors.slabWeb);
   const slabBottomRgb = hexToRgb(cfg.colors.slabBottom);
   const barrierKickRgb = hexToRgb(cfg.colors.barrierKick);
@@ -1156,12 +1202,12 @@ export function addElevatedRoads(
           quad(barrierMb, [[BL0[0], b0, BL0[1]], [BL1[0], b1, BL1[1]], [BR1[0], b1, BR1[1]], [BR0[0], b0, BR0[1]]], [0, -1, 0], slabBottomRgb);
         }
         // 左側外翼垂直緣(fascia) + 梯形斜腹板(web)
-        quad(barrierMb, [[L0[0], f0, L0[1]], [L0[0], y0, L0[1]], [L1[0], y1, L1[1]], [L1[0], f1, L1[1]]], [sn[0], 0, sn[1]], slabSideRgb);
+        fascia([[L0[0], f0, L0[1]], [L0[0], y0, L0[1]], [L1[0], y1, L1[1]], [L1[0], f1, L1[1]]], [sn[0], 0, sn[1]], isRamp && !edgeOpen[1][i]);
         if (f0 > b0 + 0.02 || f1 > b1 + 0.02) {
           quad(barrierMb, [[BL0[0], b0, BL0[1]], [L0[0], f0, L0[1]], [L1[0], f1, L1[1]], [BL1[0], b1, BL1[1]]], [sn[0] * 0.7, -0.7, sn[1] * 0.7], slabWebRgb);
         }
         // 右側外翼垂直緣(fascia) + 梯形斜腹板(web)
-        quad(barrierMb, [[R1[0], f1, R1[1]], [R1[0], y1, R1[1]], [R0[0], y0, R0[1]], [R0[0], f0, R0[1]]], [-sn[0], 0, -sn[1]], slabSideRgb);
+        fascia([[R1[0], f1, R1[1]], [R1[0], y1, R1[1]], [R0[0], y0, R0[1]], [R0[0], f0, R0[1]]], [-sn[0], 0, -sn[1]], !!isHighwayMain && !edgeOpen[-1][i]);
         if (f0 > b0 + 0.02 || f1 > b1 + 0.02) {
           quad(barrierMb, [[BR1[0], b1, BR1[1]], [R1[0], f1, R1[1]], [R0[0], f0, R0[1]], [BR0[0], b0, BR0[1]]], [-sn[0] * 0.7, -0.7, -sn[1] * 0.7], slabWebRgb);
         }
@@ -1234,6 +1280,9 @@ export function addElevatedRoads(
           const prevOn = i > 0 && sideActive[side][i - 1];
           const nextOn = i + 1 < segCount && sideActive[side][i + 1];
           if (!prevOn) emitJerseyEndCap(barrierMb, s0, [-dir[0], 0, -dir[1]], barrierOuterRgb, activeRailRgb);
+          // 僅標示同向匯流開口重新起牆的位置。一般分格截斷、橋頭與中央分隔帶不畫。
+          if (trim && i > 0 && !edgeOpen[side][i - 1] && !isMedianSide && e0 >= 4 && r.oneway &&
+            ((side === -1 && isHighwayMain) || (side === 1 && isRamp))) markDivider(trim, s0, dir);
           if (!nextOn) emitJerseyEndCap(barrierMb, s1, [dir[0], 0, dir[1]], barrierOuterRgb, activeRailRgb);
           // 共用中央護欄切回單側時，前後段都 active 卻實際分離。只封露出的斷面，不橫跨分流口。
           if (trim && side === 1) {

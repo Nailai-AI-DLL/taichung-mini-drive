@@ -134,3 +134,27 @@ it('西屯三匝道 103304770 左偏 35 cm，跨兩格的主線外翼與斜腹�
     physics.free();
   }
 });
+
+it('同高分流的端面有黑黃斜紋，分層平行橋與分格起點不畫，兩者都不增加碰撞', () => {
+  const main: ElevatedRoadPiece = {
+    pts: [[0, 0], [8, 0], [16, 0], [24, 0]],
+    elev: [8.5, 8.5, 8.5, 8.5], width: 9.6, lanes: 3, highway: 'trunk', oneway: true, osmId: 101,
+  };
+  const ramp: ElevatedRoadPiece = {
+    ...main, osmId: 102, width: 5.5, highway: 'trunk_link', lanes: 1,
+    pts: [[0, 6], [8, 7], [16, 11], [24, 13]],
+  };
+  const close = make(main, [main, ramp]);
+  const noTrim = make(main, [main, ramp], false);
+  const split = make(main, [main, { ...ramp, elev: [7.5, 7.5, 7.5, 7.5] }]);
+  const warnings = (out: typeof close) => out.trim.col.filter((v, i, a) =>
+    i % 3 === 0 && v === 255 && a[i + 1] === 192 && a[i + 2] === 32,
+  ).length;
+  expect(warnings(close)).toBe(12);
+  expect(warnings(split)).toBe(0);
+  expect(warnings(make(main))).toBe(0);
+  expect(close.barrier).toEqual(noTrim.barrier);
+  expect(close.collision).toEqual(noTrim.collision);
+  expect(close.deck).toEqual(noTrim.deck);
+  expect(split.barrier.idx.length).toBeGreaterThan(close.barrier.idx.length);
+});

@@ -7,12 +7,27 @@ const base = roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
 const extra = playableRoads(roads).filter((r) => !isInterchangeRampEnabled(r.highway, r.name));
 const ids = new Set(rampChains.flatMap((c) => [...c.ids]));
 describe('台 74 上下匝道按方向與高度成組啟用', () => {
-  it('只開放驗收的 6 條匝道，不開放同名支道', () => {
+  it('只開放驗收的 25 條匝道，不開放同名支道', () => {
     expect(roads.length - base.length).toBe(175);
     expect(new Set(extra.map((r) => r.osmId))).toEqual(ids);
-    expect(extra).toHaveLength(11);
+    expect(rampChains).toHaveLength(25);
+    expect(extra).toHaveLength(48);
     const branch = { ...extra[0], osmId: 999999999 };
     expect(playableRoads([...roads, branch])).not.toContain(branch);
+  });
+  it('編號相同但內部線形、縱坡或承接路斷面有變時不套用舊配置', () => {
+    const plan = rampChains.find((c) => c.layout?.reverseKink)!;
+    const r = roads.find((q) => q.osmId === plan.ids.at(-1))!;
+    const upstream = roads.find((q) => q.osmId === plan.from)!;
+    for (const replacement of [
+      { ...r, pts: r.pts.map((v, i) => (i === 2 ? v + 1 : v)) },
+      { ...r, elev: r.elev!.map((v, i) => (i === 1 ? v + 1 : v)) },
+      { ...upstream, width: upstream.width + 0.1 },
+    ]) {
+      const played = playableRoads(roads.map((q) => (q.osmId === replacement.osmId ? replacement : q)));
+      expect(played.some((q) => plan.ids.includes(q.osmId))).toBe(false);
+      expect(played.some((q) => q.osmId === rampChains[0].ids[0])).toBe(true);
+    }
   });
   it.each(rampChains)('$name 至 $to 缺中段或前後承接路時均不放行', ({ from, to, ids }) => {
     const set = new Set<number>(ids);

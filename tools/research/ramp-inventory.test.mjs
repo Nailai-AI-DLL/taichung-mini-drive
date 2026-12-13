@@ -50,13 +50,14 @@ const to = road(
   '主線',
 );
 
-test('預設依遊戲核准的完整鏈路判斷，指定舊清單時才按名稱重播', () => {
+test('預設拒絕只有真實 ID 但幾何不同的仿冒鏈路，指定舊清單時才按名稱重播', () => {
   const c = rampChains.find((r) => r.ids.length === 2);
   const links = [a, b].map((r, i) => ({
     ...r, name: c.name, highway: 'trunk_link', lanes: 1, width: 5.5, osmId: c.ids[i],
   }));
   const roads = [{ ...from, osmId: c.from }, ...links, { ...to, osmId: c.to }];
-  assert.equal(inventory(index(roads), terrain).summary.n, 0);
+  assert.equal(inventory(index(roads), terrain).summary.n, 2);
+  assert.equal(inventory(index(roads), terrain, [c.name]).summary.n, 0);
   assert.equal(inventory(index(roads), terrain, ['太原交流道']).summary.n, 2);
   assert.equal(inventory(index(roads.slice(0, -1)), terrain).summary.n, 2);
 });

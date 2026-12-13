@@ -60,7 +60,7 @@ function fit(points: Station[]) {
   const bounds = points.map((p) => ({
     low: p.height,
     high: p.height,
-    min: p.fixed ? p.height : -Infinity,
+    min: p.fixed ? p.height : p.ground,
     max: p.fixed ? p.height : Infinity,
   }));
   for (const step of [1, -1]) {
@@ -81,7 +81,7 @@ function fit(points: Station[]) {
     y = points.map((p, i) => {
       if (p.fixed) return p.height;
       const t = (p.along - points[i - 1].along) / (points[i + 1].along - points[i - 1].along);
-      return (y[i] + (1 - t) * y[i - 1] + t * y[i + 1]) / 2;
+      return Math.max(p.ground, (y[i] + (1 - t) * y[i - 1] + t * y[i + 1]) / 2);
     });
   }
   if (y.some((h, i) => !Number.isFinite(h) || h < points[i].ground - 1e-6)) return;
@@ -94,47 +94,52 @@ export function fitBridgeGrades(bridges: Bridge[], terrain: ElevationSampler) {
       z = r.pts.map((p) => p[1]);
     return { r, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z) };
   });
-  // 所有方向都先用原斷面選擇地形取樣軸，避免被先處理的對向橋面影響。
-  const updates: (() => void)[] = [];
-  for (const chain of chains(bridges)) {
-    if (chain.every((r) => r.elev.every((v) => v === r.elev[0]))) continue;
-    const guangming = chain[0].name === '光明陸橋';
-    // 光明兩端引道各約 100 m，坡形須進入主跨，仍固定跨越黎明路的中央平台。
-    if (guangming && (chain.length !== 3 || chain[0].elev[0] !== 0 || chain[2].elev.at(-1) !== 0)) continue;
-    const points: Station[] = [];
-    const starts: number[] = [];
-    for (const r of chain) {
-      const b = boxes[bridges.indexOf(r)];
-      const near = boxes
-        .filter((t) => t.x0 <= b.x1 + 30 && t.x1 >= b.x0 - 30 && t.z0 <= b.z1 + 30 && t.z1 >= b.z0 - 30)
-        .map((t) => t.r);
-      const stations = bridgeStations(r, () => near);
-      const top = Math.max(...r.elev);
-      starts.push(Math.max(0, points.length - 1));
-      for (let i = points.length ? 1 : 0; i < r.pts.length; i++) {
-        const position = r.pts[i],
-          prev = points.at(-1);
-        const ground = terrain.sampleY(...stations[i].anchor);
-        const along = prev ? prev.along + distance(prev.position, position) : 0;
-        const fixed = !guangming && r.elev[i] > 3 && r.elev[i] === top;
-        points.push({ position, ground, height: ground + r.elev[i], along, fixed });
-      }
-    }
-    const length = points.at(-1)!.along;
-    for (const p of points) {
-      if (Math.min(p.along, length - p.along) <= endLock || (guangming && Math.abs(p.along - length / 2) <= 30))
-        p.fixed = true;
-    }
-    const y = fit(points);
-    if (!y) continue;
-    updates.push(() =>
-      chain.forEach((r, j) => {
-        for (let i = 0; i < r.elev.length; i++) {
-          const k = starts[j] + i;
-          if (!points[k].fixed) r.elev[i] = Math.max(0, y[k] - points[k].ground);
+  // 匝道高度會改變追隨主線地形軸的權重。首輪同步寫入後，只對已改動的匝道重查一次實際坡度。
+  const groups = chains(bridges);
+  const retry: Bridge[][] = [];
+  for (const group of [groups, retry]) {
+    const updates: (() => void)[] = [];
+    for (const chain of group) {
+      if (chain.every((r) => r.elev.every((v) => v === r.elev[0]))) continue;
+      const guangming = chain[0].name === '光明陸橋';
+      // 光明兩端引道各約 100 m，坡形須進入主跨，仍固定跨越黎明路的中央平台。
+      if (guangming && (chain.length !== 3 || chain[0].elev[0] !== 0 || chain[2].elev.at(-1) !== 0)) continue;
+      const points: Station[] = [];
+      const starts: number[] = [];
+      for (const r of chain) {
+        const b = boxes[bridges.indexOf(r)];
+        const near = boxes
+          .filter((t) => t.x0 <= b.x1 + 30 && t.x1 >= b.x0 - 30 && t.z0 <= b.z1 + 30 && t.z1 >= b.z0 - 30)
+          .map((t) => t.r);
+        const stations = bridgeStations(r, () => near);
+        const top = Math.max(...r.elev);
+        starts.push(Math.max(0, points.length - 1));
+        for (let i = points.length ? 1 : 0; i < r.pts.length; i++) {
+          const position = r.pts[i],
+            prev = points.at(-1);
+          const ground = terrain.sampleY(...stations[i].anchor);
+          const along = prev ? prev.along + distance(prev.position, position) : 0;
+          const fixed = !guangming && r.elev[i] > 3 && r.elev[i] === top;
+          points.push({ position, ground, height: ground + r.elev[i], along, fixed });
         }
-      }),
-    );
+      }
+      const length = points.at(-1)!.along;
+      for (const p of points) {
+        if (Math.min(p.along, length - p.along) <= endLock || (guangming && Math.abs(p.along - length / 2) <= 30))
+          p.fixed = true;
+      }
+      const y = fit(points);
+      if (!y) continue;
+      if (group === groups && chain[0].highway?.endsWith('_link')) retry.push(chain);
+      updates.push(() =>
+        chain.forEach((r, j) => {
+          for (let i = 0; i < r.elev.length; i++) {
+            const k = starts[j] + i;
+            if (!points[k].fixed) r.elev[i] = Math.max(0, y[k] - points[k].ground);
+          }
+        }),
+      );
+    }
+    for (const apply of updates) apply();
   }
-  for (const apply of updates) apply();
 }

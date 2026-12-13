@@ -1,6 +1,7 @@
 // 高架快速道路(如台 74 線 快官霧峰線)、陸橋(如光明陸橋)與上下匝道(trunk_link 等)的 3D 高程計算與平滑細分。
 // 不依賴 DOM 與 three.js,建置端與執行端共用。
 import type { Pt } from '../world/gen/geom';
+import { rampChains, rampSource } from './ramp-plans';
 import { QUANT } from './quant';
 import type { WorldJson, WorldRoad } from './types';
 
@@ -19,14 +20,7 @@ export const RAMP_SUBDIV_M = 12;
 export const ENABLED_INTERCHANGES: readonly string[] | null = ['太原交流道'];
 
 // 每條驗收路線包含前後的實際承接道路。OSM 編號及方向與鎖定的圖資一致。
-export const rampChains = [
-  { name: '西屯三交流道', from: 372351409, ids: [103304770], to: 336263361 },
-  { name: '西屯三交流道', from: 336263387, ids: [957916754, 103304778], to: 225251875 },
-  { name: '西屯三交流道', from: 336263362, ids: [203965419], to: 372351409 },
-  { name: '西屯三交流道', from: 225251875, ids: [256953422], to: 336263373 },
-  { name: '南屯一交流道', from: 103110510, ids: [103110495, 958643106, 958643105, 1051964752], to: 258520238 },
-  { name: '南屯一交流道', from: 1089439179, ids: [1051964753, 335590938], to: 1007392077 },
-] as const;
+export { rampChains };
 const reviewed = new Set<number>(rampChains.flatMap((c) => [c.from, ...c.ids, c.to]));
 
 /** 以下判定在完整骨架、分塊前執行。原始座標及高度皆以分米計，共點可能落在主線中段。 */
@@ -84,6 +78,10 @@ export function playableRoads(roads: readonly WorldRoad[]): WorldRoad[] {
       !links.get(chain.from)?.some((r) => base(r) && connects(r, parts[0], true)) ||
       !links.get(chain.to)?.some((r) => base(r) && connects(r, parts.at(-1)!, false))
     )
+      continue;
+    const before = links.get(chain.from)!;
+    const after = links.get(chain.to)!;
+    if (before.length !== 1 || after.length !== 1 || rampSource([before[0], ...parts, after[0]]) !== chain.source)
       continue;
     for (const r of parts) enabled.add(r);
   }

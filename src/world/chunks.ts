@@ -4,6 +4,7 @@ import { districtFacade } from './gen/district';
 import { addShopHeaders } from './gen/shop-signs';
 import { drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
 import { PALETTE, hexToRgb } from '../config/palette';
+import { conditionRamps } from '../map/ramp-geometry';
 import { ensureBridgeClearance } from '../map/bridge-profile';
 import { fitBridgeGrades } from '../map/bridge-grade';
 import { playableRoads } from '../map/elevated';
@@ -237,6 +238,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   }
   const activeRoads = playableRoads(json.roads);
   const roads = activeRoads.map(roadWayOf);
+  conditionRamps(roads);
   ensureBridgeClearance(roads);
   const approaches: { way: RoadWay; c: ChunkSrc; road: ElevatedRoadPiece }[] = [];
   const bridges = new Map<RoadWay, ElevatedRoadPiece & { name: string }>();

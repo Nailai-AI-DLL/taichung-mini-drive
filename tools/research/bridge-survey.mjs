@@ -181,6 +181,7 @@ const roadRGB = rgb(PALETTE.road),
   yellowRGB = rgb(PALETTE.markYellow);
 const colors = Object.fromEntries(Object.entries(cfg.colors).map(([k, v]) => [rgb(v), k]));
 const mrtCols = Object.fromEntries(Object.entries(VIADUCT.colors).map(([k, v]) => [rgb(v), k]));
+const dividerFaces = [];
 let nChunks = 0,
   nElev = 0,
   nRiver = 0,
@@ -201,6 +202,15 @@ for (const c of w.chunks.values()) {
   const mesh = buildChunk(c, true, dtm, [], idx.meta.bounds),
     deck = mesh.roadDeck,
     b = mesh.roadBarrier;
+  const trim = mesh.roofProps;
+  // 分流端面由 5 條交替色帶組成，頂點 0、1、2、3 沿梯形排列。只在裝飾層取樣。
+  for (let i = 0; i + 20 <= trim.color.length / 3; i++) {
+    if (color(trim, i) !== 0xffc020) continue;
+    if (![0, 1, 2, 3, 4].every((k) => color(trim, i + 4 * k) === (k % 2 ? 0x202326 : 0xffc020))) continue;
+    const [x, z, h] = mid(pt(trim, i), pt(trim, i + 18));
+    dividerFaces.push({ x, z, h, nx: trim.normal[3 * i], nz: trim.normal[3 * i + 2], chunk: c.key });
+    i += 19;
+  }
   if (mesh.roadDeckCollision?.length) for (const k of mesh.roadDeckCollision) assert.equal(color(deck, k), roadRGB);
 
   for (let j = 0; j < deck.index.length; j += 3) {
@@ -332,7 +342,9 @@ for (const c of w.chunks.values()) {
   assert.equal(j, deck.index.length);
 }
 for (const ix of [surf, shell, rail, mrt]) ix.build();
+csv('dividers', dividerFaces);
 log('geometry', {
+  dividerFaces: dividerFaces.length,
   nChunks,
   nElev,
   nRiver,
@@ -745,60 +757,104 @@ log('crossingClearance', {
 });
 csv('crossings', crossings);
 // Inspect actual gaps between ramp and main. A missing strip beyond a supported edge does not count as an exposed opening if either barrier is continuous.
+// 逐站量兩塊實際瀝青面的高程，縱向間隔最多 0.5 m，橫向最多 2.5 cm。
+// 一併保留只用腳下地形推估的對照組，以辨別斜地及雙向橋共用高度軸時的量測差異。
 const ramps = [];
-for (const s of segments.filter((t) => t.road.endsWith('_link') && t.l >= 1 && (t.e0 + t.e1) / 2 >= 4)) {
-  let best;
-  for (const index of nearMain(s.x, s.z, 24)) {
-    const t = main[index];
-    if (t.road !== 'trunk' || s.dx * t.dx + s.dz * t.dz < 0.85) continue;
-    const dx = t.a[0] - s.x,
-      dz = t.a[1] - s.z,
-      v = -(dx * s.dx + dz * s.dz) / (s.dx * t.dx + s.dz * t.dz);
-    if (v < 0 || v > t.l) continue;
-    const lat = (dx + t.dx * v) * s.dz - (dz + t.dz * v) * s.dx;
-    if (lat <= 0 || lat > 20 || lat >= best?.lat) continue;
-    best = { t, lat, e: t.e0 + ((t.e1 - t.e0) * v) / t.l };
+for (const row of segments.filter((t) => t.road.endsWith('_link') && t.l >= 0.1 && Math.max(t.e0, t.e1) >= 4)) {
+  const count = Math.ceil(row.l / 0.5);
+  for (let step = 0; step <= count; step++) {
+    const frac = (step + 0.5) / (count + 1),
+      [x, z] = mid(row.a, row.b, frac),
+      s = { ...row, x, z };
+    let best;
+    for (const index of nearMain(s.x, s.z, 24)) {
+      const t = main[index];
+      if (t.road !== 'trunk' || s.dx * t.dx + s.dz * t.dz < 0.85) continue;
+      const dx = t.a[0] - s.x,
+        dz = t.a[1] - s.z,
+        v = -(dx * s.dx + dz * s.dz) / (s.dx * t.dx + s.dz * t.dz);
+      if (v < 0 || v > t.l) continue;
+      const lat = (dx + t.dx * v) * s.dz - (dz + t.dz * v) * s.dx;
+      if (lat <= 0 || lat > 20 || lat >= best?.lat) continue;
+      best = { t, lat, e: t.e0 + ((t.e1 - t.e0) * v) / t.l };
+    }
+    if (!best) continue;
+    const n = Math.ceil(best.lat / 0.025),
+      e0 = s.e0 + (s.e1 - s.e0) * frac;
+    // 地形在分隔帶兩邊未必等高。以實際瀝青網格斷面對照，不將 DTM 橫坡當作缺板。
+    // 同時計算舊版按腳下 DTM 加相對高程的結果，供歷史報告比對。
+    const centerAt = (r, u) => mid(mid(r.q[0], r.q[1]), mid(r.q[2], r.q[3]), u)[2];
+    const sx = s.x + s.dz * best.lat,
+      sz = s.z - s.dx * best.lat;
+    const v = ((sx - best.t.a[0]) * best.t.dx + (sz - best.t.a[1]) * best.t.dz) / best.t.l;
+    const ya = centerAt(s, frac),
+      yb = centerAt(best.t, v);
+    let max = 0,
+      oldMax = 0,
+      oldRun = 0,
+      oldRails = 0,
+      jump = 0,
+      prevY = ya,
+      run = 0,
+      railCount = 0,
+      inRail = false;
+    for (let j = 0; j <= n; j++) {
+      const u = j / n,
+        p = [s.x + s.dz * best.lat * u, s.z - s.dx * best.lat * u],
+        h = y(...p),
+        legacyLow = h + Math.min(e0, best.e),
+        legacyHigh = h + Math.max(e0, best.e),
+        lo = Math.min(ya, yb),
+        hi = Math.max(ya, yb);
+      const faces = surf.hits(p),
+        walls = rail.hits(p);
+      oldRun = faces.some((t) => t.h > legacyLow - 0.5 && t.h < legacyHigh + 0.5) ? 0 : oldRun + 1;
+      oldMax = Math.max(oldMax, oldRun);
+      if (walls.some((t) => t.h > legacyLow + 0.3 && t.h < legacyHigh + 1.7)) oldRails++;
+      const heights = faces.filter((t) => t.h > lo - 0.5 && t.h < hi + 0.5).map((t) => t.h);
+      const yes = heights.length > 0;
+      if (yes) {
+        // 取最上層板面。連續橫移時不得由無護欄的上層板跌落下層板。
+        const top = Math.max(...heights);
+        jump = Math.max(jump, Math.abs(top - prevY));
+        prevY = top;
+      }
+      if (!yes) {
+        run++;
+        max = Math.max(run, max);
+      } else run = 0;
+      const r = walls.some((t) => t.h > lo + 0.3 && t.h < hi + 1.7);
+      if (!inRail && r) railCount++;
+      inRail = r;
+    }
+    ramps.push({
+      osmId: s.id,
+      x: s.x,
+      z: s.z,
+      heading: s.heading,
+      length: s.l,
+      other: best.t.id,
+      sep: best.lat,
+      deltaH: Math.abs(e0 - best.e),
+      deckDelta: Math.abs(ya - yb),
+      maxStep: Math.max(jump, Math.abs(yb - prevY)),
+      terrainReferenceGap: oldRails ? 0 : (oldMax * best.lat) / n,
+      nominalGap: best.lat - (s.width + best.t.width) / 2,
+      railCount,
+      gapWidth: (max * best.lat) / n,
+    });
   }
-  if (!best) continue;
-  const n = Math.ceil(best.lat / 0.05),
-    e0 = (s.e0 + s.e1) / 2;
-  let max = 0,
-    run = 0,
-    railCount = 0,
-    inRail = false;
-  for (let j = 0; j <= n; j++) {
-    const u = j / n,
-      p = [s.x + s.dz * best.lat * u, s.z - s.dx * best.lat * u],
-      h = y(...p),
-      lo = h + Math.min(e0, best.e),
-      hi = h + Math.max(e0, best.e);
-    const yes = surf.hits(p).some((t) => t.h > lo - 0.5 && t.h < hi + 0.5);
-    if (!yes) {
-      run++;
-      max = Math.max(run, max);
-    } else run = 0;
-    const r = rail.hits(p).some((t) => t.h > lo + 0.3 && t.h < hi + 1.7);
-    if (!inRail && r) railCount++;
-    inRail = r;
-  }
-  ramps.push({
-    osmId: s.id,
-    x: s.x,
-    z: s.z,
-    heading: s.heading,
-    length: s.l,
-    other: best.t.id,
-    sep: best.lat,
-    deltaH: Math.abs(e0 - best.e),
-    nominalGap: best.lat - (s.width + best.t.width) / 2,
-    railCount,
-    gapWidth: (max * best.lat) / n,
-  });
 }
 const openRamps = ramps.filter((v) => !v.railCount);
 log('ramps', {
   n: ramps.length,
+  alongM: 0.5,
+  acrossM: 0.025,
   open: openRamps.length,
+  smallGap: openRamps.filter((v) => v.gapWidth > 0).length,
+  terrainReferenceGap: ramps.filter((v) => v.terrainReferenceGap > 0.2).length,
+  over10cm: openRamps.filter((v) => v.maxStep > 0.1).length,
+  maxStep: Math.max(0, ...openRamps.map((v) => v.maxStep)),
   openGap: openRamps.filter((v) => v.gapWidth > 0.2).length,
   vertical: stats(openRamps.map((v) => v.deltaH)),
   widest: openRamps.sort((a, b) => b.gapWidth - a.gapWidth).slice(0, 2),
