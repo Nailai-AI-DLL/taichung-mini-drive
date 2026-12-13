@@ -1,0 +1,74 @@
+{
+  "attribution": "© OpenStreetMap contributors, ODbL",
+  "osmTimestamp": "2026-11-20T02:01:07Z",
+  "builtAt": "2026-12-13T03:55:17.306Z",
+  "bounds": [
+    -4100,
+    -4000,
+    8650,
+    4000
+  ],
+  "origin": {
+    "e": 215452,
+    "n": 2673449
+  },
+  "servedBase": "2026-12-13T04:41:57Z",
+  "sha256": {
+    "query": "a2f61f08358e8381e65b57d40885c820edcd132d5fdb0db992ad58669bd7e197",
+    "raw": "80aa5faecc57ec93c6777959ee2368b0594fb83bdccfd120a1fcb2f452195723",
+    "elements": "e8e82fead05ac006b5185b9cab42f1dfdc3752c2a41eb216428fa18cb286e64b",
+    "index": "945c1cdeb7c237e90aaf5c82267ecc9724953500f24ed4a7967949464c7bc74c",
+    "derived": "43f82fdd36c4a3b296321465859e2f1f02f5e857294b82bc740178831719c1ed"
+  },
+  "commonWays": 39,
+  "source": 1947,
+  "excluded": {
+    "outside": 65,
+    "tags": 355,
+    "occludedOrTiny": 3
+  },
+  "landmarkRings": 57,
+  "sources": 1524,
+  "ways": 1496,
+  "relations": 28,
+  "polygons": 1542,
+  "holes": 53,
+  "coveredM2": 10197792.395,
+  "categories": {
+    "parking": {
+      "sources": 726,
+      "polygons": 728,
+      "m2": 1345015.496
+    },
+    "works": {
+      "sources": 380,
+      "polygons": 381,
+      "m2": 2757425.686
+    },
+    "orchard": {
+      "sources": 11,
+      "polygons": 11,
+      "m2": 93580.617
+    },
+    "rice": {
+      "sources": 139,
+      "polygons": 141,
+      "m2": 327299.79
+    },
+    "field": {
+      "sources": 60,
+      "polygons": 62,
+      "m2": 319151.133
+    },
+    "campus": {
+      "sources": 170,
+      "polygons": 181,
+      "m2": 4147622.511
+    },
+    "industrial": {
+      "sources": 38,
+      "polygons": 38,
+      "m2": 1207697.162
+    }
+  }
+}

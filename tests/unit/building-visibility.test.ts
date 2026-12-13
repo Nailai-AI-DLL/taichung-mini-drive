@@ -4,7 +4,7 @@ import { KIND } from '../../src/config/buildings';
 import { addChunkMeshes, removeChunkMeshes } from '../../src/render/scene';
 import { streetGlow } from '../../src/render/street-glow';
 import { buildChunk, colliderMeshes, planBuildings, type ChunkSrc } from '../../src/world/chunks';
-import { hiddenShells, visibleShops } from '../../src/world/gen/building-visibility';
+import { alignDuplicateShopDoors, hiddenShells, visibleShops } from '../../src/world/gen/building-visibility';
 import { FrontageIndex } from '../../src/world/gen/frontage';
 
 type Building = ChunkSrc['buildings'][number];
@@ -143,5 +143,47 @@ describe('共址建物的繪圖索引', () => {
     wall.front = front;
     second.terrain = { minY: 0, maxY: 0.01 };
     expect(hiddenShells(plans).size).toBe(0);
+  });
+  it('已覆核的異高組只隱藏較矮的外殼，樓高、柱位或基座不再相合時保留原樣', () => {
+    const a = { ...house(8029275904), s: false, h: 6.4 },
+      b = { ...house(8029277184), s: false, h: 3.2 };
+    for (const rows of [
+      [a, b],
+      [b, a],
+    ]) {
+      const c = cell(...rows);
+      c.roads = [];
+      const plans = planBuildings(c.buildings, new FrontageIndex(c.roads, c.buildings));
+      expect(hiddenShells(plans)).toEqual(new Set([rows.indexOf(b)]));
+      plans[0].terrain = { minY: 0, maxY: 0.05 };
+      expect(hiddenShells(plans).size).toBe(0);
+      plans[0].terrain = undefined;
+      plans[1].plan.passages = [];
+      expect(hiddenShells(plans).size).toBe(0);
+    }
+    expect(buildChunk(cell(a, { ...b, h: 3.25 }), false).buildingDrawIndex).toBeUndefined();
+  });
+  it('民權路兩份模型共用既有門缺，旋轉起點也能對準，排除跨棟柱位與不同道路', () => {
+    const make = () => {
+      const c = cell(house(8023138880), house(8023356992));
+      const plans = planBuildings(c.buildings, new FrontageIndex(c.roads, c.buildings));
+      const [a, b] = plans.map((p) => p.plan.walls);
+      const r = b.rings[0];
+      r.push(r.shift()!);
+      a.front = { edge: 0, roadId: 898487486, shop: true, depth: 1.75, bays: 1, gap: 2 };
+      b.front = undefined;
+      return { a, b, plans };
+    };
+    const { a, b, plans } = make();
+    alignDuplicateShopDoors(plans);
+    expect(b.front!.edge).toBe(b.rings[0].length - 1);
+    expect(b.rings[0][b.front!.edge]).toEqual(a.rings[0][0]);
+    expect(hiddenShells(plans)).toEqual(new Set([1]));
+    for (const change of [{ roadId: 123 }, { bays: 2 }, { left: { post: [30, 109], back: [30, 110] } }]) {
+      const { a, b, plans } = make();
+      Object.assign(a.front!, change);
+      alignDuplicateShopDoors(plans);
+      expect(b.front).toBeUndefined();
+    }
   });
 });

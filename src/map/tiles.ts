@@ -100,6 +100,7 @@ function bbox(pts: Pt[]): Rect {
 
 function isChunkEmpty(c: ChunkSrc): boolean {
   return (
+    !c.land?.length &&
     !c.openSpaces?.length &&
     !c.verges?.length &&
     !c.roads.length &&

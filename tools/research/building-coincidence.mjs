@@ -35,6 +35,7 @@ const totals = {
   overlapMembers: 0,
   fullyMergedGroups: 0,
   mixedHeightGroups: 0,
+  containedShells: 0,
   removedShellCopies: 0,
   chunksWithDrawIndex: 0,
   colliderTriangles: 0,
@@ -127,7 +128,7 @@ for (const c of world.chunks.values()) {
       h: bd.h,
       kind: bd.t,
       shop: bd.s,
-      protected: !!bd.col || bd.t === KIND.Temple,
+      protected: !!plan.passages || !!bd.col || bd.t === KIND.Temple,
       base: JSON.stringify(terrain),
       shape: outline(rings),
       door: JSON.stringify(door),
@@ -186,10 +187,12 @@ for (const [key, rows] of groups) {
   if (diff.includes('h')) totals.mixedHeightGroups++;
   for (const r of rows) {
     if (r.visible) continue;
-    assert(
-      !r.protected && visible.some((v) => !v.protected && v.id <= r.id && fields.every((k) => v[k] === r[k])),
-      '隱藏不相容建築 ' + r.id,
+    const match = visible.find((v) => !v.protected && v.id <= r.id && fields.every((k) => v[k] === r[k]));
+    const taller = visible.find(
+      (v) => !v.protected && v.h > r.h && ['chunk', 'shop', 'base', 'shape', 'door'].every((k) => v[k] === r[k]),
     );
+    if (!match && taller) totals.containedShells++;
+    assert(!r.protected && (match || taller), '隱藏不相容建築 ' + r.id);
   }
   if (visible.length === 1) totals.fullyMergedGroups++;
   else {
@@ -209,7 +212,7 @@ const result = {
   method:
     '全圖逐格重建。碰撞座標與索引逐位元組對照完整逐棟擠出結果，顯示索引逐棟核對。外環和中庭依精確座標消除繞向及起點差，再比對高度、用途、地形基座和開口。橫招及夜間燈光按同基準高、同路、同向、同開間的門面核對。直招只盤點。',
   limits:
-    '圖形比對不辨認產權或現地店名。不同高度或開口的重合建物完整保留，仍可能發生局部疊面。未掃描非完全相同的部分共牆。座標為公尺，例外 point 是輪廓頂點。',
+    '圖形比對不辨認產權或現地店名。異高組只允許隱藏同基座、同開口且外框完全相同的較矮外殼。未掃描非完全相同的部分共牆。座標為公尺，例外 point 是輪廓頂點。',
   totals,
   exceptions,
   paired,

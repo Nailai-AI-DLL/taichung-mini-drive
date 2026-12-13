@@ -1,0 +1,17 @@
+{
+  "tiles": 134,
+  "cells": 1144,
+  "filled": 1119,
+  "sources": 1524,
+  "polygons": 1542,
+  "vertices": 215851,
+  "triangles": 336169,
+  "area": 10197792.394933028,
+  "drawnArea": 10197792.679214407,
+  "maxGapM": 0.00014123804866983392,
+  "maxAreaErrorM2": 0.019671717251185328,
+  "maxTrianglesInCell": 4539,
+  "seams": 9789,
+  "unpaired": 0,
+  "maxSeamHeightM": 0
+}

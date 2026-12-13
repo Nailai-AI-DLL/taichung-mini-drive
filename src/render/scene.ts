@@ -15,6 +15,7 @@ import { atmosphere, stabilizeShadow } from './atmosphere';
 import { streetGlow } from './street-glow';
 import { ScooterLayer } from './scooters';
 import { PropLayer } from './props';
+import { addLand, removeLand } from './land-layer';
 import { toGeometry } from './geometry';
 import { batchLandmark } from './landmark-batch';
 import { DEFAULT_QUALITY, renderDpr, setNightShadow, setShadowQuality, type GraphicsQuality } from './quality';
@@ -278,6 +279,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
     mesh.receiveShadow = true;
     out.push(mesh);
   };
+  if (m.land) addLand(scene, out, m.land, lighting.land);
   addGroundLayer(m.ground, 1);
   addGroundLayer(m.roadSurface, 2);
   addGroundLayer(m.roadMarks, 3);
@@ -286,7 +288,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   if (m.roadDeck?.index.length) solid = concatArrays(solid, m.roadDeck);
   if (m.roadBarrier?.index.length) solid = concatArrays(solid, m.roadBarrier);
   if (solid.index.length) out.push(solidMesh(toGeometry(solid)));
-  scene.add(...out);
+  if (out.length) scene.add(...out);
   if (m.streetLights) lighting.setLights(out, m.streetLights);
   if (m.shopfronts) lighting.setShops(out, m.visibleShops ?? m.shopfronts);
   addScooters(scene, out, m.scooters, elevation);
@@ -386,6 +388,7 @@ function appendGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE
 }
 
 export function removeChunkMeshes(scene: THREE.Scene, meshes: THREE.Object3D[]) {
+  removeLand(scene, meshes);
   streetGlow(scene).setLights(meshes);
   streetGlow(scene).setShops(meshes);
   for (const m of meshes) {

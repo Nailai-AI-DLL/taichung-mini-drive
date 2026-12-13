@@ -2,7 +2,7 @@
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
 import { districtFacade } from './gen/district';
 import { addShopHeaders } from './gen/shop-signs';
-import { drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
+import { alignDuplicateShopDoors, drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { conditionRamps } from '../map/ramp-geometry';
 import { ensureBridgeClearance } from '../map/bridge-profile';
@@ -26,6 +26,7 @@ import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrud
 import { addEntryGuides } from './gen/entry-guides';
 import { matchPassages, passagesAt, passageHeader, type Passage } from './gen/front-passage';
 import { addGroundPatch } from './gen/ground-patches';
+import { buildLand, coverFor, type LandPatch } from './gen/land-cover';
 import { SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
@@ -89,6 +90,7 @@ export interface ChunkSrc {
   cz: number;
   rect: Rect;
   openSpaces?: OpenPatch[];
+  land?: LandPatch[];
   verges?: { green: boolean; ring: Pt[] }[];
   roads: RoadPiece[];
   /** 鄰近 24 m 範圍內的高架路段(跨格判斷匯流開口和下層道路) */
@@ -128,6 +130,8 @@ export interface ChunkSrc {
 }
 
 export interface ChunkMeshes {
+  /** 已知土地用途的底色，排在所有分塊的鋪裝與水道之前。 */
+  land?: ReturnType<typeof buildLand>;
   /** 地面底層:綠地、水面、人行道、路緣石(renderOrder = 1, depthWrite = false) */
   ground: MeshArrays;
   /** 平面柏油路面與路口鋪面(renderOrder = 2, depthWrite = false;保證永遠覆蓋底層草地與人行道) */
@@ -235,6 +239,10 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   }
   for (const patch of spacesFor(json.meta)) {
     each(patch[2][0], 0, c => (c.openSpaces ??= []).push(patch));
+  }
+  for (const patch of coverFor(json.meta)) {
+    // 格界剛好等於圖框時，不在框外新建沒有面積的地形格。
+    each(patch[2][0], -1e-7, c => (c.land ??= []).push(patch));
   }
   const activeRoads = playableRoads(json.roads);
   const roads = activeRoads.map(roadWayOf);
@@ -397,7 +405,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   // 沒有任何內容的格子不保留。外圍建物形心可能落在圖框外的空格，須保留其鄰路。
   const frontageAtEmpty = new Map<string, RoadPiece[]>();
   for (const [k, c] of chunks)
-    if (!c.openSpaces?.length && !c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
+    if (!c.land?.length && !c.openSpaces?.length && !c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
       if (c.frontageContext) frontageAtEmpty.set(k, c.frontageContext);
       chunks.delete(k);
     }
@@ -740,6 +748,7 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
       }
     }
   }
+  if (cell?.key === '4,6') alignDuplicateShopDoors(plans);
   return plans;
 }
 
@@ -795,6 +804,8 @@ export function buildChunk(
   const plans = streets ? planBuildings(c.buildings, streets, elevation, c, canJoin) : [];
   const gBase = new MeshBuilder();
   const surface = elevation && terrainSurface(c.rect, elevation);
+  // 只在有來源的格子建一個背景批次。分開繪製，防止跨格的路緣或河岸被鄰格底色蓋住。
+  const land = c.land?.length ? buildLand(c.land, c.rect, surface) : undefined;
   // 先鋪入口，公園、水面、步道與道路維持原有繪製優先序。
   if (streets) addForecourts(gBase, streets.forecourts, c.rect, Y_AREA);
   for (const a of c.areas) if (a.k !== 2) gBase.flatPolygon(a.ring, Y_AREA, areaRgb[a.k], [], maxPolyEdge);
@@ -971,6 +982,7 @@ export function buildChunk(
     return l.toArrays();
   });
   const base: Omit<ChunkMeshes, 'furniture' | 'scooters' | 'props'> = {
+    ...(land && { land }),
     ground: groundArr,
     roadSurface: roadSurfaceArr,
     roadMarks: roadMarksArr,

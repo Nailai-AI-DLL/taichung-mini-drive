@@ -24,6 +24,40 @@ const holes = sunkHolesOf(world.json.landmarks);
 assert.equal(world.tiles.available.size, world.tiles.loaded.size);
 const hash = () => createHash('sha256');
 const parts = { collisions: hash(), furniture: hash(), fronts: hash(), roads: hash(), marks: hash() };
+const inspectLand = process.argv.includes('--land');
+const { extrudeBuilding, planBuildings } = await moduleOf('world/chunks');
+const { MeshBuilder } = await moduleOf('world/gen/mesh');
+const { FrontageIndex } = await moduleOf('world/gen/frontage');
+const { extendBuildingSkirt } = await moduleOf('world/gen/terrain');
+const doors = [];
+if (inspectLand) {
+  parts.closed = hash();
+  parts.terrain = hash();
+}
+// 將民權路的兩面複本單獨還原為實牆，逐筆重建該格。所有其餘碰撞須能還原前一版雜湊。
+function closeCopies(c) {
+  const roads = c.roads.filter((r) => !r.elev?.some((y) => y > 0.05)).concat(c.frontageContext ?? []);
+  const plans = planBuildings(c.buildings, new FrontageIndex(roads, c.buildings), world.elevation, c);
+  const b = new MeshBuilder({ wall: true });
+  for (const { bd, terrain, plan } of plans) {
+    const start = b.vertexCount;
+    if ([8023356992, 8023357056].includes(bd.id) && plan.walls.front) {
+      const { roadId, bays, depth } = plan.walls.front;
+      doors.push({ id: bd.id, roadId, bays, depth });
+      plan.walls.front = undefined;
+    }
+    extrudeBuilding(b, bd, plan);
+    extendBuildingSkirt(
+      b.pos,
+      start,
+      b.vertexCount,
+      terrain.maxY,
+      Math.max(3, terrain.maxY - terrain.minY + 2.5),
+      b.wall,
+    );
+  }
+  return b.toArrays();
+}
 const total = {
   buildings: 0,
   physicalTriangles: 0,
@@ -45,6 +79,13 @@ for (const [key, c] of [...world.chunks.entries()].sort(([a], [b]) => a.localeCo
   const m = buildChunk(c, false, world.elevation, holes, world.json.meta.bounds);
   for (const h of Object.values(parts)) h.update(key + '|');
   for (const item of colliderMeshes(m)) geometry(parts.collisions, item);
+  if (inspectLand) {
+    for (const item of colliderMeshes(m))
+      geometry(parts.closed, key === '4,6' && item === m.buildings ? closeCopies(c) : item);
+    geometry(parts.terrain, m.terrain);
+    total.groundTriangles = (total.groundTriangles ?? 0) + m.ground.index.length / 3;
+    total.groundBatches = (total.groundBatches ?? 0) + Number(!!m.ground.index.length);
+  }
   parts.furniture.update(JSON.stringify(furnitureCollision(c, world.elevation)));
   for (const surface of [m.roadSurface, m.roadDeck, m.roadBarrier]) if (surface) geometry(parts.roads, surface);
   if (m.roadDeckCollision) parts.roads.update(m.roadDeckCollision);
@@ -78,6 +119,10 @@ const hashes = Object.fromEntries(Object.entries(parts).map(([name, h]) => [name
 hashes.index = hash().update(readFileSync('public/map/range-a/index.json')).digest('hex');
 writeFileSync(
   out,
-  JSON.stringify({ tiles: world.tiles.loaded.size, chunks: world.chunks.size, hashes, total, groups }, null, 2) + '\n',
+  JSON.stringify(
+    { tiles: world.tiles.loaded.size, chunks: world.chunks.size, hashes, total, groups, ...(inspectLand && { doors }) },
+    null,
+    2,
+  ) + '\n',
 );
 console.log(total);

@@ -12,6 +12,7 @@ export default defineConfig({
             { name: 'physics', test: /node_modules[\\/]@dimforge[\\/]/ },
             { name: 'three', test: /node_modules[\\/]three[\\/]/ },
             { name: 'public-space', test: /[\\/]open-space\.json$/ },
+            { name: 'land-cover', test: /[\\/]land-cover\.json$/ },
           ],
         },
       },

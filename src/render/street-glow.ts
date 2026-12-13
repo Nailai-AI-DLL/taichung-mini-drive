@@ -2,6 +2,7 @@
 // 由既有材質依世界 XZ 取樣，不另畫光圈平面，不增加幾何、碰撞、陰影或逐燈的光源。
 import * as THREE from 'three';
 import { LIGHT_LENS_OFFSET } from '../config/furniture';
+import { LAND_DETAIL } from './land-detail';
 import { GROUND_CLASS, PAVING_DETAIL, PAVING_UNIFORMS, pavementGrain } from './paving-detail';
 import { PALETTE } from '../config/palette';
 import type { ShopFront } from '../world/gen/frontage';
@@ -43,6 +44,7 @@ function covers(f: ShopFront, x: number, z: number) {
 export class StreetGlow {
   readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   readonly pavement = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
+  readonly land = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   private lamps = new Map<Owner, Lamps>();
   private fronts = new Map<Owner, ShopFront[]>();
   private dirty = true;
@@ -53,8 +55,10 @@ export class StreetGlow {
   constructor() {
     this.prepare(this.material, false);
     this.prepare(this.pavement, true);
+    this.prepare(this.land, true, true);
     this.material.addEventListener('dispose', () => {
       this.pavement.dispose();
+      this.land.dispose();
       this.mask.value?.dispose();
       this.mask.value = null;
       this.lamps.clear();
@@ -63,7 +67,7 @@ export class StreetGlow {
     });
   }
 
-  private prepare(mat: THREE.MeshLambertMaterial, pavement: boolean) {
+  private prepare(mat: THREE.MeshLambertMaterial, pavement: boolean, land = false) {
     mat.onBeforeRender = (_renderer, _scene, camera) => {
       if (!this.night.value) return;
       const e = camera.matrixWorld.elements;
@@ -77,11 +81,14 @@ export class StreetGlow {
       shader.uniforms.uStreetMask = this.mask;
       shader.uniforms.uStreetCenter = this.center;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vPaving;\nvarying vec2 vStreetXZ;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n' + GROUND_CLASS);
+        .replace('#include <common>', '#include <common>\nvarying float vPaving;\nvarying vec2 vStreetXZ;' +
+          (land ? '\nattribute vec3 aLand; varying vec3 vLand;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n' +
+          (land ? 'vPaving=1.0; vLand=vec3(dot(aLand.xy,vStreetXZ),dot(vec2(-aLand.y,aLand.x),vStreetXZ),aLand.z);' : GROUND_CLASS));
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           ${PAVING_UNIFORMS}
+          ${land ? 'varying vec3 vLand;' : ''}
           uniform bool uStreetNight, uPavement;
           uniform vec3 uCurbColor;
           uniform sampler2D uStreetMask;
@@ -101,9 +108,9 @@ export class StreetGlow {
               totalEmissiveRadiance += weight * vec3(1.0, 0.72, 0.38) * (0.055 + diffuseColor.rgb * (uPavement ? 0.36 : 0.61));
             }
           }
-          ${PAVING_DETAIL}`);
+          ${land ? LAND_DETAIL : PAVING_DETAIL}`);
     };
-    mat.customProgramCacheKey = () => 'street-glow-v3';
+    mat.customProgramCacheKey = () => land ? 'land-cover-v1' : 'street-glow-v3';
   }
 
   /** 每個真正的臨街騎樓都有與材質共享的店格。店面和道路照明分兩階段載入。 */

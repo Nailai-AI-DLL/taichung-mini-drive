@@ -1,0 +1,86 @@
+{
+  "tiles": 134,
+  "chunks": 1719,
+  "hashes": {
+    "collisions": "41b617cc4cec7e8486685c89d625b8b2e4dbb5ddcf53033bd5cbb59ca7d9e4b9",
+    "furniture": "fa0f0a096deb9f05b10c433844e5a2f9dfdb4b428baafb76aa68c6d8324c8371",
+    "fronts": "cebde6e7e87a8a0ee232ea718af25c887410dc96d2f1ddf5cf4d323a696075f5",
+    "roads": "fc10cbfa426fb73009a47d19c699d2ae465da531db21b99179649c9bd03bdb4b",
+    "marks": "9f067ab72d3c48dafc10a5c873befbfe11a531fe8378fff4e44591edefcce1fb",
+    "closed": "41b617cc4cec7e8486685c89d625b8b2e4dbb5ddcf53033bd5cbb59ca7d9e4b9",
+    "terrain": "21020c21d9b68e1ae6825e9bb8ae694fef87b83963885e28da0ceab0fb058255",
+    "index": "945c1cdeb7c237e90aaf5c82267ecc9724953500f24ed4a7967949464c7bc74c"
+  },
+  "total": {
+    "buildings": 284299,
+    "physicalTriangles": 8851235,
+    "drawnTriangles": 8823166,
+    "propsTriangles": 3669556,
+    "fronts": 16655,
+    "visibleFronts": 16629,
+    "shopBays": 26452,
+    "customColor": 17,
+    "landmarks": 48,
+    "groundTriangles": 2624487,
+    "groundBatches": 1622
+  },
+  "groups": {
+    "neutral": {
+      "count": 196819,
+      "houses": 170786,
+      "apartments": 24824,
+      "shops": 33251,
+      "towers": 5091,
+      "colors": 4636
+    },
+    "other": {
+      "count": 69427,
+      "houses": 0,
+      "apartments": 0,
+      "shops": 0,
+      "towers": 143,
+      "colors": 12
+    },
+    "shuinan": {
+      "count": 4872,
+      "houses": 4491,
+      "apartments": 354,
+      "shops": 576,
+      "towers": 83,
+      "colors": 1295
+    },
+    "seventh": {
+      "count": 523,
+      "houses": 0,
+      "apartments": 461,
+      "shops": 151,
+      "towers": 329,
+      "colors": 226
+    },
+    "fengjia": {
+      "count": 4475,
+      "houses": 3693,
+      "apartments": 725,
+      "shops": 1214,
+      "towers": 191,
+      "colors": 740
+    },
+    "named": {
+      "count": 17,
+      "houses": 1,
+      "apartments": 0,
+      "shops": 4,
+      "towers": 0,
+      "colors": 15
+    },
+    "central": {
+      "count": 8166,
+      "houses": 6344,
+      "apartments": 1669,
+      "shops": 1662,
+      "towers": 341,
+      "colors": 1677
+    }
+  },
+  "doors": []
+}
