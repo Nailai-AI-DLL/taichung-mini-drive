@@ -23,6 +23,7 @@ import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuild
 import type { ElevationSampler } from './surface';
 import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrude';
 import { addEntryGuides } from './gen/entry-guides';
+import { matchPassages, passagesAt, passageHeader, type Passage } from './gen/front-passage';
 import { addGroundPatch } from './gen/ground-patches';
 import { SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
@@ -685,7 +686,7 @@ function buildingPlan(bd: Building, street?: FrontageSource) {
   const local = !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
   const code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
   const walls = prepareWalls(bd.rings[0], bd.rings.slice(1), bd.sharp, bd.h, code, street);
-  return { code, color: local?.color ?? base, walls };
+  return { code, color: local?.color ?? base, walls, passages: undefined as Passage[] | undefined };
 }
 
 /** 先確定同一批的開口、高程與預算，才有足夠資訊配對共有壁。順序按建物紀錄，不以可能重複的 id 查找。 */
@@ -709,6 +710,34 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
       return index;
     }, furnitureCollision, canJoin);
   }
+  // 鐵架、招牌同時依雙方實際規劃定位，跨格時以同磚內另一格自己的門面預算重播。省略 cell 防止遞迴。
+  const rules = cell && passagesAt.get(cell.key);
+  if (cell && rules) {
+    for (const rule of rules) {
+      let blocks = plans, shops = streets.shopfronts;
+      if (rule.cell !== rule.shopCell) {
+        const key = cell.key === rule.cell ? rule.shopCell : rule.cell;
+        const other = frontageTiles.get(cell)?.cells.find(c => c.key === key);
+        if (!other) continue;
+        const roads = other.roads.filter(r => !r.elev?.some(y => y > 0.05));
+        const index = new FrontageIndex(roads.concat(other.frontageContext ?? []), other.buildings);
+        const replay = planBuildings(other.buildings, index, elevation);
+        if (key === rule.cell) blocks = replay;
+        else shops = index.shopfronts;
+      }
+      const candidates = blocks.filter(p => p.bd.id === rule.id);
+      if (candidates.length !== 1) continue;
+      const { bd, terrain, plan } = candidates[0];
+      if (terrain && terrain.maxY - terrain.minY > 0.8) continue;
+      const base = terrain?.maxY ?? 0;
+      const cuts = matchPassages(rule, bd, plan.walls.rings[0], base, shops);
+      if (!cuts) continue;
+      if (rule.cell === cell.key) plan.passages = cuts;
+      if (rule.shopCell === cell.key) for (const cut of cuts) {
+        (cut.shop.passageHeaders ??= {})[cut.bay] = passageHeader(cut, base, cell.furniture.signals);
+      }
+    }
+  }
   return plans;
 }
 
@@ -716,7 +745,7 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
 export function extrudeBuilding(mb: MeshBuilder, bd: Building, source?: FrontageSource | ReturnType<typeof buildingPlan>) {
   const plan = source && 'walls' in source ? source : buildingPlan(bd, source);
   mb.code = plan.code;
-  return extrudePrepared(mb, plan.walls, bd.h, plan.color, buildingRoofRgb(bd.t), bd.t !== KIND.Temple);
+  return extrudePrepared(mb, plan.walls, bd.h, plan.color, buildingRoofRgb(bd.t), bd.t !== KIND.Temple, plan.passages);
 }
 
 /** 生成一個格子的網格(提供 elevation 時啟用 3D DTM 地形起伏與全面貼地) */

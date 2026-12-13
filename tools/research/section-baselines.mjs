@@ -26,6 +26,13 @@ export const sectionBaselines = {
     entries: [16629, 26440, 271],
     path: 'docs/qa/taichung-9-2026-12-13/scale',
   },
+  '10A': {
+    profiles: 538,
+    history: 254,
+    masked: 196,
+    entries: [16655, 26452, 271],
+    path: 'docs/qa/taichung-10-2026-12-13/sections',
+  },
 };
 
 // 分開處理舊指令的兩種預設版。只接受可完整核對門面與開間的歷史資料。

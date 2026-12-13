@@ -1,4 +1,4 @@
-// node tools/research/entry-refresh.mjs <輸出目錄> [地圖根目錄] [--8a|--9a] [--install]
+// node tools/research/entry-refresh.mjs <輸出目錄> [地圖根目錄] [--8a|--9a|--10a] [--install]
 // 重新規劃後另啟程序重建整區，覆核真正載入的路徑。預設不寫回遊戲或覆蓋 7C 參考列。
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

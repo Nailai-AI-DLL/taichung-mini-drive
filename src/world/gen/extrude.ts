@@ -3,6 +3,7 @@ import { signedArea, type Pt } from './geom';
 import { CODE_SHOP, packBuildingCode, type MeshBuilder } from './mesh';
 import { facadeCode } from './facade';
 import { addFrontage, SHOP_HEAD, type Frontage, type FrontageSource } from './frontage';
+import { addPassages, type Passage } from './front-passage';
 import { FLOOR_HEIGHT, KIND } from '../../config/buildings';
 
 /** 不畫窗、不畫店面的建築代碼:女兒牆、最上面不滿一層的那段牆(否則窗會被屋頂線切半或畫在女兒牆上) */
@@ -130,7 +131,7 @@ export function extrude(
 
 /** 已完成整格配對時直接使用規劃的外環，避免重做圓角與門面選擇。 */
 export function extrudePrepared(mb: MeshBuilder, walls: ReturnType<typeof prepareWalls>, height: number,
-  rgb: [number, number, number], roofRgb: [number, number, number], parapet: boolean) {
+  rgb: [number, number, number], roofRgb: [number, number, number], parapet: boolean, passages?: Passage[]) {
   const { rings, holes, front } = walls;
   const ring = rings[0];
   const area = signedArea(ring);
@@ -144,7 +145,7 @@ export function extrudePrepared(mb: MeshBuilder, walls: ReturnType<typeof prepar
     mb.code = (front || r !== ring) && code % CODE_SHOP !== KIND.Temple ? code & ~CODE_SHOP : code;
     // 牆頂延伸至女兒牆時只讓完整樓層開窗，維持共用頂點及碰撞網格。
     if (inner && !split) mb.code = facadeCode(mb.code, height, false);
-    addWalls(mb, r, 0, split ? fullTop : top, rgb, r === ring ? front : undefined, code);
+    addWalls(mb, r, 0, split ? fullTop : top, rgb, r === ring ? front : undefined, code, r === ring ? passages : undefined);
     mb.code = code;
     if (split) {
       mb.code = PLAIN_CODE;
@@ -175,7 +176,7 @@ export type RoofSurface = NonNullable<ReturnType<typeof extrude>>;
  */
 function addWalls(
   mb: MeshBuilder, r: Pt[], y0: number, y1: number, rgb: [number, number, number],
-  front?: Frontage, frontCode = mb.code,
+  front?: Frontage, frontCode = mb.code, passages?: Passage[],
 ) {
   const wall: [number, number, number] = [Math.round(rgb[0] * 0.95), Math.round(rgb[1] * 0.95), Math.round(rgb[2] * 0.95)];
   const n = r.length;
@@ -211,7 +212,9 @@ function addWalls(
       if (i < n) [bs[i], ts[i]] = [b, t];
     }
   }
+  const cut = passages && addPassages(mb, r, y1, wall, passages);
   for (let i = 0; i < n; i++) {
+    if (cut?.has(i)) continue;
     if (front?.edge === i) {
       addFrontage(mb, r, front, y1, wall, frontCode);
       continue;

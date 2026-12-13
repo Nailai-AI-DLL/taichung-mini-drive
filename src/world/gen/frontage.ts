@@ -40,6 +40,8 @@ export interface ShopFront {
   entryOffsets?: number[];
   /** 雙向掃掠通過的補充路線。可由同店其他開間或已開通的共有壁進入。 */
   entryRoutes?: Record<number, { via: 'offset' | 'sibling' | 'shared' | 'sidewalk'; sourceId: number; sourceBay: number; points: Pt[] }>;
+  /** 同磚鐵架通道的原店招位置，沒有通道時沿用本牆。 */
+  passageHeaders?: Record<number, { center: Pt; normal: Pt; y: number }>;
   openEnd?: true;
 }
 

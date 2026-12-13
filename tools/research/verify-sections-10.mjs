@@ -27,6 +27,7 @@ const { report, fixed, follow, entry, delta, routes, index, world, marks } = ver
   dir,
   '9A',
   corrected.length,
+  '23c0d885c0580cc9f9489746949fb58381527c47bc61a36260d7ea735b1a0790',
 );
 assert.deepEqual(
   fixed.sort((a, b) => a - b),

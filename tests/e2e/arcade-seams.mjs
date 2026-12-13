@@ -1,27 +1,17 @@
 // node --import tsx tests/e2e/arcade-seams.mjs [結果.json]
 // 掃描實際分區圖資。每個跨格共有壁都獨立降落、雙向掃掠與卸載，不沿用前一處碰撞。
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import R from '@dimforge/rapier3d-compat';
-import { furnitureShowFromSearch, setFurnitureShow } from '../../src/config/furniture.ts';
-import { fetchWorld } from '../../src/map/load.ts';
 import { applyWorldTile, chunkTileKey, parseTileKey, unloadWorldTile } from '../../src/map/tiles.ts';
-import { addStaticFurniture, addStaticRoadDeck, addStaticTrimesh, removeBody } from '../../src/physics/world.ts';
-import { colliderMeshes, furnitureCollision, planBuildings } from '../../src/world/chunks.ts';
+import { planBuildings } from '../../src/world/chunks.ts';
 import { FrontageIndex } from '../../src/world/gen/frontage.ts';
 import { terrainSurface } from '../../src/world/gen/terrain.ts';
-import { ChunkStreamer } from '../../src/world/streamer.ts';
+import { arcadeWorld } from './arcade-world.mjs';
 
 const out = process.argv[2];
-const show = furnitureShowFromSearch('');
-setFurnitureShow(show);
-const w = await fetchWorld('range-a', {
-  tiled: true, initialTileRadius: Infinity,
-  fetchFn: async url => new Response(readFileSync(new URL('../../public' + url, import.meta.url))),
-});
-assert.ok(w.elevation && w.tiles, '需要分區圖資與 DTM');
-assert.deepEqual(w.tiles.loaded, w.tiles.available, '分區未全部載入');
+const { w, show, pw, live, streamer } = await arcadeWorld();
 const result = {
   tiles: w.tiles.loaded.size, show, fronts: 0, pairs: 0, crossChunk: 0, crossTile: 0, sweeps: 0, clear: 0,
   sealed: 0, reloaded: 0, unloaded: 0, failures: [],
@@ -45,27 +35,6 @@ for (const c of w.chunks.values()) {
     }
   }
 }
-
-// 比照 WorldChunkManager 載入靜態碰撞，包含地形、橋面、建物及第二階段的街道物件。
-await R.init();
-const pw = { R, world: new R.World({ x: 0, y: 0, z: 0 }) };
-const live = new Map();
-const streamer = new ChunkStreamer(w, {
-  onLoad(c, m) {
-    assert.ok(!live.has(c.key), '重複載入 ' + c.key);
-    const bodies = colliderMeshes(m).map(a => addStaticTrimesh(pw, a.position, a.index));
-    if (m.terrain?.index.length) bodies.push(addStaticRoadDeck(pw, m.terrain.position, m.terrain.index));
-    if (m.roadDeck && m.roadDeckCollision?.length) bodies.push(addStaticRoadDeck(pw, m.roadDeck.position, m.roadDeckCollision));
-    live.set(c.key, { bodies, fronts: m.shopfronts ?? [] });
-  },
-  onFurniture(c) {
-    live.get(c.key).bodies.push(addStaticFurniture(pw, furnitureCollision(c, w.elevation)));
-  },
-  onUnload(c) {
-    for (const body of live.get(c.key).bodies) removeBody(pw, body);
-    live.delete(c.key);
-  },
-});
 
 // 在各自騎樓深度的一半、距共有壁 60 cm 的位置取樣，使用高 1.70 m、直徑 60 cm 的直立膠囊。
 const walker = new R.Capsule(0.55, 0.30);

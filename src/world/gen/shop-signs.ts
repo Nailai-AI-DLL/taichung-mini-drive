@@ -74,7 +74,7 @@ const ASPECT = (header.w - 2 * BLEED) / (header.h - 2 * BLEED);
 /** 每個實際開間一面。退讓 30 cm，避開 24 cm 邊框及中柱兩側各 17 cm。 */
 export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: Pt; a: number; c: number}[]) {
   const paired: number[] = [];
-  for (const { a, b, normal, baseY, id, code, bays } of fronts) {
+  for (const { a, b, normal, baseY, id, code, bays, passageHeaders } of fronts) {
     const dx = b[0] - a[0], dz = b[1] - a[1];
     const pitch = Math.hypot(dx, dz) / bays;
     const width = Math.min(0.64 * ASPECT, pitch - 0.60);
@@ -106,7 +106,11 @@ export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: 
       const p = center(bay);
       const title = paired[bay] >= 0 ? paired[bay] : shopId(p, id, taken);
       taken |= 1 << title;
-      signFace(m, p, normal, width, mid - halfHeight, mid + halfHeight, title, true, shopBrightness(code, bay));
+      const header = passageHeaders?.[bay];
+      if (header) {
+        const w = Math.min(1.52, width), h = w / (2 * ASPECT);
+        signFace(m, header.center, header.normal, w, header.y - h, header.y + h, title, true, shopBrightness(code, bay));
+      } else signFace(m, p, normal, width, mid - halfHeight, mid + halfHeight, title, true, shopBrightness(code, bay));
     }
   }
 }

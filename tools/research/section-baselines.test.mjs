@@ -10,6 +10,7 @@ test('不同年代的入口查核保留舊預設，指定基準只影響當次�
   assert.deepEqual(plan.record.entries, [16629, 26440, 271]);
   assert(plan.install && plan.record.path.endsWith('/scale'));
   assert.equal(entryArguments(['--8a'], '7C', true).record.entries[2], 273);
+  assert.deepEqual(entryArguments(['--10a'], '7C', true).record.entries, [16655, 26452, 271]);
 });
 
 test('互斥版本、未知版本及沒有歷史開間表的早期版本必須明確報錯', () => {

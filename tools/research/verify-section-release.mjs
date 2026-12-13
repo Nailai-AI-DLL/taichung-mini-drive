@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { sections } from './section-candidates.mjs';
 import { sectionBaselines } from './section-baselines.mjs';
 
-export function verifySectionRelease(dir, baseline, recovered) {
+export function verifySectionRelease(dir, baseline, recovered, archivedRoutesSha) {
   assert(['8A', '9A'].includes(baseline));
   const historical = baseline === '8A';
   const { path: base, masked, entries } = sectionBaselines[baseline];
@@ -80,7 +80,15 @@ export function verifySectionRelease(dir, baseline, recovered) {
     assert.equal(entry.baseline.hashes[key], sha(join(base, 'frontage', key + '.csv')));
     assert.equal(entry.current.hashes[key], sha(join(dir, 'frontage', key + '.csv')));
   }
-  assert.equal(sha(join(dir, 'frontage/routes.json')), sha('src/world/gen/arcade-routes.json'));
+  const routesFile = 'src/world/gen/arcade-routes.json';
+  assert.equal(sha(join(dir, 'frontage/routes.json')), archivedRoutesSha ?? sha(routesFile));
+  if (archivedRoutesSha) {
+    // 已封存的規劃仍須逐筆存在。後續增補的路徑由該期全圖報告另外逐筆核對。
+    const current = JSON.parse(readFileSync(routesFile, 'utf8'));
+    const byBay = new Map(current.map((r) => [r.target + '#' + r.bay, r]));
+    assert.equal(current.length, byBay.size);
+    for (const r of data('frontage/routes')) assert.deepEqual(byBay.get(r.target + '#' + r.bay), r);
+  }
   assert.equal(arcade.sweeps, arcade.clear);
   assert.equal(arcade.pairs, data('frontage/summary').sharedWalls);
   assert.deepEqual(arcade.failures, []);

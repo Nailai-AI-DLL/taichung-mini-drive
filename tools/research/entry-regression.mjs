@@ -10,7 +10,7 @@ const { values, version, record } = entryArguments(process.argv.slice(2), '6C-2'
 const [base, current, out = current] = values;
 assert(
   base && current,
-  'Usage: node entry-regression.mjs <baseline-frontage> <new-frontage> [output-dir] [--7c|--8a|--9a]',
+  'Usage: node entry-regression.mjs <baseline-frontage> <new-frontage> [output-dir] [--7c|--8a|--9a|--10a]',
 );
 const count = (rows, test) => rows.filter(test).length;
 const key = (...fields) => fields.join('/');
