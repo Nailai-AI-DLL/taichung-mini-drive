@@ -85,8 +85,8 @@ function inspect(e, row) {
   const passage = cutPassage(ring, f, bay);
   if (!passage) return 'walls';
   if (terrain.maxY - terrain.minY > 0.8 || Math.abs(terrain.maxY - f.baseY) > 0.31) return 'slope';
-  // 簷外先多退 36 cm，整條道路檢查另有膠囊半徑的路緣餘裕。拒絕鄰路與路口的車道內起步。
-  const d = Math.max(0.7, passage.depth + 0.36);
+  // 中山路三段 19 巷的窄路肩從簷外 20 cm 起步，其他維持 36 cm，整條道路檢查另有膠囊半徑的路緣餘裕。拒絕鄰路與路口的車道內起步。
+  const d = Math.max(0.7, passage.depth + (bd.id === 8041944256 ? 0.20 : 0.36));
   const near = ground.near(x + nx * d, z + nz * d);
   const approach = near.find((h) => h.way.osmId === f.roadId && (h.x - x) * nx + (h.z - z) * nz > d);
   if (!approach) return 'road';
