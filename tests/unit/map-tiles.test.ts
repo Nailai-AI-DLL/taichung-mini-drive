@@ -237,3 +237,21 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
     expect([...loadedChunkMeshes.values()].filter((v) => v > 0).length).toBeGreaterThan(15);
   });
 });
+
+it('高速前探只使用閒置下載名額，忽略瞬移與身後的外圈', () => {
+  const run = (start: number, end: number, keys: string[], maxConcurrent = 6) => {
+    const world = {tiles: {
+      tileSize: 1000, loaded: new Set<string>(), available: new Set(keys),
+      fetchTile: () => new Promise(() => {}),
+    }} as unknown as ConstructorParameters<typeof TileStreamer>[0];
+    const stream = new TileStreamer(world, {}, { maxConcurrent });
+    stream.update(start, 500);
+    stream.update(end, 500);
+    return [...stream.inFlight];
+  };
+  expect(run(699, 700, ['2_0'])).toEqual(['2_0']);
+  expect(run(701, 700, ['2_0'])).toEqual([]);
+  expect(run(100, 700, ['2_0'])).toEqual([]);
+  expect(run(699, 700, ['2_0'], 1)).toEqual([]);
+  expect(run(699, 700, ['1_0', '2_0'])).toEqual(['1_0']);
+});

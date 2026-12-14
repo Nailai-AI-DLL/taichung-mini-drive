@@ -115,3 +115,25 @@ describe('夜間路燈光暈', () => {
     expect(scene.children.length).toBe(0);
   });
 });
+
+it('夜間四向捲動、對角跨格及移除光源與重繪逐像素相同', () => {
+  const lamps = Array.from({length: 520}, (_, i) => ({
+    p: [(i * 17 % 757) - 355, (i * 53 % 751) - 352] as [number, number], a: i * 0.7,
+  }));
+  const owner: THREE.Object3D[] = [];
+  const layer = new StreetGlow();
+  layer.setNight(true);
+  layer.setLights(owner, lamps);
+  const cached = uniforms(layer);
+  for (const [x, z] of [[0,0], [64,0], [64,64], [0,64], [0,0], [-64,-64], [256,0], [192,0]]) {
+    const fresh = new StreetGlow();
+    fresh.setNight(true);
+    const ref = uniforms(fresh);
+    if (x === 192) layer.setLights(owner);
+    else fresh.setLights([], lamps);
+    layer.update(x, z);
+    fresh.update(x, z);
+    const pixels = cached.texture.image.data!;
+    expect(pixels.findIndex((v, i) => v !== ref.texture.image.data![i]), JSON.stringify([x,z])).toBe(-1);
+  }
+});

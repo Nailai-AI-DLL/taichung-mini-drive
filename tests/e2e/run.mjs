@@ -100,11 +100,11 @@ try {
   check('draw calls < 300', maxDraw < 300, `最多 ${maxDraw}`);
   // 分塊串流:以 2 倍極速(72 m/s)由西往東穿越範圍 A,量最長單幀(docs/decisions/0012)
   if (STREAM_SECONDS > 0) {
-    const st = await page.evaluate(async ({ secs }) => {
+    const st = await page.evaluate(async ({ secs, fixedZ }) => {
       const g = window.__game;
       const s0 = g.state();
       g.state(); // 歸零最長單幀
-      const z = s0.z;
+      const z = fixedZ ?? s0.z;
       const x0 = -3200;
       const frameMs = [];
       // 起點離前一測試約 1.3 km。另記首次瞬移與落地所需時間，串流從起點開始量。
@@ -166,7 +166,7 @@ try {
         // 最慢的幾幀與它們前一幀各分項的耗時(physics / stream / build / meshes / colliders / render…),找卡頓來源用
         worst: g.perf().slice(0, 3),
       };
-    }, { secs: STREAM_SECONDS });
+    }, { secs: STREAM_SECONDS, fixedZ: arg("stream-z", null) });
     report.stream = st;
     console.log('高速穿越前移動到起點與落地', st.repositionMs.toFixed(1), 'ms');
     check(`高速穿越:沒有超過 ${st.stallThresholdMs} ms 的卡頓幀`, st.over33ms === 0, `${st.frames} 幀中 ${st.over33ms} 幀，最長 ${st.worstFrameMs.toFixed(1)} ms、p99 ${st.p99FrameMs.toFixed(1)} ms、單格生成最長 ${st.chunkMaxMs.toFixed(1)} ms、載入 ${st.chunksLoaded}/${st.chunksTotal} 格、draw calls ${st.drawCalls}`);

@@ -146,20 +146,37 @@ export class StreetGlow {
     if (!this.night.value) return;
     const x = Math.round(cameraX / SNAP) * SNAP, z = Math.round(cameraZ / SNAP) * SNAP;
     if (!this.dirty && this.center.value.x === x && this.center.value.y === z) return;
+    const sx = x - this.center.value.x, sz = z - this.center.value.y;
     this.center.value.set(x, z);
     const tex = this.mask.value ??= new THREE.DataTexture(new Uint8Array(SIZE * SIZE), SIZE, SIZE, THREE.RedFormat);
     tex.minFilter = tex.magFilter = THREE.LinearFilter;
     const data = tex.image.data as Uint8Array;
-    data.fill(0);
+    // 單軸平移時舊像素仍對齊同一世界座標。光源有變或對角跨格時完整重畫。
+    const reuse = !this.dirty && Math.abs(sx) + Math.abs(sz) === SNAP;
+    if (reuse && sz) {
+      data.copyWithin(Math.max(0, -sz) * SIZE, Math.max(0, sz) * SIZE);
+      data.fill(0, sz > 0 ? (SIZE - sz) * SIZE : 0, sz > 0 ? data.length : -sz * SIZE);
+    } else if (reuse) {
+      for (let row = 0; row < data.length; row += SIZE) {
+        data.copyWithin(row + Math.max(0, -sx), row + Math.max(0, sx), row + SIZE + Math.min(0, sx));
+        data.fill(0, row + (sx > 0 ? SIZE - sx : 0), row + (sx > 0 ? SIZE : -sx));
+      }
+    } else data.fill(0);
+    // 跨界光斑可整個重畫，重疊區用最大亮度合併。
+    const edge = SIZE / 2 - SNAP;
+    const needed = (dx: number, dz: number, pad: number) =>
+      !reuse || (sx ? Math.sign(sx) * dx : Math.sign(sz) * dz) >= edge - pad;
+
     for (const lights of this.lamps.values()) for (const l of lights) {
       const dx = l.p[0] - x, dz = l.p[1] - z;
-      if (Math.abs(dx) >= PAD || Math.abs(dz) >= PAD) continue;
+      if (!needed(dx, dz, PAD - SIZE / 2) || Math.abs(dx) >= PAD || Math.abs(dz) >= PAD) continue;
       const nx = Math.cos(l.a), nz = Math.sin(l.a);
       stamp(data, dx + SIZE / 2 + nx * LIGHT_LENS_OFFSET, dz + SIZE / 2 + nz * LIGHT_LENS_OFFSET,
         nx, nz, ACROSS, LONG, 255);
     }
     for (const list of this.fronts.values()) for (const f of list) {
       if (!covers(f, x, z)) continue;
+      if (!needed(f.a[0] - x, f.a[1] - z, 6) && !needed(f.b[0] - x, f.b[1] - z, 6)) continue;
       const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1];
       const width = Math.min(4, Math.hypot(dx, dz) * 0.82 / f.bays);
       for (let i = 0; i < f.bays; i++) {

@@ -526,6 +526,19 @@ export class TileStreamer {
     this.opts = { ...DEFAULT_TILE_STREAMER, ...opts };
   }
 
+  // 圖磚名稱與格號一一對應。保留原本的下載順序，避免每幀解析整張圖的字串。
+  private lastX = NaN;
+  private lastZ = NaN;
+  private readonly coords = new Map<string, [number, number]>();
+  private coordinates(key: string) {
+    let value = this.coords.get(key);
+    if (!value) {
+      value = parseTileKey(key);
+      this.coords.set(key, value);
+    }
+    return value;
+  }
+
   /** 每幀呼叫:回傳本幀是否有套用新的 Tile(有的話 WorldChunkManager 可將網格生成讓到下一幀,避免耗時疊加) */
   update(x: number, z: number, allowApply = true): { applied: boolean; unloaded: number; pendingFetches: number; queued: number } {
     const cat = this.world.tiles;
@@ -534,10 +547,18 @@ export class TileStreamer {
     const { tileSize } = cat;
     const { loadRadius, unloadRadius, maxConcurrent } = this.opts;
 
+    // 高速移動才向前探測。瞬移、停車和小範圍載入仍採當前位置。
+    const dx = x - this.lastX, dz = z - this.lastZ;
+    this.lastX = x;
+    this.lastZ = z;
+    const step = Math.hypot(dx, dz);
+    const lead = step >= 0.5 && step <= 4 && loadRadius >= 1000
+      ? Math.max(0, Math.min(160, unloadRadius - loadRadius)) / step : 0;
+
     // 1. 卸載太遠的 Tile
     let unloaded = 0;
-    for (const key of [...cat.loaded]) {
-      const [tx, tz] = parseTileKey(key);
+    for (const key of cat.loaded) {
+      const [tx, tz] = this.coordinates(key);
       if (distToTile(tx, tz, x, z, tileSize) > unloadRadius &&
           (!this.origin || distToTile(tx, tz, this.origin.x, this.origin.z, tileSize) > (this.origin.radius ?? 350))) {
         cat.loaded.delete(key);
@@ -571,16 +592,23 @@ export class TileStreamer {
     if (this.inFlight.size < maxConcurrent) {
       const queuedKeys = new Set(this.readyQueue.map((t) => tileKey(t.tx, t.tz)));
       const missing: [number, string, number, number][] = [];
+      let ahead: [number, string, number, number] | undefined;
       const now = this.clock();
       for (const key of cat.available) {
         if (cat.loaded.has(key) || this.inFlight.has(key) || queuedKeys.has(key)) continue;
         const fail = this.failures.get(key);
         if (fail && now < fail.retryAt) continue;
-        const [tx, tz] = parseTileKey(key);
+        const [tx, tz] = this.coordinates(key);
         const d = distToTile(tx, tz, x, z, tileSize);
         if (d <= loadRadius) missing.push([d, key, tx, tz]);
+        else if (lead && d <= loadRadius + 160 && (!ahead || d < ahead[0]) &&
+          distToTile(tx, tz, x + dx * lead, z + dz * lead, tileSize) <= loadRadius)
+          ahead = [d, key, tx, tz];
       }
       missing.sort((a, b) => a[0] - b[0]);
+      // 不搶近景或重試的名額，只在沒有排隊中的圖磚時多抓一張。
+      if (ahead && !missing.length && !this.inFlight.size && !this.readyQueue.length && maxConcurrent > 1)
+        missing.push(ahead);
       for (const [, key, tx, tz] of missing) {
         if (this.inFlight.size >= maxConcurrent) break;
         this.inFlight.add(key);
