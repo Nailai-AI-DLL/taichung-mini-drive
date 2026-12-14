@@ -125,3 +125,44 @@ it('預算耗盡仍成對換牆，距離卸載、缺磚與再載入不會留下�
   expect(live.size).toBe(0);
   expect(streamer.loaded.size).toBe(0);
 });
+
+it('12D 遠景跨格群組分幀預建並同物理步切換，失效或遠離時立即取消丟棄', () => {
+  const { world, load, drop, tiles, left, right } = fixture();
+  const live = new Map<string, ChunkMeshes>();
+  let now = 0;
+  const streamer = new ChunkStreamer(
+    world,
+    {
+      onLoad(c, m) {
+        expect(live.has(c.key)).toBe(false);
+        live.set(c.key, m);
+      },
+      onUnload(c) {
+        expect(live.delete(c.key)).toBe(true);
+      },
+    },
+    { budgetMs: 4, loadRadius: 800, unloadRadius: 950 },
+    () => (now += 3),
+  );
+  load(tiles[0]);
+  load(tiles[1]);
+  // 距離 (0, 108) 約 400 m (> LANDING_RADIUS 250 m)，第一幀只建第一格並暫存，不提前單側切換
+  streamer.update(0, 520);
+  expect(streamer.stagedChunks).toBe(1);
+  expect(streamer.maxStagedChunks).toBe(1);
+  expect(live.size).toBe(0);
+  // 第二幀完成另一格並在同一物理步原子提交
+  streamer.update(0, 520);
+  expect(streamer.stagedChunks).toBe(0);
+  expect(live.size).toBe(2);
+  expect([left, right].map((k) => live.get(k)?.arcadePeers?.size)).toEqual([1, 1]);
+
+  // 取消測試：卸載後重新進入遠景，第一幀暫存後觸發缺磚失效，必須立即清空暫存而不套用舊幾何
+  streamer.update(5000, 5000, 4, false);
+  expect(live.size).toBe(0);
+  streamer.update(0, 520);
+  expect(streamer.stagedChunks).toBe(1);
+  streamer.invalidateChunks(drop(tiles[1]));
+  expect(streamer.stagedChunks).toBe(0);
+  expect(live.size).toBe(0);
+});

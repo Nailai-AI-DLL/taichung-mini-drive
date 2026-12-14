@@ -45,9 +45,21 @@ export class ChunkStreamer {
   maxChunkMs = 0;
   /** buildChunk(純計算,不含加進場景與物理)的累計耗時(毫秒) */
   totalBuildMs = 0;
+  /** 12D 分幀預建的跨格群組峰值與目前暫存格數(監控新舊資源共存) */
+  maxStagedChunks = 0;
+  get stagedChunks() {
+    return this.stagedGroup?.built.size ?? 0;
+  }
   /** 已載入、還沒生成街道傢俱的格子(兩段生成時) */
   private furniturePending = new Set<string>();
   private reserveBuildFrame = false;
+  private version = 0;
+  private stagedGroup: {
+    version: number;
+    queue: string[];
+    group: Set<string>;
+    built: Map<ChunkSrc, { m: ChunkMeshes; buildMs: number }>;
+  } | null = null;
   private readonly sunkHoles: [number, number][][];
 
   constructor(
@@ -88,9 +100,15 @@ export class ChunkStreamer {
 
   /** 保留舊網格與碰撞，直到同一個物理步驟內能完成替換。 */
   invalidateChunks(keys: Iterable<string>) {
+    let changed = false;
     for (const key of keys) {
       this.furniturePending.delete(key);
       if (this.loaded.has(key)) this.dirty.add(key);
+      changed = true;
+    }
+    if (changed) {
+      this.version++;
+      this.stagedGroup = null;
     }
   }
 
@@ -123,6 +141,8 @@ export class ChunkStreamer {
         this.loaded.delete(key);
         this.dirty.delete(key);
         this.furniturePending.delete(key);
+        this.version++;
+        this.stagedGroup = null;
         unloaded++;
       } else if (missingTile && this.arcadePeers.has(key)) close.add(key);
     }
@@ -146,26 +166,8 @@ export class ChunkStreamer {
     let furnished = 0;
     const wanted = new Set(missing.map(([, c]) => c.key));
     const canJoin = (key: string) => this.loaded.has(key) || (allowGenerate && wanted.has(key));
-    const replace = (key: string) => {
-      // 先完成整組網格再一起切換。新開通的夥伴也可能已在場上，當時鄰磚仍未下載。
-      const group = new Set([key]);
-      const staged = new Map<ChunkSrc, { m: ChunkMeshes; buildMs: number }>();
-      for (const k of group) {
-        const c = this.world.chunks.get(k)!;
-        const s = this.now();
-        const m = buildChunk(c, !split, this.world.elevation, this.sunkHoles, this.world.json.meta.bounds, canJoin);
-        const buildMs = this.now() - s;
-        this.totalBuildMs += buildMs;
-        staged.set(c, { m, buildMs });
-        const before = this.arcadePeers.get(k);
-        for (const peer of before ?? []) {
-          if (this.loaded.has(peer) && (!m.arcadePeers?.has(peer) || this.dirty.has(peer))) group.add(peer);
-        }
-        for (const peer of m.arcadePeers ?? []) {
-          if (!before?.has(peer) || !this.isReady(peer)) group.add(peer);
-        }
-      }
-      for (const [c, { m, buildMs }] of staged) {
+    const commitStaged = (built: Map<ChunkSrc, { m: ChunkMeshes; buildMs: number }>) => {
+      for (const [c, { m, buildMs }] of built) {
         const start = this.now();
         const k = c.key;
         close.delete(k);
@@ -180,11 +182,83 @@ export class ChunkStreamer {
         generated++;
       }
     };
+    const buildInto = (
+      k: string,
+      group: Set<string>,
+      queue: string[],
+      built: Map<ChunkSrc, { m: ChunkMeshes; buildMs: number }>,
+    ) => {
+      const c = this.world.chunks.get(k)!;
+      const s = this.now();
+      const m = buildChunk(c, !split, this.world.elevation, this.sunkHoles, this.world.json.meta.bounds, canJoin);
+      const buildMs = this.now() - s;
+      this.totalBuildMs += buildMs;
+      built.set(c, { m, buildMs });
+      const before = this.arcadePeers.get(k);
+      for (const peer of before ?? []) {
+        if (this.loaded.has(peer) && (!m.arcadePeers?.has(peer) || this.dirty.has(peer)) && !group.has(peer)) {
+          group.add(peer);
+          queue.push(peer);
+        }
+      }
+      for (const peer of m.arcadePeers ?? []) {
+        if ((!before?.has(peer) || !this.isReady(peer)) && !group.has(peer)) {
+          group.add(peer);
+          queue.push(peer);
+        }
+      }
+    };
+    const replace = (key: string, sliceable = false) => {
+      // 先完成整組網格再一起切換。新開通的夥伴也可能已在場上，當時鄰磚仍未下載。
+      const group = new Set([key]);
+      const queue = [key];
+      const built = new Map<ChunkSrc, { m: ChunkMeshes; buildMs: number }>();
+      while (queue.length) {
+        const k = queue.shift()!;
+        buildInto(k, group, queue, built);
+        if (sliceable && queue.length && this.now() - t0 >= budgetMs) {
+          this.stagedGroup = { version: this.version, queue, group, built };
+          this.maxStagedChunks = Math.max(this.maxStagedChunks, built.size);
+          return false;
+        }
+      }
+      commitStaged(built);
+      return true;
+    };
     // 距離卸載或缺磚時，留在畫面內的另一端要在本次物理步驟前封回。
-    for (const key of close) replace(key);
-    for (const [, c] of missing) {
-      if (!allowGenerate || (generated > 0 && this.now() - t0 >= budgetMs)) break;
-      if (!this.isReady(c.key)) replace(c.key);
+    if (close.size) {
+      this.version++;
+      this.stagedGroup = null;
+      for (const key of close) replace(key, false);
+    }
+    // 12D：延續上一幀尚未完成的遠景分組預建；若版本變更、缺磚或已移出卸載半徑則立即取消丟棄。
+    if (this.stagedGroup) {
+      const st = this.stagedGroup;
+      const valid =
+        st.version === this.version &&
+        [...st.group].every((k) => {
+          const c = this.world.chunks.get(k);
+          return c && this.isChunkReady(c) && distToChunk(c, x, z) <= this.opts.unloadRadius;
+        });
+      if (!valid) {
+        this.stagedGroup = null;
+      } else if (allowGenerate) {
+        while (st.queue.length) {
+          const k = st.queue.shift()!;
+          buildInto(k, st.group, st.queue, st.built);
+          this.maxStagedChunks = Math.max(this.maxStagedChunks, st.built.size);
+          if (st.queue.length && Number.isFinite(budgetMs) && this.now() - t0 >= budgetMs) break;
+        }
+        if (!st.queue.length) {
+          this.stagedGroup = null;
+          commitStaged(st.built);
+        }
+      }
+    }
+    const canSlice = Number.isFinite(budgetMs) && budgetMs > 0;
+    for (const [d, c] of missing) {
+      if (this.stagedGroup || !allowGenerate || (generated > 0 && this.now() - t0 >= budgetMs)) break;
+      if (!this.isReady(c.key)) replace(c.key, canSlice && d > LANDING_RADIUS);
     }
     // 街道傢俱:這一幀沒生成格子就至少做一格;有生成格子就只在預算還有剩時做
     if (allowGenerate && split && this.furniturePending.size) {
