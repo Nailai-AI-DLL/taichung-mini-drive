@@ -4,7 +4,7 @@ import type { Pt } from '../../src/world/gen/geom';
 import { applySectionProfiles, mixedStreets } from '../../tools/map-build/lib/section-profiles';
 import { setbackProfiles } from '../../tools/map-build/lib/setback-profiles';
 import { dividedProfiles } from '../../tools/map-build/lib/divided-profiles';
-import { districtSections } from '../../tools/map-build/lib/district-sections';
+import { districtSections, jointSections } from '../../tools/map-build/lib/district-sections';
 import { scaleProfiles } from '../../tools/map-build/lib/scale-profiles';
 import { blockProfiles } from '../../tools/map-build/lib/block-profiles';
 import { urbanProfiles } from '../../tools/map-build/lib/urban-profiles';
@@ -17,12 +17,13 @@ it.each([
   ['7A-2', dividedProfiles, 6, 6, 0],
   ['8A', blockProfiles, 30, 40, 0],
   ['9A', scaleProfiles, 65, 79, 4],
+  ['11A', jointSections, 3, 3, 0],
   ['10A', districtSections, 155, 189, 3],
 ] as const)('%s 新斷面保留 6B 舊段，發布前後核對端點與路幅', (_, planned, count, sections, shared) => {
   const previous = new Set([...mixedStreets, ...setbackProfiles].map((p) => p.osmId));
   const ids = new Set(planned.map((p) => p.osmId));
   // 既有 OSM 道路可再校正相鄰路段，不能重寫同一起點。
-  const allProfiles = [...mixedStreets, ...setbackProfiles, ...urbanProfiles, ...dividedProfiles, ...blockProfiles, ...scaleProfiles, ...districtSections];
+  const allProfiles = [...mixedStreets, ...setbackProfiles, ...urbanProfiles, ...dividedProfiles, ...blockProfiles, ...scaleProfiles, ...districtSections, ...jointSections];
   if (planned !== scaleProfiles && planned !== districtSections) expect([...ids].some((id) => previous.has(id))).toBe(false);
   expect(new Set(allProfiles.map(p => [p.osmId, ...p.start].join('/'))).size).toBe(allProfiles.length);
   expect(planned.filter((p) => p.sharedLane)).toHaveLength(shared);
@@ -44,7 +45,7 @@ it.each([
   for (const p of planned) {
     const pieces = roads.filter((r) => r.osmId === p.osmId);
     const part = pieces.find((r) => r.pts[0] === p.start[0] && r.pts[1] === p.start[1]);
-    if (planned === districtSections) {
+    if (planned === districtSections || planned === jointSections) {
       expect(p.source).toBeDefined();
       expect(part?.highway).toBe(p.source!.highway);
       expect(part?.lanes ?? null).toBe(p.source!.lanes);
