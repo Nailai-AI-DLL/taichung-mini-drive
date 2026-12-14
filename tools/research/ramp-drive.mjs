@@ -15,7 +15,8 @@ import {
   FIXED_DT,
 } from '../../src/physics/world.ts';
 import { Vehicle, NO_INPUT } from '../../src/vehicle/vehicle.ts';
-import { rampChains } from '../../src/map/elevated.ts';
+import { RoadIndex } from '../../src/map/road-index.ts';
+import { rampChains, groundLinks } from '../../src/map/elevated.ts';
 
 const read = (k) => JSON.parse(readFileSync('public/map/range-a/' + k + '.json'));
 const index = read('index'),
@@ -75,6 +76,20 @@ function trace(ids) {
     to = continuation(points.at(-1), points.at(-2), 1);
   points.unshift(...from.path.reverse());
   points.push(...to.path);
+  // 平面迴轉以兩端中點向入口退回 70% 半徑為圓心，沿兩條承接道之間的半圓轉向。
+  if (ground) {
+    const i = from.path.length, j = points.length - to.path.length - 1;
+    const a = points[i], b = points[j], dx = (a.x-b.x)/2, dz = (a.z-b.z)/2;
+    const arc = Array.from({length: 33}, (_, k) => {
+      const t = Math.PI*k/32, c = Math.cos(t), s = Math.sin(t);
+      return {x:a.x-dx+dx*c+dz*(s-0.7),z:a.z-dz+dz*c-dx*(s-0.7),e:0};
+    });
+    points.splice(i, j-i+1, ...arc);
+    const paved = new RoadIndex(world.roads.filter(r => [from.road, ...ids, to.road].includes(r.osmId)));
+    for (const p of arc) {
+      assert(paved.near(p.x, p.z).some(h => h.distance + 1.4 <= h.way.width / 2), '迴轉路徑超出路面');
+    }
+  }
   let s = 0;
   for (let i = 0; i < points.length; i++) {
     if (i) s += gap(points[i - 1], points[i]);
@@ -86,12 +101,13 @@ function trace(ids) {
     points,
     from: from.road,
     to: to.road,
-    start: from.length,
-    end: s - to.length,
+    start: points[from.path.length].s,
+    end: points[points.length - to.path.length - 1].s,
     length: s,
   };
 }
-const traces = rampChains.map(({ ids, from, to }) => {
+const ground = process.argv.includes("--ground");
+const traces = (ground ? groundLinks : rampChains).map(({ ids, from, to }) => {
   const t = trace(ids);
   assert.equal(t.from, from);
   assert.equal(t.to, to);
@@ -184,7 +200,7 @@ function drive(t, scene, speed) {
     const target = at(s);
     maxDrop = Math.max(maxDrop, dtm.sampleY(target.x, target.z) + target.e - p.y);
     if (s >= length - 1 || err > 3 || maxDrop > 1 || Object.keys(contacts).length) break;
-    const aim = at(s + Math.max(5, kmh * 0.235));
+    const aim = at(s + (ground ? 3 : Math.max(5, kmh * 0.235)));
     const diff = Math.atan2(aim.x - p.x, p.z - aim.z) - (car.headingDeg() * Math.PI) / 180;
     const clamp = (x) => Math.min(1, Math.max(0, x));
     car.update(
@@ -192,7 +208,7 @@ function drive(t, scene, speed) {
         ...NO_INPUT,
         throttle: clamp((speed - kmh) / 4),
         brake: clamp((kmh - speed - 1) / 6),
-        steer: Math.max(-1, Math.min(1, 1.55 * Math.atan2(Math.sin(diff), Math.cos(diff)))),
+        steer: Math.max(-1, Math.min(1, (ground ? 3 : 1.55) * Math.atan2(Math.sin(diff), Math.cos(diff)))),
       },
       FIXED_DT,
     );
@@ -227,7 +243,7 @@ for (const t of traces) {
   const scene = physical(t);
   const { points, ...route } = t;
   try {
-    const runs = [35, 52].map((speed) => drive(t, scene, speed));
+    const runs = (ground ? [12, 20] : [35, 52]).map((speed) => drive(t, scene, speed));
     results.push({ ...route, runs });
     console.log(
       t.name,

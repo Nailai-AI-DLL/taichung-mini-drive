@@ -21,7 +21,11 @@ export const ENABLED_INTERCHANGES: readonly string[] | null = ['太原交流道'
 
 // 每條驗收路線包含前後的實際承接道路。OSM 編號及方向與鎖定的圖資一致。
 export { rampChains };
-const reviewed = new Set<number>(rampChains.flatMap((c) => [c.from, ...c.ids, c.to]));
+// 平面短接道不使用高架縱坡。只採用前後承接道路與分米高程都吻合的版本。
+export const groundLinks = [
+  {from: 283891716, ids: [617530099], to: 617530100, source: '335e07dc'},
+];
+const reviewed = new Set<number>([...rampChains, ...groundLinks].flatMap((c) => [c.from, ...c.ids, c.to]));
 
 /** 以下判定在完整骨架、分塊前執行。原始座標及高度皆以分米計，共點可能落在主線中段。 */
 function connects(r: WorldRoad, ramp: WorldRoad, enter: boolean) {
@@ -84,6 +88,12 @@ export function playableRoads(roads: readonly WorldRoad[]): WorldRoad[] {
     if (before.length !== 1 || after.length !== 1 || rampSource([before[0], ...parts, after[0]]) !== chain.source)
       continue;
     for (const r of parts) enabled.add(r);
+  }
+  for (const {from, ids: [id], to, source} of groundLinks) {
+    const a = links.get(from), b = links.get(id), c = links.get(to);
+    if (a?.length !== 1 || b?.length !== 1 || c?.length !== 1) continue;
+    if (base(a[0]) && base(c[0]) && rampSource([a[0], b[0], c[0]]) === source &&
+        connects(a[0], b[0], true) && connects(c[0], b[0], false)) enabled.add(b[0]);
   }
   return roads.filter((r) => base(r) || enabled.has(r));
 }

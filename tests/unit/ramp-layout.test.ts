@@ -54,3 +54,15 @@ it('崇德上匝道只在末端加密，不改原圖或未列入驗收的車道'
   const links = new Set(rampChains.flatMap((c) => c.ids));
   for (const [way, r] of original) if (!links.has(way)) expect(game.get(way)).toEqual(r);
 });
+
+it('南屯五權西路平面迴轉須完整保留承接道與零高程', () => {
+  const ids = [283891716, 617530099, 617530100];
+  const roads = ids.map(id => all.find(r => r.osmId === id)!);
+  const link = roads[1];
+  expect(link.elev).toEqual([0, 0, 0]);
+  expect(playableRoads(roads)).toContain(link);
+  expect(playableRoads(roads.slice(1))).not.toContain(link);
+  expect(playableRoads(roads.slice(0, 2))).not.toContain(link);
+  expect(playableRoads([...roads, link])).not.toContain(link);
+  expect(playableRoads([roads[0], {...link, elev: [0, 1, 0]}, roads[2]])).toHaveLength(2);
+});
