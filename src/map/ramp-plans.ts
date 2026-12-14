@@ -223,4 +223,24 @@ export const additionalRamps: readonly RampPlan[] = [
   },
 ];
 
-export const rampChains: readonly RampPlan[] = [...previousRamps, ...additionalRamps];
+export const phase12Ramps: readonly RampPlan[] = [
+  {
+    name: '西屯一交流道',
+    from: 642655405,
+    ids: [1051964741, 102184817],
+    to: 292749357,
+    source: '10273c45',
+    layout: { level: 20, separate: true },
+  },
+  { name: '松竹交流道', from: 747528542, ids: [1315486472, 205709390], to: 1040814122, source: '50ab09a7' },
+  {
+    name: '太平交流道',
+    from: 1040814122,
+    ids: [205631847, 1063592777],
+    to: 747528556,
+    source: '16ad8c99',
+    layout: { join: 1, level: 25 },
+  },
+];
+
+export const rampChains: readonly RampPlan[] = [...previousRamps, ...additionalRamps, ...phase12Ramps];
