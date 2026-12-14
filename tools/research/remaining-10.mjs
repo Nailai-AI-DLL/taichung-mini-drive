@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { sections } from './section-candidates.mjs';
 
-const base = 'docs/qa/taichung-10-2026-12-13';
+const latest = process.argv[3] === '11E';
+const base = latest ? 'docs/qa/taichung-11' : 'docs/qa/taichung-10-2026-12-13';
 const out = process.argv[2] ?? base;
 const hashes = {};
 function read(file) {
@@ -31,8 +32,10 @@ const measurements = sections(read('sections/current.csv'));
 const widths = csv('sections/section-candidates.csv');
 const walls = csv('sections/setback-audit.csv').filter((r) => r.newMasked === '1');
 const bays = csv('land/frontage/entry-unresolved.csv');
-const ramps = csv('ramps/ramp-inventory.csv');
-const vector = new Map(csv('sections/wide-regression.csv').map((r) => [r.id, r]));
+const inventory = latest ? 'ramp-inventory.csv' : 'ramps/ramp-inventory.csv';
+const ramps = csv(inventory);
+const vector = new Map(csv(latest ? 'sections/wide-vector.csv' : 'sections/wide-regression.csv')
+  .map(r => [r.id, latest ? {...r, error_after:r.error} : r]));
 const plans = new Map(JSON.parse(read('access/passage-review.json')).map((r) => [r.host + '/' + r.bay, r]));
 const byWidth = new Map(widths.map((r) => [r.id, r]));
 const byWall = Map.groupBy(walls, (r) => r.id);
@@ -71,7 +74,7 @@ const stages = [
     id: 'ramp',
     name: '尚未開放',
     unit: '匝道路段',
-    file: 'ramps/ramp-inventory.csv',
+    file: inventory,
     hint: '橘線是遊戲目前停用的匝道路段。圖面相接無法保證車體可通行，仍需檢查坡度、護欄、橋下空間與接續車道。',
     rows: [],
   },
@@ -244,9 +247,9 @@ assert.equal(
 );
 assert.deepEqual(
   stages.map((t) => t.rows.length),
-  [531, 196, 226, 127],
+  latest ? [528, 194, 225, 126] : [531, 196, 226, 127],
 );
-assert.equal(paired.length, 29);
+assert.equal(paired.length, latest ? 26 : 29);
 const counts = (rows, key) =>
   Object.fromEntries(
     [...Map.groupBy(rows, (r) => r[key])]
@@ -276,7 +279,7 @@ for(const t of Object.values(transects)){
   assert(t.left && t.right);
   for(const key of ['ref','game']) assert(t.left[key]+t.right[key]>0);
 }
-assert.equal(Object.keys(transects).length,697);
+assert.equal(Object.keys(transects).length, latest ? 695 : 697);
 const footprints = {};
 const append = (id, rings) => (footprints[id] ??= []).push(rings);
 const tilesHash = createHash('sha256');

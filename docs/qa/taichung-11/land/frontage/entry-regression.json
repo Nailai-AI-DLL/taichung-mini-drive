@@ -1,0 +1,93 @@
+{
+  "method": {
+    "pairing": "使用原始兩表的區塊、建物、道路、門面中心、寬深、法向、開間數、序號和開間座標逐值配對。精度限於 CSV。門面配置變動分列退樣及新增。",
+    "access": "依直進、偏移、轉彎的順序採第一個通過項。pathPass=1 的實測替代路線另列，重複通過不累加。未通過只表示所測路線受阻。",
+    "scope": "固定 271 筆不含原本可通行但本次失去通行的樣本。退樣不計改善，新增不計恢復。建物缺席只指未列入門面表。"
+  },
+  "baseline": {
+    "fronts": 16655,
+    "bays": 26452,
+    "accessible": 26181,
+    "blocked": 271,
+    "center": 26091,
+    "offsetOnly": 47,
+    "pathOnly": 43,
+    "pathPass": 43,
+    "hashes": {
+      "fronts": "05d244bbc9bf9dbe9a22c973122a1b0314261a6f9b0e1953c1ff2de03a2237ec",
+      "entries": "980ad901be0bb5e3c3c45f68d6a1fb8c5fe1f38f2d426e3ebb879bea609a0bbb"
+    }
+  },
+  "current": {
+    "fronts": 16655,
+    "bays": 26451,
+    "accessible": 26226,
+    "blocked": 225,
+    "center": 26131,
+    "offsetOnly": 47,
+    "pathOnly": 48,
+    "pathPass": 48,
+    "hashes": {
+      "fronts": "41f3b008607a77ebc466b2e6c17337f8e530ec0ad2ac1473b0bad0fd87bf94b4",
+      "entries": "c3258c6647c029d859e811f8937cec1afb9a9b9043acca2e01a3070a7a35f1d7"
+    }
+  },
+  "comparable": {
+    "fronts": 16653,
+    "bays": 26448,
+    "oldAccessible": 26177,
+    "newAccessible": 26223,
+    "recovered": 46,
+    "lost": 0,
+    "changes": {
+      "stable": 26177,
+      "stillBlocked": 225,
+      "recovered": 46
+    }
+  },
+  "fixed": {
+    "n": 271,
+    "matched": 271,
+    "recovered": 46,
+    "recoveredBy": {
+      "center": 41,
+      "path": 5
+    },
+    "stillBlocked": 225,
+    "retired": 0
+  },
+  "retired": {
+    "n": 4,
+    "byRoute": {
+      "center": 4
+    },
+    "reasons": {
+      "bayCountChanged": 2,
+      "frontGeometryOrChunk": 2
+    }
+  },
+  "added": {
+    "n": 3,
+    "byRoute": {
+      "center": 3
+    },
+    "reasons": {
+      "bayCountChanged": 1,
+      "frontGeometryOrChunk": 2
+    }
+  },
+  "paths": {
+    "attempted": 48,
+    "n": 48,
+    "byVia": {
+      "sibling": 26,
+      "offset": 6,
+      "sidewalk": 2,
+      "shared": 14
+    },
+    "byStatus": {
+      "stable": 43,
+      "recovered": 5
+    }
+  }
+}

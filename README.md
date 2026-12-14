@@ -84,12 +84,15 @@ npm run map:build:range-a      # 5. build public/map/range-a/world.json
 npm run map:tile:range-a       # 6. optional, regenerate index + 1 km tiles from world.json without altering it
 npm run map:elevation:range-a  # 7. terrain heights from the 20 m DTM
 npm run map:skyline:range-a    # 8. distant mountain skyline
+npm run map:layers                        # refresh land, open spaces and junction symbols
 node tools/map-build/manifest.mjs write     # 9. capture source and output hashes
 npm run map:verify                         # 10. verify all map files before publishing
 npm run map:push -- --version-only         # 11. pin an immutable version on this branch
 # npm run map:release runs steps 5–9 together and requires all local source files.
 # Omit --version-only only to also replace the shared map-data branch.
 ```
+
+Keep the matching OSM surface snapshot at `data/osm/raw/range-a/range-a_surfaces.json` ([source and query](docs/qa/taichung-10-2026-12-13/land/README.md)). Commit all three generated JSON layers under `src/world/gen` with the map lock.
 
 For range A, keep the 2025 R0002 centreline files (SHP and DBF) beside the R0003 surface SHP as listed in `tools/map-build/manifest.mjs`. The builder writes per-way observations to `data/osm/derived/corridors-range-a.json` and building changes to `data/osm/derived/building-changes-range-a.jsonl`. Keep these local. The published manifest contains source hashes and output checksums. See the [map comparison](docs/qa/2026-12-12-map.md).
 
@@ -118,6 +121,8 @@ See the [street, traffic and rendering report](docs/qa/2026-12-12-streets.md) fo
 The [8A–8E report](docs/qa/2026-12-12-drive-8.md) tracks map corrections, vehicle handling, traffic and lighting. Open the [22-view comparison](docs/qa/drive-8-2026-12-12/compare.html) in a local browser to slide between versions.
 
 The [9A–9E report](docs/qa/2026-12-13-taichung-9.md) covers street widths, building setbacks, interchanges, lane markings, district facades and streaming. Open the [43 camera comparisons](docs/qa/taichung-9-2026-12-13/compare.html), [street section map](docs/qa/taichung-9-2026-12-13/scale/scale-view.html) or [driving telemetry](docs/qa/taichung-9-2026-12-13/final/drive-view.html) in a local browser. Keep the comparison page alongside its image folders.
+
+The [11A–11E report](docs/qa/2026-12-14-taichung-11.md) includes [street comparisons](docs/qa/taichung-11/compare.html), the [remaining map issues](docs/qa/taichung-11/remaining.html) and [driving telemetry](docs/qa/taichung-11/final/drive-view.html). Run `node tools/research/verify-11.mjs` to check the recorded measurements against the locked map.
 
 The [10A–10E report](docs/qa/2026-12-13-taichung-10.md) documents street alignment, storefront access, ramp openings, building overlap, land cover and driving tests. Open the [79 paired views](docs/qa/taichung-10-2026-12-13/compare.html) or [map of remaining issues](docs/qa/taichung-10-2026-12-13/remaining.html) from a local checkout. The maps link to [measured street sections](docs/qa/taichung-10-2026-12-13/sections/scale-view.html) and [driving telemetry](docs/qa/taichung-10-2026-12-13/final/drive-view.html).
 

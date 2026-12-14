@@ -12,7 +12,8 @@ assert(dir && out);
 const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 const read = (f) => JSON.parse(readFileSync(join(dir, f + '.json')));
 const routes = read('routes');
-const drive = read('drive-repeat');
+const source = process.argv[4] === '11E' ? 'drive' : 'drive-repeat';
+const drive = read(source);
 assert.equal(hash(join(dir, 'routes.json')), drive.routesHash);
 assert.equal(hash('public/map/range-a/index.json'), drive.indexHash);
 assert.deepEqual(
@@ -106,7 +107,7 @@ for (const [i, route] of routes.entries()) {
 const result = {
   index: drive.indexHash,
   routes: drive.routesHash,
-  source: hash(join(dir, 'drive-repeat.json')),
+  source: hash(join(dir, source + '.json')),
   tiles: world.tiles.loaded.size,
   cellSize: world.chunkSize,
   loadRadius: DEFAULT_STREAMER.loadRadius,

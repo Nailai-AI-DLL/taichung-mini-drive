@@ -1,11 +1,11 @@
-// node tools/research/drive-view.mjs [報告目錄] [輸出頁面] [9E|10E]
+// node tools/research/drive-view.mjs [報告目錄] [輸出頁面] [9E|10E|11E]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const [folder = 'docs/qa/taichung-9-2026-12-13/final', out = join(folder, 'drive-view.html'), stage = '9E'] =
   process.argv.slice(2);
-assert(['9E', '10E'].includes(stage));
+assert(['9E', '10E', '11E'].includes(stage));
 const read = (file) => readFileSync(join(folder, file));
 const runs = JSON.parse(read('drive.json'));
 const sha = (data) => createHash('sha256').update(data).digest('hex');

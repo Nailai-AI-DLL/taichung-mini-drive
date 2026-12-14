@@ -1,0 +1,114 @@
+{
+  "transects": 695,
+  "outlines": 1144,
+  "tilesSha256": "0214fe2b68f86a4663f11f386b88b3c4c6c9ea3bf3e60e755ae0237351b40efd",
+  "builtAt": "2026-12-14T00:59:23.449Z",
+  "hashes": {
+    "public/map/range-a/index.json": "67a1a6bbfa4797df34e446ec05eb117f6964c9bfeba22dd435b7ae0a5d4ee9ad",
+    "sections/current.csv": "34ef3298f19ec0a5af5a12d5c95818330d7dd50cef020eb0ee8c2c62b45daf7d",
+    "sections/section-candidates.csv": "99d0c284f786ee9d40cbedc82587b63dba86dc5924dc2bb56b91e9e1ffa9fff3",
+    "sections/setback-audit.csv": "d3d1a22f910aeca48f99b83215c443ce8a1abacc5abec1f63a17bf59c1db74fc",
+    "land/frontage/entry-unresolved.csv": "80498744f2672a0e019aef43fcab31d5828a0e62cc98b56bb5adf8a117a35cf9",
+    "ramp-inventory.csv": "39fcb7b364d43855e7dfd3d777bec4f791c6f8f75511b8f3fa414f6d68eff46c",
+    "sections/wide-vector.csv": "adf247ccb744e2ba64fdba19d3f62e9a96d49b3fa21318827034047ace9a3971",
+    "access/passage-review.json": "c1aecf719db1566046e2d4d93824adbc6e94d7a060b0772de8765b7618666670",
+    "sections/spacing.csv": "9a1961543753599dfef9bda9bdf2178217e4cb7557b9c533f9cff0549708adfd"
+  },
+  "counts": [
+    {
+      "id": "width",
+      "unit": "斷面",
+      "n": 528,
+      "groups": {
+        "路口或多幅": 138,
+        "住宅預設寬度": 123,
+        "路幅偏窄": 117,
+        "服務路預設寬度": 72,
+        "柏油偏寬": 37,
+        "人行道待查": 24,
+        "斷面缺口": 15,
+        "向量已通過": 2
+      }
+    },
+    {
+      "id": "wall",
+      "unit": "街側",
+      "n": 194,
+      "groups": {
+        "中心偏移為主": 170,
+        "寬度差為主": 17,
+        "兩者並存": 7
+      }
+    },
+    {
+      "id": "bay",
+      "unit": "開間",
+      "n": 225,
+      "groups": {
+        "其他建築形體": 183,
+        "開口條件不足": 21,
+        "車道餘裕不足": 16,
+        "跨圖磚": 4,
+        "結構條件不同": 1
+      }
+    },
+    {
+      "id": "ramp",
+      "unit": "匝道路段",
+      "n": 126,
+      "groups": {
+        "接續不完整": 35,
+        "成組銜接": 34,
+        "平面連接": 22,
+        "圖界截斷": 15,
+        "接合高差": 11,
+        "橋下淨空": 4,
+        "端點相接": 2,
+        "缺少承接": 2,
+        "坡度過大": 1
+      }
+    }
+  ],
+  "widthDistricts": {
+    "北屯區": 140,
+    "西屯區": 102,
+    "太平區": 75,
+    "南屯區": 60,
+    "北區": 47,
+    "西區": 33,
+    "東區": 31,
+    "潭子區": 28,
+    "中區": 8,
+    "南區": 4
+  },
+  "commonSections": 26,
+  "matchedSections": 150,
+  "matchedRoads": 121,
+  "matchedAndMasked": [
+    12068
+  ],
+  "commonSides": 27,
+  "independentSections": 695,
+  "entryHosts": 121,
+  "entryRoads": 94,
+  "firstObstacles": 113,
+  "uniqueObstacleIds": 118,
+  "multipleObstacles": 10,
+  "interchanges": {
+    "台中交流道": 39,
+    "南屯交流道": 23,
+    "潭子系統交流道": 15,
+    "南屯二交流道": 10,
+    "大雅系統交流道": 8,
+    "西屯二交流道": 8,
+    "太平交流道": 5,
+    "北屯一交流道": 4,
+    "北屯二交流道": 3,
+    "松竹交流道": 3,
+    "大雅聯絡道": 2,
+    "潭子交流道": 2,
+    "西屯一交流道": 2,
+    "": 1,
+    "環中路三段": 1
+  }
+}

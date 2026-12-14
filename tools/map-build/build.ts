@@ -25,7 +25,7 @@ import { PLACE_CLEAR, placePickup } from './lib/places';
 import { intersectionSignals, placeFurniture, type FurnitureRoad } from './lib/furniture';
 import { crossingMarked, generateStreet, type StreetCrossing, type StreetResult, type StreetWay } from './lib/street';
 import { writeWorldTiles } from './lib/write-tiles';
-import { alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampEnabled, isInterchangeRampWay } from '../../src/map/elevated';
+import { playableRoads, alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampEnabled, isInterchangeRampWay } from '../../src/map/elevated';
 import { clearStreetObstacles } from './lib/street-clearance';
 import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
@@ -502,7 +502,10 @@ function main() {
     stats.laneProportionsCalibrated = laneFits.length;
     writeFileSync(join(dir, `lane-proportions-${areaName}.json`), JSON.stringify(laneFits));
   }
-  const active = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name);
+  // 開放的平面接道須同步裁開路緣、標線和傢俱。高架仍保留原本的下方廊帶。
+  const playable = new Set(playableRoads(roads));
+  const active = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name) ||
+    (playable.has(r) && !r.elev?.some(h => h > 0));
   const ground = (r: WorldRoad) => active(r) && !r.elev?.some(h => h > 0);
   let detailRect: Rect | undefined;
   if (cfg.detail) {

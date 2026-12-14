@@ -1,0 +1,3641 @@
+[
+  {
+    "id": 8015831744,
+    "host": 8015831168,
+    "bay": 1,
+    "cell": "-16,-9",
+    "obstacle": "-15,-9",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 247371,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "福祥街31巷",
+    "startM": 1.7376,
+    "roadGapM": -0.0275,
+    "passageM": 1.3776,
+    "normal": [
+      0.4257970363298504,
+      -0.9048187022010078
+    ],
+    "center": [
+      -3755.8999999999996,
+      -2130.3
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8015831744,
+    "host": 8015831232,
+    "bay": 1,
+    "cell": "-16,-9",
+    "obstacle": "-15,-9",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 247371,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "福祥街31巷",
+    "startM": 1.3176,
+    "roadGapM": -0.0234,
+    "passageM": 0.9576,
+    "normal": [
+      0.4270063054078005,
+      -0.9042486467460044
+    ],
+    "center": [
+      -3747.3,
+      -2126.15
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8015841344,
+    "host": 8015867264,
+    "bay": 1,
+    "cell": "-16,-7",
+    "obstacle": "-16,-8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8015841344,
+    "host": 8015867264,
+    "bay": 2,
+    "cell": "-16,-7",
+    "obstacle": "-16,-8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8014413696,
+    "host": 8014412352,
+    "bay": 1,
+    "cell": "-14,-1",
+    "obstacle": "-14,0",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 225214,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "otherTile"
+  },
+  {
+    "id": 8014413696,
+    "host": 8014412352,
+    "bay": 2,
+    "cell": "-14,-1",
+    "obstacle": "-14,0",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 225214,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "otherTile"
+  },
+  {
+    "id": 8009171904,
+    "host": 8009171264,
+    "bay": 1,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009171904,
+    "host": 8009171264,
+    "bay": 2,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009171904,
+    "host": 8009171584,
+    "bay": 1,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009171904,
+    "host": 8009171584,
+    "bay": 2,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009171904,
+    "host": 8009171648,
+    "bay": 1,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009171904,
+    "host": 8009171648,
+    "bay": 2,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 793921020,
+    "host": 8010785536,
+    "bay": 1,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 793921020,
+    "host": 8010785536,
+    "bay": 2,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 793921020,
+    "host": 8010785536,
+    "bay": 3,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 793921020,
+    "host": 8010785536,
+    "bay": 4,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 793921020,
+    "host": 8010785536,
+    "bay": 5,
+    "cell": "-11,6",
+    "obstacle": "-11,6",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8026767040,
+    "host": 953896874,
+    "bay": 1,
+    "cell": "-10,-6",
+    "obstacle": "-10,-6",
+    "kind": "checkOtherObstacles",
+    "gov": {
+      "id": 418235,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8009163008,
+    "host": 8009162304,
+    "bay": 1,
+    "cell": "-10,5",
+    "obstacle": "-10,5",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8010148416,
+    "host": 8010148224,
+    "bay": 1,
+    "cell": "-10,10",
+    "obstacle": "-10,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8010148416,
+    "host": 8010148224,
+    "bay": 2,
+    "cell": "-10,10",
+    "obstacle": "-10,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8010148416,
+    "host": 8010148224,
+    "bay": 3,
+    "cell": "-10,10",
+    "obstacle": "-10,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8015327616,
+    "host": 426517810,
+    "bay": 1,
+    "cell": "-9,-5",
+    "obstacle": "-9,-5",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8011213312,
+    "host": 8010960448,
+    "bay": 1,
+    "cell": "-9,15",
+    "obstacle": "-9,15",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8011217792,
+    "host": 8011217728,
+    "bay": 1,
+    "cell": "-9,15",
+    "obstacle": "-9,15",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 175278,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "豐功路58巷",
+    "startM": 1.1245,
+    "roadGapM": 2.4096,
+    "passageM": 0.7645,
+    "normal": [
+      0.9999899456562719,
+      -0.004484259846008528
+    ],
+    "center": [
+      -2086.79,
+      3860.33
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8011217792,
+    "host": 8011217728,
+    "bay": 2,
+    "cell": "-9,15",
+    "obstacle": "-9,15",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 175278,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "豐功路58巷",
+    "startM": 1.0885,
+    "roadGapM": 2.4196,
+    "passageM": 0.7285,
+    "normal": [
+      0.9999899456562719,
+      -0.004484259846008528
+    ],
+    "center": [
+      -2086.77,
+      3864.79
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8011217792,
+    "host": 8011217728,
+    "bay": 3,
+    "cell": "-9,15",
+    "obstacle": "-9,15",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 175278,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "豐功路58巷",
+    "startM": 1.0525,
+    "roadGapM": 2.4295,
+    "passageM": 0.6925,
+    "normal": [
+      0.9999899456562719,
+      -0.004484259846008528
+    ],
+    "center": [
+      -2086.75,
+      3869.25
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8011217792,
+    "host": 8011217728,
+    "bay": 4,
+    "cell": "-9,15",
+    "obstacle": "-9,15",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 175278,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "豐功路58巷",
+    "startM": 1.0165,
+    "roadGapM": 2.4395,
+    "passageM": 0.6565,
+    "normal": [
+      0.9999899456562719,
+      -0.004484259846008528
+    ],
+    "center": [
+      -2086.73,
+      3873.71
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8011217792,
+    "host": 8011217728,
+    "bay": 5,
+    "cell": "-9,15",
+    "obstacle": "-9,15",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 175278,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "豐功路58巷",
+    "startM": 0.9805,
+    "roadGapM": 2.4495,
+    "passageM": 0.6205,
+    "normal": [
+      0.9999899456562719,
+      -0.004484259846008528
+    ],
+    "center": [
+      -2086.71,
+      3878.17
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8015193472,
+    "host": 8017886336,
+    "bay": 1,
+    "cell": "-8,-1",
+    "obstacle": "-8,-1",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8015193472,
+    "host": 8017886336,
+    "bay": 2,
+    "cell": "-8,-1",
+    "obstacle": "-8,-1",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8015193472,
+    "host": 8017886336,
+    "bay": 3,
+    "cell": "-8,-1",
+    "obstacle": "-8,-1",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8014773248,
+    "host": 8014516800,
+    "bay": 1,
+    "cell": "-7,-7",
+    "obstacle": "-7,-7",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 230832,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8015248896,
+    "host": 8015248832,
+    "bay": 1,
+    "cell": "-7,-15",
+    "obstacle": "-6,-15",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 238264,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "廣福路272巷",
+    "startM": 2.8202,
+    "roadGapM": 0.0005,
+    "passageM": 2.4602,
+    "normal": [
+      -0.24253562503633297,
+      0.9701425001453319
+    ],
+    "center": [
+      -1501.6,
+      -3679.4
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8014992192,
+    "host": 8008586112,
+    "bay": 1,
+    "cell": "-7,-1",
+    "obstacle": "-7,-1",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 234253,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8010370304,
+    "host": 8010370048,
+    "bay": 1,
+    "cell": "-6,7",
+    "obstacle": "-6,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8026712960,
+    "host": 8026713408,
+    "bay": 1,
+    "cell": "-6,9",
+    "obstacle": "-6,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8026712960,
+    "host": 8026713408,
+    "bay": 2,
+    "cell": "-6,9",
+    "obstacle": "-6,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8014555264,
+    "host": 8014554624,
+    "bay": 1,
+    "cell": "-6,-6",
+    "obstacle": "-6,-6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 227426,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "逢甲路",
+    "startM": 1.2634,
+    "roadGapM": 3.9508,
+    "passageM": 0.9034,
+    "normal": [
+      -0.10529376995192669,
+      -0.9944411606572361
+    ],
+    "center": [
+      -1383.975,
+      -1413.125
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8014555264,
+    "host": 8014554624,
+    "bay": 2,
+    "cell": "-6,-6",
+    "obstacle": "-6,-6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 227426,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "逢甲路",
+    "startM": 0.8605,
+    "roadGapM": 3.9439,
+    "passageM": 0.5005,
+    "normal": [
+      -0.10529376995192669,
+      -0.9944411606572361
+    ],
+    "center": [
+      -1379.725,
+      -1413.575
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8017907776,
+    "host": 8014554688,
+    "bay": 1,
+    "cell": "-6,-6",
+    "obstacle": "-6,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8008817472,
+    "host": 8014751680,
+    "bay": 1,
+    "cell": "-6,-6",
+    "obstacle": "-6,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8016102400,
+    "host": 8008817344,
+    "bay": 1,
+    "cell": "-5,-5",
+    "obstacle": "-5,-5",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009058688,
+    "host": 8009058752,
+    "bay": 1,
+    "cell": "-5,5",
+    "obstacle": "-5,5",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009058688,
+    "host": 8009058752,
+    "bay": 2,
+    "cell": "-5,5",
+    "obstacle": "-5,5",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009058688,
+    "host": 8009058752,
+    "bay": 3,
+    "cell": "-5,5",
+    "obstacle": "-5,5",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012831296,
+    "host": 8012836352,
+    "bay": 1,
+    "cell": "-4,10",
+    "obstacle": "-4,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012831296,
+    "host": 8012836352,
+    "bay": 2,
+    "cell": "-4,10",
+    "obstacle": "-4,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009402624,
+    "host": 8008771840,
+    "bay": 1,
+    "cell": "-3,5",
+    "obstacle": "-3,5",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 883882095,
+    "host": 8012718272,
+    "bay": 4,
+    "cell": "-3,8",
+    "obstacle": "-3,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012716096,
+    "host": 8012714944,
+    "bay": 1,
+    "cell": "-3,9",
+    "obstacle": "-3,9",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012716096,
+    "host": 8012714944,
+    "bay": 2,
+    "cell": "-3,9",
+    "obstacle": "-3,9",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012716096,
+    "host": 8012714944,
+    "bay": 3,
+    "cell": "-3,9",
+    "obstacle": "-3,9",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8009407808,
+    "host": 8009378240,
+    "bay": 1,
+    "cell": "-3,6",
+    "obstacle": "-3,6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 146997,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "公益北街",
+    "startM": 0.7969,
+    "roadGapM": -0.0874,
+    "passageM": 0.4369,
+    "normal": [
+      0,
+      -1
+    ],
+    "center": [
+      -568.9166666666667,
+      1599.3
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8009407808,
+    "host": 8009378240,
+    "bay": 2,
+    "cell": "-3,6",
+    "obstacle": "-3,6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 146997,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "公益北街",
+    "startM": 0.8221,
+    "roadGapM": -0.0821,
+    "passageM": 0.4621,
+    "normal": [
+      0,
+      -1
+    ],
+    "center": [
+      -564.55,
+      1599.3
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8009407808,
+    "host": 8009378240,
+    "bay": 3,
+    "cell": "-3,6",
+    "obstacle": "-3,6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 146997,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "公益北街",
+    "startM": 0.8474,
+    "roadGapM": -0.0767,
+    "passageM": 0.4874,
+    "normal": [
+      0,
+      -1
+    ],
+    "center": [
+      -560.1833333333334,
+      1599.3
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8012606464,
+    "host": 419152980,
+    "bay": 1,
+    "cell": "-2,4",
+    "obstacle": "-2,4",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 196976,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8012643904,
+    "host": 419152980,
+    "bay": 5,
+    "cell": "-2,4",
+    "obstacle": "-2,4",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013362496,
+    "host": 8013362368,
+    "bay": 1,
+    "cell": "-2,12",
+    "obstacle": "-1,12",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013362432,
+    "host": 8013362368,
+    "bay": 2,
+    "cell": "-2,12",
+    "obstacle": "-2,12",
+    "kind": "mouthCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013880768,
+    "host": 8013881088,
+    "bay": 1,
+    "cell": "-1,1",
+    "obstacle": "-1,1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013880768,
+    "host": 8013881088,
+    "bay": 2,
+    "cell": "-1,1",
+    "obstacle": "-1,1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013841856,
+    "host": 8008794688,
+    "bay": 1,
+    "cell": "-1,-2",
+    "obstacle": "-1,-2",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 216279,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8013841856,
+    "host": 8008794688,
+    "bay": 2,
+    "cell": "-1,-2",
+    "obstacle": "-1,-2",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 216279,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 855715965,
+    "host": 8013843264,
+    "bay": 1,
+    "cell": "-1,-2",
+    "obstacle": "-1,-2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 855715965,
+    "host": 8013843264,
+    "bay": 2,
+    "cell": "-1,-2",
+    "obstacle": "-1,-2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8024049856,
+    "host": 8015203136,
+    "bay": 1,
+    "cell": "-1,-13",
+    "obstacle": "-1,-13",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8024049856,
+    "host": 8015203136,
+    "bay": 2,
+    "cell": "-1,-13",
+    "obstacle": "-1,-13",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8024049856,
+    "host": 8015203136,
+    "bay": 3,
+    "cell": "-1,-13",
+    "obstacle": "-1,-13",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8024049856,
+    "host": 8015203136,
+    "bay": 4,
+    "cell": "-1,-13",
+    "obstacle": "-1,-13",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8017763840,
+    "host": 8017752448,
+    "bay": 1,
+    "cell": "-1,-10",
+    "obstacle": "-1,-10",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8017763840,
+    "host": 8017752448,
+    "bay": 2,
+    "cell": "-1,-10",
+    "obstacle": "-1,-10",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8017763840,
+    "host": 8017752448,
+    "bay": 3,
+    "cell": "-1,-10",
+    "obstacle": "-1,-10",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013863936,
+    "host": 1432162300,
+    "bay": 1,
+    "cell": "0,-2",
+    "obstacle": "0,-2",
+    "kind": "checkOtherObstacles",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012076672,
+    "host": 478915379,
+    "bay": 1,
+    "cell": "0,4",
+    "obstacle": "0,4",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012076736,
+    "host": 996522019,
+    "bay": 2,
+    "cell": "0,4",
+    "obstacle": "0,4",
+    "kind": "checkOtherObstacles",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 478915379,
+    "host": 8012076672,
+    "bay": 3,
+    "cell": "0,4",
+    "obstacle": "0,4",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 996522019,
+    "host": 8012076736,
+    "bay": 2,
+    "cell": "0,4",
+    "obstacle": "0,4",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8016857792,
+    "host": 8016857600,
+    "bay": 1,
+    "cell": "0,0",
+    "obstacle": "0,0",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8016857792,
+    "host": 8016857600,
+    "bay": 2,
+    "cell": "0,0",
+    "obstacle": "0,0",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8016857792,
+    "host": 8016857600,
+    "bay": 3,
+    "cell": "0,0",
+    "obstacle": "0,0",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013384832,
+    "host": 8013384768,
+    "bay": 1,
+    "cell": "1,12",
+    "obstacle": "1,12",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013384832,
+    "host": 8013384768,
+    "bay": 2,
+    "cell": "1,12",
+    "obstacle": "1,12",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8016652352,
+    "host": 8016652800,
+    "bay": 1,
+    "cell": "1,1",
+    "obstacle": "1,1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8022410176,
+    "host": 8022541376,
+    "bay": 1,
+    "cell": "1,1",
+    "obstacle": "1,1",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8022866304,
+    "host": 8022866176,
+    "bay": 1,
+    "cell": "1,-6",
+    "obstacle": "2,-6",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 357286,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8022866304,
+    "host": 8022866176,
+    "bay": 2,
+    "cell": "1,-6",
+    "obstacle": "2,-6",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 357286,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8012344512,
+    "host": 8012344320,
+    "bay": 1,
+    "cell": "2,6",
+    "obstacle": "2,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012344512,
+    "host": 8012344320,
+    "bay": 2,
+    "cell": "2,6",
+    "obstacle": "2,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012344512,
+    "host": 8012344320,
+    "bay": 3,
+    "cell": "2,6",
+    "obstacle": "2,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012363776,
+    "host": 8012363712,
+    "bay": 1,
+    "cell": "2,8",
+    "obstacle": "2,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012363776,
+    "host": 8012363712,
+    "bay": 2,
+    "cell": "2,8",
+    "obstacle": "2,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012363776,
+    "host": 8012363712,
+    "bay": 3,
+    "cell": "2,8",
+    "obstacle": "2,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012513728,
+    "host": 8008855168,
+    "bay": 1,
+    "cell": "2,2",
+    "obstacle": "2,2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012513728,
+    "host": 8008855168,
+    "bay": 2,
+    "cell": "2,2",
+    "obstacle": "2,2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012345472,
+    "host": 8012345408,
+    "bay": 1,
+    "cell": "3,6",
+    "obstacle": "3,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012345472,
+    "host": 8012345408,
+    "bay": 2,
+    "cell": "3,6",
+    "obstacle": "3,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012345472,
+    "host": 8012345408,
+    "bay": 3,
+    "cell": "3,6",
+    "obstacle": "3,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012345472,
+    "host": 8012345408,
+    "bay": 4,
+    "cell": "3,6",
+    "obstacle": "3,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012341824,
+    "host": 8012340288,
+    "bay": 1,
+    "cell": "3,7",
+    "obstacle": "3,7",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012341824,
+    "host": 8012340288,
+    "bay": 2,
+    "cell": "3,7",
+    "obstacle": "3,7",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8012470720,
+    "host": 8012470784,
+    "bay": 1,
+    "cell": "4,4",
+    "obstacle": "4,4",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8023356992,
+    "host": 8023138880,
+    "bay": 1,
+    "cell": "4,6",
+    "obstacle": "4,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8023357056,
+    "host": 8023138944,
+    "bay": 1,
+    "cell": "4,6",
+    "obstacle": "4,6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8024018048,
+    "host": 8016664832,
+    "bay": 2,
+    "cell": "4,-4",
+    "obstacle": "4,-4",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8024018048,
+    "host": 8016664832,
+    "bay": 3,
+    "cell": "4,-4",
+    "obstacle": "4,-4",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8016725952,
+    "host": 8016726272,
+    "bay": 1,
+    "cell": "4,-2",
+    "obstacle": "4,-3",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 261343,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "陝西東五街",
+    "startM": 3.0374,
+    "roadGapM": -0.0533,
+    "passageM": 2.6774,
+    "normal": [
+      1,
+      0
+    ],
+    "center": [
+      1131.3,
+      -497.95
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 446120364,
+    "host": 8016748736,
+    "bay": 2,
+    "cell": "4,-2",
+    "obstacle": "4,-2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013540544,
+    "host": 8013754816,
+    "bay": 1,
+    "cell": "4,9",
+    "obstacle": "4,9",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013540544,
+    "host": 8013754816,
+    "bay": 2,
+    "cell": "4,9",
+    "obstacle": "4,9",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8013540544,
+    "host": 8013754816,
+    "bay": 3,
+    "cell": "4,9",
+    "obstacle": "4,9",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028299136,
+    "host": 8036486464,
+    "bay": 1,
+    "cell": "4,10",
+    "obstacle": "4,11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028299136,
+    "host": 8036486464,
+    "bay": 2,
+    "cell": "4,10",
+    "obstacle": "4,11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028299136,
+    "host": 8036486464,
+    "bay": 3,
+    "cell": "4,10",
+    "obstacle": "4,11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028299136,
+    "host": 8036486464,
+    "bay": 4,
+    "cell": "4,10",
+    "obstacle": "4,11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028299136,
+    "host": 8036486464,
+    "bay": 5,
+    "cell": "4,10",
+    "obstacle": "4,11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029276736,
+    "host": 8027972864,
+    "bay": 1,
+    "cell": "4,7",
+    "obstacle": "5,7",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029276736,
+    "host": 8027972864,
+    "bay": 2,
+    "cell": "4,7",
+    "obstacle": "5,7",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029276736,
+    "host": 8027972864,
+    "bay": 3,
+    "cell": "4,7",
+    "obstacle": "5,7",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8017121920,
+    "host": 926843090,
+    "bay": 5,
+    "cell": "4,-5",
+    "obstacle": "4,-5",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 267530,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8029276736,
+    "host": 8027972928,
+    "bay": 1,
+    "cell": "5,7",
+    "obstacle": "5,7",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8027987392,
+    "host": 8027985664,
+    "bay": 1,
+    "cell": "5,7",
+    "obstacle": "5,7",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 437303,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "臺灣大道二段",
+    "startM": 0.903,
+    "roadGapM": 1.3933,
+    "passageM": 0.543,
+    "normal": [
+      0.7179003934510451,
+      -0.6961458360737602
+    ],
+    "center": [
+      1295.2,
+      1990.65
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8035420672,
+    "host": 8028707392,
+    "bay": 1,
+    "cell": "6,11",
+    "obstacle": "6,10",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035420672,
+    "host": 8028707392,
+    "bay": 2,
+    "cell": "6,11",
+    "obstacle": "6,10",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035420672,
+    "host": 8028707392,
+    "bay": 3,
+    "cell": "6,11",
+    "obstacle": "6,10",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035312960,
+    "host": 8035421376,
+    "bay": 1,
+    "cell": "6,11",
+    "obstacle": "6,11",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029689728,
+    "host": 8029691776,
+    "bay": 1,
+    "cell": "6,-6",
+    "obstacle": "5,-6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 463902,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "瀋陽北路",
+    "startM": 2.2555,
+    "roadGapM": 1.4242,
+    "passageM": 1.8955,
+    "normal": [
+      -0.3066937674533594,
+      0.9518082438208154
+    ],
+    "center": [
+      1499.45,
+      -1383.625
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8029689728,
+    "host": 8029691776,
+    "bay": 2,
+    "cell": "6,-6",
+    "obstacle": "5,-6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 463902,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "瀋陽北路",
+    "startM": 2.2518,
+    "roadGapM": 1.4313,
+    "passageM": 1.8918,
+    "normal": [
+      -0.3066937674533594,
+      0.9518082438208154
+    ],
+    "center": [
+      1494.95,
+      -1385.075
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8029701888,
+    "host": 8029701632,
+    "bay": 1,
+    "cell": "6,-6",
+    "obstacle": "5,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029701888,
+    "host": 8029701632,
+    "bay": 2,
+    "cell": "6,-6",
+    "obstacle": "5,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029701888,
+    "host": 8029701632,
+    "bay": 3,
+    "cell": "6,-6",
+    "obstacle": "5,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030582144,
+    "host": 8030582208,
+    "bay": 1,
+    "cell": "6,-5",
+    "obstacle": "6,-4",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030582144,
+    "host": 8030582208,
+    "bay": 2,
+    "cell": "6,-5",
+    "obstacle": "6,-4",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030582144,
+    "host": 8030582208,
+    "bay": 3,
+    "cell": "6,-5",
+    "obstacle": "6,-4",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035420544,
+    "host": 8028710336,
+    "bay": 1,
+    "cell": "7,10",
+    "obstacle": "7,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035420544,
+    "host": 8028710336,
+    "bay": 2,
+    "cell": "7,10",
+    "obstacle": "7,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035420544,
+    "host": 8028710336,
+    "bay": 3,
+    "cell": "7,10",
+    "obstacle": "7,10",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184320,
+    "bay": 1,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184320,
+    "bay": 2,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184320,
+    "bay": 3,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184384,
+    "bay": 1,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184384,
+    "bay": 2,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184384,
+    "bay": 3,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184448,
+    "bay": 1,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8029184512,
+    "bay": 1,
+    "cell": "7,8",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8035318144,
+    "bay": 1,
+    "cell": "7,7",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8035318144,
+    "bay": 2,
+    "cell": "7,7",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035322944,
+    "host": 8035370112,
+    "bay": 1,
+    "cell": "7,7",
+    "obstacle": "7,8",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029542720,
+    "host": 8029542784,
+    "bay": 1,
+    "cell": "7,-1",
+    "obstacle": "7,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029542720,
+    "host": 8029542784,
+    "bay": 2,
+    "cell": "7,-1",
+    "obstacle": "7,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029542720,
+    "host": 8029542784,
+    "bay": 3,
+    "cell": "7,-1",
+    "obstacle": "7,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029542720,
+    "host": 8029542784,
+    "bay": 4,
+    "cell": "7,-1",
+    "obstacle": "7,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029542720,
+    "host": 8029542784,
+    "bay": 5,
+    "cell": "7,-1",
+    "obstacle": "7,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029039232,
+    "host": 8029039296,
+    "bay": 1,
+    "cell": "7,2",
+    "obstacle": "7,2",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 453738,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "",
+    "startM": 0.7206,
+    "roadGapM": -0.0216,
+    "passageM": 0.3606,
+    "normal": [
+      0.9895864392845125,
+      0.14393984571410273
+    ],
+    "center": [
+      1946.6,
+      654.85
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8029060928,
+    "host": 8029057984,
+    "bay": 1,
+    "cell": "8,3",
+    "obstacle": "8,3",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8029060928,
+    "host": 8029057984,
+    "bay": 2,
+    "cell": "8,3",
+    "obstacle": "8,3",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030494656,
+    "host": 8030232576,
+    "bay": 1,
+    "cell": "8,-11",
+    "obstacle": "8,-11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030494656,
+    "host": 8030232576,
+    "bay": 2,
+    "cell": "8,-11",
+    "obstacle": "8,-11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030494656,
+    "host": 8030232576,
+    "bay": 3,
+    "cell": "8,-11",
+    "obstacle": "8,-11",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028344448,
+    "host": 8027929920,
+    "bay": 1,
+    "cell": "9,14",
+    "obstacle": "9,14",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8030108416,
+    "host": 8030108352,
+    "bay": 1,
+    "cell": "9,-3",
+    "obstacle": "8,-3",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 470444,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "文昌東四街71巷",
+    "startM": 1.1993,
+    "roadGapM": -0.099,
+    "passageM": 0.8393,
+    "normal": [
+      -0.06802388813736607,
+      0.9976836926815408
+    ],
+    "center": [
+      2253.7,
+      -603.15
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8030362432,
+    "host": 8030362752,
+    "bay": 1,
+    "cell": "9,-10",
+    "obstacle": "9,-10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 474413,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "崇德十路一段",
+    "startM": 0.9437,
+    "roadGapM": 3.9059,
+    "passageM": 0.5837,
+    "normal": [
+      -0.016664352333978175,
+      0.9998611400396
+    ],
+    "center": [
+      2393.3,
+      -2477.8250000000003
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8030362432,
+    "host": 8030362752,
+    "bay": 2,
+    "cell": "9,-10",
+    "obstacle": "9,-10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 474413,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "崇德十路一段",
+    "startM": 0.9115,
+    "roadGapM": 3.9338,
+    "passageM": 0.5515,
+    "normal": [
+      -0.016664352333978175,
+      0.9998611400396
+    ],
+    "center": [
+      2390.3,
+      -2477.875
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8035351680,
+    "host": 8035351616,
+    "bay": 1,
+    "cell": "10,7",
+    "obstacle": "10,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035351680,
+    "host": 8035351616,
+    "bay": 2,
+    "cell": "10,7",
+    "obstacle": "10,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035351680,
+    "host": 8035351616,
+    "bay": 3,
+    "cell": "10,7",
+    "obstacle": "10,8",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028878720,
+    "host": 8028875392,
+    "bay": 1,
+    "cell": "10,3",
+    "obstacle": "10,3",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 451230,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "榮華街",
+    "startM": 0.96,
+    "roadGapM": 1.7926,
+    "passageM": 0.6,
+    "normal": [
+      1,
+      0
+    ],
+    "center": [
+      2703,
+      756.125
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8028878720,
+    "host": 8028875392,
+    "bay": 2,
+    "cell": "10,3",
+    "obstacle": "10,3",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 451230,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "榮華街",
+    "startM": 0.96,
+    "roadGapM": 1.7733,
+    "passageM": 0.6,
+    "normal": [
+      1,
+      0
+    ],
+    "center": [
+      2703,
+      759.375
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8028635904,
+    "host": 1097353150,
+    "bay": 1,
+    "cell": "10,10",
+    "obstacle": "10,10",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8028619904,
+    "host": 8028646208,
+    "bay": 1,
+    "cell": "11,11",
+    "obstacle": "10,11",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 447186,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "南京五街",
+    "startM": 2.744,
+    "roadGapM": -0.0671,
+    "passageM": 2.384,
+    "normal": [
+      0.015502012970177226,
+      -0.9998798365773123
+    ],
+    "center": [
+      2746.4500000000003,
+      2826.5333333333333
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8028619904,
+    "host": 8028646208,
+    "bay": 2,
+    "cell": "11,11",
+    "obstacle": "10,11",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 447186,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "南京五街",
+    "startM": 1.1358,
+    "roadGapM": 1.3874,
+    "passageM": 0.7758,
+    "normal": [
+      0.015502012970177226,
+      -0.9998798365773123
+    ],
+    "center": [
+      2750.75,
+      2826.6
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8028619904,
+    "host": 8028646208,
+    "bay": 3,
+    "cell": "11,11",
+    "obstacle": "10,11",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 447186,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "南京五街",
+    "startM": 2.4752,
+    "roadGapM": -0.1039,
+    "passageM": 2.1152,
+    "normal": [
+      0.015502012970177226,
+      -0.9998798365773123
+    ],
+    "center": [
+      2755.0499999999997,
+      2826.6666666666665
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8029382912,
+    "host": 8029365760,
+    "bay": 1,
+    "cell": "11,8",
+    "obstacle": "11,8",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 459108,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8029382912,
+    "host": 8029365760,
+    "bay": 2,
+    "cell": "11,8",
+    "obstacle": "11,8",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 459108,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "精武路",
+    "startM": 0.7,
+    "roadGapM": 4.7535,
+    "passageM": 0.2549,
+    "normal": [
+      0.2862060538035929,
+      0.9581680931685082
+    ],
+    "center": [
+      2987.125,
+      2100.425
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8029382912,
+    "host": 8029383040,
+    "bay": 1,
+    "cell": "11,8",
+    "obstacle": "11,8",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 459108,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "精武路",
+    "startM": 0.7798,
+    "roadGapM": 4.841,
+    "passageM": 0.4198,
+    "normal": [
+      0.2775396528208103,
+      0.960714182841132
+    ],
+    "center": [
+      2982.95,
+      2101.65
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037652096,
+    "host": 8029399744,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037652160,
+    "host": 8029399808,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037652224,
+    "host": 8029399872,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037652288,
+    "host": 8029399936,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037652352,
+    "host": 8029400000,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037652416,
+    "host": 8029400128,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037652608,
+    "host": 8029400256,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037658880,
+    "host": 8029400576,
+    "bay": 1,
+    "cell": "12,2",
+    "obstacle": "12,2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032592512,
+    "host": 8032475904,
+    "bay": 1,
+    "cell": "12,-5",
+    "obstacle": "12,-5",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 509258,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 1210665724,
+    "host": 8032728640,
+    "bay": 1,
+    "cell": "12,-2",
+    "obstacle": "12,-2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8036816192,
+    "host": 8029293440,
+    "bay": 1,
+    "cell": "12,15",
+    "obstacle": "12,15",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035838720,
+    "host": 8035840320,
+    "bay": 1,
+    "cell": "12,-16",
+    "obstacle": "12,-16",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 559980,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "長生巷",
+    "startM": 0.8349,
+    "roadGapM": 2.4325,
+    "passageM": 0.4749,
+    "normal": [
+      -0.9529257800132706,
+      -0.3032036572769199
+    ],
+    "center": [
+      3063.125,
+      -3919.35
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8035838720,
+    "host": 8035840320,
+    "bay": 2,
+    "cell": "12,-16",
+    "obstacle": "12,-16",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 559980,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8038502592,
+    "host": 8035900928,
+    "bay": 1,
+    "cell": "12,0",
+    "obstacle": "12,0",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8038502592,
+    "host": 8035900928,
+    "bay": 2,
+    "cell": "12,0",
+    "obstacle": "12,0",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8038502592,
+    "host": 8035900928,
+    "bay": 3,
+    "cell": "12,0",
+    "obstacle": "12,0",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037403072,
+    "host": 8038137792,
+    "bay": 1,
+    "cell": "13,2",
+    "obstacle": "13,2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037403072,
+    "host": 8038137792,
+    "bay": 2,
+    "cell": "13,2",
+    "obstacle": "13,2",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037992960,
+    "host": 8032729536,
+    "bay": 1,
+    "cell": "13,-1",
+    "obstacle": "13,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037993024,
+    "host": 8032729600,
+    "bay": 1,
+    "cell": "13,-1",
+    "obstacle": "13,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037993088,
+    "host": 8032729728,
+    "bay": 1,
+    "cell": "13,-1",
+    "obstacle": "13,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037996096,
+    "host": 8032730688,
+    "bay": 1,
+    "cell": "13,-1",
+    "obstacle": "13,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037996160,
+    "host": 8032730880,
+    "bay": 1,
+    "cell": "13,-1",
+    "obstacle": "13,-1",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032732480,
+    "host": 8032732544,
+    "bay": 1,
+    "cell": "13,-1",
+    "obstacle": "13,-2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032732480,
+    "host": 8032732544,
+    "bay": 2,
+    "cell": "13,-1",
+    "obstacle": "13,-2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032732480,
+    "host": 8032732544,
+    "bay": 3,
+    "cell": "13,-1",
+    "obstacle": "13,-2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032732480,
+    "host": 8032732544,
+    "bay": 4,
+    "cell": "13,-1",
+    "obstacle": "13,-2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032732480,
+    "host": 8032732544,
+    "bay": 5,
+    "cell": "13,-1",
+    "obstacle": "13,-2",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8038543680,
+    "host": 8038352256,
+    "bay": 2,
+    "cell": "14,12",
+    "obstacle": "14,12",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8038543680,
+    "host": 8038352256,
+    "bay": 3,
+    "cell": "14,12",
+    "obstacle": "14,12",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8038543680,
+    "host": 8038352256,
+    "bay": 4,
+    "cell": "14,12",
+    "obstacle": "14,12",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": -8225298055169,
+    "host": 8032328640,
+    "bay": 1,
+    "cell": "14,-7",
+    "obstacle": "14,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": -8225298055169,
+    "host": 8032328640,
+    "bay": 2,
+    "cell": "14,-7",
+    "obstacle": "14,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": -8225298055169,
+    "host": 8032328640,
+    "bay": 3,
+    "cell": "14,-7",
+    "obstacle": "14,-6",
+    "kind": "coincidentWall",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032350784,
+    "host": 1228371757,
+    "bay": 1,
+    "cell": "14,-5",
+    "obstacle": "14,-5",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037710144,
+    "host": 1363657878,
+    "bay": 1,
+    "cell": "15,13",
+    "obstacle": "15,13",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 589221,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8032199168,
+    "host": 8032161344,
+    "bay": 1,
+    "cell": "15,-8",
+    "obstacle": "15,-8",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 503112,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "松義街108巷",
+    "startM": 0.9943,
+    "roadGapM": -0.0792,
+    "passageM": 0.6343,
+    "normal": [
+      -0.033130972993068164,
+      0.9994510186239908
+    ],
+    "center": [
+      3914.89,
+      -1918.36
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8032199168,
+    "host": 8032161344,
+    "bay": 2,
+    "cell": "15,-8",
+    "obstacle": "15,-8",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 503112,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "松義街108巷",
+    "startM": 0.8756,
+    "roadGapM": -0.0787,
+    "passageM": 0.5156,
+    "normal": [
+      -0.033130972993068164,
+      0.9994510186239908
+    ],
+    "center": [
+      3911.27,
+      -1918.48
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8032199168,
+    "host": 8032161344,
+    "bay": 3,
+    "cell": "15,-8",
+    "obstacle": "15,-8",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 503112,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "松義街108巷",
+    "startM": 0.7568,
+    "roadGapM": -0.0783,
+    "passageM": 0.3968,
+    "normal": [
+      -0.033130972993068164,
+      0.9994510186239908
+    ],
+    "center": [
+      3907.6499999999996,
+      -1918.6
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8032199168,
+    "host": 8032161344,
+    "bay": 4,
+    "cell": "15,-8",
+    "obstacle": "15,-8",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 503112,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "松義街108巷",
+    "startM": 0.7,
+    "roadGapM": -0.1398,
+    "passageM": 0.278,
+    "normal": [
+      -0.033130972993068164,
+      0.9994510186239908
+    ],
+    "center": [
+      3904.0299999999997,
+      -1918.72
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8032199168,
+    "host": 8032161344,
+    "bay": 5,
+    "cell": "15,-8",
+    "obstacle": "15,-8",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 503112,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036568000,
+    "host": 8036564800,
+    "bay": 1,
+    "cell": "16,15",
+    "obstacle": "16,15",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 571375,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036567552,
+    "host": 8036567616,
+    "bay": 1,
+    "cell": "16,15",
+    "obstacle": "16,15",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 571368,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036567552,
+    "host": 8036567616,
+    "bay": 2,
+    "cell": "16,15",
+    "obstacle": "16,15",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 571368,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036567552,
+    "host": 8036567616,
+    "bay": 3,
+    "cell": "16,15",
+    "obstacle": "16,15",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 571368,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036671552,
+    "host": 8037712128,
+    "bay": 1,
+    "cell": "16,13",
+    "obstacle": "16,13",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8036671552,
+    "host": 8037712128,
+    "bay": 2,
+    "cell": "16,13",
+    "obstacle": "16,13",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037105920,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.4596,
+    "roadGapM": 3.8944,
+    "passageM": 2.0996,
+    "normal": [
+      -0.9952746339256242,
+      0.0970999642853406
+    ],
+    "center": [
+      4189.5,
+      2471.3500000000004
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037105984,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.5273,
+    "roadGapM": 3.8941,
+    "passageM": 2.1673,
+    "normal": [
+      -0.9922778767136677,
+      0.12403473458920847
+    ],
+    "center": [
+      4189.95,
+      2475.4
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037106048,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.593,
+    "roadGapM": 3.8936,
+    "passageM": 2.233,
+    "normal": [
+      -0.995274633925603,
+      0.09709996428555931
+    ],
+    "center": [
+      4190.4,
+      2479.45
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037106112,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.61,
+    "roadGapM": 3.8933,
+    "passageM": 2.25,
+    "normal": [
+      -0.995037190209998,
+      0.0995037190209093
+    ],
+    "center": [
+      4190.8,
+      2483.5
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037106176,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.6316,
+    "roadGapM": 3.8929,
+    "passageM": 2.2716,
+    "normal": [
+      -0.995037190209998,
+      0.0995037190209093
+    ],
+    "center": [
+      4191.2,
+      2487.5
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037106240,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.6532,
+    "roadGapM": 3.8926,
+    "passageM": 2.2932,
+    "normal": [
+      -0.9950371902099756,
+      0.09950371902113331
+    ],
+    "center": [
+      4191.6,
+      2491.5
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037106304,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.7159,
+    "roadGapM": 3.8923,
+    "passageM": 2.3559,
+    "normal": [
+      -0.9929882741949432,
+      0.1182128897851174
+    ],
+    "center": [
+      4192.05,
+      2495.6
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8037106496,
+    "host": 8037106368,
+    "bay": 1,
+    "cell": "16,9",
+    "obstacle": "16,10",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 579789,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "旱溪東路一段",
+    "startM": 2.7772,
+    "roadGapM": 3.8918,
+    "passageM": 2.4172,
+    "normal": [
+      -0.995037190209998,
+      0.0995037190209093
+    ],
+    "center": [
+      4192.5,
+      2499.7
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8040842880,
+    "host": 1375964510,
+    "bay": 1,
+    "cell": "16,7",
+    "obstacle": "16,7",
+    "kind": "rearCovered",
+    "gov": {
+      "id": 638170,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8040842880,
+    "host": 1375964510,
+    "bay": 2,
+    "cell": "16,7",
+    "obstacle": "16,7",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 638170,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8033229056,
+    "host": 8033169856,
+    "bay": 1,
+    "cell": "16,-13",
+    "obstacle": "16,-12",
+    "kind": "mouthCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8033229056,
+    "host": 8033169856,
+    "bay": 2,
+    "cell": "16,-13",
+    "obstacle": "16,-12",
+    "kind": "mouthCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8032424256,
+    "host": 8032424832,
+    "bay": 1,
+    "cell": "16,-3",
+    "obstacle": "16,-3",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 506629,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "東山路一段37巷",
+    "startM": 0.7,
+    "roadGapM": -0.0565,
+    "passageM": 0.3232,
+    "normal": [
+      -0.9954954725939533,
+      -0.09480909262798187
+    ],
+    "center": [
+      4013.65,
+      -554.7750000000001
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8032424256,
+    "host": 8032424832,
+    "bay": 2,
+    "cell": "16,-3",
+    "obstacle": "16,-3",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 506629,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "東山路一段37巷",
+    "startM": 0.7,
+    "roadGapM": -0.0784,
+    "passageM": 0.3196,
+    "normal": [
+      -0.9954954725939533,
+      -0.09480909262798187
+    ],
+    "center": [
+      4013.95,
+      -557.925
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8037923072,
+    "host": 8031923456,
+    "bay": 1,
+    "cell": "17,-1",
+    "obstacle": "17,-1",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8037923072,
+    "host": 8031923456,
+    "bay": 2,
+    "cell": "17,-1",
+    "obstacle": "17,-1",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8041176512,
+    "host": 8041174656,
+    "bay": 1,
+    "cell": "18,5",
+    "obstacle": "18,4",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 643383,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8041176512,
+    "host": 8041174656,
+    "bay": 2,
+    "cell": "18,5",
+    "obstacle": "18,4",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 643383,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036663744,
+    "host": 8036653632,
+    "bay": 1,
+    "cell": "18,15",
+    "obstacle": "18,15",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 572871,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8036663744,
+    "host": 8036653632,
+    "bay": 2,
+    "cell": "18,15",
+    "obstacle": "18,15",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 572871,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "東義街",
+    "startM": 1.0164,
+    "roadGapM": 1.3938,
+    "passageM": 0.6564,
+    "normal": [
+      -0.4600048762268118,
+      0.887916388995921
+    ],
+    "center": [
+      4676.075,
+      3768.7749999999996
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8040919168,
+    "host": 8040917760,
+    "bay": 1,
+    "cell": "20,6",
+    "obstacle": "19,6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 639362,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "otherTile"
+  },
+  {
+    "id": 8040919168,
+    "host": 8040917760,
+    "bay": 2,
+    "cell": "20,6",
+    "obstacle": "19,6",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 639362,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "otherTile"
+  },
+  {
+    "id": 8037668928,
+    "host": 8036907520,
+    "bay": 1,
+    "cell": "20,9",
+    "obstacle": "20,8",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 588577,
+      "struct": "3",
+      "type": "3",
+      "floors": 1
+    },
+    "status": "otherStructure"
+  },
+  {
+    "id": 8041790784,
+    "host": 8041793600,
+    "bay": 1,
+    "cell": "21,9",
+    "obstacle": "21,9",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 652981,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "宜昌路",
+    "startM": 0.8645,
+    "roadGapM": 2.4467,
+    "passageM": 0.5045,
+    "normal": [
+      0.8536392803366977,
+      0.5208646456290201
+    ],
+    "center": [
+      5468.6174546888615,
+      2322.2825048154773
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041790784,
+    "host": 8041793600,
+    "bay": 2,
+    "cell": "21,9",
+    "obstacle": "21,9",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 652981,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "宜昌路",
+    "startM": 0.8786,
+    "roadGapM": 2.4367,
+    "passageM": 0.5186,
+    "normal": [
+      0.8536392803366977,
+      0.5208646456290201
+    ],
+    "center": [
+      5467.052364066584,
+      2324.8475144464314
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041797952,
+    "host": 8041794688,
+    "bay": 1,
+    "cell": "21,9",
+    "obstacle": "21,9",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 653093,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "宜昌路",
+    "startM": 0.8443,
+    "roadGapM": 2.4468,
+    "passageM": 0.4843,
+    "normal": [
+      0.8526012524109247,
+      0.5225620579293168
+    ],
+    "center": [
+      5472.25,
+      2316.3500000000004
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041797952,
+    "host": 8041794688,
+    "bay": 2,
+    "cell": "21,9",
+    "obstacle": "21,9",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 653093,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "宜昌路",
+    "startM": 0.8532,
+    "roadGapM": 2.4499,
+    "passageM": 0.4932,
+    "normal": [
+      0.8526012524109247,
+      0.5225620579293168
+    ],
+    "center": [
+      5470.349999999999,
+      2319.45
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041620224,
+    "host": 8041619776,
+    "bay": 1,
+    "cell": "22,10",
+    "obstacle": "22,10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 650316,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "溪洲西路",
+    "startM": 0.9503,
+    "roadGapM": 1.4468,
+    "passageM": 0.5903,
+    "normal": [
+      -0.1462368972992862,
+      -0.9892495993773656
+    ],
+    "center": [
+      5534.516666666667,
+      2739.016666666667
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041620224,
+    "host": 8041619776,
+    "bay": 2,
+    "cell": "22,10",
+    "obstacle": "22,10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 650316,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "溪洲西路",
+    "startM": 0.9147,
+    "roadGapM": 1.432,
+    "passageM": 0.5547,
+    "normal": [
+      -0.1462368972992862,
+      -0.9892495993773656
+    ],
+    "center": [
+      5538.35,
+      2738.45
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041620224,
+    "host": 8041619776,
+    "bay": 3,
+    "cell": "22,10",
+    "obstacle": "22,10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 650316,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "溪洲西路",
+    "startM": 0.8792,
+    "roadGapM": 1.4171,
+    "passageM": 0.5192,
+    "normal": [
+      -0.1462368972992862,
+      -0.9892495993773656
+    ],
+    "center": [
+      5542.183333333333,
+      2737.883333333333
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041571584,
+    "host": 19043645,
+    "bay": 2,
+    "cell": "22,11",
+    "obstacle": "21,11",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8041571584,
+    "host": 19043645,
+    "bay": 3,
+    "cell": "22,11",
+    "obstacle": "21,11",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8042014592,
+    "host": 8042011648,
+    "bay": 1,
+    "cell": "22,6",
+    "obstacle": "22,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8042014592,
+    "host": 8042011648,
+    "bay": 2,
+    "cell": "22,6",
+    "obstacle": "22,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8042014592,
+    "host": 8042011648,
+    "bay": 3,
+    "cell": "22,6",
+    "obstacle": "22,6",
+    "kind": "straightCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8041480896,
+    "host": 8041481792,
+    "bay": 3,
+    "cell": "23,12",
+    "obstacle": "22,12",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 648139,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "仁和街33-1巷",
+    "startM": 1.3413,
+    "roadGapM": -0.0986,
+    "passageM": 0.9813,
+    "normal": [
+      -0.9761870601839431,
+      0.21693045781869968
+    ],
+    "center": [
+      5748.1,
+      3190.9
+    ],
+    "status": "curb"
+  },
+  {
+    "id": 8043631808,
+    "host": 8043631232,
+    "bay": 1,
+    "cell": "25,10",
+    "obstacle": "26,10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 681747,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "大源十二街",
+    "startM": 1.8016,
+    "roadGapM": 0.9949,
+    "passageM": 1.4416,
+    "normal": [
+      0.18589166810484908,
+      -0.982570245697068
+    ],
+    "center": [
+      6500.75,
+      2557.95
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8043631808,
+    "host": 8043631232,
+    "bay": 2,
+    "cell": "25,10",
+    "obstacle": "26,10",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 681747,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "大源十二街",
+    "startM": 1.8223,
+    "roadGapM": 0.932,
+    "passageM": 1.4623,
+    "normal": [
+      0.18589166810484908,
+      -0.982570245697068
+    ],
+    "center": [
+      6504.45,
+      2558.65
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8041944256,
+    "host": 8041944192,
+    "bay": 1,
+    "cell": "25,7",
+    "obstacle": "24,7",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 655379,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "中山路三段19巷",
+    "startM": 1.4593,
+    "roadGapM": 0.3519,
+    "passageM": 1.2593,
+    "normal": [
+      -0.9899494936611714,
+      -0.14142135623727736
+    ],
+    "center": [
+      6239.049999999999,
+      1904.85
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8042001984,
+    "host": 8042002560,
+    "bay": 1,
+    "cell": "25,6",
+    "obstacle": "25,7",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 656281,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "新英街",
+    "startM": 3.018,
+    "roadGapM": 1.4296,
+    "passageM": 2.658,
+    "normal": [
+      -0.9990958406831142,
+      0.04251471662496763
+    ],
+    "center": [
+      6389,
+      1750.0500000000002
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 1010525299,
+    "host": 8030981120,
+    "bay": 1,
+    "cell": "26,-5",
+    "obstacle": "26,-5",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 1010525299,
+    "host": 8030981120,
+    "bay": 2,
+    "cell": "26,-5",
+    "obstacle": "26,-5",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 1010525299,
+    "host": 8030981120,
+    "bay": 3,
+    "cell": "26,-5",
+    "obstacle": "26,-5",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035965120,
+    "host": 8035964224,
+    "bay": 1,
+    "cell": "27,-3",
+    "obstacle": "27,-3",
+    "kind": "checkOtherObstacles",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035965120,
+    "host": 8035964288,
+    "bay": 1,
+    "cell": "27,-3",
+    "obstacle": "27,-3",
+    "kind": "checkOtherObstacles",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035964224,
+    "host": 8035965056,
+    "bay": 1,
+    "cell": "27,-3",
+    "obstacle": "27,-3",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  },
+  {
+    "id": 8035790976,
+    "host": 8035791040,
+    "bay": 1,
+    "cell": "30,-5",
+    "obstacle": "30,-5",
+    "kind": "coincidentWall",
+    "gov": {
+      "id": 559234,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "name": "東山路一段",
+    "startM": 1.0128,
+    "roadGapM": 3.9791,
+    "passageM": 0.6528,
+    "normal": [
+      -0.5355420253583697,
+      -0.8445085784496539
+    ],
+    "center": [
+      7612.35,
+      -1219.3
+    ],
+    "status": "candidate"
+  },
+  {
+    "id": 8043882304,
+    "host": 8043882112,
+    "bay": 1,
+    "cell": "30,8",
+    "obstacle": "29,8",
+    "kind": "mouthCovered",
+    "gov": {
+      "id": 685661,
+      "struct": "3",
+      "type": "1",
+      "floors": 1
+    },
+    "status": "walls"
+  },
+  {
+    "id": 8047420992,
+    "host": 1023624603,
+    "bay": 1,
+    "cell": "31,3",
+    "obstacle": "31,3",
+    "kind": "rearCovered",
+    "status": "otherBuilding"
+  }
+]

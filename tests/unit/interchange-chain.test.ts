@@ -7,11 +7,11 @@ const base = roads.filter((r) => isInterchangeRampEnabled(r.highway, r.name));
 const extra = playableRoads(roads).filter((r) => !isInterchangeRampEnabled(r.highway, r.name));
 const ids = new Set(rampChains.flatMap((c) => [...c.ids]));
 describe('台 74 上下匝道按方向與高度成組啟用', () => {
-  it('只開放驗收的 25 條匝道，不開放同名支道', () => {
+  it('只開放驗收的 25 條匝道及南屯平面迴轉，不開放同名支道', () => {
     expect(roads.length - base.length).toBe(175);
-    expect(new Set(extra.map((r) => r.osmId))).toEqual(ids);
+    expect(new Set(extra.map((r) => r.osmId))).toEqual(new Set([...ids, 617530099]));
     expect(rampChains).toHaveLength(25);
-    expect(extra).toHaveLength(48);
+    expect(extra).toHaveLength(49);
     const branch = { ...extra[0], osmId: 999999999 };
     expect(playableRoads([...roads, branch])).not.toContain(branch);
   });

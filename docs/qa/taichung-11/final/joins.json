@@ -1,0 +1,326 @@
+{
+  "index": "67a1a6bbfa4797df34e446ec05eb117f6964c9bfeba22dd435b7ae0a5d4ee9ad",
+  "routes": "aa9fbdfe3e75680b04fccfd9b256a8beb52ed1fc26db59d21aa764087ffdb3e4",
+  "source": "2f4c6d5b3dd40182eb0b367f9ceb2a7d7451baa3fd270655ae7d5ccabdab309d",
+  "tiles": 134,
+  "cellSize": 250,
+  "loadRadius": 800,
+  "unloadRadius": 950,
+  "method": "各路線獨立起跑，已載入所有圖磚。沿預定線每步至多 1 m。排除起點，列出同一次更新多格或替換已存在格子的里程。慢幀列出里程差在 2 m 以內的候選位置。",
+  "limits": "用 0 ms 預算分離可獨立排程的項目。實機預算、車身位置、載入進度不同。只做空間比對，不能證明這些格子就是慢幀的來源。",
+  "records": [
+    {
+      "id": "wenxin",
+      "samples": 3980,
+      "initial": 47,
+      "updates": 119,
+      "loaded": 122,
+      "swaps": 7,
+      "joins": [
+        {
+          "metres": 162.94,
+          "x": -443.42,
+          "z": -334.322,
+          "rebuilt": [
+            "-1,-5"
+          ],
+          "parts": [
+            {
+              "cell": "0,-5",
+              "buildings": 236,
+              "peers": [
+                "-1,-5"
+              ]
+            },
+            {
+              "cell": "-1,-5",
+              "buildings": 117,
+              "peers": [
+                "0,-5"
+              ]
+            }
+          ]
+        },
+        {
+          "metres": 679.215,
+          "x": 8.357,
+          "z": -573.535,
+          "rebuilt": [
+            "-4,-1"
+          ],
+          "parts": [
+            {
+              "cell": "-4,-1",
+              "buildings": 272,
+              "peers": []
+            }
+          ]
+        },
+        {
+          "metres": 1013.957,
+          "x": 325.436,
+          "z": -679.99,
+          "rebuilt": [
+            "3,-1"
+          ],
+          "parts": [
+            {
+              "cell": "4,-1",
+              "buildings": 402,
+              "peers": [
+                "3,-1"
+              ]
+            },
+            {
+              "cell": "3,-1",
+              "buildings": 438,
+              "peers": [
+                "4,-1"
+              ]
+            }
+          ]
+        },
+        {
+          "metres": 1083.935,
+          "x": 392.384,
+          "z": -700.359,
+          "rebuilt": [
+            "-2,-1"
+          ],
+          "parts": [
+            {
+              "cell": "-2,-1",
+              "buildings": 293,
+              "peers": []
+            }
+          ]
+        },
+        {
+          "metres": 1636.878,
+          "x": 932.536,
+          "z": -817.18,
+          "rebuilt": [
+            "0,-5"
+          ],
+          "parts": [
+            {
+              "cell": "0,-5",
+              "buildings": 236,
+              "peers": []
+            }
+          ]
+        },
+        {
+          "metres": 2495.909,
+          "x": 1778.763,
+          "z": -795.235,
+          "rebuilt": [
+            "4,-1"
+          ],
+          "parts": [
+            {
+              "cell": "4,-1",
+              "buildings": 402,
+              "peers": []
+            }
+          ]
+        },
+        {
+          "metres": 2923.931,
+          "x": 2200.19,
+          "z": -721.8,
+          "rebuilt": [
+            "11,-3"
+          ],
+          "parts": [
+            {
+              "cell": "12,-3",
+              "buildings": 213,
+              "peers": [
+                "11,-3"
+              ]
+            },
+            {
+              "cell": "11,-3",
+              "buildings": 242,
+              "peers": [
+                "12,-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "slow": [
+        {
+          "time": 13.066,
+          "metres": 163.272,
+          "ms": 33.3,
+          "chunks": 2,
+          "stream": 27,
+          "build": 19.3,
+          "nearby": [
+            {
+              "metres": 162.94,
+              "distance": 0.332,
+              "cells": [
+                "0,-5",
+                "-1,-5"
+              ]
+            }
+          ]
+        },
+        {
+          "time": 75.014,
+          "metres": 1014.436,
+          "ms": 33.3,
+          "chunks": 2,
+          "stream": 40,
+          "build": 26.3,
+          "nearby": [
+            {
+              "metres": 1013.957,
+              "distance": 0.48,
+              "cells": [
+                "4,-1",
+                "3,-1"
+              ]
+            }
+          ]
+        },
+        {
+          "time": 213.941,
+          "metres": 2924.517,
+          "ms": 33.3,
+          "chunks": null,
+          "stream": null,
+          "build": null,
+          "nearby": [
+            {
+              "metres": 2923.931,
+              "distance": 0.587,
+              "cells": [
+                "12,-3",
+                "11,-3"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chongde",
+      "samples": 4030,
+      "initial": 44,
+      "updates": 104,
+      "loaded": 106,
+      "swaps": 4,
+      "joins": [
+        {
+          "metres": 28.983,
+          "x": 2552.1,
+          "z": 162.643,
+          "rebuilt": [
+            "11,-3"
+          ],
+          "parts": [
+            {
+              "cell": "12,-3",
+              "buildings": 213,
+              "peers": [
+                "11,-3"
+              ]
+            },
+            {
+              "cell": "11,-3",
+              "buildings": 242,
+              "peers": [
+                "12,-3"
+              ]
+            }
+          ]
+        },
+        {
+          "metres": 1723.597,
+          "x": 2656.008,
+          "z": -1528.47,
+          "rebuilt": [
+            "11,-10"
+          ],
+          "parts": [
+            {
+              "cell": "12,-10",
+              "buildings": 71,
+              "peers": [
+                "11,-10"
+              ]
+            },
+            {
+              "cell": "11,-10",
+              "buildings": 84,
+              "peers": [
+                "12,-10"
+              ]
+            }
+          ]
+        },
+        {
+          "metres": 1834.591,
+          "x": 2663.793,
+          "z": -1639.188,
+          "rebuilt": [
+            "11,-3"
+          ],
+          "parts": [
+            {
+              "cell": "11,-3",
+              "buildings": 242,
+              "peers": []
+            }
+          ]
+        },
+        {
+          "metres": 3601.402,
+          "x": 2710.284,
+          "z": -3405.316,
+          "rebuilt": [
+            "11,-10"
+          ],
+          "parts": [
+            {
+              "cell": "11,-10",
+              "buildings": 84,
+              "peers": []
+            }
+          ]
+        }
+      ],
+      "slow": []
+    },
+    {
+      "id": "t74",
+      "samples": 4240,
+      "initial": 28,
+      "updates": 74,
+      "loaded": 74,
+      "swaps": 1,
+      "joins": [
+        {
+          "metres": 526.776,
+          "x": 721.162,
+          "z": -3868.554,
+          "rebuilt": [
+            "0,-13"
+          ],
+          "parts": [
+            {
+              "cell": "0,-13",
+              "buildings": 369,
+              "peers": []
+            }
+          ]
+        }
+      ],
+      "slow": []
+    }
+  ]
+}

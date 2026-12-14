@@ -1,6 +1,6 @@
 // 建圖最後一輪，直接核對量化後的路面與標線。單檔與分區共用同一份結果。
 import { EDGE_W, STOP_W } from '../../../src/config/street';
-import { isInterchangeRampEnabled } from '../../../src/map/elevated';
+import { playableRoads } from '../../../src/map/elevated';
 import { HIGHWAY_SMOOTH_TYPES } from '../../../src/map/highway-smooth';
 import { RoadIndex } from '../../../src/map/road-index';
 import { QUANT, roadWayOf, type WorldJson, type WorldStreet } from '../../../src/map/types';
@@ -56,7 +56,7 @@ function joinProfiles(strips: Strip[]) {
 export function alignGroundMarks(json: WorldJson) {
   const st = json.street;
   if (!st) return;
-  const roads = json.roads.filter((r) => !r.elev?.some((h) => h > 0) && isInterchangeRampEnabled(r.highway, r.name));
+  const roads = playableRoads(json.roads).filter((r) => !r.elev?.some((h) => h > 0));
   const smooth = roads.filter((r) => HIGHWAY_SMOOTH_TYPES.has(r.highway));
   const index = new RoadIndex(roads.map(roadWayOf));
   const inside = (p: Pt) => index.near(...p).filter((h) => h.distance <= h.way.width / 2);

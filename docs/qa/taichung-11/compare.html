@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中 MINI 兜風｜11 期街景比對</title>
+<style>
+*{box-sizing:border-box}body{background:#10191e;color:#f1f5f3;font:16px/1.55 system-ui,sans-serif;margin:auto;max-width:1180px;padding:clamp(14px,3vw,40px)}
+header,footer,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,footer{justify-content:space-between;color:#a8c0c5}
+header{border-bottom:1px solid #34515b;padding-bottom:10px}strong{color:#f4ca77;letter-spacing:.1em}
+h1{font-size:clamp(24px,4vw,38px);margin:18px 0 4px}p{margin:0 0 16px;color:#d3dfe1}
+button{background:#21343e;border:1px solid #3d5056;border-radius:5px;padding:9px 13px;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#f4ca77;color:#192934}
+figure{position:relative;margin:18px 0 8px;aspect-ratio:16/9;--split:50%;overflow:hidden}
+img{position:absolute;width:100%;height:100%;inset:0}#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure:after{position:absolute;content:'';height:100%;left:var(--split);border-left:2px solid white;pointer-events:none}
+span{position:absolute;top:10px;background:#0b151de6;padding:4px 10px;border-radius:4px;font-size:14px}
+span:first-of-type{left:10px}span:last-of-type{right:10px}
+input{width:100%;margin:0;height:32px;accent-color:#f4ca77;cursor:ew-resize}
+figure{touch-action:pan-y;cursor:ew-resize}a{color:#92e2d1}footer{font-size:14px;margin-top:10px}
+
+section{margin:28px 0;border-top:1px solid #34515b}
+section header{padding:18px 0}
+select{background:#21343e;color:white;padding:10px;font:inherit;border:1px solid #54717c;border-radius:4px;max-width:100%}
+section p{font-size:14px;margin:10px 0}
+.scale{position:relative;height:32px;background:#1c3037;margin:6px 0}
+.scale:after{position:absolute;left:50%;content:'';height:100%;border-left:1px dashed #fff}
+.scale i{position:absolute;top:4px;height:24px;background:#519a99}
+.scale b{position:absolute;height:32px;border-left:3px solid #f4ca77}
+</style>
+<header><strong>台中 MINI 兜風</strong>11 期　／　同機位實測</header>
+<h1></h1><p></p>
+<nav aria-label="檢視地點"></nav>
+<figure><img id="current"><img id="old"><span>10E 修改前</span><span>11E 修改後</span></figure>
+<input aria-label="修改前畫面所占百分比" type="range" value="50">
+<footer>拖動圖面或下方滑桿比較，按 A、D 切換位置。<a href="remaining.html">全圖待查位置</a><a href="final/drive-view.html">駕駛紀錄</a><a href="../2026-12-14-taichung-11.md">查閱量測報告</a></footer>
+<section>
+<header><strong>道路與牆線量測</strong><select aria-label="選擇量測斷面"></select></header>
+<p>以市府中軸為白色虛線，左右各 12 公尺。青色為街寬，金線為建物外牆。沒有量到外牆的一側留白。</p>
+<div id="chart"></div>
+<p>圖中顯示中站的街緣跨度。上方街景說明採前、中、後三站的中位數。左右依市府中心線方向判定。</p>
+</section>
+<script src="sections.js"></script>
+<script>
+const views=[
+ ['xingjin','興進路','街寬由 11.75 m 收至 9 m。市府量測 9.5 m，原有 7 m 柏油路面保留。'],
+ ['beitun','北屯路 240 巷','單行道柏油由 8 m 收至 5 m。市府量測 4.5 m。'],
+ ['hancheng','漢成七街','街寬由 11.75 m 收至 8.75 m。路軸仍偏移約 3.38 m。'],
+ ['zhongshan','中山路三段 19 巷','兩個場景分區共用同一入口，門洞淨寬 1.36 m。'],
+ ['zhongshan-night','19 巷夜景','同一入口的夜間照明與門楣。'],
+ ['nantun','南屯交流道','五權西路二段的平面迴轉接道。以 12、20 km/h 進行車輛物理測試。']
+];
+const get=s=>document.querySelector(s), fig=get('figure'), slider=get('input');
+let index=0;
+function show(i){
+ index=(i+views.length)%views.length;
+ const [id,title,note]=views[index];
+ if(index<3) draw(index);
+ get('h1').textContent=title;
+ get('p').textContent=note;
+ for(const [target,dir,alt] of [['#old','before','修改前'],['#current','after','修改後']]){
+  get(target).src=dir+'/'+id+'.jpg';
+  get(target).alt=title+alt;
+ }
+ document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===index));
+}
+views.forEach(([id,title],i)=>{
+ const b=document.createElement('button');
+ b.textContent=title;
+ b.onclick=()=>select(i);
+ get('nav').append(b);
+});
+function locate(){show(Math.max(0,views.findIndex(v=>v[0]===location.hash.slice(1))))}
+function select(i){
+ show(i);
+ location.hash=views[index][0];
+}
+const menu=get('select');
+streets11.after.targets.forEach(t=>menu.add(new Option(t.name+'　#'+t.id)));
+function draw(i){
+ menu.selectedIndex=i;
+ const a=streets11.before.targets[i], b=streets11.after.targets[i];
+ const panel=get('#chart');
+ panel.replaceChildren();
+ const m=x=>x===null?'—':x.toFixed(2)+' m';
+ const px=x=>(50+x/24*100)+'%';
+ for(const [name,row,edge,wall] of [['市府',a,'ref','refWall'],['10E',a,'game','wall'],['11E',b,'game','wall']]){
+  const [left,right]=row.cross;
+  const label=document.createElement('p');
+  label.textContent=name+'　跨度 '+m(left[edge]+right[edge])+'　左牆 '+m(left[wall])+'　右牆 '+m(right[wall]);
+  const track=document.createElement('div');
+  track.className='scale';
+  const road=document.createElement('i');
+  road.style.left=px(-left[edge]);
+  road.style.right=px(-right[edge]);
+  track.append(road);
+  for(const [dir,d] of [[-1,left[wall]],[1,right[wall]]])if(d!==null){
+   const line=document.createElement('b');
+   line.style.left=px(dir*d);
+   track.append(line);
+  }
+  panel.append(label,track);
+ }
+}
+menu.onchange=()=>draw(menu.selectedIndex);
+draw(0);
+onhashchange=locate;
+locate();
+onkeydown=e=>{
+ const k=e.key.toLowerCase();
+ if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&['a','d'].includes(k))
+  select(index+(k==='d'?1:-1));
+};
+slider.oninput=()=>fig.style.setProperty('--split',slider.value+'%');
+function move(e){
+ const r=fig.getBoundingClientRect();
+ slider.value=100*(e.clientX-r.left)/r.width;
+ slider.oninput();
+}
+fig.onpointerdown=e=>{fig.setPointerCapture(e.pointerId);move(e)};
+fig.onpointermove=e=>{if(fig.hasPointerCapture(e.pointerId))move(e)};
+fig.ondragstart=()=>false;
+</script>
+</html>

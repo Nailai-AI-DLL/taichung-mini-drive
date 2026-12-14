@@ -87,6 +87,10 @@ if [[ "$ACTION" == "push" ]]; then
     exit 1
   fi
   node tools/map-build/manifest.mjs verify "$MAP_DIR"
+  # 只有本專案的遊戲圖資綁定本工作目錄內的圖層。獨立封存目錄沿用檔案清單驗證。
+  if [[ "$MAP_DIR" -ef "$ROOT/public/map" ]]; then
+    node tools/map-build/layers.mjs verify "$MAP_DIR"
+  fi
   switch_gh_account
   TMP_DIR="$(mktemp -d)"
   VERSION_ID="$(date -u +%Y%m%d-%H%M%S)"

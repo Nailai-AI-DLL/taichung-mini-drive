@@ -9,7 +9,7 @@ const area = join(root, 'range-a');
 const manifest = join(area, 'manifest.json');
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const sources = [
-  ...['area', 'nodes', 'rail', 'signals'].map(s => 'osm/raw/range-a/range-a_' + s + '.json'),
+  ...['area', 'nodes', 'rail', 'signals', 'surfaces'].map(s => 'osm/raw/range-a/range-a_' + s + '.json'),
   'gov/roads/centerline-114.csv', 'gov/roads/lanes-range-a.json', 'gov/road-width/widths-range-a.json',
   'gov/roads/shp/centerline/114期末_R0002_1226.shp', 'gov/roads/shp/centerline/114期末_R0002_1226.dbf',
   'gov/roads/shp/surface/114期末_R0003_1106.shp', 'gov/trees/trees-range-a.json',
