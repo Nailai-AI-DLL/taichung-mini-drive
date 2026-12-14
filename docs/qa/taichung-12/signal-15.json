@@ -1,0 +1,265 @@
+{
+  "summary": {
+    "cars": 15,
+    "count": 5001,
+    "chunks": 996,
+    "matched": 4933,
+    "groups": 2255,
+    "stopLines": 4052,
+    "comparable": 4050,
+    "shiftedOver1m": 3,
+    "shiftP95": 0.08658558629587537,
+    "shiftMax": 1.158735545083998,
+    "longestCycle": 63,
+    "multipleAxes": 937,
+    "multiChunk": 245,
+    "conflicts": 0
+  },
+  "runs": [
+    {
+      "x": -2119,
+      "z": 397,
+      "withSignals": false,
+      "active": 179,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.029708000000027823,
+      "p95": 0.06729199999995217,
+      "bad": [],
+      "travelM": 20328,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": -2119,
+      "z": 397,
+      "withSignals": true,
+      "active": 179,
+      "stops": 29,
+      "released": 27,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 2,
+      "maxSimultaneous": 8,
+      "green": 47,
+      "yellow": 3,
+      "red": 0,
+      "median": 0.03912500000024011,
+      "p95": 0.14720800000031886,
+      "bad": [],
+      "travelM": 14654,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 146,
+      "z": -72,
+      "withSignals": false,
+      "active": 158,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.02999999999974534,
+      "p95": 0.043333999999958905,
+      "bad": [],
+      "travelM": 17503,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 146,
+      "z": -72,
+      "withSignals": true,
+      "active": 158,
+      "stops": 29,
+      "released": 28,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 1,
+      "maxSimultaneous": 7,
+      "green": 40,
+      "yellow": 4,
+      "red": 0,
+      "median": 0.037374999999883585,
+      "p95": 0.0677920000002814,
+      "bad": [],
+      "travelM": 13345,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 3557,
+      "z": 3224,
+      "withSignals": false,
+      "active": 212,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.02891600000020844,
+      "p95": 0.040209000000231754,
+      "bad": [],
+      "travelM": 18670,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 3557,
+      "z": 3224,
+      "withSignals": true,
+      "active": 212,
+      "stops": 31,
+      "released": 28,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 3,
+      "maxSimultaneous": 7,
+      "green": 66,
+      "yellow": 7,
+      "red": 0,
+      "median": 0.0371250000002874,
+      "p95": 0.05116699999962293,
+      "bad": [],
+      "travelM": 14120,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    }
+  ],
+  "shots": [
+    {
+      "a": {
+        "p": [
+          -2130.1,
+          397.9
+        ],
+        "x": -2125.6790060419817,
+        "z": 392.76640966717105,
+        "dx": 0.8479983040050885,
+        "dz": 0.529998940003179,
+        "way": 666399029,
+        "stopLineMatched": true,
+        "stopLine": [
+          [
+            -2125.7,
+            392.8
+          ],
+          [
+            -2128.7,
+            397.6
+          ]
+        ],
+        "stopLineShift": -0.02810105283778748,
+        "junction": "-21257,3928",
+        "axis": 0,
+        "axes": 2,
+        "color": "green",
+        "remaining": 12
+      },
+      "name": "市政北二路",
+      "view": {
+        "x": -2138.6109801780594,
+        "y": -0.45653399909898473,
+        "z": 387.04242111513673,
+        "lx": -2128.1401978040044,
+        "ly": 2.649999990282957,
+        "lz": 394.8207670837412
+      }
+    },
+    {
+      "a": {
+        "p": [
+          142.1,
+          -62
+        ],
+        "x": 139.87465675787112,
+        "z": -67.945617835832,
+        "dx": 0.874157276121538,
+        "dz": -0.4856429311786315,
+        "way": 232626914,
+        "stopLineMatched": true,
+        "stopLine": [
+          [
+            139.9,
+            -67.9
+          ],
+          [
+            142.4,
+            -63.4
+          ]
+        ],
+        "stopLineShift": -0.0004997834739893401,
+        "junction": "1399,-679",
+        "axis": 0,
+        "axes": 2,
+        "color": "red",
+        "remaining": 5
+      },
+      "name": "成都路",
+      "view": {
+        "x": 128.60774075452687,
+        "y": 17.788526212814066,
+        "z": -59.39830224708808,
+        "lx": 140.44650016595244,
+        "ly": 21.005500190258026,
+        "lz": -64.91349245731043
+      }
+    },
+    {
+      "a": {
+        "p": [
+          3549.7,
+          3230.5
+        ],
+        "x": 3550.600015385799,
+        "z": 3223.8008769905427,
+        "dx": 0.9998461420100135,
+        "dz": -0.017541160386125194,
+        "way": 405953521,
+        "stopLineMatched": true,
+        "stopLine": [
+          [
+            3550.6,
+            3223.8
+          ],
+          [
+            3550.7,
+            3229.5
+          ]
+        ],
+        "stopLineShift": 0.06901078964028698,
+        "junction": "35506,32238",
+        "axis": 0,
+        "axes": 2,
+        "color": "yellow",
+        "remaining": 2
+      },
+      "name": "樂業一路",
+      "view": {
+        "x": 3536.637251718431,
+        "y": -0.7062944217865676,
+        "z": 3226.0461455199684,
+        "lx": 3549.608016331913,
+        "ly": 2.4382312519624865,
+        "lz": 3226.85115922452
+      }
+    }
+  ]
+}
