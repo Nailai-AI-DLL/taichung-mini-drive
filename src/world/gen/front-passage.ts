@@ -5,7 +5,7 @@ import { SIGNAL_HIT_R } from '../../config/furniture';
 import type { ChunkSrc } from '../chunks';
 import { signature } from './entry-routes';
 import type { ShopFront } from './frontage';
-import type { Pt } from './geom';
+import { pointInPolygon, type Pt } from './geom';
 import { packBuildingCode, type MeshBuilder } from './mesh';
 import rules from './front-passages.json';
 
@@ -19,6 +19,7 @@ export interface PassageRule {
   ring: string;
   cell: string;
   shopCell: string;
+  kind?: 'portal';
   targets: { front: string; bay: number }[];
 }
 interface Slot {
@@ -30,8 +31,9 @@ interface Slot {
 }
 export interface Passage {
   outer: Slot;
-  inner: Slot;
+  inner?: Slot;
   depth: number;
+  portal?: true;
 }
 export const passagesAt = new Map<string, PassageRule[]>();
 for (const rule of rules as PassageRule[]) {
@@ -88,9 +90,44 @@ export function cutPassage(ring: Pt[], f: ShopFront, bay: number): Passage | und
   return { outer, inner, depth: (face[0] + face[1]) / 2 };
 }
 
+/** 12B 共面基座/重疊外牆門洞：僅在遮擋棟外牆與店面開間共面（±15 cm）且包覆內凹騎樓時，
+ * 於首層開出 1.36 m × 2.4 m 門洞，保留上層立面、女兒牆與其餘實牆。 */
+export function cutPortal(ring: Pt[], f: ShopFront, bay: number): Passage | undefined {
+  const pitch = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]) / f.bays;
+  if (!Number.isInteger(bay) || bay < 0 || bay >= f.bays || pitch < 2 * (HALF + 0.55)) return;
+  const [nx, nz] = f.normal;
+  const along = pitch * (bay + 0.5);
+  const x = f.a[0] - nz * along,
+    z = f.a[1] + nx * along;
+  const inPt: Pt = [x - nx * (f.depth * 0.5), z - nz * (f.depth * 0.5)];
+  if (!pointInPolygon(inPt, ring)) return;
+  const hits: Slot[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length];
+    const ex = b[0] - a[0],
+      ez = b[1] - a[1],
+      el = Math.hypot(ex, ez);
+    if (el < 2 * HALF + 0.3) continue;
+    const enx = ez / el,
+      enz = -ex / el;
+    if (enx * nx + enz * nz < 0.96) continue;
+    const dist = (x - a[0]) * enx + (z - a[1]) * enz;
+    if (Math.abs(dist) > 0.15) continue;
+    const s = ((x - a[0]) * ex + (z - a[1]) * ez) / el;
+    if (s - HALF < 0.15 || s + HALF > el - 0.15) continue;
+    const at = (d: number): Pt => [a[0] + (ex * d) / el, a[1] + (ez * d) / el];
+    hits.push({ edge: i, left: at(s - HALF), right: at(s + HALF), start: (s - HALF) / el, end: (s + HALF) / el });
+  }
+  if (hits.length !== 1) return;
+  return { outer: hits[0], depth: 0, portal: true };
+}
+
 /** 僅接受同一張圖磚內可重新確認的來源。更新輪廓、高度或門面就維持實牆。 */
 export function matchPassages(rule: PassageRule, b: Block, ring: Pt[], base: number, shops: ShopFront[]) {
-  if (
+  if (rule.kind === 'portal') {
+    if (rule.id !== b.id || b.h < 3.2 || b.col || b.rings.length !== 1 || passageKey(ring) !== rule.ring) return;
+  } else if (
     rule.id !== b.id ||
     b.t !== KIND.Low ||
     b.h !== 2.9 ||
@@ -104,11 +141,13 @@ export function matchPassages(rule: PassageRule, b: Block, ring: Pt[], base: num
   for (const { front, bay } of rule.targets) {
     const matches = shops.filter((f) => signature(f) === front);
     if (matches.length !== 1 || Math.abs(matches[0].baseY - base) > 0.31) return;
-    const passage = cutPassage(ring, matches[0], bay);
+    const passage = rule.kind === 'portal' ? cutPortal(ring, matches[0], bay) : cutPassage(ring, matches[0], bay);
     if (!passage) return;
+    const pSlots = passage.inner ? [passage.outer, passage.inner] : [passage.outer];
     for (const old of result) {
-      for (const a of [passage.outer, passage.inner])
-        for (const p of [old.outer, old.inner]) {
+      const oSlots = old.inner ? [old.outer, old.inner] : [old.outer];
+      for (const a of pSlots)
+        for (const p of oSlots) {
           if (a.edge !== p.edge) continue;
           const from = ring[a.edge],
             to = ring[(a.edge + 1) % ring.length];
@@ -155,14 +194,15 @@ export function addPassages(m: MeshBuilder, ring: Pt[], top: number, wall: Color
   const side: Color = [146, 144, 135],
     trim: Color = [79, 99, 99];
   // 正面朝有向邊右方，門洞內的左右壁方向相反。基座與其他牆一起隨地形延伸。
-  function panel(a: Pt, b: Pt, y: number, h: number, color: Color) {
+  function panel(a: Pt, b: Pt, y: number, h: number, color: Color, u0 = 0) {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 1e-4) return;
     const nx = (b[1] - a[1]) / len,
       nz = (a[0] - b[0]) / len;
-    const k = m.vertex(a[0], y, a[1], nx, 0, nz, color);
-    m.vertex(a[0], h, a[1], nx, 0, nz, color);
-    m.vertex(b[0], h, b[1], nx, 0, nz, color, len);
-    m.vertex(b[0], y, b[1], nx, 0, nz, color, len);
+    const k = m.vertex(a[0], y, a[1], nx, 0, nz, color, u0);
+    m.vertex(a[0], h, a[1], nx, 0, nz, color, u0);
+    m.vertex(b[0], h, b[1], nx, 0, nz, color, u0 + len);
+    m.vertex(b[0], y, b[1], nx, 0, nz, color, u0 + len);
     m.tri(k, k + 1, k + 2);
     m.tri(k, k + 2, k + 3);
   }
@@ -189,12 +229,14 @@ export function addPassages(m: MeshBuilder, ring: Pt[], top: number, wall: Color
     panel(a, b, top - 0.06, top, trim);
   }
   m.code = PLAIN;
-  for (const { outer, inner } of passages) {
-    for (const slot of [outer, inner]) {
+  for (const { outer, inner, portal } of passages) {
+    const slots = inner ? [outer, inner] : [outer];
+    for (const slot of slots) {
       const row = byEdge.get(slot.edge) ?? [];
       row.push(slot);
       byEdge.set(slot.edge, row);
     }
+    if (portal || !inner) continue;
     const { left: a, right: b } = outer,
       { left: d, right: c } = inner;
     panel(a, d, 0, HEAD, side);
@@ -204,16 +246,19 @@ export function addPassages(m: MeshBuilder, ring: Pt[], top: number, wall: Color
     m.tri(k, k + 1, k + 2);
     m.tri(k, k + 2, k + 3);
   }
+  const isPortal = passages.every((p) => p.portal);
+  if (isPortal) m.code = code;
   for (const [i, slots] of byEdge) {
     const a = ring[i],
       b = ring[(i + 1) % ring.length];
-    const street = slots.some((slot) => passages.some((s) => s.outer === slot));
-    const surface = (p: Pt, q: Pt) => (street ? clad(p, q) : panel(p, q, 0, top, wall));
+    const street = !isPortal && slots.some((slot) => passages.some((s) => s.outer === slot));
+    const uAt = (pt: Pt) => Math.hypot(pt[0] - a[0], pt[1] - a[1]);
+    const surface = (p: Pt, q: Pt) => (street ? clad(p, q) : panel(p, q, 0, top, wall, uAt(p)));
     let p = a;
     for (const slot of slots.sort((a, b) => a.start - b.start)) {
       const [q, r] = passages.some((s) => s.outer === slot) ? [slot.left, slot.right] : [slot.right, slot.left];
       surface(p, q);
-      panel(q, r, HEAD, top, trim);
+      panel(q, r, HEAD, top, isPortal ? wall : trim, uAt(q));
       p = r;
     }
     surface(p, b);

@@ -3,6 +3,7 @@ import { KIND } from '../../src/config/buildings';
 import {
   addPassages,
   cutPassage,
+  cutPortal,
   matchPassages,
   passageHeader,
   passageKey,
@@ -45,9 +46,9 @@ it('只挖臨街的兩道牆，沿法線對準原開間，左右保留支撐', (
   expect(cut.depth).toBe(1);
   expect(cut.outer.left[0]).toBeCloseTo(1.32);
   expect(cut.outer.right[0]).toBeCloseTo(2.68);
-  expect(cut.inner.left[0]).toBeCloseTo(1.32);
-  expect(cut.inner.right[1]).toBe(0);
-  expect(cut.inner.edge).toBe(2);
+  expect(cut.inner!.left[0]).toBeCloseTo(1.32);
+  expect(cut.inner!.right[1]).toBe(0);
+  expect(cut.inner!.edge).toBe(2);
   expect(
     cutPassage(
       [
@@ -170,4 +171,44 @@ it('遷移橫招保留原字面、數量及長寬比，遇號誌桿時仍在牆�
   expect(c.idx).toEqual(a.idx);
   expect(c.pos[2]).toBeCloseTo(-1.025);
   expect(Math.abs((c.pos[3] - c.pos[0]) / (c.pos[7] - c.pos[1]))).toBeCloseTo(502 / 118);
+});
+
+it('12B 共面基座門洞只切開首層臨街外牆，保留上層立面代碼與繞向', () => {
+  const podium: Pt[] = [
+    [0, 0],
+    [8, 0],
+    [8, 6],
+    [0, 6],
+  ];
+  const podiumBlock = { id: 99, t: KIND.House, s: true, h: 9.6, rings: [podium] };
+  const cut = cutPortal(podium, shop, 0)!;
+  expect(cut.portal).toBe(true);
+  expect(cut.depth).toBe(0);
+  expect(cut.outer.edge).toBe(0);
+  expect(cut.outer.left[0]).toBeCloseTo(1.32);
+  expect(cut.outer.right[0]).toBeCloseTo(2.68);
+  const pRule: PassageRule = {
+    id: 99,
+    kind: 'portal',
+    ring: passageKey(podium),
+    cell: '0,0',
+    shopCell: '0,0',
+    targets: [0, 1].map((bay) => ({ front: signature(shop), bay })),
+  };
+  const cuts = matchPassages(pRule, podiumBlock, podium, 1, [shop])!;
+  expect(cuts).toHaveLength(2);
+  expect(matchPassages(pRule, { ...podiumBlock, h: 2.9 }, podium, 1, [shop])).toBeUndefined();
+  const mesh = new MeshBuilder({ wall: true });
+  mesh.code = 42;
+  const masked = addPassages(mesh, podium, 9.6, [195, 201, 200], cuts);
+  expect([...masked.keys()]).toEqual([0]);
+  expect(mesh.code).toBe(42);
+  for (let j = 0; j < mesh.idx.length; j += 3) {
+    const [a, b, c] = mesh.idx.slice(j, j + 3).map((i) => 3 * i);
+    const delta = (i: number) => mesh.pos.slice(i, i + 3).map((n, k) => n - mesh.pos[a + k]);
+    const [x, y, z] = delta(b),
+      [u, v, w] = delta(c);
+    const area = (y * w - z * v) * mesh.nor[a] + (z * u - x * w) * mesh.nor[a + 1] + (x * v - y * u) * mesh.nor[a + 2];
+    expect(area).toBeGreaterThan(1e-6);
+  }
 });

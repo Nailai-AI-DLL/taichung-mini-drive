@@ -742,9 +742,9 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
       const base = terrain?.maxY ?? 0;
       const cuts = matchPassages(rule, bd, plan.walls.rings[0], base, shops);
       if (!cuts) continue;
-      if (rule.cell === cell.key) plan.passages = cuts;
+      if (rule.cell === cell.key) plan.passages = plan.passages ? [...plan.passages, ...cuts] : cuts;
       if (rule.shopCell === cell.key) for (const cut of cuts) {
-        (cut.shop.passageHeaders ??= {})[cut.bay] = passageHeader(cut, base, cell.furniture.signals);
+        if (!cut.portal) (cut.shop.passageHeaders ??= {})[cut.bay] = passageHeader(cut, base, cell.furniture.signals);
       }
     }
   }
