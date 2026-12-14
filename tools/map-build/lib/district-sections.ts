@@ -951,22 +951,22 @@ export const districtSections: Profile[] = [
   },
 ];
 
-// 11A 三站皆過寬。只退讓既有道路內部空間，避免移軸切入另一側建物。
-// #12068 既有雙向各兩車道和 4.75 m 參考寬度矛盾，保留待查。
+// 11A / 12A 聯合校正：保留既有車道淨寬，於固定交會端點間平滑側移中軸以還原兩側退縮與牆線。
+// #12068（經貿一路20巷）既有雙向各兩車道（lanes=2）和 4.75 m 參考寬度矛盾，依 12A 規範保留原狀待來源核對。
 export const jointSections: Profile[] = [
   {
     osmId: 665534280, name: '興進路', refs: [3061], start: [30806, 10471], end: [29563, 10013],
-    before: [7, 2.5], after: [7, 1.25], oneway: true,
+    before: [7, 2.5], after: [7, 1.25], shift: -1.7, oneway: true,
     source: { highway: 'residential', lanes: 1, widthFrom: 'gov', via: [] },
   },
   {
     osmId: 241758977, name: '北屯路240巷', refs: [8128], start: [38542, -4419], end: [38713, -4300],
-    before: [8, 0], after: [5, 0], oneway: true,
+    before: [8, 0], after: [5, 0], shift: 1.9, oneway: true,
     source: { highway: 'service', lanes: 1, widthFrom: 'gov', via: [] },
   },
   {
     osmId: 232626917, name: '漢成七街', refs: [130045], start: [5686, -6919], end: [4996, -6739],
-    before: [7, 2.5], after: [7, 0.75],
+    before: [7, 2.5], after: [7, 0.75], shift: -3.2,
     source: { highway: 'residential', lanes: 1, widthFrom: 'default', via: [] },
   },
 ];

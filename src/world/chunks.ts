@@ -830,7 +830,7 @@ export function buildChunk(
     const lx = dz / l, lz = -dx / l; // 左側單位法向量
     const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
     for (const o of groundRoads) {
-      if (o === r || !o.oneway || o.pts.length < 2) continue;
+      if (o === r || (r.osmId && o.osmId === r.osmId) || !o.oneway || o.pts.length < 2) continue;
       for (let j = 0; j + 1 < o.pts.length; j++) {
         const oa = o.pts[j], ob = o.pts[j + 1];
         const odx = ob[0] - oa[0], odz = ob[1] - oa[1];
