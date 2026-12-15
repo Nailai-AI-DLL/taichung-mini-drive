@@ -11,6 +11,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node --test --test-concurrency=1 tools/research/*.test.mjs
+      - run: npm test -- recovery-zone keyboard-focus traffic-follow chase-camera
+
   game:
     runs-on: ubuntu-latest
     timeout-minutes: 15
