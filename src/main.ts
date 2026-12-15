@@ -1,9 +1,9 @@
+import { bodyUrl, loadPlayerCar } from './render/player-model';
 import { PICKUP } from './config/pickup';
 import { compatibleDeck, recoveryZone } from './vehicle/recovery';
 // 遊戲進入點:載入雲端/本機地圖 → 組裝物理、場景與子系統 → 固定時間步主迴圈。
 import * as THREE from 'three';
 import R from '@dimforge/rapier3d-compat';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { fetchWorld } from './map/load';
 import { playerLane } from './map/player-lane';
 import { distToCar } from './traffic/traffic';
@@ -23,8 +23,6 @@ import { DriveSound } from './audio/drive-sound';
 import { initialQuality, setupPreferences } from './ui/preferences';
 import { mapDestinations } from './game/destinations';
 import { QUALITY_PRESETS, renderDpr, setShadowQuality, type GraphicsQuality } from './render/quality';
-import { createMiniCar } from './render/mini-car';
-import { toonifyCar } from './render/car-style';
 import { createFpHood } from './render/fp-hood';
 import { createHorizonSkirt, createMountains, followMountains, loadSkyline, setMountainsHorizon } from './render/mountains';
 import { setCloudsNight } from './render/clouds';
@@ -42,47 +40,6 @@ import { PickupSession } from './game/pickup-session';
 
 const params = new URLSearchParams(location.search);
 const AREA = params.get('area') ?? 'range-a';
-
-const bodyUrl = `${import.meta.env.BASE_URL}models/mini_ai3_body.glb`;
-
-function loadPlayerCar(car: CarMesh, renderer: THREE.WebGLRenderer, onLoaded: () => void) {
-  if (params.get('car') === 'gen') {
-    car.useModel(createMiniCar(renderer));
-    onLoaded();
-    return;
-  }
-  car
-    .loadModel(bodyUrl, null)
-    .then(() => {
-      onLoaded();
-      if (params.get('carstyle') !== 'pbr') {
-        toonifyCar(car.group);
-      } else {
-        // 只有寫實材質需要反射環境。預設卡通材質和下載失敗均不建立離屏紋理。
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        const room = new RoomEnvironment();
-        const target = (() => {
-          try {
-            return pmrem.fromScene(room, 0.04);
-          } finally {
-            pmrem.dispose();
-            room.dispose();
-          }
-        })();
-        let used = false;
-        car.group.traverse((o) => {
-          const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-          if (m?.isMeshStandardMaterial && !m.envMap) {
-            m.envMap = target.texture;
-            used = true;
-            m.needsUpdate = true;
-          }
-        });
-        if (!used) target.dispose();
-      }
-    })
-    .catch((e) => console.warn('MINI 模型載入失敗,改用方塊車', e));
-}
 
 async function boot() {
   setPropsMode(propsModeFromSearch(location.search));
@@ -153,7 +110,7 @@ async function boot() {
   const car = new CarMesh(vehicle.params);
   scene.add(car.group);
   let carModelLoaded = false;
-  loadPlayerCar(car, renderer, () => (carModelLoaded = true));
+  loadPlayerCar(params, car, renderer, () => (carModelLoaded = true));
 
   const cam = new ChaseCamera(window.innerWidth / window.innerHeight, (x, z) => surface.terrainY(x, z), pw);
   const fpHood = createFpHood();
