@@ -1,0 +1,968 @@
+{
+  "summary": {
+    "cars": 15,
+    "count": 5001,
+    "chunks": 996,
+    "matched": 4934,
+    "groups": 2255,
+    "stopLines": 4052,
+    "comparable": 4052,
+    "shiftedOver1m": 3,
+    "shiftP95": 0.08665689397187969,
+    "shiftMax": 1.158735545083998,
+    "longestCycle": 63,
+    "multipleAxes": 937,
+    "multiChunk": 245,
+    "conflicts": 0
+  },
+  "unmatched": [
+    {
+      "p": [
+        -4030.4,
+        1053
+      ],
+      "reason": "grade",
+      "candidates": []
+    },
+    {
+      "p": [
+        -3147.2,
+        -800.5
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        367465708
+      ]
+    },
+    {
+      "p": [
+        -3051.2,
+        -1783.8
+      ],
+      "reason": "service",
+      "candidates": []
+    },
+    {
+      "p": [
+        -2777.4,
+        -1271.8
+      ],
+      "reason": "grade",
+      "candidates": []
+    },
+    {
+      "p": [
+        -2635.4,
+        542.5
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1046223977
+      ]
+    },
+    {
+      "p": [
+        -2341.3,
+        -1709.7
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        -1714.5,
+        -2610.2
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        344087334
+      ]
+    },
+    {
+      "p": [
+        -1712,
+        -1237.7
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        -1687.1,
+        -1208.6
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        -1509.5,
+        -1860.8
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        -1362.7,
+        1191.2
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        -1345.5,
+        1182.7
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        970036892
+      ]
+    },
+    {
+      "p": [
+        -1332.3,
+        -980.9
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        -549.7,
+        3392.5
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        381945678
+      ]
+    },
+    {
+      "p": [
+        -320,
+        -3802.7
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        156.1,
+        -1132.4
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1118140987,
+        231993773
+      ]
+    },
+    {
+      "p": [
+        239.9,
+        3738.5
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        310,
+        -496
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        443.3,
+        -248.5
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        557.5,
+        3186.1
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        588.1,
+        3179.6
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        1056.5,
+        1621.7
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        518493229,
+        219414214
+      ]
+    },
+    {
+      "p": [
+        1069,
+        1630.1
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        518493229,
+        219414214
+      ]
+    },
+    {
+      "p": [
+        1465.2,
+        347.2
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        980655689,
+        219422591,
+        1047442347,
+        229904418,
+        219422585,
+        980655688
+      ]
+    },
+    {
+      "p": [
+        1552.6,
+        2694.3
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        626327995
+      ]
+    },
+    {
+      "p": [
+        1570.4,
+        2704.3
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        1619.4,
+        2725.6
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        1724.4,
+        -2177.4
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1069580000
+      ]
+    },
+    {
+      "p": [
+        1732.6,
+        -2216.6
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        1741.1,
+        -2171
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        2083.1,
+        -3907.8
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1123229563,
+        442053344
+      ]
+    },
+    {
+      "p": [
+        2207.8,
+        3544.8
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        331477440
+      ]
+    },
+    {
+      "p": [
+        2333,
+        -3144.4
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        240141203
+      ]
+    },
+    {
+      "p": [
+        2400.3,
+        391.1
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        2591.7,
+        3158.9
+      ],
+      "reason": "service",
+      "candidates": []
+    },
+    {
+      "p": [
+        2635.8,
+        3016.4
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        533320474,
+        212393898,
+        212399749,
+        642310186
+      ]
+    },
+    {
+      "p": [
+        2637.4,
+        1280.5
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        241887069,
+        241759864,
+        549258550
+      ]
+    },
+    {
+      "p": [
+        2690,
+        2096.3
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        105618141
+      ]
+    },
+    {
+      "p": [
+        3202,
+        -733.1
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        3458.2,
+        122.7
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        937272323
+      ]
+    },
+    {
+      "p": [
+        3498.7,
+        109.2
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        3529.6,
+        2841.3
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        3744.6,
+        -1513.5
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        316905898,
+        240141257
+      ]
+    },
+    {
+      "p": [
+        3829,
+        1199.9
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        665534282
+      ]
+    },
+    {
+      "p": [
+        4006.6,
+        -1848.2
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        331796773
+      ]
+    },
+    {
+      "p": [
+        4013.2,
+        -1823.7
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        4201.4,
+        2008.2
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        4356.9,
+        2397.1
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        4540.6,
+        -2256.2
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        493364871
+      ]
+    },
+    {
+      "p": [
+        4543.7,
+        -2338.3
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        493364870
+      ]
+    },
+    {
+      "p": [
+        4834.9,
+        -3494.2
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        4953.8,
+        755.9
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        5049,
+        -568.9
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        5220.1,
+        787.8
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        5312.8,
+        3566.9
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        5836.3,
+        -1048.3
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        6150.7,
+        -192.6
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        6207.5,
+        -3251.1
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        211634716,
+        211634713
+      ]
+    },
+    {
+      "p": [
+        6336.5,
+        -2499.9
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1027412808
+      ]
+    },
+    {
+      "p": [
+        6343.4,
+        -3807.3
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        444770834
+      ]
+    },
+    {
+      "p": [
+        6367.4,
+        -2506.6
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1027412808
+      ]
+    },
+    {
+      "p": [
+        6474.2,
+        2342.9
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        6551.2,
+        3981.1
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        1225945466
+      ]
+    },
+    {
+      "p": [
+        6649.2,
+        2240.7
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        209143075
+      ]
+    },
+    {
+      "p": [
+        6918.7,
+        1765.6
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        342224562,
+        342224561
+      ]
+    },
+    {
+      "p": [
+        6976.4,
+        3485.7
+      ],
+      "reason": "direction",
+      "candidates": []
+    },
+    {
+      "p": [
+        7281.1,
+        2861.3
+      ],
+      "reason": "curb-or-endpoint",
+      "candidates": [
+        200614192
+      ]
+    }
+  ],
+  "shiftsOver1m": [
+    {
+      "p": [
+        -3320.3,
+        3996.1
+      ],
+      "x": -3326.05651109207,
+      "z": 4000.0525684577397,
+      "dx": -0.6811039424772718,
+      "dz": -0.7321867381630981,
+      "way": 232235179,
+      "stopLineMatched": true,
+      "stopLine": [
+        [
+          -3326,
+          4000
+        ],
+        [
+          -3321.7,
+          3996
+        ]
+      ],
+      "stopLineShift": -1.0680877777387505,
+      "junction": "-33261,40001",
+      "axis": 0,
+      "axes": 2,
+      "color": "yellow",
+      "remaining": 1
+    },
+    {
+      "p": [
+        1817,
+        2483.4
+      ],
+      "x": 1811.9417957288033,
+      "z": 2478.8616099487854,
+      "dx": 0.5505947458271606,
+      "dz": -0.8347726791573405,
+      "way": 105618140,
+      "stopLineMatched": true,
+      "stopLine": [
+        [
+          1812,
+          2478.9
+        ],
+        [
+          1816.7,
+          2482
+        ]
+      ],
+      "stopLineShift": 1.0395843269990674,
+      "junction": "18119,24789",
+      "axis": 0,
+      "axes": 2,
+      "color": "red",
+      "remaining": 4
+    },
+    {
+      "p": [
+        7838.4,
+        -1353.8
+      ],
+      "x": 7838.801912638026,
+      "z": -1360.5781959265107,
+      "dx": 0.9961747239492216,
+      "dz": -0.08738374771484679,
+      "way": 373784544,
+      "stopLineMatched": true,
+      "stopLine": [
+        [
+          7838.8,
+          -1360.6
+        ],
+        [
+          7839.3,
+          -1354.9
+        ]
+      ],
+      "stopLineShift": 1.158735545083998,
+      "junction": "78388,-13606",
+      "axis": 0,
+      "axes": 2,
+      "color": "red",
+      "remaining": 21
+    }
+  ],
+  "runs": [
+    {
+      "x": -2119,
+      "z": 397,
+      "withSignals": false,
+      "active": 179,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.01849999999967622,
+      "p95": 0.05258299999991323,
+      "bad": [],
+      "travelM": 20328,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": -2119,
+      "z": 397,
+      "withSignals": true,
+      "active": 179,
+      "stops": 29,
+      "released": 27,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 2,
+      "maxSimultaneous": 8,
+      "green": 47,
+      "yellow": 3,
+      "red": 0,
+      "median": 0.026292000000012195,
+      "p95": 0.07091700000000856,
+      "bad": [],
+      "travelM": 14654,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 146,
+      "z": -72,
+      "withSignals": false,
+      "active": 158,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.018416000000343047,
+      "p95": 0.035332999999809545,
+      "bad": [],
+      "travelM": 17503,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 146,
+      "z": -72,
+      "withSignals": true,
+      "active": 158,
+      "stops": 29,
+      "released": 28,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 1,
+      "maxSimultaneous": 7,
+      "green": 40,
+      "yellow": 4,
+      "red": 0,
+      "median": 0.025166999999783002,
+      "p95": 0.03849999999965803,
+      "bad": [],
+      "travelM": 13345,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 3557,
+      "z": 3224,
+      "withSignals": false,
+      "active": 212,
+      "stops": 0,
+      "released": 0,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 0,
+      "maxSimultaneous": 0,
+      "green": 0,
+      "yellow": 0,
+      "red": 0,
+      "median": 0.01804199999969569,
+      "p95": 0.030375000000276486,
+      "bad": [],
+      "travelM": 18670,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    },
+    {
+      "x": 3557,
+      "z": 3224,
+      "withSignals": true,
+      "active": 212,
+      "stops": 31,
+      "released": 28,
+      "lostWaiting": 0,
+      "leftRadius": 0,
+      "remaining": 3,
+      "maxSimultaneous": 7,
+      "green": 66,
+      "yellow": 7,
+      "red": 0,
+      "median": 0.026416000000153872,
+      "p95": 0.03804099999979371,
+      "bad": [],
+      "travelM": 14120,
+      "overlapPairs": 0,
+      "overlapSteps": 0
+    }
+  ],
+  "shots": [
+    {
+      "a": {
+        "p": [
+          -2130.1,
+          397.9
+        ],
+        "x": -2125.6790060419817,
+        "z": 392.76640966717105,
+        "dx": 0.8479983040050885,
+        "dz": 0.529998940003179,
+        "way": 666399029,
+        "stopLineMatched": true,
+        "stopLine": [
+          [
+            -2125.7,
+            392.8
+          ],
+          [
+            -2128.7,
+            397.6
+          ]
+        ],
+        "stopLineShift": -0.02810105283778748,
+        "junction": "-21257,3928",
+        "axis": 0,
+        "axes": 2,
+        "color": "green",
+        "remaining": 12
+      },
+      "name": "市政北二路",
+      "view": {
+        "x": -2138.6109801780594,
+        "y": -0.45653399909898473,
+        "z": 387.04242111513673,
+        "lx": -2128.1401978040044,
+        "ly": 2.649999990282957,
+        "lz": 394.8207670837412
+      }
+    },
+    {
+      "a": {
+        "p": [
+          142.1,
+          -62
+        ],
+        "x": 139.87465675787112,
+        "z": -67.945617835832,
+        "dx": 0.874157276121538,
+        "dz": -0.4856429311786315,
+        "way": 232626914,
+        "stopLineMatched": true,
+        "stopLine": [
+          [
+            139.9,
+            -67.9
+          ],
+          [
+            142.4,
+            -63.4
+          ]
+        ],
+        "stopLineShift": -0.0004997834739893401,
+        "junction": "1399,-679",
+        "axis": 0,
+        "axes": 2,
+        "color": "red",
+        "remaining": 5
+      },
+      "name": "成都路",
+      "view": {
+        "x": 128.60774075452687,
+        "y": 17.788526212814066,
+        "z": -59.39830224708808,
+        "lx": 140.44650016595244,
+        "ly": 21.005500190258026,
+        "lz": -64.91349245731043
+      }
+    },
+    {
+      "a": {
+        "p": [
+          3549.7,
+          3230.5
+        ],
+        "x": 3550.600015385799,
+        "z": 3223.8008769905427,
+        "dx": 0.9998461420100135,
+        "dz": -0.017541160386125194,
+        "way": 405953521,
+        "stopLineMatched": true,
+        "stopLine": [
+          [
+            3550.6,
+            3223.8
+          ],
+          [
+            3550.7,
+            3229.5
+          ]
+        ],
+        "stopLineShift": 0.06901078964028698,
+        "junction": "35506,32238",
+        "axis": 0,
+        "axes": 2,
+        "color": "yellow",
+        "remaining": 2
+      },
+      "name": "樂業一路",
+      "view": {
+        "x": 3536.637251718431,
+        "y": -0.7062944217865676,
+        "z": 3226.0461455199684,
+        "lx": 3549.608016331913,
+        "ly": 2.4382312519624865,
+        "lz": 3226.85115922452
+      }
+    }
+  ]
+}
