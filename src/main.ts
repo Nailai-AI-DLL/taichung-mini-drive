@@ -328,6 +328,7 @@ async function boot() {
   performance.mark('drive:compiled');
   const canvas = document.getElementById('game')!;
   const showOverlay = (visible: boolean) => {
+    keyboard.release();
     overlay.inert = !visible;
     hudRoot.inert = visible;
     overlay.classList.toggle('hidden', !visible);
@@ -338,6 +339,7 @@ async function boot() {
   };
   const toggleMap = (on: boolean) => {
     if (!on) cancelFastTravel();
+    keyboard.release();
     bigMap.setOpen(on);
     hudRoot.inert = on || !started || paused;
     if (on) sound.quiet();

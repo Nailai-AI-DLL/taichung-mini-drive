@@ -30,16 +30,19 @@ export class Keyboard {
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (e.code !== 'Escape' && (tag === 'SELECT' || tag === 'INPUT' || (tag === 'BUTTON' && e.code === 'Space'))) return;
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code !== 'Escape' && ((e.target as HTMLElement | null)?.isContentEditable || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'INPUT' || (tag === 'BUTTON' && e.code === 'Space'))) return;
       if (PREVENT.has(e.code)) e.preventDefault();
       this.anyKeyPressed = true;
       if (!e.repeat && ACTIONS[e.code]) this.listeners.forEach((l) => l(ACTIONS[e.code]));
-      this.down.add(e.code);
+      if (!e.repeat) this.down.add(e.code);
     });
     target.addEventListener('keyup', (e) => this.down.delete(e.code));
     // 視窗失焦時放開所有按鍵,避免車子自己一直開
-    target.addEventListener('blur', () => this.down.clear());
+    target.addEventListener('blur', () => this.release());
   }
+
+  release() { this.down.clear(); }
 
   onAction(fn: (a: ActionKey) => void) {
     this.listeners.push(fn);
