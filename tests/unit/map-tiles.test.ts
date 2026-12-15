@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { fetchWorld } from '../../src/map/load';
+import { fetchWorld, validTile } from '../../src/map/load';
 import { RoadIndex } from '../../src/map/road-index';
 import {
   applyWorldTile,
@@ -290,4 +290,16 @@ it('分區索引缺失時，退回整圖只取一次地形', async () => {
   });
   expect(world.roads.length).toBeGreaterThan(0);
   expect(requests.filter(url=>url.endsWith('elevation.json'))).toHaveLength(1);
+});
+
+it('驗證發行圖磚並拒絕截斷的座標或街道物件', () => {
+  if (!existsSync(mapFilePath('range-a','index.json'))) return;
+  for (const key of readMapJson<WorldIndexJson>('range-a','index.json').tiles) {
+    const tile = readMapJson<WorldTileJson>('range-a',`tiles/${key}.json`);
+    expect(validTile(tile,...parseTileKey(key)),key).toBe(true);
+    if (tile.furniture) {
+      tile.furniture.signals.push(0);
+      expect(validTile(tile,tile.tx,tile.tz)).toBe(false);
+    }
+  }
 });

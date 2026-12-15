@@ -163,7 +163,7 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
       const fetchTile = async (tx: number, tz: number, signal?: AbortSignal): Promise<WorldTileJson> => {
         const u = regionTileUrl(area, tx, tz, opts);
         const tile = await fetchJson<WorldTileJson>(doFetch, u, { signal, timeoutMs: opts.retry?.timeoutMs, retries: 0 });
-        if (tile.tx !== tx || tile.tz !== tz || !Array.isArray(tile.buildings))
+        if (!validTile(tile, tx, tz))
           throw new Error('地圖分區內容或座標錯誤 ' + u);
         return tile;
       };
@@ -211,4 +211,19 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
   opts.onStatus?.('解析地圖資料…');
   validateWorld(json, area, url);
   return decodeWorld(json, elevation);
+}
+
+// Validate packed arrays before applyWorldTile can partially mutate live chunks.
+export function validTile(tile: WorldTileJson, tx: number, tz: number) {
+  const packed = (a: number[], stride: number) =>
+    Array.isArray(a) && a.length % stride === 0 && a.every(Number.isFinite);
+  if (tile?.tx !== tx || tile.tz !== tz || !Array.isArray(tile.buildings)) return false;
+  const f = tile.furniture, s = tile.street;
+  if (f && !(packed(f.trees,3) && packed(f.lights,3) && packed(f.signals,4) &&
+      packed(f.scooters,5) && packed(f.signs,6) && packed(f.busStops,4))) return false;
+  if (s && !(Array.isArray(s.strips) && Array.isArray(s.crosswalks) && Array.isArray(s.medians) &&
+      s.strips.every(row => packed(row?.pts,2) && row.pts.length >= 4 && Array.isArray(row.m) && row.m.length) &&
+      s.medians.every(row => packed(row?.pts,2) && packed(row.ws,1) && row.ws.length*2 === row.pts.length))) return false;
+  return tile.buildings.every(b => Number.isFinite(b?.id) && Number.isFinite(b.h) &&
+    Array.isArray(b.rings) && b.rings.length && b.rings.every(r=>packed(r,2) && r.length>=6));
 }
