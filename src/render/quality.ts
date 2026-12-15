@@ -36,3 +36,19 @@ export function setNightShadow(sun: DirectionalLight, night: boolean) {
   shadow.autoUpdate = !night;
   shadow.needsUpdate = !night || !shadow.map;
 }
+
+// Keep the WebGL drawing buffer and postprocessing targets in sync.
+export function sizeViewport(
+  quality: GraphicsQuality,
+  renderer: Pick<import('three').WebGLRenderer,'getPixelRatio'|'setPixelRatio'|'setSize'>,
+  post: { setSize(width: number, height: number): void },
+  viewport: Pick<Window,'innerWidth'|'innerHeight'|'devicePixelRatio'>,
+  resize: boolean,
+) {
+  const {innerWidth: w, innerHeight: h, devicePixelRatio} = viewport;
+  const dpr = renderDpr(quality, devicePixelRatio, w, h);
+  const changed = renderer.getPixelRatio() !== dpr;
+  if (changed) renderer.setPixelRatio(dpr);
+  if (resize) renderer.setSize(w,h);
+  if (resize || changed) post.setSize(w,h);
+}
