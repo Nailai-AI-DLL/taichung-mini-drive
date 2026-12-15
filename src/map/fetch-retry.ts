@@ -23,8 +23,12 @@ async function request<T>(
   url: string,
   timeoutMs = FETCH_TIMEOUT_MS,
   read: (response: Response) => Promise<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+  signal?.throwIfAborted();
+  const abort = () => ctrl?.abort();
+  signal?.addEventListener('abort', abort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -35,12 +39,14 @@ async function request<T>(
   try {
     return await Promise.race([doFetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(read), timeout]);
   } finally {
+    signal?.removeEventListener('abort', abort);
     clearTimeout(timer);
   }
 }
 
 export interface RetryOptions {
   /** 失敗後再試幾次(預設 2,也就是最多 3 次) */
+  signal?: AbortSignal;
   retries?: number;
   timeoutMs?: number;
   /** 第一次重試前等待毫秒數,之後每次加倍(預設 1000) */
@@ -74,8 +80,9 @@ async function retry<T>(doFetch: typeof fetch, url: string, opts: RetryOptions, 
         if (r.ok) return read(r);
         void r.body?.cancel().catch(() => {});
         throw new HttpError(r.status, url);
-      });
+      }, opts.signal);
     } catch (e) {
+      opts.signal?.throwIfAborted();
       if (e instanceof HttpError && e.permanent) throw e;
       lastErr = e;
     }

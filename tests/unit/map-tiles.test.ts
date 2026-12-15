@@ -260,3 +260,21 @@ it('高速前探只使用閒置下載名額，忽略瞬移與身後的外圈', (
   expect(run(699, 700, ['2_0'], 1)).toEqual([]);
   expect(run(699, 700, ['1_0', '2_0'])).toEqual(['1_0']);
 });
+
+it('瞬移立即釋出下載名額，忽略取消後遲到的回應', async () => {
+  const signals: AbortSignal[] = [];
+  const finish: (() => void)[] = [];
+  const world = { tiles: {
+    tileSize: 1000, loaded: new Set(), available: new Set(['0_0','9_0']),
+    fetchTile: (tx: number, tz: number, signal: AbortSignal) => new Promise(resolve => {
+      signals.push(signal);
+      finish.push(() => resolve({ tx, tz }));
+    }),
+  }} as unknown as ConstructorParameters<typeof TileStreamer>[0];
+  const stream = new TileStreamer(world, {}, { maxConcurrent: 1 });
+  for (const x of [500,9500,500]) stream.update(x,500);
+  expect(signals.map(s => s.aborted)).toEqual([true,true,false]);
+  finish[0]();
+  await Promise.resolve();
+  expect(stream.update(500,500,false)).toMatchObject({ pendingFetches: 1, queued: 0 });
+});

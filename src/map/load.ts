@@ -157,9 +157,9 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
       const available = new Set(indexJson.tiles);
       const loaded = new Set<string>();
       // 單一分區只做逾時;失敗的重試交給 TileStreamer(指數退避)
-      const fetchTile = async (tx: number, tz: number): Promise<WorldTileJson> => {
+      const fetchTile = async (tx: number, tz: number, signal?: AbortSignal): Promise<WorldTileJson> => {
         const u = regionTileUrl(area, tx, tz, opts);
-        const tile = await fetchJson<WorldTileJson>(doFetch, u, { timeoutMs: opts.retry?.timeoutMs, retries: 0 });
+        const tile = await fetchJson<WorldTileJson>(doFetch, u, { signal, timeoutMs: opts.retry?.timeoutMs, retries: 0 });
         if (tile.tx !== tx || tile.tz !== tz || !Array.isArray(tile.buildings))
           throw new Error('地圖分區內容或座標錯誤 ' + u);
         return tile;

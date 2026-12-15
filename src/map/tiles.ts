@@ -62,7 +62,7 @@ export interface WorldTileCatalog {
   /** 目前已套用進 world.chunks 的 Tile 鍵值 */
   loaded: Set<string>;
   /** 下載單一 Tile 的非同步函式 */
-  fetchTile: (tx: number, tz: number) => Promise<WorldTileJson>;
+  fetchTile: (tx: number, tz: number, signal?: AbortSignal) => Promise<WorldTileJson>;
 }
 
 /** 全區輕量骨架(index.json):含道路、水系、綠地、地標、高架捷運、知名地點與有效分區清單,不含一般建築/標線/傢俱 */
@@ -510,6 +510,7 @@ export interface TileStreamerHooks {
  */
 export class TileStreamer {
   origin: { x: number; z: number; radius?: number } | null = null;
+  private readonly requests = new Map<string, AbortController>();
   readonly inFlight = new Set<string>();
   /** 下載失敗的分區:失敗次數與下次可重試的時間(decisions/0057,指數退避 2 s → 60 s) */
   readonly failures = new Map<string, { count: number; retryAt: number }>();
@@ -556,6 +557,14 @@ export class TileStreamer {
       ? Math.max(0, Math.min(160, unloadRadius - loadRadius)) / step : 0;
 
     // 1. 卸載太遠的 Tile
+    for (const [key, request] of this.requests) {
+      const [tx, tz] = this.coordinates(key);
+      if (distToTile(tx, tz, x, z, tileSize) <= unloadRadius) continue;
+      if (this.origin && distToTile(tx, tz, this.origin.x, this.origin.z, tileSize) <= (this.origin.radius ?? 350)) continue;
+      this.requests.delete(key);
+      this.inFlight.delete(key);
+      request.abort();
+    }
     let unloaded = 0;
     for (const key of cat.loaded) {
       const [tx, tz] = this.coordinates(key);
@@ -611,15 +620,21 @@ export class TileStreamer {
         missing.push(ahead);
       for (const [, key, tx, tz] of missing) {
         if (this.inFlight.size >= maxConcurrent) break;
+        const request = new AbortController();
+        this.requests.set(key, request);
         this.inFlight.add(key);
         cat
-          .fetchTile(tx, tz)
+          .fetchTile(tx, tz, request.signal)
           .then((tile) => {
+            if (request.signal.aborted) return;
+            this.requests.delete(key);
             this.inFlight.delete(key);
             this.failures.delete(key);
             this.readyQueue.push(tile);
           })
           .catch((err: unknown) => {
+            if (request.signal.aborted) return;
+            this.requests.delete(key);
             this.inFlight.delete(key);
             // 4xx(檔案不存在)才永久放棄;網路錯誤、逾時、5xx 依指數退避重試
             if (err instanceof HttpError && err.permanent) {
