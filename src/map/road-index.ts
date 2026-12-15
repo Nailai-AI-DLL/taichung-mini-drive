@@ -101,7 +101,7 @@ export class RoadIndex {
   }
 
   /** 半徑內所有路段的命中結果(每條道路只保留最近的一段) */
-  near(x: number, z: number, radius = this.radius, relativeY?: number): RoadHit[] {
+  near(x: number, z: number, radius = this.radius, relativeY?: number, perSegment = false): RoadHit[] {
     const ids = this.tree.search(x - radius, z - radius, x + radius, z + radius);
     const best = new Map<number, RoadHit>();
     for (const id of ids) {
@@ -117,7 +117,9 @@ export class RoadIndex {
       const pz = s.az + vz * t;
       const d = Math.hypot(x - px, z - pz);
       if (d > radius) continue;
-      const prev = best.get(s.wayIdx);
+      // Stop lines on tight bends can belong to a different segment of the same way.
+      const key = perSegment ? id : s.wayIdx;
+      const prev = best.get(key);
       const py = s.ay + (s.by - s.ay) * t;
       const score = distanceAt(d, py, relativeY);
       const old = prev ? distanceAt(prev.distance, prev.y, relativeY) : Infinity;
@@ -125,7 +127,7 @@ export class RoadIndex {
         const len = Math.sqrt(len2);
         const way = this.ways[s.wayIdx];
         const pitch = Math.atan2(s.by - s.ay, len);
-        best.set(s.wayIdx, {
+        best.set(key, {
           way,
           distance: d,
           x: px,

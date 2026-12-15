@@ -57,7 +57,7 @@ export function matchedStop(roads: RoadIndex, pole: SignalPole, lines: StopLine[
       dz = (a[0] - b[0]) / length;
     if (-uz * dx + ux * dz < 0.995) continue;
     // 雙向道起點是中線，單向道跨整幅。共用分隔線的單行道內端有時退縮，改由道路寬度還原。
-    for (const h of roads.near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, length / 2 + 1, 0)) {
+    for (const h of roads.near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, length / 2 + 1, 0, true)) {
       const way = h.way;
       if (way.bridge || way.layer || way.highway === 'service' || way.elev?.some((y) => Math.abs(y) > 0.1)) continue;
       const align = dx * h.dirX + dz * h.dirZ;

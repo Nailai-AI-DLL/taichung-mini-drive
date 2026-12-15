@@ -43,7 +43,7 @@ const cars = Number(process.argv[4] ?? TRAFFIC.count);
 assert.ok(Number.isInteger(cars) && cars > 0 && cars <= 45);
 const shifts = heads.flatMap(h=>h.stopLineShift === undefined ? [] : [Math.abs(h.stopLineShift)]).sort((a,b)=>a-b);
 const unmatched = heads.filter(h => h.way === undefined).map(h => {
-  const nearby = roads.near(h.x,h.z,32,0);
+  const nearby = roads.near(h.x,h.z,32,0,true);
   const ground = nearby.filter(r => !r.way.bridge && !r.way.layer && !r.way.elev?.some(y => Math.abs(y)>0.1));
   const eligible = ground.filter(r => r.way.highway !== 'service');
   const aligned = eligible.filter(r => Math.abs(h.dx*r.dirX+h.dz*r.dirZ)>=0.9);
@@ -52,6 +52,18 @@ const unmatched = heads.filter(h => h.way === undefined).map(h => {
   return { p:h.p, reason, candidates:[...new Set(aligned.map(r=>r.way.osmId))] };
 });
 const shiftsOver1m = heads.filter(h => Math.abs(h.stopLineShift ?? 0)>1);
+// Large shifts are measured against the pole estimate. Verify the actual bumper
+// stays behind the painted edge during red, even when the estimate is downstream.
+for (const h of shiftsOver1m) {
+  const way = widths.get(h.way!)!;
+  const probe = new TrafficSignals(roads, world);
+  const pole = chunks.flatMap(c=>c.furniture.signals).find(s=>s.p === h.p)!;
+  probe.setChunk('probe',[pole]);
+  for (let i=0; i<=longestCycle && probe.snapshot()[0].color!=='red'; i++) probe.step(1);
+  assert.equal(probe.snapshot()[0].color,'red');
+  const room = probe.room(way,h.x-20*h.dx-h.dz,h.z-20*h.dz+h.dx,h.dx,h.dz,2,1,30,5,5,0.3);
+  assert.ok(room>15 && room<18, JSON.stringify({h,room}));
+}
 const summary = { cars, count: heads.length, chunks: chunks.length, matched: heads.filter(h => h.way !== undefined).length, groups: groups.size,
   stopLines: heads.filter(h=>h.stopLineMatched).length, comparable: shifts.length, shiftedOver1m: shifts.filter(x=>x>1).length,
   shiftP95: shifts[Math.floor(shifts.length*0.95)], shiftMax: shifts.at(-1),

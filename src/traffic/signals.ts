@@ -39,12 +39,12 @@ interface Head {
   remaining: number;
 }
 
-function matchPole(roads: RoadIndex, pole: SignalPole, i: number, paint?: SignalPainter): Head {
+function matchPole(roads: RoadIndex, pole: SignalPole, i: number, paint?: SignalPainter, perSegment = false): Head {
   const [x, z] = pole.p;
   const ux = Math.cos(pole.a), uz = Math.sin(pole.a);
   const head: Head = { pole, i, paint, x, z, dx: -uz, dz: ux, junction: '', axis: 0, axes: 2, offset: 0, remaining: 0 };
   let score = Infinity;
-  for (const h of roads.near(x, z, 32, 0)) {
+  for (const h of roads.near(x, z, 32, 0, perSegment)) {
     if (elevated(h.way) || h.way.highway === 'service') continue;
     const alignment = -uz * h.dirX + ux * h.dirZ;
     if (Math.abs(alignment) < 0.9) continue;
@@ -64,7 +64,7 @@ function matchPole(roads: RoadIndex, pole: SignalPole, i: number, paint?: Signal
     head.x = h.x + head.dx * SIGNAL_SETBACK;
     head.z = h.z + head.dz * SIGNAL_SETBACK;
   }
-  return head;
+  return !head.way && !perSegment ? matchPole(roads, pole, i, paint, true) : head;
 }
 
 const dot = (a: Head, b: Head) => a.dx * b.dx + a.dz * b.dz;
