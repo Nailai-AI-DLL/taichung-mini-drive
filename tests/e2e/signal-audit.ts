@@ -42,6 +42,16 @@ for (let sec = 0; sec < longestCycle; sec++) {
 const cars = Number(process.argv[4] ?? TRAFFIC.count);
 assert.ok(Number.isInteger(cars) && cars > 0 && cars <= 45);
 const shifts = heads.flatMap(h=>h.stopLineShift === undefined ? [] : [Math.abs(h.stopLineShift)]).sort((a,b)=>a-b);
+const unmatched = heads.filter(h => h.way === undefined).map(h => {
+  const nearby = roads.near(h.x,h.z,32,0);
+  const ground = nearby.filter(r => !r.way.bridge && !r.way.layer && !r.way.elev?.some(y => Math.abs(y)>0.1));
+  const eligible = ground.filter(r => r.way.highway !== 'service');
+  const aligned = eligible.filter(r => Math.abs(h.dx*r.dirX+h.dz*r.dirZ)>=0.9);
+  const reason = !nearby.length ? 'no-road' : !ground.length ? 'grade' : !eligible.length ? 'service' :
+    !aligned.length ? 'direction' : 'curb-or-endpoint';
+  return { p:h.p, reason, candidates:[...new Set(aligned.map(r=>r.way.osmId))] };
+});
+const shiftsOver1m = heads.filter(h => Math.abs(h.stopLineShift ?? 0)>1);
 const summary = { cars, count: heads.length, chunks: chunks.length, matched: heads.filter(h => h.way !== undefined).length, groups: groups.size,
   stopLines: heads.filter(h=>h.stopLineMatched).length, comparable: shifts.length, shiftedOver1m: shifts.filter(x=>x>1).length,
   shiftP95: shifts[Math.floor(shifts.length*0.95)], shiftMax: shifts.at(-1),
@@ -162,7 +172,7 @@ const shots = targets.map(a=>{
 });
 const output = process.argv[3] ?? 'tests/e2e/out/signal-audit.json';
 mkdirSync(dirname(output), { recursive: true });
-writeFileSync(output, JSON.stringify({summary, runs, shots}, null, 2) + '\n');
+writeFileSync(output, JSON.stringify({summary, unmatched, shiftsOver1m, runs, shots}, null, 2) + '\n');
 assert.ok(summary.matched > 0 && summary.multipleAxes > 0 && summary.multiChunk > 0);
 assert.equal(summary.conflicts, 0);
 assert.ok(summary.stopLines > 0);
