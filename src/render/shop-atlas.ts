@@ -87,6 +87,16 @@ function trim(c: CanvasRenderingContext2D, district: number, accent: string, ink
   }
 }
 
+// Keep every glyph inside the ornamental frame in both atlas orientations.
+export function signLayout(id: number) {
+  const district = SHOP_DISTRICTS[id];
+  const size = district === DISTRICT.seventh ? 72 : district === DISTRICT.fengjia ? 84 : 80;
+  const spacing = district === DISTRICT.seventh ? 126 : district === DISTRICT.central ? 105 :
+    district === DISTRICT.fengjia ? 96 : 114;
+  const step = Math.min(spacing, (378-size)/Math.max(1,SHOPS[id].length-1));
+  return { size, step };
+}
+
 let shared: THREE.CanvasTexture | undefined;
 
 /** 所有店招只排版一次，共用一張圖集，沿用系統中文字型。 */
@@ -100,7 +110,7 @@ export function shopAtlas() {
     const [back, ink, accent] = signInk(id);
     const serif = district === DISTRICT.seventh || district === DISTRICT.central;
     const font = serif ? '"Songti TC", "Noto Serif TC", serif' : '"PingFang TC", "Microsoft JhengHei", sans-serif';
-    const size = district === DISTRICT.seventh ? 72 : district === DISTRICT.fengjia ? 84 : 80;
+    const { size, step } = signLayout(id);
     for (const horizontal of [false, true]) {
       const { x, y, w, h } = signRect(id, horizontal);
       c.fillStyle = back;
@@ -114,7 +124,6 @@ export function shopAtlas() {
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.font = (district === DISTRICT.seventh ? '700 ' : '800 ') + size + 'px ' + font;
-      const step = Math.min(118,392/name.length);
       for (let i = 0; i < name.length; i++) {
         const offset = step * (i - (name.length - 1) / 2);
         c.fillText(name[i], x + w / 2 + (horizontal ? offset : 0), y + h / 2 + (horizontal ? 0 : offset) + 4);

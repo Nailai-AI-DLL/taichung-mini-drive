@@ -80,7 +80,10 @@ export function districtFacade(p: Pt, kind: BuildingKind, height: number, id: nu
   const curtain = zone.id === DISTRICT.seventh && tower;
   // 同區內保留材質差異。低矮透天不跟著旁邊的玻璃帷幕變成深色。
   const strength = tower ? zone.tower : zone.low;
-  const target = zone.colors[swatch % zone.colors.length];
+  // Low shop houses share a subtle street-block tint, retaining each building's own swatch.
+  const individual = zone.colors[swatch % zone.colors.length];
+  const block = hash32(Math.floor(p[0] / 64) * 73856093 + Math.floor(p[1] / 64) * 19349663);
+  const target = tower ? individual : mix(individual, zone.colors[block % zone.colors.length], 0.28);
   const color = mix(wall, target, weight * strength);
   const style =
     weight > hash32(id + 15) / 4294967296 && (zone.id !== DISTRICT.seventh || curtain) ? zone.id : DISTRICT.neutral;

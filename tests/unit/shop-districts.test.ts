@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { signInk } from '../../src/render/shop-atlas';
+import { signInk, signLayout } from '../../src/render/shop-atlas';
 import { DISTRICT } from '../../src/world/gen/district';
 import type { Pt } from '../../src/world/gen/geom';
 import { MeshBuilder } from '../../src/world/gen/mesh';
@@ -55,5 +55,13 @@ it('32 格店招均保留字距及高對比，含不同分區的深淺底', () =
     expect(name.length).toBeLessThanOrEqual(4);
     const [back,ink] = signInk(id).map(luminance);
     expect((Math.max(back,ink)+.05)/(Math.min(back,ink)+.05)).toBeGreaterThan(7);
+  });
+});
+
+it('地區字距適合直橫招牌且不侵入邊飾', () => {
+  SHOPS.forEach((name,id)=>{
+    const {size,step} = signLayout(id);
+    expect(size + step*(name.length-1)).toBeLessThanOrEqual(378);
+    expect(step).toBeGreaterThan(size);
   });
 });
