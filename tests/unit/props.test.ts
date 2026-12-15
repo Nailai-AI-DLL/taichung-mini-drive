@@ -163,3 +163,26 @@ describe('低多邊形樹(0045)', () => {
     }
   });
 });
+
+import { loadWorld, mapFilePath } from '../helpers/load-map';
+import { existsSync } from 'node:fs';
+
+it.skipIf(!existsSync(mapFilePath('range-a')))('全圖逐株核對樹木實例與碰撞中心', () => {
+  setFurnitureShow({ trees: true, scooters: false });
+  let count = 0;
+  const world = loadWorld('range-a');
+  for (const c of world.chunks.values()) {
+    if (!c.furniture.trees.length) continue;
+    const poses = buildFurniture(c).props;
+    const { posts } = furnitureCollision(c);
+    expect(poses.length).toBe(c.furniture.trees.length * 5);
+    for (let i = 0; i < poses.length; i += 5) {
+      const post = posts[i / 5];
+      if (Math.fround(post.x) !== poses[i+1] || Math.fround(post.z) !== poses[i+2] || !(poses[i+4] > 0))
+        throw Error(`tree mismatch ${c.key} #${i/5}`);
+      count++;
+    }
+  }
+  expect(count).toBeGreaterThan(0);
+  expect(count * 3).toBe(world.json.furniture?.trees.length);
+});
