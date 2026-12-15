@@ -97,3 +97,20 @@ describe('駕駛音效', () => {
     expect(ctx.createBuffer).toHaveBeenCalledOnce();
   });
 });
+
+it('不耐煩達八成時每程只播放一次雙音提醒', () => {
+  const {sound,sources} = audio();
+  sound.setEnabled(true);
+  const drive = (phase:string,value:number) => sound.drive(5,0,false,phase,0,0,true,value);
+  drive('pickup',79);
+  const before = sources.length;
+  drive('pickup',80);
+  drive('pickup',90);
+  expect(sources.length).toBe(before+2);
+  sound.quiet();
+  drive('pickup',90);
+  expect(sources.length).toBe(before+4);
+  drive('dropoff',45);
+  drive('dropoff',80);
+  expect(sources.length).toBe(before+7);
+});

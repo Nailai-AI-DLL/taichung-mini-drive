@@ -1,0 +1,2474 @@
+{
+  "summary": {
+    "worldHash": "f014d9b549d84517545573b554afc04e22150c7e8c1601b74641c664c0eb2257",
+    "activeRoads": 13361,
+    "seed": 20261212,
+    "places": {
+      "n": 82,
+      "valid": 82,
+      "noCandidates": 0,
+      "oldSelectorOver20": 51,
+      "oldOver20": 51,
+      "newOver20": 0,
+      "newNotNearest": 0,
+      "oldM": {
+        "n": 82,
+        "med": 55,
+        "p95": 115.76,
+        "max": 118.12
+      },
+      "newM": {
+        "n": 82,
+        "med": 6.79,
+        "p95": 9.5,
+        "max": 12
+      },
+      "improved": 60,
+      "worse": 0,
+      "council": {
+        "name": "市議會",
+        "label": true,
+        "ok": true,
+        "hits": 6,
+        "oldM": 4.51,
+        "newM": 4.51,
+        "oldExcessM": 0,
+        "newExcessM": 0,
+        "oldSelectorExcessM": 0,
+        "deltaM": 0,
+        "oldXZ": [
+          -1523.14,
+          779.26
+        ],
+        "newXZ": [
+          -1523.14,
+          779.26
+        ]
+      }
+    },
+    "orders": {
+      "attempted": 30,
+      "successes": 30,
+      "legs": 60,
+      "reachable": 60,
+      "validRadius": 60,
+      "straightM": {
+        "n": 60,
+        "med": 480.51,
+        "p95": 640.19,
+        "max": 1067.07
+      },
+      "routeM": {
+        "n": 60,
+        "med": 761.74,
+        "p95": 1238.83,
+        "max": 1805.28
+      },
+      "detour": {
+        "n": 60,
+        "med": 1.42,
+        "p95": 2.51,
+        "max": 3.86
+      },
+      "over3x": 3,
+      "failures": []
+    },
+    "shortcuts": [
+      {
+        "label": "台 74 線高架（南屯段）",
+        "ok": true,
+        "deckM": 8.5,
+        "reachablePlaces": 29
+      },
+      {
+        "label": "台 74 線高架（西屯段）",
+        "ok": true,
+        "deckM": 8.53,
+        "reachablePlaces": 10
+      },
+      {
+        "label": "台 74 線高架（中清段）",
+        "ok": true,
+        "deckM": 8.15,
+        "reachablePlaces": 9
+      },
+      {
+        "label": "台 74 線高架（潭子段）",
+        "ok": true,
+        "deckM": 8.54,
+        "reachablePlaces": 0
+      },
+      {
+        "label": "台 74 線高架（潭興段）",
+        "ok": true,
+        "deckM": 8.6,
+        "reachablePlaces": 16
+      },
+      {
+        "label": "台 74 線高架（太原段）",
+        "ok": true,
+        "deckM": 8.4,
+        "reachablePlaces": 0
+      },
+      {
+        "label": "台 74 線高架（太平大里段）",
+        "ok": true,
+        "deckM": 8.73,
+        "reachablePlaces": 13
+      },
+      {
+        "label": "國道一號主線（台中段）",
+        "ok": true,
+        "deckM": 6.09,
+        "reachablePlaces": 0
+      }
+    ],
+    "bridgeStarts": [
+      {
+        "label": "台 74 線高架（南屯段）",
+        "firstAt": 0,
+        "target": "益豐路四段"
+      },
+      {
+        "label": "台 74 線高架（西屯段）",
+        "firstAt": 0,
+        "target": "西屯路二段297之8巷12弄"
+      },
+      {
+        "label": "台 74 線高架（中清段）",
+        "firstAt": 0,
+        "target": "經貿十一街"
+      },
+      {
+        "label": "台 74 線高架（潭子段）",
+        "firstAt": null,
+        "target": null
+      },
+      {
+        "label": "台 74 線高架（潭興段）",
+        "firstAt": 0,
+        "target": "環中東路一段"
+      },
+      {
+        "label": "台 74 線高架（太原段）",
+        "firstAt": null,
+        "target": null
+      },
+      {
+        "label": "台 74 線高架（太平大里段）",
+        "firstAt": 0,
+        "target": "十甲東二街"
+      },
+      {
+        "label": "國道一號主線（台中段）",
+        "firstAt": null,
+        "target": null
+      }
+    ],
+    "notes": "Same map, exact place centers. Legacy hit-order and second snap replayed on current index. Seeded PickupSession.game with real world data, simulated stops, directed reachability double checked by independent BFS on identical topology. No driving, collision or browser verification."
+  },
+  "places": [
+    {
+      "name": "新光三越",
+      "label": true,
+      "ok": true,
+      "hits": 17,
+      "oldM": 55,
+      "newM": 9.9,
+      "oldExcessM": 45.11,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 45.11,
+      "deltaM": 45.11,
+      "oldXZ": [
+        -1608.26,
+        9.12
+      ],
+      "newXZ": [
+        -1631.43,
+        47.82
+      ]
+    },
+    {
+      "name": "大遠百",
+      "label": true,
+      "ok": true,
+      "hits": 11,
+      "oldM": 116.7,
+      "newM": 9.9,
+      "oldExcessM": 106.8,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 106.8,
+      "deltaM": 106.8,
+      "oldXZ": [
+        -1452.4,
+        33.7
+      ],
+      "newXZ": [
+        -1524.59,
+        112.64
+      ]
+    },
+    {
+      "name": "老虎城",
+      "label": true,
+      "ok": true,
+      "hits": 5,
+      "oldM": 114.83,
+      "newM": 5.69,
+      "oldExcessM": 109.13,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 109.13,
+      "deltaM": 109.13,
+      "oldXZ": [
+        -2247,
+        315.5
+      ],
+      "newXZ": [
+        -2188.32,
+        216.96
+      ]
+    },
+    {
+      "name": "金錢豹",
+      "label": true,
+      "ok": true,
+      "hits": 12,
+      "oldM": 22,
+      "newM": 7.86,
+      "oldExcessM": 14.14,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 14.14,
+      "deltaM": 14.14,
+      "oldXZ": [
+        -932.26,
+        437.47
+      ],
+      "newXZ": [
+        -924.82,
+        425.44
+      ]
+    },
+    {
+      "name": "麥當勞",
+      "label": true,
+      "ok": true,
+      "hits": 13,
+      "oldM": 71.74,
+      "newM": 8.91,
+      "oldExcessM": 62.83,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 62.83,
+      "deltaM": 62.83,
+      "oldXZ": [
+        -1352,
+        991.5
+      ],
+      "newXZ": [
+        -1359.86,
+        929.1
+      ]
+    },
+    {
+      "name": "蔦屋書店",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1748.65,
+        631.17
+      ],
+      "newXZ": [
+        -1748.65,
+        631.17
+      ]
+    },
+    {
+      "name": "捷運市政府站",
+      "label": true,
+      "ok": true,
+      "hits": 23,
+      "oldM": 25.02,
+      "newM": 7.84,
+      "oldExcessM": 17.18,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 17.18,
+      "deltaM": 17.18,
+      "oldXZ": [
+        -1088.35,
+        433
+      ],
+      "newXZ": [
+        -1103.03,
+        424.08
+      ]
+    },
+    {
+      "name": "捷運水安宮站",
+      "label": true,
+      "ok": true,
+      "hits": 15,
+      "oldM": 98,
+      "newM": 9,
+      "oldExcessM": 88.99,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 88.99,
+      "deltaM": 88.99,
+      "oldXZ": [
+        -1367.21,
+        1507.36
+      ],
+      "newXZ": [
+        -1355.88,
+        1409.5
+      ]
+    },
+    {
+      "name": "捷運文心森林公園站",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 115.76,
+      "newM": 6.79,
+      "oldExcessM": 108.97,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 108.97,
+      "deltaM": 108.97,
+      "oldXZ": [
+        -1220.34,
+        2274.96
+      ],
+      "newXZ": [
+        -1342.89,
+        2274.35
+      ]
+    },
+    {
+      "name": "秋紅谷",
+      "label": true,
+      "ok": true,
+      "hits": 11,
+      "oldM": 12.8,
+      "newM": 9.5,
+      "oldExcessM": 3.3,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 3.3,
+      "deltaM": 3.3,
+      "oldXZ": [
+        -2204.7,
+        -186
+      ],
+      "newXZ": [
+        -2200.26,
+        -193.34
+      ]
+    },
+    {
+      "name": "林酒店",
+      "label": true,
+      "ok": true,
+      "hits": 11,
+      "oldM": 95.74,
+      "newM": 9.5,
+      "oldExcessM": 86.25,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 86.25,
+      "deltaM": 86.25,
+      "oldXZ": [
+        -2265.16,
+        117.68
+      ],
+      "newXZ": [
+        -2352.71,
+        59.32
+      ]
+    },
+    {
+      "name": "日月千禧酒店",
+      "label": true,
+      "ok": true,
+      "hits": 20,
+      "oldM": 105.24,
+      "newM": 7.97,
+      "oldExcessM": 97.27,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 97.27,
+      "deltaM": 97.27,
+      "oldXZ": [
+        -1875.42,
+        1087.3
+      ],
+      "newXZ": [
+        -1816.91,
+        990.4
+      ]
+    },
+    {
+      "name": "朝馬運動中心",
+      "label": true,
+      "ok": true,
+      "hits": 9,
+      "oldM": 18.17,
+      "newM": 7,
+      "oldExcessM": 11.18,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 11.18,
+      "deltaM": 11.18,
+      "oldXZ": [
+        -2632.1,
+        -187.6
+      ],
+      "newXZ": [
+        -2626.72,
+        -203.51
+      ]
+    },
+    {
+      "name": "IKEA",
+      "label": true,
+      "ok": true,
+      "hits": 21,
+      "oldM": 6,
+      "newM": 6,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1767.91,
+        2016.58
+      ],
+      "newXZ": [
+        -1767.91,
+        2016.58
+      ]
+    },
+    {
+      "name": "文心森林公園",
+      "label": true,
+      "ok": true,
+      "hits": 11,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1668.04,
+        2225.28
+      ],
+      "newXZ": [
+        -1668.04,
+        2225.28
+      ]
+    },
+    {
+      "name": "國家歌劇院",
+      "label": true,
+      "ok": true,
+      "hits": 2,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -2056.02,
+        290.14
+      ],
+      "newXZ": [
+        -2056.02,
+        290.14
+      ]
+    },
+    {
+      "name": "市政府",
+      "label": true,
+      "ok": true,
+      "hits": 5,
+      "oldM": 4.5,
+      "newM": 4.5,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1377.29,
+        535.48
+      ],
+      "newXZ": [
+        -1377.29,
+        535.48
+      ]
+    },
+    {
+      "name": "市議會",
+      "label": true,
+      "ok": true,
+      "hits": 6,
+      "oldM": 4.51,
+      "newM": 4.51,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1523.14,
+        779.26
+      ],
+      "newXZ": [
+        -1523.14,
+        779.26
+      ]
+    },
+    {
+      "name": "臺中車站",
+      "label": true,
+      "ok": true,
+      "hits": 20,
+      "oldM": 106.28,
+      "newM": 4.5,
+      "oldExcessM": 101.78,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 101.78,
+      "deltaM": 101.78,
+      "oldXZ": [
+        2812.43,
+        3096.15
+      ],
+      "newXZ": [
+        2705.94,
+        3096.74
+      ]
+    },
+    {
+      "name": "麥當勞文心六店",
+      "label": true,
+      "ok": true,
+      "hits": 13,
+      "oldM": 67.31,
+      "newM": 5.96,
+      "oldExcessM": 61.34,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 61.34,
+      "deltaM": 61.34,
+      "oldXZ": [
+        -539.8,
+        -252.5
+      ],
+      "newXZ": [
+        -503.92,
+        -311.25
+      ]
+    },
+    {
+      "name": "麥當勞文心五店",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 24.22,
+      "newM": 8.34,
+      "oldExcessM": 15.88,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 15.88,
+      "deltaM": 15.88,
+      "oldXZ": [
+        2153.74,
+        -727.13
+      ],
+      "newXZ": [
+        2156.29,
+        -742.81
+      ]
+    },
+    {
+      "name": "麥當勞崇德店",
+      "label": true,
+      "ok": true,
+      "hits": 32,
+      "oldM": 5.36,
+      "newM": 5.36,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        2550.34,
+        388.58
+      ],
+      "newXZ": [
+        2550.34,
+        388.58
+      ]
+    },
+    {
+      "name": "麥當勞崇德二店",
+      "label": true,
+      "ok": true,
+      "hits": 11,
+      "oldM": 65.55,
+      "newM": 6.1,
+      "oldExcessM": 59.46,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 59.46,
+      "deltaM": 59.46,
+      "oldXZ": [
+        2724.1,
+        -2392.4
+      ],
+      "newXZ": [
+        2671.86,
+        -2362.37
+      ]
+    },
+    {
+      "name": "麥當勞崇德三店",
+      "label": true,
+      "ok": true,
+      "hits": 7,
+      "oldM": 79.87,
+      "newM": 6.5,
+      "oldExcessM": 73.37,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 73.37,
+      "deltaM": 73.37,
+      "oldXZ": [
+        2717.56,
+        -3520.7
+      ],
+      "newXZ": [
+        2711.07,
+        -3441.03
+      ]
+    },
+    {
+      "name": "麥當勞中清店",
+      "label": true,
+      "ok": true,
+      "hits": 14,
+      "oldM": 6.5,
+      "newM": 6.5,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        1235.55,
+        -532.89
+      ],
+      "newXZ": [
+        1235.55,
+        -532.89
+      ]
+    },
+    {
+      "name": "麥當勞中清二店",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 6.5,
+      "newM": 6.5,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        305.92,
+        -2397.47
+      ],
+      "newXZ": [
+        305.92,
+        -2397.47
+      ]
+    },
+    {
+      "name": "麥當勞五權西店",
+      "label": true,
+      "ok": true,
+      "hits": 9,
+      "oldM": 5.88,
+      "newM": 5.88,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -1136.22,
+        2863.45
+      ],
+      "newXZ": [
+        -1136.22,
+        2863.45
+      ]
+    },
+    {
+      "name": "麥當勞福星北店",
+      "label": true,
+      "ok": true,
+      "hits": 5,
+      "oldM": 80.3,
+      "newM": 7,
+      "oldExcessM": 73.31,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 73.31,
+      "deltaM": 73.31,
+      "oldXZ": [
+        -1482.86,
+        -2183.42
+      ],
+      "newXZ": [
+        -1570.11,
+        -2182.34
+      ]
+    },
+    {
+      "name": "麥當勞西屯店",
+      "label": true,
+      "ok": true,
+      "hits": 18,
+      "oldM": 95.92,
+      "newM": 4,
+      "oldExcessM": 91.92,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 91.92,
+      "deltaM": 91.92,
+      "oldXZ": [
+        -3676.1,
+        -2301.1
+      ],
+      "newXZ": [
+        -3734.38,
+        -2225.8
+      ]
+    },
+    {
+      "name": "星巴克大英門市",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 113.41,
+      "newM": 6.03,
+      "oldExcessM": 107.38,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 107.38,
+      "deltaM": 107.38,
+      "oldXZ": [
+        -1244.2,
+        1774.8
+      ],
+      "newXZ": [
+        -1172.05,
+        1681.31
+      ]
+    },
+    {
+      "name": "星巴克中清門市",
+      "label": true,
+      "ok": true,
+      "hits": 19,
+      "oldM": 97.87,
+      "newM": 6.49,
+      "oldExcessM": 91.38,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 91.38,
+      "deltaM": 91.38,
+      "oldXZ": [
+        441.34,
+        -2311.61
+      ],
+      "newXZ": [
+        361.77,
+        -2266.66
+      ]
+    },
+    {
+      "name": "星巴克永春東門市",
+      "label": true,
+      "ok": true,
+      "hits": 9,
+      "oldM": 108.95,
+      "newM": 5.25,
+      "oldExcessM": 103.71,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 103.71,
+      "deltaM": 103.71,
+      "oldXZ": [
+        -2652.78,
+        3191.94
+      ],
+      "newXZ": [
+        -2759.85,
+        3163.12
+      ]
+    },
+    {
+      "name": "星巴克向心門市",
+      "label": true,
+      "ok": true,
+      "hits": 12,
+      "oldM": 28.93,
+      "newM": 7.33,
+      "oldExcessM": 21.59,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 21.59,
+      "deltaM": 21.59,
+      "oldXZ": [
+        -1368.8,
+        2588.5
+      ],
+      "newXZ": [
+        -1368.85,
+        2616.48
+      ]
+    },
+    {
+      "name": "星巴克崇德昌平門市",
+      "label": true,
+      "ok": true,
+      "hits": 17,
+      "oldM": 40.01,
+      "newM": 6.47,
+      "oldExcessM": 33.55,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 33.55,
+      "deltaM": 33.55,
+      "oldXZ": [
+        2667.1,
+        -2513.8
+      ],
+      "newXZ": [
+        2687.41,
+        -2484.17
+      ]
+    },
+    {
+      "name": "臺中洲際棒球場",
+      "label": true,
+      "ok": true,
+      "hits": 4,
+      "oldM": 37.23,
+      "newM": 6.5,
+      "oldExcessM": 30.73,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 30.73,
+      "deltaM": 30.73,
+      "oldXZ": [
+        2718,
+        -3753.2
+      ],
+      "newXZ": [
+        2707.28,
+        -3720.01
+      ]
+    },
+    {
+      "name": "漢神洲際購物廣場",
+      "label": true,
+      "ok": true,
+      "hits": 4,
+      "oldM": 86.39,
+      "newM": 6.5,
+      "oldExcessM": 79.89,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 79.89,
+      "deltaM": 79.89,
+      "oldXZ": [
+        2718,
+        -3753.2
+      ],
+      "newXZ": [
+        2705.84,
+        -3668.67
+      ]
+    },
+    {
+      "name": "臺中中央公園",
+      "label": true,
+      "ok": true,
+      "hits": 4,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -537.26,
+        -2286.24
+      ],
+      "newXZ": [
+        -537.26,
+        -2286.24
+      ]
+    },
+    {
+      "name": "臺中綠美圖",
+      "label": true,
+      "ok": true,
+      "hits": 6,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -499.47,
+        -3020.51
+      ],
+      "newXZ": [
+        -499.47,
+        -3020.51
+      ]
+    },
+    {
+      "name": "臺中國際會展中心",
+      "label": true,
+      "ok": true,
+      "hits": 4,
+      "oldM": 7.01,
+      "newM": 7.01,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -856.6,
+        -3161.37
+      ],
+      "newXZ": [
+        -856.6,
+        -3161.37
+      ]
+    },
+    {
+      "name": "逢甲夜市",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 62.11,
+      "newM": 6.26,
+      "oldExcessM": 55.85,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 55.85,
+      "deltaM": 55.85,
+      "oldXZ": [
+        -1446,
+        -1322
+      ],
+      "newXZ": [
+        -1499.09,
+        -1296.3
+      ]
+    },
+    {
+      "name": "迪卡儂北屯店",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 17.95,
+      "newM": 6.18,
+      "oldExcessM": 11.76,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 11.76,
+      "deltaM": 11.76,
+      "oldXZ": [
+        98.33,
+        -2794.78
+      ],
+      "newXZ": [
+        88.08,
+        -2789.02
+      ]
+    },
+    {
+      "name": "科博館",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 81.53,
+      "newM": 7,
+      "oldExcessM": 74.53,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 74.53,
+      "deltaM": 74.53,
+      "oldXZ": [
+        928.61,
+        760.43
+      ],
+      "newXZ": [
+        847.08,
+        753.5
+      ]
+    },
+    {
+      "name": "國美館",
+      "label": true,
+      "ok": true,
+      "hits": 15,
+      "oldM": 98.65,
+      "newM": 5.81,
+      "oldExcessM": 92.83,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 92.83,
+      "deltaM": 92.83,
+      "oldXZ": [
+        258.9,
+        2923
+      ],
+      "newXZ": [
+        338.62,
+        2855.51
+      ]
+    },
+    {
+      "name": "勤美誠品",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        391.84,
+        1677.8
+      ],
+      "newXZ": [
+        391.84,
+        1677.8
+      ]
+    },
+    {
+      "name": "廣三SOGO",
+      "label": true,
+      "ok": true,
+      "hits": 21,
+      "oldM": 62.92,
+      "newM": 7.14,
+      "oldExcessM": 55.78,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 55.78,
+      "deltaM": 55.78,
+      "oldXZ": [
+        263.5,
+        1144.6
+      ],
+      "newXZ": [
+        204.81,
+        1146.43
+      ]
+    },
+    {
+      "name": "市民廣場",
+      "label": true,
+      "ok": true,
+      "hits": 13,
+      "oldM": 106.41,
+      "newM": 4.5,
+      "oldExcessM": 101.91,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 101.91,
+      "deltaM": 101.91,
+      "oldXZ": [
+        433,
+        1678.4
+      ],
+      "newXZ": [
+        432.61,
+        1784.76
+      ]
+    },
+    {
+      "name": "審計新村",
+      "label": true,
+      "ok": true,
+      "hits": 15,
+      "oldM": 45.8,
+      "newM": 4.5,
+      "oldExcessM": 41.3,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 41.3,
+      "deltaM": 41.3,
+      "oldXZ": [
+        311.3,
+        2401
+      ],
+      "newXZ": [
+        265.72,
+        2400.84
+      ]
+    },
+    {
+      "name": "臺中公園",
+      "label": true,
+      "ok": true,
+      "hits": 4,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        2383.61,
+        2545.56
+      ],
+      "newXZ": [
+        2383.61,
+        2545.56
+      ]
+    },
+    {
+      "name": "中友百貨",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 118.12,
+      "newM": 5.25,
+      "oldExcessM": 112.87,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 112.87,
+      "deltaM": 112.87,
+      "oldXZ": [
+        2648.77,
+        1574.55
+      ],
+      "newXZ": [
+        2543.16,
+        1534.75
+      ]
+    },
+    {
+      "name": "一中街",
+      "label": true,
+      "ok": true,
+      "hits": 17,
+      "oldM": 105.68,
+      "newM": 4.5,
+      "oldExcessM": 101.18,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 101.18,
+      "deltaM": 101.18,
+      "oldXZ": [
+        2487.4,
+        1711.68
+      ],
+      "newXZ": [
+        2581.82,
+        1748.03
+      ]
+    },
+    {
+      "name": "第二市場",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 79.82,
+      "newM": 7,
+      "oldExcessM": 72.82,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 72.82,
+      "deltaM": 72.82,
+      "oldXZ": [
+        1883.6,
+        2522.3
+      ],
+      "newXZ": [
+        1941.06,
+        2577.22
+      ]
+    },
+    {
+      "name": "宮原眼科",
+      "label": true,
+      "ok": true,
+      "hits": 29,
+      "oldM": 114.78,
+      "newM": 4,
+      "oldExcessM": 110.77,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 110.77,
+      "deltaM": 110.77,
+      "oldXZ": [
+        2398.3,
+        3250.7
+      ],
+      "newXZ": [
+        2377.6,
+        3140.98
+      ]
+    },
+    {
+      "name": "大魯閣新時代",
+      "label": true,
+      "ok": true,
+      "hits": 19,
+      "oldM": 11.36,
+      "newM": 4,
+      "oldExcessM": 7.36,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 7.36,
+      "deltaM": 7.36,
+      "oldXZ": [
+        2775.18,
+        3291.95
+      ],
+      "newXZ": [
+        2778.18,
+        3298.68
+      ]
+    },
+    {
+      "name": "好市多台中店",
+      "label": true,
+      "ok": true,
+      "hits": 6,
+      "oldM": 73.33,
+      "newM": 7,
+      "oldExcessM": 66.33,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 66.33,
+      "deltaM": 66.33,
+      "oldXZ": [
+        -1193.35,
+        3618.64
+      ],
+      "newXZ": [
+        -1120.02,
+        3613.74
+      ]
+    },
+    {
+      "name": "文心秀泰",
+      "label": true,
+      "ok": true,
+      "hits": 9,
+      "oldM": 98.44,
+      "newM": 8.63,
+      "oldExcessM": 89.81,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 89.81,
+      "deltaM": 89.81,
+      "oldXZ": [
+        -1313.1,
+        3963.2
+      ],
+      "newXZ": [
+        -1402.34,
+        3974.02
+      ]
+    },
+    {
+      "name": "捷運豐樂公園站",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 47.43,
+      "newM": 8.39,
+      "oldExcessM": 39.05,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 39.05,
+      "deltaM": 39.05,
+      "oldXZ": [
+        -1374.7,
+        3758.5
+      ],
+      "newXZ": [
+        -1396.19,
+        3721.78
+      ]
+    },
+    {
+      "name": "捷運南屯站",
+      "label": true,
+      "ok": true,
+      "hits": 13,
+      "oldM": 52.78,
+      "newM": 7.34,
+      "oldExcessM": 45.44,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 45.44,
+      "deltaM": 45.44,
+      "oldXZ": [
+        -1370,
+        2867.2
+      ],
+      "newXZ": [
+        -1369.52,
+        2814.94
+      ]
+    },
+    {
+      "name": "捷運文心櫻花站",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 9.01,
+      "newM": 9.01,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        -625.16,
+        -204.63
+      ],
+      "newXZ": [
+        -625.16,
+        -204.63
+      ]
+    },
+    {
+      "name": "捷運文華高中站",
+      "label": true,
+      "ok": true,
+      "hits": 20,
+      "oldM": 33.09,
+      "newM": 9,
+      "oldExcessM": 24.09,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 24.09,
+      "deltaM": 24.09,
+      "oldXZ": [
+        73,
+        -594.55
+      ],
+      "newXZ": [
+        65.39,
+        -617.4
+      ]
+    },
+    {
+      "name": "捷運文心中清站",
+      "label": true,
+      "ok": true,
+      "hits": 32,
+      "oldM": 74.7,
+      "newM": 7.69,
+      "oldExcessM": 67.01,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 67.01,
+      "deltaM": 67.01,
+      "oldXZ": [
+        1148.44,
+        -884.14
+      ],
+      "newXZ": [
+        1076.91,
+        -858.79
+      ]
+    },
+    {
+      "name": "捷運文心崇德站",
+      "label": true,
+      "ok": true,
+      "hits": 16,
+      "oldM": 103.03,
+      "newM": 9,
+      "oldExcessM": 94.03,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 94.03,
+      "deltaM": 94.03,
+      "oldXZ": [
+        2486.3,
+        -754.8
+      ],
+      "newXZ": [
+        2537.72,
+        -673.92
+      ]
+    },
+    {
+      "name": "捷運四維國小站",
+      "label": true,
+      "ok": true,
+      "hits": 12,
+      "oldM": 99.32,
+      "newM": 7.65,
+      "oldExcessM": 91.68,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 91.68,
+      "deltaM": 91.68,
+      "oldXZ": [
+        3479.1,
+        -551.2
+      ],
+      "newXZ": [
+        3381.19,
+        -568.57
+      ]
+    },
+    {
+      "name": "捷運松竹站",
+      "label": true,
+      "ok": true,
+      "hits": 11,
+      "oldM": 102.88,
+      "newM": 6.5,
+      "oldExcessM": 96.38,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 96.38,
+      "deltaM": 96.38,
+      "oldXZ": [
+        4300.92,
+        -1613.13
+      ],
+      "newXZ": [
+        4204.82,
+        -1623.66
+      ]
+    },
+    {
+      "name": "捷運舊社站",
+      "label": true,
+      "ok": true,
+      "hits": 12,
+      "oldM": 22.71,
+      "newM": 5.4,
+      "oldExcessM": 17.31,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 17.31,
+      "deltaM": 17.31,
+      "oldXZ": [
+        4811.4,
+        -1783.65
+      ],
+      "newXZ": [
+        4811.38,
+        -1800.96
+      ]
+    },
+    {
+      "name": "捷運北屯總站",
+      "label": true,
+      "ok": true,
+      "hits": 12,
+      "oldM": 63.23,
+      "newM": 5.01,
+      "oldExcessM": 58.22,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 58.22,
+      "deltaM": 58.22,
+      "oldXZ": [
+        4792,
+        -2558.2
+      ],
+      "newXZ": [
+        4801.32,
+        -2495.67
+      ]
+    },
+    {
+      "name": "好市多北屯店",
+      "label": true,
+      "ok": true,
+      "hits": 14,
+      "oldM": 96.82,
+      "newM": 6,
+      "oldExcessM": 90.82,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 90.82,
+      "deltaM": 90.82,
+      "oldXZ": [
+        4848.7,
+        -2436.9
+      ],
+      "newXZ": [
+        4834.1,
+        -2339.3
+      ]
+    },
+    {
+      "name": "大地商場",
+      "label": true,
+      "ok": true,
+      "hits": 8,
+      "oldM": 46.07,
+      "newM": 5.16,
+      "oldExcessM": 40.91,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 40.91,
+      "deltaM": 40.91,
+      "oldXZ": [
+        4860.9,
+        -1966.7
+      ],
+      "newXZ": [
+        4860.71,
+        -1920.91
+      ]
+    },
+    {
+      "name": "一德洋樓",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 106.13,
+      "newM": 4,
+      "oldExcessM": 102.13,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 102.13,
+      "deltaM": 102.13,
+      "oldXZ": [
+        3339.46,
+        -78.86
+      ],
+      "newXZ": [
+        3275.46,
+        8.71
+      ]
+    },
+    {
+      "name": "新都生態公園",
+      "label": true,
+      "ok": true,
+      "hits": 3,
+      "oldM": 6,
+      "newM": 6,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        6961.31,
+        -862.76
+      ],
+      "newXZ": [
+        6961.31,
+        -862.76
+      ]
+    },
+    {
+      "name": "廍子公園",
+      "label": true,
+      "ok": true,
+      "hits": 4,
+      "oldM": 109.26,
+      "newM": 9.5,
+      "oldExcessM": 99.76,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 99.76,
+      "deltaM": 99.76,
+      "oldXZ": [
+        7205.16,
+        -70.43
+      ],
+      "newXZ": [
+        7314.36,
+        -60.21
+      ]
+    },
+    {
+      "name": "大坑粉紅情人橋",
+      "label": true,
+      "ok": true,
+      "hits": 13,
+      "oldM": 24.83,
+      "newM": 6.22,
+      "oldExcessM": 18.61,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 18.61,
+      "deltaM": 18.61,
+      "oldXZ": [
+        6827,
+        -62.7
+      ],
+      "newXZ": [
+        6838.02,
+        -44.48
+      ]
+    },
+    {
+      "name": "大坑圓環",
+      "label": true,
+      "ok": true,
+      "hits": 19,
+      "oldM": 80.81,
+      "newM": 8,
+      "oldExcessM": 72.81,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 72.81,
+      "deltaM": 72.81,
+      "oldXZ": [
+        8115,
+        -1515.6
+      ],
+      "newXZ": [
+        8108.15,
+        -1429.04
+      ]
+    },
+    {
+      "name": "臺中慈濟醫院",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 4,
+      "newM": 4,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        6126.8,
+        -3119.34
+      ],
+      "newXZ": [
+        6126.8,
+        -3119.34
+      ]
+    },
+    {
+      "name": "三井LaLaport",
+      "label": true,
+      "ok": true,
+      "hits": 5,
+      "oldM": 12,
+      "newM": 12,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        3336.66,
+        3368.92
+      ],
+      "newXZ": [
+        3336.66,
+        3368.92
+      ]
+    },
+    {
+      "name": "秀泰台中站前店",
+      "label": true,
+      "ok": true,
+      "hits": 15,
+      "oldM": 9.5,
+      "newM": 9.5,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        3210.13,
+        2881.79
+      ],
+      "newXZ": [
+        3210.13,
+        2881.79
+      ]
+    },
+    {
+      "name": "帝國製糖廠",
+      "label": true,
+      "ok": true,
+      "hits": 10,
+      "oldM": 59.57,
+      "newM": 7,
+      "oldExcessM": 52.57,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 52.57,
+      "deltaM": 52.57,
+      "oldXZ": [
+        3201.5,
+        3025.6
+      ],
+      "newXZ": [
+        3260.62,
+        3023.56
+      ]
+    },
+    {
+      "name": "旱溪夜市",
+      "label": true,
+      "ok": true,
+      "hits": 7,
+      "oldM": 7,
+      "newM": 7,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        4140.32,
+        3441.26
+      ],
+      "newXZ": [
+        4140.32,
+        3441.26
+      ]
+    },
+    {
+      "name": "坪林森林公園",
+      "label": true,
+      "ok": true,
+      "hits": 22,
+      "oldM": 116.55,
+      "newM": 6.5,
+      "oldExcessM": 110.05,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 110.05,
+      "deltaM": 110.05,
+      "oldXZ": [
+        7037.3,
+        1706.7
+      ],
+      "newXZ": [
+        7141.53,
+        1751.93
+      ]
+    },
+    {
+      "name": "屯區藝文中心",
+      "label": true,
+      "ok": true,
+      "hits": 8,
+      "oldM": 84.73,
+      "newM": 6,
+      "oldExcessM": 78.73,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 78.73,
+      "deltaM": 78.73,
+      "oldXZ": [
+        7641.9,
+        1143.3
+      ],
+      "newXZ": [
+        7673.33,
+        1069.74
+      ]
+    },
+    {
+      "name": "勤益科技大學",
+      "label": true,
+      "ok": true,
+      "hits": 13,
+      "oldM": 4.5,
+      "newM": 4.5,
+      "oldExcessM": 0,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 0,
+      "deltaM": 0,
+      "oldXZ": [
+        6854.02,
+        2226.29
+      ],
+      "newXZ": [
+        6854.02,
+        2226.29
+      ]
+    },
+    {
+      "name": "馬卡龍公園",
+      "label": true,
+      "ok": true,
+      "hits": 7,
+      "oldM": 31.56,
+      "newM": 11.5,
+      "oldExcessM": 20.06,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 20.06,
+      "deltaM": 20.06,
+      "oldXZ": [
+        5433.14,
+        2101.4
+      ],
+      "newXZ": [
+        5414.61,
+        2093.7
+      ]
+    },
+    {
+      "name": "國軍臺中總醫院",
+      "label": true,
+      "ok": true,
+      "hits": 21,
+      "oldM": 116.49,
+      "newM": 7.5,
+      "oldExcessM": 108.99,
+      "newExcessM": 0,
+      "oldSelectorExcessM": 108.99,
+      "deltaM": 108.99,
+      "oldXZ": [
+        6973,
+        1703.1
+      ],
+      "newXZ": [
+        7081.34,
+        1755.22
+      ]
+    }
+  ],
+  "legs": [
+    {
+      "i": 1,
+      "phase": "pickup",
+      "label": "市議會",
+      "straightM": 536.61,
+      "routeM": 640.09,
+      "detour": 1.19,
+      "gapM": 1.01,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 1,
+      "phase": "dropoff",
+      "label": "惠中路",
+      "straightM": 1067.07,
+      "routeM": 1523.18,
+      "detour": 1.43,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 2,
+      "phase": "pickup",
+      "label": "上石路",
+      "straightM": 480.51,
+      "routeM": 643.83,
+      "detour": 1.34,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 2,
+      "phase": "dropoff",
+      "label": "秋紅谷",
+      "straightM": 552.73,
+      "routeM": 791.62,
+      "detour": 1.43,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 3,
+      "phase": "pickup",
+      "label": "龍門路",
+      "straightM": 620.91,
+      "routeM": 656.13,
+      "detour": 1.06,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 3,
+      "phase": "dropoff",
+      "label": "老虎城",
+      "straightM": 378.94,
+      "routeM": 798.13,
+      "detour": 2.11,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 4,
+      "phase": "pickup",
+      "label": "朝馬運動中心",
+      "straightM": 608.23,
+      "routeM": 919.84,
+      "detour": 1.51,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 4,
+      "phase": "dropoff",
+      "label": "林酒店",
+      "straightM": 395.3,
+      "routeM": 453.42,
+      "detour": 1.15,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 5,
+      "phase": "pickup",
+      "label": "國家歌劇院",
+      "straightM": 373.43,
+      "routeM": 579.69,
+      "detour": 1.55,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 5,
+      "phase": "dropoff",
+      "label": "林酒店",
+      "straightM": 373.43,
+      "routeM": 579.69,
+      "detour": 1.55,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 6,
+      "phase": "pickup",
+      "label": "臺灣大道三段",
+      "straightM": 445.38,
+      "routeM": 633.17,
+      "detour": 1.42,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 6,
+      "phase": "dropoff",
+      "label": "老虎城",
+      "straightM": 465.06,
+      "routeM": 507.87,
+      "detour": 1.09,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 7,
+      "phase": "pickup",
+      "label": "市政路",
+      "straightM": 647.36,
+      "routeM": 1238.83,
+      "detour": 1.91,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 7,
+      "phase": "dropoff",
+      "label": "國家歌劇院",
+      "straightM": 538.09,
+      "routeM": 766.69,
+      "detour": 1.42,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 8,
+      "phase": "pickup",
+      "label": "蔦屋書店",
+      "straightM": 450.58,
+      "routeM": 562.84,
+      "detour": 1.25,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 8,
+      "phase": "dropoff",
+      "label": "國家歌劇院",
+      "straightM": 450.58,
+      "routeM": 562.84,
+      "detour": 1.25,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 9,
+      "phase": "pickup",
+      "label": "秋紅谷",
+      "straightM": 502.66,
+      "routeM": 706.21,
+      "detour": 1.4,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 9,
+      "phase": "dropoff",
+      "label": "老虎城",
+      "straightM": 402.48,
+      "routeM": 561.16,
+      "detour": 1.39,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 10,
+      "phase": "pickup",
+      "label": "朝馬運動中心",
+      "straightM": 608.23,
+      "routeM": 919.84,
+      "detour": 1.51,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 10,
+      "phase": "dropoff",
+      "label": "老虎城",
+      "straightM": 608.23,
+      "routeM": 737.77,
+      "detour": 1.21,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 11,
+      "phase": "pickup",
+      "label": "朝馬運動中心",
+      "straightM": 608.23,
+      "routeM": 919.84,
+      "detour": 1.51,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 11,
+      "phase": "dropoff",
+      "label": "秋紅谷廣場",
+      "straightM": 445.17,
+      "routeM": 542.18,
+      "detour": 1.22,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 12,
+      "phase": "pickup",
+      "label": "新光三越",
+      "straightM": 587.41,
+      "routeM": 761.74,
+      "detour": 1.3,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 12,
+      "phase": "dropoff",
+      "label": "洛陽路",
+      "straightM": 648.84,
+      "routeM": 1026.75,
+      "detour": 1.58,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 13,
+      "phase": "pickup",
+      "label": "金錢豹",
+      "straightM": 424.75,
+      "routeM": 831.58,
+      "detour": 1.96,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 13,
+      "phase": "dropoff",
+      "label": "市政府",
+      "straightM": 467.95,
+      "routeM": 873.85,
+      "detour": 1.87,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 14,
+      "phase": "pickup",
+      "label": "麥當勞",
+      "straightM": 388.86,
+      "routeM": 869.81,
+      "detour": 2.24,
+      "gapM": 6.66,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 14,
+      "phase": "dropoff",
+      "label": "捷運水安宮站",
+      "straightM": 489.23,
+      "routeM": 489.39,
+      "detour": 1,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 15,
+      "phase": "pickup",
+      "label": "日月千禧酒店",
+      "straightM": 614.5,
+      "routeM": 890.5,
+      "detour": 1.45,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 15,
+      "phase": "dropoff",
+      "label": "文心一路",
+      "straightM": 602.1,
+      "routeM": 1095.95,
+      "detour": 1.82,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 16,
+      "phase": "pickup",
+      "label": "干城街116巷3弄",
+      "straightM": 599.17,
+      "routeM": 752.33,
+      "detour": 1.26,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 16,
+      "phase": "dropoff",
+      "label": "黎明路二段478巷",
+      "straightM": 634.43,
+      "routeM": 845.23,
+      "detour": 1.33,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 17,
+      "phase": "pickup",
+      "label": "惠中路二段",
+      "straightM": 619.39,
+      "routeM": 1033.41,
+      "detour": 1.67,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 17,
+      "phase": "dropoff",
+      "label": "河南路四段",
+      "straightM": 499.85,
+      "routeM": 867.66,
+      "detour": 1.74,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 18,
+      "phase": "pickup",
+      "label": "惠文路647巷",
+      "straightM": 556.59,
+      "routeM": 949.39,
+      "detour": 1.71,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 18,
+      "phase": "dropoff",
+      "label": "IKEA",
+      "straightM": 443.05,
+      "routeM": 454.6,
+      "detour": 1.03,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 19,
+      "phase": "pickup",
+      "label": "公益路二段",
+      "straightM": 493.01,
+      "routeM": 653.21,
+      "detour": 1.32,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 19,
+      "phase": "dropoff",
+      "label": "市政南二路",
+      "straightM": 617.93,
+      "routeM": 784.13,
+      "detour": 1.27,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 20,
+      "phase": "pickup",
+      "label": "日月千禧酒店",
+      "straightM": 626.7,
+      "routeM": 732.8,
+      "detour": 1.17,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 20,
+      "phase": "dropoff",
+      "label": "市議會",
+      "straightM": 364.97,
+      "routeM": 1133.25,
+      "detour": 3.11,
+      "gapM": 1.01,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 21,
+      "phase": "pickup",
+      "label": "日月千禧酒店",
+      "straightM": 364.97,
+      "routeM": 1182.43,
+      "detour": 3.24,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 21,
+      "phase": "dropoff",
+      "label": "臺中市議會",
+      "straightM": 436.15,
+      "routeM": 982.84,
+      "detour": 2.25,
+      "gapM": 0.98,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 22,
+      "phase": "pickup",
+      "label": "新光三越",
+      "straightM": 622.14,
+      "routeM": 1561.74,
+      "detour": 2.51,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 22,
+      "phase": "dropoff",
+      "label": "捷運市政府站",
+      "straightM": 640.19,
+      "routeM": 694.75,
+      "detour": 1.09,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 23,
+      "phase": "pickup",
+      "label": "麥當勞",
+      "straightM": 559.29,
+      "routeM": 659.65,
+      "detour": 1.18,
+      "gapM": 6.66,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 23,
+      "phase": "dropoff",
+      "label": "市政府",
+      "straightM": 388.86,
+      "routeM": 662.04,
+      "detour": 1.7,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 24,
+      "phase": "pickup",
+      "label": "金錢豹",
+      "straightM": 467.95,
+      "routeM": 1805.28,
+      "detour": 3.86,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 24,
+      "phase": "dropoff",
+      "label": "市政府",
+      "straightM": 467.95,
+      "routeM": 873.85,
+      "detour": 1.87,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 25,
+      "phase": "pickup",
+      "label": "蔦屋書店",
+      "straightM": 381.58,
+      "routeM": 533.01,
+      "detour": 1.4,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 25,
+      "phase": "dropoff",
+      "label": "國家歌劇院",
+      "straightM": 450.58,
+      "routeM": 562.84,
+      "detour": 1.25,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 26,
+      "phase": "pickup",
+      "label": "林酒店",
+      "straightM": 373.43,
+      "routeM": 579.69,
+      "detour": 1.55,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 26,
+      "phase": "dropoff",
+      "label": "朝馬運動中心",
+      "straightM": 395.3,
+      "routeM": 453.42,
+      "detour": 1.15,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 27,
+      "phase": "pickup",
+      "label": "朝馬一橋",
+      "straightM": 339.76,
+      "routeM": 447.14,
+      "detour": 1.32,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 27,
+      "phase": "dropoff",
+      "label": "國家歌劇院",
+      "straightM": 618.2,
+      "routeM": 820.62,
+      "detour": 1.33,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 28,
+      "phase": "pickup",
+      "label": "蔦屋書店",
+      "straightM": 450.58,
+      "routeM": 562.84,
+      "detour": 1.25,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 28,
+      "phase": "dropoff",
+      "label": "日月千禧酒店",
+      "straightM": 379.64,
+      "routeM": 466.28,
+      "detour": 1.23,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 29,
+      "phase": "pickup",
+      "label": "蔦屋書店",
+      "straightM": 379.64,
+      "routeM": 849.99,
+      "detour": 2.24,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 29,
+      "phase": "dropoff",
+      "label": "大遠百",
+      "straightM": 548.16,
+      "routeM": 964.24,
+      "detour": 1.76,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 30,
+      "phase": "pickup",
+      "label": "弘孝路",
+      "straightM": 403.79,
+      "routeM": 902.97,
+      "detour": 2.24,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    },
+    {
+      "i": 30,
+      "phase": "dropoff",
+      "label": "洛陽路125巷",
+      "straightM": 496.36,
+      "routeM": 767.03,
+      "detour": 1.55,
+      "gapM": 1,
+      "graphPath": true,
+      "ok": true
+    }
+  ]
+}

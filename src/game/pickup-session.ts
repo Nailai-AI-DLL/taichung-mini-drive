@@ -71,7 +71,7 @@ export class PickupSession {
         const spot = (Math.random() < PICKUP.placeShare ? pickPlace(accessible, from, Math.random) : null) ??
           pickSpotWithFallback(world.roads, from, Math.random, landmarkSpots, PICKUP, valid) ??
           pickPlace(accessible, from, Math.random, [PICKUP.range[0] * 0.5, PICKUP.range[1] * 3]);
-        return spot && { ...spot, layer: 0, surfaceY: surface.terrainY(spot.x, spot.z) };
+        return spot && { ...spot, routeM: distance(spot), layer: 0, surfaceY: surface.terrainY(spot.x, spot.z) };
       },
       Math.random,
       loadRespect(),

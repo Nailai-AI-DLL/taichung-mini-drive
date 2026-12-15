@@ -434,7 +434,7 @@ async function boot() {
         const velocity = vehicle.body.linvel();
         const [fx, fz] = vehicle.heading();
         sound.drive(vehicle.speedKmh(), input.throttle, input.handbrake, pickupSys.enabled ? pickupSys.game.phase : '',
-          input.brake, -velocity.x * fz + velocity.z * fx, vehicle.contactY() !== undefined);
+          input.brake, -velocity.x * fz + velocity.z * fx, vehicle.contactY() !== undefined, pickupSys.game.impatience);
       }
       while (acc >= FIXED_DT && steps < 5) {
         const autoRight = vehicle.autoRightCount;

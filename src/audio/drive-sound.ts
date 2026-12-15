@@ -145,7 +145,14 @@ class SoundSession {
     this.play(hit, now, duration);
   }
 
-  update(mix: ReturnType<typeof drivingMix>, phase: string) {
+  private warned = true;
+  update(mix: ReturnType<typeof drivingMix>, phase: string, impatience: number) {
+    if (phase !== this.phase || impatience < 80) this.warned = false;
+    if (!this.warned && impatience >= 80 && (phase === 'pickup' || phase === 'dropoff')) {
+      this.warned = true;
+      this.tone(440, 0.12, 0, 0.13);
+      this.tone(330, 0.16, 0.15, 0.13);
+    }
     const t = this.ctx.currentTime;
     this.motor.frequency.setTargetAtTime(mix.hz, t, 0.095);
     this.engine.setTargetAtTime(mix.engine, t, 0.065);
@@ -196,9 +203,9 @@ export class DriveSound {
   horn() { this.session?.horn(); }
   impact(deltaV: number, kind: ChassisImpact['kind']) { this.session?.impact(deltaV, kind); }
 
-  drive(kmh: number, throttle: number, handbrake: boolean, phase: string, brake = 0, lateralMps = 0, grounded = true) {
+  drive(kmh: number, throttle: number, handbrake: boolean, phase: string, brake = 0, lateralMps = 0, grounded = true, impatience = 0) {
     if (!this.enabled || !this.context) return;
     this.session ??= new SoundSession(this.context, this.noise ??= noiseBuffer(this.context), phase);
-    this.session.update(drivingMix(kmh, throttle, handbrake, brake, lateralMps, grounded), phase);
+    this.session.update(drivingMix(kmh, throttle, handbrake, brake, lateralMps, grounded), phase, impatience);
   }
 }

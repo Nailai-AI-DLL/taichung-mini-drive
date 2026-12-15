@@ -228,3 +228,12 @@ describe('撞擊判定', () => {
     expect(d.step(0, 3)).toBe(true); // 被側撞
   });
 });
+
+it('接送兩程按單行道繞行距離延長時間，短路線保留原有額度', () => {
+  const g = new PickupGame(spots([{...A,routeM:1080},{...B,routeM:100}]),mulberry32(1));
+  g.start(far);
+  expect(g.rate).toBeCloseTo(impatienceRate(400,0)/2);
+  g.update(1/60,{...A,speedKmh:0});
+  expect(g.rate).toBeCloseTo(impatienceRate(500,0));
+  expect(impatienceRate(500,0,PICKUP,Infinity)).toBe(impatienceRate(500,0));
+});

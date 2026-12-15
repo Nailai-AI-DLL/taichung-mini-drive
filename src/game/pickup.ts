@@ -13,6 +13,8 @@ export interface StopPosition {
   layer?: number;
 }
 export interface Spot extends StopPosition {
+  /** Directed distance from the previous stop, in metres. */
+  routeM?: number;
   /** 顯示用的地點名稱(路名或地標) */
   label: string;
 }
@@ -26,8 +28,10 @@ export type PickupEvent =
   | { type: 'say'; key: LineKey; text: string };
 
 /** 每秒漲多少百分點:直線距離 dist 公尺的一段路,尊敬 respect */
-export function impatienceRate(dist: number, respect: number, cfg = PICKUP): number {
-  const budget = ((dist * cfg.routeFactor) / (cfg.paceKmh / 3.6)) * cfg.slack;
+export function impatienceRate(dist: number, respect: number, cfg = PICKUP, routeM?: number): number {
+  // Preserve existing time allowances, extending only for verified detours.
+  const roadM = Math.max(dist * cfg.routeFactor, Number.isFinite(routeM) ? routeM! : 0);
+  const budget = (roadM / (cfg.paceKmh / 3.6)) * cfg.slack;
   return (100 / Math.max(1, budget)) * Math.max(cfg.minRate, 1 - cfg.respectSlow * respect);
 }
 
@@ -129,7 +133,7 @@ export class PickupGame {
     this.target = s;
     this.retryIn = s ? 0 : this.retrySeconds;
     if (!s) return [];
-    this.rate = impatienceRate(Math.hypot(s.x - player.x, s.z - player.z), this.respect, this.cfg);
+    this.rate = impatienceRate(Math.hypot(s.x - player.x, s.z - player.z), this.respect, this.cfg, s.routeM);
     return [{ type: 'round', phase: 'pickup', spot: s }, this.say('call', s.label)];
   }
 
@@ -198,7 +202,7 @@ export class PickupGame {
         this.impatience *= this.cfg.pickupKeep;
         this.nagged = this.impatience >= 80 ? 2 : this.impatience >= 50 ? 1 : 0;
         this.target = dest;
-        this.rate = impatienceRate(Math.hypot(dest.x - from.x, dest.z - from.z), this.respect, this.cfg);
+        this.rate = impatienceRate(Math.hypot(dest.x - from.x, dest.z - from.z), this.respect, this.cfg, dest.routeM);
         ev.push({ type: 'picked', spot: dest }, this.say('picked', dest.label));
       } else {
         this.phase = 'success';
