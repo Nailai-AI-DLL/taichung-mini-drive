@@ -339,7 +339,7 @@ for (const c of w.chunks.values()) {
           sid,
           j,
           type: kind(m),
-          width: m.w <= 16 ? (m.c ? Math.max(0.14, m.w / 100) : 0.2) : m.w / 100,
+          width: m.w / 100,
         });
         vCount += 2 * pts.length;
       }

@@ -921,9 +921,8 @@ export function buildChunk(
   }
   for (const q of st.quads) if (q.k === QuadKind.Bar) gMarks.flatPolygon(q.q, quadStyle[q.k][0], quadStyle[q.k][1], [], maxPolyEdge);
   for (const m of st.marks) {
-    // 雙黃實線沿用設計寬與間距，避免兩筆靠近後黏合。白線維持原本的遠距加寬。
-    const markW = !m.c && m.w <= 0.16 ? 0.20 : m.w;
-    addRibbon(gMarks, lineForMark(m.pts), markW, Y_MARK, m.c ? yellow : white, false);
+    // 依圖資公分值繪製，避免將窄巷白線放大至雙倍寬度。
+    addRibbon(gMarks, lineForMark(m.pts), m.w, Y_MARK, m.c ? yellow : white, false);
   }
 
   addStreetDetails(gMarks, c, Y_MARK, surface);
