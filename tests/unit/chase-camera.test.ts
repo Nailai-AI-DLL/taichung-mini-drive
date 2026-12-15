@@ -217,3 +217,20 @@ describe('車速不影響構圖', () => {
       }
   });
 });
+
+it('低地與平地追尾構圖一致，瞬移後不受世界零點限制', () => {
+  for (const mode of [0, 1]) for (const smoothing of ['body', 'world'] as const) {
+    let ground = 0;
+    const cam = new ChaseCamera(16 / 9, () => ground);
+    cam.setMode(mode);
+    cam.setSmoothing(smoothing);
+    const frame = (y: number) => {
+      ground = y;
+      cam.snap();
+      cam.update(1 / 60, new THREE.Vector3(0, y + 0.6, 0), FWD, 50);
+      return cam.camera.position.y - y;
+    };
+    const reference = frame(0);
+    expect(frame(-42)).toBeCloseTo(reference, 5);
+  }
+});

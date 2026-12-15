@@ -118,13 +118,18 @@ describe('範圍 A 實際分區產物驗證 (public/map/range-a/)', () => {
   });
 
   it('整圖重切後，索引與每個分區逐位元組匹配發行圖資', () => {
-    const { index, tiles } = splitWorldIntoTiles(fullJson, indexJson.tileSize);
+    const digest = () => createHash('sha256').update(JSON.stringify(fullJson)).digest('hex');
+    const before = digest();
     const verify = (path: string, generated: unknown) => {
       const sha = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
       expect(sha(JSON.stringify(generated)), path).toBe(sha(readFileSync(mapFilePath('range-a', path))));
     };
-    verify('index.json', index);
-    for (const [k, tile] of tiles) verify(`tiles/${k}.json`, tile);
+    for (let pass = 0; pass < 2; pass++) {
+      const { index, tiles } = splitWorldIntoTiles(fullJson, indexJson.tileSize);
+      expect(digest()).toBe(before);
+      verify('index.json', index);
+      for (const [k, tile] of tiles) verify(`tiles/${k}.json`, tile);
+    }
   }, 30_000);
 
   it('所有分區檔的建築、行道樹、路燈、號誌桿總數與單一 world.json 完全相等(零遺漏、零重複)', () => {
