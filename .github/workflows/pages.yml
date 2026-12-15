@@ -28,12 +28,7 @@ jobs:
       - run: npm run map:pull
       - run: npm run map:verify
       - run: npm test
-      - name: Build with the pinned map revision
-        run: |
-          export VITE_MAP_REVISION="$(sed -n 's/^id=//p' map-data.lock)"
-          npm run build
-        env:
-          VITE_BASE: /taichung-mini-drive/
+      - run: node tools/map-build/check-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

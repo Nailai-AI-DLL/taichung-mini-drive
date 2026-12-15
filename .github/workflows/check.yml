@@ -38,10 +38,4 @@ jobs:
       - run: npm run map:pull
       - run: npm run map:verify
       - run: npm test -- --maxWorkers=2
-      - name: Build and smoke test the Pages path
-        env:
-          VITE_BASE: /taichung-mini-drive/
-        run: |
-          export VITE_MAP_REVISION="$(sed -n 's/^id=//p' map-data.lock)"
-          npm run build
-          node tests/e2e/map-baseline.mjs
+      - run: node tools/map-build/check-pages.mjs
