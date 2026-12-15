@@ -278,3 +278,16 @@ it('瞬移立即釋出下載名額，忽略取消後遲到的回應', async () =
   await Promise.resolve();
   expect(stream.update(500,500,false)).toMatchObject({ pendingFetches: 1, queued: 0 });
 });
+
+it('分區索引缺失時，退回整圖只取一次地形', async () => {
+  const requests: string[] = [];
+  const world = await fetchWorld('m0', {
+    fetchFn: async input => {
+      requests.push(String(input));
+      return String(input).endsWith('world.json')
+        ? Response.json(readMapJson('m0')) : new Response(null,{status:404});
+    },
+  });
+  expect(world.roads.length).toBeGreaterThan(0);
+  expect(requests.filter(url=>url.endsWith('elevation.json'))).toHaveLength(1);
+});

@@ -134,6 +134,9 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
   const search = opts.search ?? (typeof location !== 'undefined' ? location.search : '');
   const useTiles = opts.tiled ?? new URLSearchParams(search).get('tiles') !== 'off';
 
+  // A missing tile index falls back to the same terrain, including flat maps.
+  let terrain: ReturnType<typeof fetchElevation> | undefined;
+  const loadTerrain = () => terrain ??= fetchElevation(area, opts);
   if (useTiles) {
     const indexUrl = mapAssetUrl(area, 'index.json', opts);
     const [indexJson, elevation] = await Promise.all([
@@ -145,7 +148,7 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
         if (e instanceof HttpError && e.status === 404) return null;
         throw new Error(`網路不穩，地圖骨架下載失敗，請重新整理(${indexUrl}):${e instanceof Error ? e.message : String(e)}`);
       }),
-      fetchElevation(area, opts),
+      loadTerrain(),
     ]);
     if (indexJson !== null) {
       validateWorld(indexJson, area, indexUrl);
@@ -203,7 +206,7 @@ export async function fetchWorld(area: string, opts: FetchWorldOptions = {}): Pr
       if (e instanceof HttpError) throw new Error(`地圖載入失敗 (${e.status}): ${url}`);
       throw new Error(`網路不穩，地圖下載失敗，請重新整理(${url}):${e instanceof Error ? e.message : String(e)}`);
     }),
-    fetchElevation(area, opts),
+    loadTerrain(),
   ]);
   opts.onStatus?.('解析地圖資料…');
   validateWorld(json, area, url);
