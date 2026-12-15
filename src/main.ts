@@ -35,7 +35,7 @@ import { Hud, postedSpeed } from './ui/hud';
 import { Minimap } from './ui/minimap';
 import { prepareMapData } from './ui/minimap-core';
 import { BigMap, type BigMapPointInfo } from './ui/bigmap';
-import { createTuningPanel } from './debug/tuning-panel';
+import type { createTuningPanel } from './debug/tuning-panel';
 import { TrafficSignals } from './traffic/signals';
 import { TrafficSystem } from './traffic/traffic-system';
 import { PickupSession } from './game/pickup-session';
@@ -168,7 +168,7 @@ async function boot() {
   let minimapMaxRedrawMs = 0;
 
   const keyboard = new Keyboard();
-  const gui = createTuningPanel(vehicle);
+  let panel: Promise<ReturnType<typeof createTuningPanel>> | undefined;
 
   const trafficSys = new TrafficSystem(
     world.roads,
@@ -373,8 +373,14 @@ async function boot() {
     if (a === 'night') setNightMode(!isNight());
     if (a === 'traffic') setTrafficEnabled(!trafficSys.enabled, true);
     if (a === 'debug') {
-      gui._hidden ? gui.show() : gui.hide();
-      showFps = !gui._hidden || showFps;
+      panel ??= import('./debug/tuning-panel').then(m => m.createTuningPanel(vehicle));
+      void panel.then(gui => {
+        gui._hidden ? gui.show() : gui.hide();
+        showFps = !gui._hidden || showFps;
+      }).catch(() => {
+        panel = undefined;
+        hud.showToast('調參面板載入失敗，請重試');
+      });
     }
   };
   keyboard.onAction(onAction);
