@@ -738,7 +738,8 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
       const candidates = blocks.filter(p => p.bd.id === rule.id);
       if (candidates.length !== 1) continue;
       const { bd, terrain, plan } = candidates[0];
-      if (terrain && terrain.maxY - terrain.minY > 0.8) continue;
+      if (rule.stepped && !terrain) continue;
+      if (terrain && terrain.maxY - terrain.minY > (rule.stepped ? 1.25 : 0.8)) continue;
       const base = terrain?.maxY ?? 0;
       const cuts = matchPassages(rule, bd, plan.walls.rings[0], base, shops);
       if (!cuts) continue;

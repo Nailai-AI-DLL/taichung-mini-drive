@@ -195,6 +195,12 @@ it('12B 共面基座門洞只切開首層臨街外牆，保留上層立面代碼
     shopCell: '0,0',
     targets: [0, 1].map((bay) => ({ front: signature(shop), bay })),
   };
+  const stepped = { ...pRule, stepped: true };
+  const lower = matchPassages(stepped, podiumBlock, podium, 2, [shop])!;
+  expect(lower[0].outer.head! + 2 - shop.baseY).toBeCloseTo(2.4);
+  expect(matchPassages(pRule, podiumBlock, podium, 2, [shop])).toBeUndefined();
+  expect(matchPassages(stepped, podiumBlock, podium, 2.3, [shop])).toBeUndefined();
+  expect(matchPassages({...stepped, shopCell:'0,1'}, podiumBlock, podium, 2, [shop])).toBeUndefined();
   const cuts = matchPassages(pRule, podiumBlock, podium, 1, [shop])!;
   expect(cuts).toHaveLength(2);
   expect(matchPassages(pRule, { ...podiumBlock, h: 2.9 }, podium, 1, [shop])).toBeUndefined();

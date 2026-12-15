@@ -20,9 +20,11 @@ export interface PassageRule {
   cell: string;
   shopCell: string;
   kind?: 'portal';
+  stepped?: boolean;
   targets: { front: string; bay: number }[];
 }
 interface Slot {
+  head?: number;
   edge: number;
   left: Pt;
   right: Pt;
@@ -140,9 +142,15 @@ export function matchPassages(rule: PassageRule, b: Block, ring: Pt[], base: num
   const result: (Passage & { shop: ShopFront; bay: number })[] = [];
   for (const { front, bay } of rule.targets) {
     const matches = shops.filter((f) => signature(f) === front);
-    if (matches.length !== 1 || Math.abs(matches[0].baseY - base) > 0.31) return;
+    if (matches.length !== 1) return;
+    const drop = base - matches[0].baseY;
+    if (!Number.isFinite(drop)) return;
+    if (rule.stepped) {
+      if (rule.kind !== 'portal' || rule.cell !== rule.shopCell || drop < 0 || drop > 1.2) return;
+    } else if (Math.abs(drop) > 0.31) return;
     const passage = rule.kind === 'portal' ? cutPortal(ring, matches[0], bay) : cutPassage(ring, matches[0], bay);
     if (!passage) return;
+    if (rule.stepped) passage.outer.head = HEAD - drop;
     const pSlots = passage.inner ? [passage.outer, passage.inner] : [passage.outer];
     for (const old of result) {
       const oSlots = old.inner ? [old.outer, old.inner] : [old.outer];
@@ -258,7 +266,7 @@ export function addPassages(m: MeshBuilder, ring: Pt[], top: number, wall: Color
     for (const slot of slots.sort((a, b) => a.start - b.start)) {
       const [q, r] = passages.some((s) => s.outer === slot) ? [slot.left, slot.right] : [slot.right, slot.left];
       surface(p, q);
-      panel(q, r, HEAD, top, isPortal ? wall : trim, uAt(q));
+      panel(q, r, slot.head ?? HEAD, top, isPortal ? wall : trim, uAt(q));
       p = r;
     }
     surface(p, b);
