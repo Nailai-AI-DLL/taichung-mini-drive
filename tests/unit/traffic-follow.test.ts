@@ -129,3 +129,22 @@ describe('車隊與無號誌交叉口', () => {
     expect(t.cars).toHaveLength(0);
   });
 });
+
+it('停車玩家煞停矩陣涵蓋車型、方向與初速', () => {
+  for (const kind of ['car','bus'] as const) for (const speed of [5,12,20]) {
+    for (const angle of [0,Math.PI/4,Math.PI/2,Math.PI]) {
+      const t = makeTraffic();
+      const car = insert(t,0,75,speed,kind);
+      const hx = Math.cos(angle), hz = Math.sin(angle);
+      const extent = Math.abs(hx)*2 + Math.abs(hz);
+      let gap = Infinity;
+      for (let i=0;i<60*22;i++) {
+        t.update(dt,{x:0,z:0,heading:[hx,hz],halfExtents:[2,0.8,1]});
+        gap = Math.min(gap,-car.x-carSize(kind).len/2-extent);
+      }
+      expect(gap).toBeGreaterThan(1.7);
+      expect(car.speed).toBeLessThan(0.1);
+      expect(t.cars).toContain(car);
+    }
+  }
+});

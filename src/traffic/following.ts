@@ -72,7 +72,7 @@ export function planTraffic(cars: TrafficCar[], ways: RoadWay[], player: Traffic
   const stop = Math.max(0, cfg.stopGap - cfg.body[0]);
   const delay = dt + 1 / cfg.follow;
   const decel = Math.min(cfg.brake, 4.5);
-  const brakeDelay = cfg.brake * delay;
+
   const plans = cars.map((car): Plan => {
     const hx = Math.cos(car.heading), hz = Math.sin(car.heading);
     const size = car.kind === 'bus' ? cfg.bus.size : cfg.body;
@@ -96,7 +96,7 @@ export function planTraffic(cars: TrafficCar[], ways: RoadWay[], player: Traffic
   }
   for (const p of plans) {
     const v = Math.max(p.speed, p.car.cruise);
-    const horizon = Math.max(cfg.lookAhead, stop + v * (cfg.headway + delay) + v * v / (2 * cfg.brake));
+    const horizon = Math.max(cfg.lookAhead, stop + v * (cfg.headway + delay) + v * v / (2 * decel));
     function look(o: Motion | Plan) {
       const rx = o.x - p.x, rz = o.z - p.z;
       const ahead = rx * p.hx + rz * p.hz;
@@ -118,8 +118,12 @@ export function planTraffic(cars: TrafficCar[], ways: RoadWay[], player: Traffic
       const lead = Math.max(0, leader ? o.speed * cos : vx * p.hx + vz * p.hz);
       const free = room - Math.min(p.speed, lead) * cfg.headway;
       // 相對煞停距離包含平滑與離散延遲。接近前車時逐步收斂相對速度，避免跟車忽快忽慢。
+      // A stationary player has no forward escape distance. Begin coasting
+      // earlier, retaining the full emergency brake for sudden cut-ins.
+      const brakingRate = !leader && speed < 0.3 ? decel : cfg.brake;
+      const brakeDelay = brakingRate * delay;
       const safe = free > 0
-        ? lead + Math.sqrt(brakeDelay ** 2 + 2 * cfg.brake * free) - brakeDelay
+        ? lead + Math.sqrt(brakeDelay ** 2 + 2 * brakingRate * free) - brakeDelay
         : Math.max(0, lead + free / cfg.headway);
       p.want = Math.min(p.want, safe);
       if (leader && cos > 0.8 && lead > 0.5) {
