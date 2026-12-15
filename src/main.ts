@@ -1,4 +1,5 @@
-import { recoveryZone } from './vehicle/recovery';
+import { PICKUP } from './config/pickup';
+import { compatibleDeck, recoveryZone } from './vehicle/recovery';
 // 遊戲進入點:載入雲端/本機地圖 → 組裝物理、場景與子系統 → 固定時間步主迴圈。
 import * as THREE from 'three';
 import R from '@dimforge/rapier3d-compat';
@@ -219,6 +220,12 @@ async function boot() {
     const support = vehicle.supportY();
     const from = support === undefined ? safe : { x: vp.x, y: support, z: vp.z };
     const snap = surface.snapToRoad({ x: from.x, y: from.y - surface.terrainY(from.x, from.z), z: from.z }, vehicle.heading());
+    if (snap.onRoad && !compatibleDeck(from.y - surface.terrainY(from.x, from.z),
+        snap.y - surface.terrainY(snap.x, snap.z), PICKUP.arriveHeight)) {
+      teleport(safe.x, safe.z, safe.heading, safe.y);
+      hud.showToast('回到最近穩定位置');
+      return;
+    }
     const lane = snap.onRoad && Math.abs(snap.y - surface.terrainY(snap.x, snap.z)) < 0.05
       ? playerLane(roadIndex, snap, (x,z) => !trafficSys.cars.some(c => Math.abs((c.y ?? 0) - snap.y) < 3.5 && distToCar(c,x,z) < 3))
       : snap;

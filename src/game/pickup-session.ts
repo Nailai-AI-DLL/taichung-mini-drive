@@ -1,3 +1,4 @@
+import { roadLayer } from '../vehicle/recovery';
 // 「接送慈慈」遊戲階段協調器(decisions/0029、0031):整合 PickupGame 狀態機、撞擊偵測、3D 人形與光柱(含地形高程)、知名地點招牌、HUD 與小地圖/大地圖標記。
 import type * as THREE from 'three';
 import { DirectedRoutes } from './routes';
@@ -134,7 +135,7 @@ export class PickupSession {
 
   private layerAt(x: number, z: number, surfaceY: number) {
     const dy = surfaceY - this.surface.terrainY(x, z);
-    return Math.abs(dy) <= PICKUP.arriveHeight ? 0 : Math.sign(dy);
+    return roadLayer(dy, PICKUP.arriveHeight);
   }
 
   /** 固定物理時間步:檢查撞車/撞牆與接送距離 */
