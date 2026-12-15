@@ -1,3 +1,4 @@
+import { recoveryZone } from './vehicle/recovery';
 // 遊戲進入點:載入雲端/本機地圖 → 組裝物理、場景與子系統 → 固定時間步主迴圈。
 import * as THREE from 'three';
 import R from '@dimforge/rapier3d-compat';
@@ -203,7 +204,7 @@ async function boot() {
     if (isElevated || hasTerrain) chunks.prepareLanding(x, z);
     vehicle.reset(x, z, headingDeg, y);
     sound.quiet();
-    if (x >= minX + 3 && x <= maxX - 3 && z >= minZ + 3 && z <= maxZ - 3 && Number.isFinite(y) && y >= surface.terrainY(x, z) - 0.5) {
+    if (recoveryZone(world.json.meta.bounds, x, z) === 'safe' && Number.isFinite(headingDeg) && Number.isFinite(y) && y >= surface.terrainY(x, z) - 0.5) {
       safe = { x, z, heading: headingDeg, y };
     }
     pickupSys.resetImpact();
@@ -437,15 +438,16 @@ async function boot() {
   let safe = { x: spawn.x, z: spawn.z, heading: spawn.headingDeg, y: spawnY };
   const checkPosition = () => {
     const { x, y, z } = vehicle.position();
-    const margin = Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
-    if (!(margin >= 0) || !Number.isFinite(y) || (hasTerrain && y < surface.terrainY(x, z) - 4)) {
+    const zone = recoveryZone(world.json.meta.bounds, x, z);
+    if (zone === 'outside' || !Number.isFinite(y) || (hasTerrain && y < surface.terrainY(x, z) - 4)) {
       teleport(safe.x, safe.z, safe.heading, safe.y);
       return;
     }
-    if (margin < 3 || vehicle.upY() < 0.9) return;
+    if (zone !== 'safe' || vehicle.upY() < 0.9) return;
     const height = vehicle.contactY(4);
-    if (height === undefined) return;
-    safe = { x, z, heading: vehicle.headingDeg(), y: height };
+    const heading = vehicle.headingDeg();
+    if (height === undefined || !Number.isFinite(height) || !Number.isFinite(heading)) return;
+    safe = { x, z, heading, y: height };
     vehicle.rememberSupport(x, z, height);
   };
 
