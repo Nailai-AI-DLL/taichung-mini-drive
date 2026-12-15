@@ -190,3 +190,13 @@ it('限制大螢幕 3D 像素，保留小螢幕原始 DPR 上限', () => {
   expect(renderDpr('high',2,1920,1080)).toBe(2);
   expect(renderDpr('balanced',3,390,844)).toBe(2);
 });
+
+import { chooseQuality } from '../../src/ui/preferences';
+
+it('只有未指定畫質的低資源裝置預設流暢', () => {
+  expect(chooseQuality(null,2,8)).toBe('low');
+  expect(chooseQuality(null,8,2)).toBe('low');
+  expect(chooseQuality('high',2,2)).toBe('high');
+  expect(chooseQuality('balanced',2,2)).toBe('balanced');
+  expect(chooseQuality(null)).toBe('balanced');
+});

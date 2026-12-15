@@ -8,9 +8,15 @@ function save(key: string, value: string) {
   try { localStorage.setItem('drive.' + key, value); } catch { /* 隱私瀏覽仍能在本局調整 */ }
 }
 
+export function chooseQuality(value: string | null, memoryGiB?: number, cores?: number): GraphicsQuality {
+  if (value === 'low' || value === 'high' || value === 'balanced') return value;
+  if ((memoryGiB && memoryGiB <= 2) || (cores && cores <= 2)) return 'low';
+  return DEFAULT_QUALITY;
+}
+
 export function initialQuality(): GraphicsQuality {
-  const value = read('quality');
-  return value === 'low' || value === 'high' || value === 'balanced' ? value : DEFAULT_QUALITY;
+  const device = globalThis.navigator as (Navigator & {deviceMemory?: number}) | undefined;
+  return chooseQuality(read('quality'), device?.deviceMemory, device?.hardwareConcurrency);
 }
 
 export function setupPreferences(overlay: HTMLElement, setQuality: (v: GraphicsQuality) => void,
