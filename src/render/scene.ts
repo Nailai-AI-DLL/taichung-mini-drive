@@ -25,7 +25,7 @@ import { hexToRgb } from '../config/palette';
 
 export function createRenderer(canvas: HTMLCanvasElement, quality: GraphicsQuality = DEFAULT_QUALITY) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(renderDpr(quality, window.devicePixelRatio));
+  renderer.setPixelRatio(renderDpr(quality, window.devicePixelRatio, window.innerWidth, window.innerHeight));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;

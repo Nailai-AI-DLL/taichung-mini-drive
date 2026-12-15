@@ -295,7 +295,7 @@ async function boot() {
   const fxOverrides = fxFromUrl(location.search, FX_NAMES);
   const setQuality = (next: GraphicsQuality) => {
     quality = next;
-    const dpr = renderDpr(quality, window.devicePixelRatio);
+    const dpr = renderDpr(quality, window.devicePixelRatio, window.innerWidth, window.innerHeight);
     if (renderer.getPixelRatio() !== dpr) {
       renderer.setPixelRatio(dpr);
       post.setSize(window.innerWidth, window.innerHeight);
@@ -440,7 +440,7 @@ async function boot() {
   status.textContent = '選擇玩法';
 
   window.addEventListener('resize', () => {
-    const dpr = renderDpr(quality, window.devicePixelRatio);
+    const dpr = renderDpr(quality, window.devicePixelRatio, window.innerWidth, window.innerHeight);
     if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     post.setSize(window.innerWidth, window.innerHeight);

@@ -11,8 +11,11 @@ export const QUALITY_PRESETS = {
   high:     { maxDpr: 2, shadowSize: 2048, fx: { gtao: true,  bloom: true } },
 } as const satisfies Record<GraphicsQuality, { maxDpr: number; shadowSize: number; fx: Partial<Record<FxName, boolean>> }>;
 
-export function renderDpr(quality: GraphicsQuality, deviceDpr: number) {
-  return Math.min(deviceDpr, QUALITY_PRESETS[quality].maxDpr);
+export function renderDpr(quality: GraphicsQuality, deviceDpr: number, width = 0, height = 0) {
+  // Bound the 3D buffer separately from CSS and HUD resolution.
+  const pixels = {low: 1920*1080, balanced: 2560*1440, high: 3840*2160}[quality];
+  const limit = Math.sqrt(pixels / Math.max(1, width * height));
+  return Math.min(deviceDpr, QUALITY_PRESETS[quality].maxDpr, limit);
 }
 
 export function setShadowQuality(sun: DirectionalLight, quality: GraphicsQuality) {

@@ -183,3 +183,10 @@ describe('樹與路燈模型替身', () => {
     expect(layer.counts()).toEqual([1, 1]);
   });
 });
+
+it('限制大螢幕 3D 像素，保留小螢幕原始 DPR 上限', () => {
+  expect(renderDpr('low',2,3840,2160)).toBe(0.5);
+  expect(renderDpr('balanced',2,1920,1080)).toBeCloseTo(4/3);
+  expect(renderDpr('high',2,1920,1080)).toBe(2);
+  expect(renderDpr('balanced',3,390,844)).toBe(2);
+});
