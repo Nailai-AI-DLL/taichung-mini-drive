@@ -18,7 +18,7 @@ it.each([
   ['7A-2', dividedProfiles, 6, 6, 0],
   ['8A', blockProfiles, 30, 40, 0],
   ['9A', scaleProfiles, 65, 79, 4],
-  ['18C', streetScale18, 10, 10, 0],
+  ['18C', streetScale18, 8, 8, 0],
   ['11A', jointSections, 3, 3, 0],
   ['10A', districtSections, 155, 189, 3],
 ] as const)('%s 新斷面保留 6B 舊段，發布前後核對端點與路幅', (_, planned, count, sections, shared) => {

@@ -13,12 +13,14 @@ import { areaCentroid, cleanRing, interiorPoint, inRect, pointInPolygon, signedA
 import { readGovBuildings, simplifyRing, GOV_MIN_AREA, govKind } from '../map-build/lib/gov-buildings.ts';
 
 // Optional <profiles.jsonl> <rays.jsonl> reuses exactly the same eligible source set.
-const [output, profiles, rays] = process.argv.slice(2);
+// For paired audits supply the archived world and its matching building change log together.
+const [output, profiles, rays, archivedWorld, archivedChanges] = process.argv.slice(2);
+assert.equal(!!archivedWorld, !!archivedChanges);
 if (profiles) assert.ok(rays?.endsWith('.jsonl') && resolve(profiles)!==resolve(rays));
 const sourcePolygons = [], modelPolygons = [];
 assert.ok(output?.endsWith('.json'), '請指定摘要輸出檔 <output.json>');
-const mapFile = 'public/map/range-a/world.json';
-const changesFile = 'data/osm/derived/building-changes-range-a.jsonl';
+const mapFile = archivedWorld ?? 'public/map/range-a/world.json';
+const changesFile = archivedChanges ?? 'data/osm/derived/building-changes-range-a.jsonl';
 const base = 'data/gov/buildings/shp/01-SHP/b114';
 assert.notEqual(resolve(output), resolve(mapFile));
 const bytes = readFileSync(mapFile);

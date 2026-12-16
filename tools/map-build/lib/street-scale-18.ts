@@ -3,12 +3,8 @@
 // Keep the asphalt span on pedestrian-edge corrections and the shop-side lane approaches.
 import type { Profile } from './section-profiles';
 
+// Bridge sources 547446681 and 179640489 are excluded by the builder even on flat decks.
 export const streetScale18: Profile[] = [
-  {
-    osmId: 547446681, name: '興民街', refs: [1135], start: [18965, 22136], end: [18790, 22315],
-    before: [7, 2.5], after: [7, 0.75], shift: 1.2,
-    source: { highway: 'residential', lanes: 1, widthFrom: 'default', via: [] },
-  },
   {
     osmId: 341121313, name: '衛道路', refs: [1940], start: [16997, 3677], end: [17514, 3673],
     before: [5, 0], after: [5, 1.25], shift: 1,
@@ -28,11 +24,6 @@ export const streetScale18: Profile[] = [
     osmId: 397130422, name: '大連北街66巷', refs: [4659], start: [14106, -14120], end: [14372, -14780],
     before: [5, 0], after: [5, 1.25], shift: -1.3,
     source: { highway: 'service', lanes: 1, widthFrom: 'gov', via: [] },
-  },
-  {
-    osmId: 179640489, name: '軍福十九路', refs: [7153], start: [50969, -15507], end: [51891, -15523],
-    before: [12, 2.5], after: [12, 3.5], shift: -0.7,
-    source: { highway: 'tertiary', lanes: 1, widthFrom: 'default', via: [] },
   },
   {
     osmId: 443393750, name: '大源十三街', refs: [45607], start: [66627, 25805], end: [67206, 25928],
