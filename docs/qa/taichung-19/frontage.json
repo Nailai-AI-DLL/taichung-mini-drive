@@ -1,0 +1,190 @@
+{
+  "meanAbsoluteGap": [
+    1.699675,
+    0.36035
+  ],
+  "edges": [
+    {
+      "id": 5501,
+      "side": "left",
+      "building": "8032193728",
+      "gapErrors": [
+        3.4934,
+        0.9934
+      ],
+      "edgeToWall": 1.3474,
+      "asphaltToWall": 5.3474
+    },
+    {
+      "id": 5501,
+      "side": "right",
+      "building": "8032908864",
+      "gapErrors": [
+        0.2743,
+        0.2743
+      ],
+      "edgeToWall": 1.4769,
+      "asphaltToWall": 5.4769
+    },
+    {
+      "id": 47222,
+      "side": "left",
+      "building": "8040845184",
+      "gapErrors": [
+        0.995,
+        0.0304
+      ],
+      "edgeToWall": 0.4118,
+      "asphaltToWall": 0.9118
+    },
+    {
+      "id": 47222,
+      "side": "right",
+      "building": "8040841984",
+      "gapErrors": [
+        1.9914,
+        0.4914
+      ],
+      "edgeToWall": 0.5428,
+      "asphaltToWall": 1.0428
+    },
+    {
+      "id": 49210,
+      "side": "left",
+      "building": "8041066496",
+      "gapErrors": [
+        1.7711,
+        0.0211
+      ],
+      "edgeToWall": 15.4238,
+      "asphaltToWall": 15.9238
+    },
+    {
+      "id": 102882,
+      "side": "right",
+      "building": "8015198080",
+      "gapErrors": [
+        1.7689,
+        0.5189
+      ],
+      "edgeToWall": 1.566,
+      "asphaltToWall": 2.316
+    },
+    {
+      "id": 130059,
+      "side": "left",
+      "building": "8023742080",
+      "gapErrors": [
+        0.5416,
+        0.0416
+      ],
+      "edgeToWall": 4.055,
+      "asphaltToWall": 4.555
+    },
+    {
+      "id": 130059,
+      "side": "right",
+      "building": "8022714816",
+      "gapErrors": [
+        2.7617,
+        0.5117
+      ],
+      "edgeToWall": 0.6882,
+      "asphaltToWall": 1.1882
+    }
+  ],
+  "entrances": {
+    "method": {
+      "pairing": "使用原始兩表的區塊、建物、道路、門面中心、寬深、法向、開間數、序號和開間座標逐值配對。精度限於 CSV。門面配置變動分列退樣及新增。",
+      "access": "依直進、偏移、轉彎的順序採第一個通過項。pathPass=1 的實測替代路線另列，重複通過不累加。未通過只表示所測路線受阻。",
+      "scope": "固定 271 筆不含原本可通行但本次失去通行的樣本。退樣不計改善，新增不計恢復。建物缺席只指未列入門面表。"
+    },
+    "baseline": {
+      "fronts": 16655,
+      "bays": 26452,
+      "accessible": 26181,
+      "blocked": 271,
+      "center": 26091,
+      "offsetOnly": 47,
+      "pathOnly": 43,
+      "pathPass": 43,
+      "hashes": {
+        "fronts": "05d244bbc9bf9dbe9a22c973122a1b0314261a6f9b0e1953c1ff2de03a2237ec",
+        "entries": "980ad901be0bb5e3c3c45f68d6a1fb8c5fe1f38f2d426e3ebb879bea609a0bbb"
+      }
+    },
+    "current": {
+      "fronts": 16656,
+      "bays": 26452,
+      "accessible": 26253,
+      "blocked": 199,
+      "center": 26158,
+      "offsetOnly": 47,
+      "pathOnly": 48,
+      "pathPass": 48,
+      "hashes": {
+        "fronts": "493dcc3075d76ffe6827d25044ba4f3fc27e273e548d37b6176487247874c56f",
+        "entries": "d8b3434014438b3b3f10186659d0fd1677dff3f43d84a988949559a5d2cc5f38"
+      }
+    },
+    "comparable": {
+      "fronts": 16652,
+      "bays": 26446,
+      "oldAccessible": 26175,
+      "newAccessible": 26247,
+      "recovered": 72,
+      "lost": 0,
+      "changes": {
+        "stable": 26175,
+        "stillBlocked": 199,
+        "recovered": 72
+      }
+    },
+    "fixed": {
+      "n": 271,
+      "matched": 271,
+      "recovered": 72,
+      "recoveredBy": {
+        "center": 67,
+        "path": 5
+      },
+      "stillBlocked": 199,
+      "retired": 0
+    },
+    "retired": {
+      "n": 6,
+      "byRoute": {
+        "center": 6
+      },
+      "reasons": {
+        "frontGeometryOrChunk": 4,
+        "bayCountChanged": 2
+      }
+    },
+    "added": {
+      "n": 6,
+      "byRoute": {
+        "center": 6
+      },
+      "reasons": {
+        "frontGeometryOrChunk": 4,
+        "buildingNotInFronts": 1,
+        "bayCountChanged": 1
+      }
+    },
+    "paths": {
+      "attempted": 48,
+      "n": 48,
+      "byVia": {
+        "sibling": 26,
+        "offset": 6,
+        "sidewalk": 2,
+        "shared": 14
+      },
+      "byStatus": {
+        "stable": 43,
+        "recovered": 5
+      }
+    }
+  }
+}
