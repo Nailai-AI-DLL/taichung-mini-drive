@@ -176,13 +176,19 @@ function supported(id, p, mask) {
   return drawn.idx.length && full.idx.length && Math.abs(area(drawn) - area(full)) < Math.min(0.01, area(full) * 0.001);
 }
 // 確認矩形全程都在同一 OSM 路段、同一平面，且未接近既有圖案邊界。
+// A way can contain several widths. RoadIndex iteration order follows the spatial grid.
+function nearestPart(hits, way) {
+  return hits.filter(r => r.way.osmId === way)
+    .sort((a, b) => a.distance - b.distance || Math.abs(a.y) - Math.abs(b.y) || a.segment - b.segment)[0];
+}
+
 function unsafe(h, p) {
   const [loX, loZ, hiX, hiZ] = bounds(p),
     [x0, z0, x1, z1] = meta.bounds;
   if (loX < x0 || loZ < z0 || hiX >= x1 || hiZ >= z1) return 'boundary';
   for (const d of [-0.5, 0, 0.5]) {
     const [x, z] = at(p, d * p.length, 0);
-    const hit = roads.near(x, z, 25, 0).find((hit) => hit.way.osmId === h.way);
+    const hit = nearestPart(roads.near(x, z, 25, 0), h.way);
     if (
       !hit ||
       Math.abs(hit.y) > 0.1 ||
@@ -253,7 +259,7 @@ function boxAt(h, road, tags) {
 }
 const turns = stops.filter((h) => turnKeys(osm.get(h.way) ?? {}).length);
 for (const h of turns) {
-  const hit = roads.near(h.x, h.z, 1, 0).find((r) => r.way.osmId === h.way);
+  const hit = nearestPart(roads.near(h.x, h.z, 1, 0), h.way);
   if (!hit) {
     skip('arrows', 'noRoad');
     continue;
@@ -263,7 +269,7 @@ for (const h of turns) {
   arrowsAt(h, hit.way, e, e.tags.oneway === '-1' ? !aligned : aligned);
 }
 for (const h of stops) {
-  const hit = roads.near(h.x, h.z, 1, 0).find((r) => r.way.osmId === h.way);
+  const hit = nearestPart(roads.near(h.x, h.z, 1, 0), h.way);
   const tags = osm.get(h.way)?.tags;
   if (!hit || !tags) {
     skip('boxes', 'noRoad');
