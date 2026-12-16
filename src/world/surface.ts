@@ -20,6 +20,7 @@ export const FLAT_ELEVATION: ElevationSampler = {
 };
 
 export interface ElevationGridSpec {
+  riverSpans?: number[][];
   minX: number;
   minZ: number;
   /** 網格間距(公尺,例如 20 m DTM) */
@@ -34,6 +35,8 @@ export interface ElevationGridSpec {
 export class GridElevationSampler implements ElevationSampler {
   readonly range: readonly [number, number];
 
+  private readonly spans = new Map<number, Array<(x: number, z: number, base: number) => number>>();
+
   constructor(readonly grid: ElevationGridSpec) {
     let min = Infinity, max = -Infinity;
     for (let i = 0; i < grid.heights.length; i++) {
@@ -43,9 +46,43 @@ export class GridElevationSampler implements ElevationSampler {
       max = Math.max(max, h);
     }
     this.range = min <= max ? [min, max] : [0, 0];
+    // Taper into the original terrain along both banks. The ground collider and
+    // painted mesh sample this same field. Never introduce a second drivable level.
+    for (const span of grid.riverSpans ?? []) {
+      if (!Array.isArray(span) || span.length !== 5 || !span.every(v => Number.isFinite(v) && Math.abs(v) < 1e6)) continue;
+      const [x,z,u,v,half] = span;
+      const length = Math.hypot(u-x,v-z);
+      if (length < 60 || length > 300 || half <= 0 || half > 20) continue;
+      const dx = (u-x)/length, dz = (v-z)/length;
+      const start = this.rawY(x,z), end = this.rawY(u,v);
+      const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t*t*(3-2*t);
+      const lift = (px: number, pz: number, base: number) => {
+        const d = (px-x)*dx + (pz-z)*dz;
+        const side = Math.abs((px-x)*dz - (pz-z)*dx);
+        if (d <= 0 || d >= length || side >= half+32) return base;
+        const weight = smooth(Math.min(d,length-d)/28) * smooth((half+32-side)/32);
+        return base + weight * Math.max(0,start+(end-start)*d/length-base);
+      };
+      for (let i=Math.floor((Math.min(x,u)-half-32)/128); i<=Math.floor((Math.max(x,u)+half+32)/128); i++)
+        for (let j=Math.floor((Math.min(z,v)-half-32)/128); j<=Math.floor((Math.max(z,v)+half+32)/128); j++) {
+          const key=i*65536+j;
+          const cell=this.spans.get(key) ?? [];
+          cell.push(lift);
+          this.spans.set(key,cell);
+        }
+    }
   }
 
   sampleY(x: number, z: number): number {
+    const base=this.rawY(x,z);
+    const spans=this.spans.get(Math.floor(x/128)*65536+Math.floor(z/128));
+    if (!spans) return base;
+    let result=base;
+    for (const lift of spans) result=Math.max(result,lift(x,z,base));
+    return result;
+  }
+
+  private rawY(x: number, z: number): number {
     const { minX, minZ, step, cols, rows, heights } = this.grid;
     if (cols < 2 || rows < 2) return heights[0] ?? 0;
     const u = Math.max(0, Math.min(cols - 1 - 1e-6, (x - minX) / step));

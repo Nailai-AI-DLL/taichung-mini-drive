@@ -162,6 +162,20 @@ def main():
         "quant": QUANT_H,
         "heights": rel,
     }
+    # Single-level river crossings with >1 m modeled chord sag. No clearance inference.
+    if meta.get("area") == "range-a":
+        targets = {520794904, 314433839, 314433840, 292836036, 224824094, 572779921}
+        spans = []
+        for road in wdata["roads"]:
+            if road["osmId"] not in targets:
+                continue
+            if road.get("layer") or road.get("elev"):
+                raise ValueError("Recheck bridge relief after layer change")
+            pts = road["pts"]
+            spans.append([pts[0]/10, pts[1]/10, pts[-2]/10, pts[-1]/10, road["width"]/2])
+        if len(spans) != len(targets):
+            raise ValueError("Review river crossings after geometry change")
+        out["riverSpans"] = spans
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

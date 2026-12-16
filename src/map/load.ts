@@ -36,6 +36,7 @@ export interface WorldElevationJson {
   datum?: number;
   quant?: number;
   heights: number[];
+  riverSpans?: number[][];
 }
 
 /** 選用載入 DTM 地形高程網格(elevation.json);檔案不存在或設 ?terrain=off 時回傳 undefined(退回平面模式) */
@@ -57,6 +58,7 @@ export async function fetchElevation(
     const heights = new Float32Array(raw.heights.length);
     for (let i = 0; i < raw.heights.length; i++) heights[i] = raw.heights[i] / q;
     return new GridElevationSampler({
+      riverSpans: raw.riverSpans,
       minX: raw.minX,
       minZ: raw.minZ,
       step: raw.step,
