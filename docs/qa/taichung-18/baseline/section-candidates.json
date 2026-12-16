@@ -1,0 +1,134 @@
+{
+  "method": "threeStations",
+  "baseline": 11911,
+  "current": 11911,
+  "paired": 11911,
+  "above2Before": 528,
+  "above2After": 528,
+  "exits": [],
+  "added": [],
+  "recovered": [],
+  "status": {
+    "remaining": {
+      "over": 232,
+      "under": 296
+    }
+  },
+  "groups": {
+    "gaps": {
+      "over": 12,
+      "under": 3
+    },
+    "defaultResidential": {
+      "over": 76,
+      "under": 47
+    },
+    "defaultService": {
+      "over": 5,
+      "under": 67
+    },
+    "mixed": {
+      "over": 77,
+      "under": 61
+    },
+    "sidewalk": {
+      "over": 24,
+      "under": 0
+    },
+    "narrow": {
+      "over": 0,
+      "under": 117
+    },
+    "asphalt": {
+      "over": 37,
+      "under": 0
+    },
+    "wide": {
+      "over": 1,
+      "under": 1
+    }
+  },
+  "highway": {
+    "unresolved": {
+      "over": 90,
+      "under": 65
+    },
+    "residential": {
+      "over": 98,
+      "under": 92
+    },
+    "service": {
+      "over": 23,
+      "under": 93
+    },
+    "tertiary": {
+      "over": 1,
+      "under": 30
+    },
+    "living_street": {
+      "over": 1,
+      "under": 0
+    },
+    "unclassified": {
+      "over": 11,
+      "under": 10
+    },
+    "secondary": {
+      "over": 8,
+      "under": 5
+    },
+    "tertiary_link": {
+      "over": 0,
+      "under": 1
+    }
+  },
+  "name": {
+    "unresolved": {
+      "over": 90,
+      "under": 65
+    },
+    "same": {
+      "over": 34,
+      "under": 127
+    },
+    "different": {
+      "over": 73,
+      "under": 59
+    },
+    "unknown": {
+      "over": 35,
+      "under": 45
+    }
+  },
+  "stationsOver2": {
+    "1": {
+      "over": 3,
+      "under": 7
+    },
+    "2": {
+      "over": 12,
+      "under": 29
+    },
+    "3": {
+      "over": 217,
+      "under": 260
+    }
+  },
+  "centreOver2": 159,
+  "actions": {
+    "wide": "先以 wide-sources 向量法分開主線、側道和明渠，保留已通過的分幅",
+    "gaps": "查核參考與遊戲斷面的缺口、中央分隔和鄰路，勿填平空隙",
+    "mixed": "比對實際路口面、平行路和跨段寬度，確認道路身分",
+    "defaultResidential": "查核住宅街道的預設路幅、車道數和步道，按原節點分段",
+    "defaultService": "先核實通行巷道或私有出入口，再查建物淨空和車道需求",
+    "sidewalk": "柏油未明顯超寬，先查兩側步道、騎樓和門面",
+    "asphalt": "柏油已超寬，核對車道與通行下限，再評估局部收窄",
+    "narrow": "核實有無漏量另一幅及沿線建物退縮，保留必要淨空"
+  },
+  "hashes": {
+    "baseline": "3908e95e11e4cc4a2b308e55e76eedd856071e6f7163f71127e0f5549f409789",
+    "current": "c58fc0da5bef7109dacf877e38e91c4ecfe02efd8ee920b9333ac291f6fda13e",
+    "profiles": "57db5091ce444dd20e7feac945c89bdab3e27a8f5c0309ed3f880a94386d0c96",
+    "index": "cbf6a29e4bfaa87356b8917a2901bfd9d0bef12f84f9767753c4aba0c558b4f8"
+  }
+}

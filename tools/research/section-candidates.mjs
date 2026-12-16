@@ -1,4 +1,4 @@
-// node tools/research/section-candidates.mjs <current.csv> <out-dir> [profiles.jsonl] [8A|9A]
+// node tools/research/section-candidates.mjs <current.csv> <out-dir> [profiles.jsonl] [8A|9A|18A]
 // 只列查核方向。道路索引沒有路口面、分隔帶和建物，不能據此直接覆寫道路。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -176,8 +176,9 @@ export function analyze(before, after, roads, profiles, version = '8A') {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [csv, out, jsonl, version = '8A'] = process.argv.slice(2);
-  assert(['8A','9A'].includes(version));
-  const baseline = join(sectionBaselines[version].path,'current.csv');
+  assert(['8A','9A','18A'].includes(version));
+  if (version === '18A') assert(jsonl, '18A requires three stations');
+  const baseline = version === '18A' ? 'docs/qa/taichung-18/baseline/current.csv' : join(sectionBaselines[version].path,'current.csv');
   assert(out, '需要 current.csv、輸出目錄，可另附 profiles.jsonl');
   const hashes = {};
   const read = (name, file) => {
