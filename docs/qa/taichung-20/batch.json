@@ -1,0 +1,687 @@
+[
+  {
+    "id": 1426,
+    "road": "自由路二段",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 1827,
+    "road": "梅川西路三段",
+    "reason": "protected",
+    "profile": null
+  },
+  {
+    "id": 2658,
+    "road": "北屯路47巷",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 3434,
+    "road": "忠太西路40巷",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 3799,
+    "road": "東成三街",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 4265,
+    "road": "華美西街二段",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 4488,
+    "road": "崇德二路二段",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 4609,
+    "road": "崇德六路",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 4732,
+    "road": "中清路二段280巷48弄",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 6298,
+    "road": "景賢八路",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 6420,
+    "road": "后庄路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 6575,
+    "road": "東山路一段",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 6869,
+    "road": "景賢路",
+    "reason": "edge-limit",
+    "profile": null
+  },
+  {
+    "id": 7413,
+    "road": "水湳路",
+    "reason": "protected",
+    "profile": null
+  },
+  {
+    "id": 7743,
+    "road": "華美西街二段",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 7923,
+    "road": "松竹路二段67巷",
+    "reason": "preview",
+    "profile": {
+      "osmId": 388905986,
+      "name": "松竹路二段67巷",
+      "refs": [
+        7923
+      ],
+      "start": [
+        39657,
+        -17876
+      ],
+      "end": [
+        39494,
+        -17518
+      ],
+      "before": [
+        7,
+        2.5
+      ],
+      "after": [
+        7,
+        4.12
+      ],
+      "shift": 1.49,
+      "source": {
+        "highway": "residential",
+        "lanes": 1,
+        "widthFrom": "default",
+        "via": []
+      }
+    }
+  },
+  {
+    "id": 11444,
+    "road": "建和路二段",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 11631,
+    "road": "廍子巷",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 12036,
+    "road": "中清路二段808巷",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 12062,
+    "road": "庄內巷",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 12218,
+    "road": "環中路一段",
+    "reason": "protected",
+    "profile": null
+  },
+  {
+    "id": 12312,
+    "road": "后庄路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 15520,
+    "road": "向心路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 16107,
+    "road": "豐偉路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 16653,
+    "road": "南屯路二段162巷",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 17191,
+    "road": "向心路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 45943,
+    "road": "育才路",
+    "reason": "wall-conflict",
+    "profile": null
+  },
+  {
+    "id": 46138,
+    "road": "新平路三段",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 47648,
+    "road": "大興十六街",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 48067,
+    "road": "大勇街",
+    "reason": "preview",
+    "profile": {
+      "osmId": 369448735,
+      "name": "大勇街",
+      "refs": [
+        48067
+      ],
+      "start": [
+        59144,
+        38420
+      ],
+      "end": [
+        59114,
+        38927
+      ],
+      "before": [
+        5,
+        1.5
+      ],
+      "after": [
+        5,
+        2.5
+      ],
+      "shift": 0.28,
+      "source": {
+        "highway": "residential",
+        "lanes": null,
+        "widthFrom": "gov",
+        "via": []
+      }
+    }
+  },
+  {
+    "id": 48319,
+    "road": "宜昌東路",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 48321,
+    "road": "東村十二街",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 48361,
+    "road": "宜佳街",
+    "reason": "preview",
+    "profile": {
+      "osmId": 202795250,
+      "name": "宜佳街",
+      "refs": [
+        48361
+      ],
+      "start": [
+        53376,
+        29202
+      ],
+      "end": [
+        54174,
+        29169
+      ],
+      "before": [
+        10,
+        0
+      ],
+      "after": [
+        10,
+        1.62
+      ],
+      "shift": -0.1,
+      "source": {
+        "highway": "service",
+        "lanes": null,
+        "widthFrom": "gov",
+        "via": []
+      }
+    }
+  },
+  {
+    "id": 48491,
+    "road": "大源十八街",
+    "reason": "missing-walls",
+    "profile": null
+  },
+  {
+    "id": 48689,
+    "road": "宜昌東路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 48994,
+    "road": "新吉路",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 49233,
+    "road": "長安路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 49384,
+    "road": "新光路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 49447,
+    "road": "育才路",
+    "reason": "preview",
+    "profile": {
+      "osmId": 463664658,
+      "name": "育才路",
+      "refs": [
+        49447
+      ],
+      "start": [
+        61442,
+        11014
+      ],
+      "end": [
+        62038,
+        11148
+      ],
+      "before": [
+        6,
+        1.5
+      ],
+      "after": [
+        6,
+        2.5
+      ],
+      "shift": -0.52,
+      "source": {
+        "highway": "residential",
+        "lanes": null,
+        "widthFrom": "gov",
+        "via": []
+      }
+    }
+  },
+  {
+    "id": 49626,
+    "road": "新興路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 49668,
+    "road": "育仁南路",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 49687,
+    "road": "市民大道一段620巷",
+    "reason": "edge-limit",
+    "profile": null
+  },
+  {
+    "id": 49787,
+    "road": "振昌街",
+    "reason": "axis-review",
+    "profile": null
+  },
+  {
+    "id": 49898,
+    "road": "新福路",
+    "reason": "junction-or-bend",
+    "profile": null
+  },
+  {
+    "id": 50225,
+    "road": "宜昌路",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 50238,
+    "road": "宜昌路",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 50239,
+    "road": "中山路一段",
+    "reason": "arterial",
+    "profile": null
+  },
+  {
+    "id": 64701,
+    "road": "八德街",
+    "reason": "protected",
+    "profile": null
+  },
+  {
+    "id": 64714,
+    "road": "旱溪東路一段",
+    "reason": "edge-limit",
+    "profile": null
+  },
+  {
+    "id": 64755,
+    "road": "信義街218巷",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 65277,
+    "road": "福仁街",
+    "reason": "wall-conflict",
+    "profile": null
+  },
+  {
+    "id": 66039,
+    "road": "旱溪東路一段",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 66061,
+    "road": "旱溪西路一段",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 96340,
+    "road": "五權七街",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 96640,
+    "road": "公舘路202巷",
+    "reason": "edge-limit",
+    "profile": null
+  },
+  {
+    "id": 96923,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 96924,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 96926,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 96949,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 96950,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 97144,
+    "road": "五權西五街",
+    "reason": "preview",
+    "profile": {
+      "osmId": 240137739,
+      "name": "五權西五街",
+      "refs": [
+        97144
+      ],
+      "start": [
+        107,
+        34839
+      ],
+      "end": [
+        109,
+        34224
+      ],
+      "before": [
+        7,
+        1.5
+      ],
+      "after": [
+        7,
+        3.12
+      ],
+      "shift": -0.67,
+      "source": {
+        "highway": "residential",
+        "lanes": 1,
+        "widthFrom": "gov",
+        "via": []
+      }
+    }
+  },
+  {
+    "id": 97276,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 97281,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 97301,
+    "road": "五權五街",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 97314,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 97315,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 97701,
+    "road": "公舘路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 98163,
+    "road": "漢翔東路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 99061,
+    "road": "環河路",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 99100,
+    "road": "龍洋巷",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 99657,
+    "road": "烈美街",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 100362,
+    "road": "福上巷",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 100738,
+    "road": "西林巷",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 100838,
+    "road": "甘河路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 101422,
+    "road": "西林巷",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 101475,
+    "road": "環河路",
+    "reason": "lane-conflict",
+    "profile": null
+  },
+  {
+    "id": 101507,
+    "road": "福科路317巷",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 101916,
+    "road": "至善路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 101979,
+    "road": "天水西三街",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 103094,
+    "road": "福安路",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 103333,
+    "road": "黎明路三段",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 103533,
+    "road": "逢大路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 103615,
+    "road": "成都路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 127197,
+    "road": "和祥路一段",
+    "reason": "multiple-pieces",
+    "profile": null
+  },
+  {
+    "id": 128431,
+    "road": "文心南五路三段",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 129476,
+    "road": "中科路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 129785,
+    "road": "大鵬路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 129786,
+    "road": "大鵬路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 129787,
+    "road": "大鵬路",
+    "reason": "review-width",
+    "profile": null
+  },
+  {
+    "id": 129788,
+    "road": "大鵬路",
+    "reason": "review-width",
+    "profile": null
+  }
+]
