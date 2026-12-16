@@ -1,0 +1,287 @@
+{
+  "paired": 11911,
+  "sides": 23822,
+  "changed": [
+    {
+      "id": 7923,
+      "road": "松竹路二段67巷",
+      "widthError": [
+        -4.0,
+        -0.5
+      ],
+      "axisError": [
+        -2.0,
+        -0.625
+      ],
+      "sides": {
+        "left": [
+          {
+            "category": "same",
+            "gameId": "8035828608",
+            "refEdge": "8.25",
+            "gameEdge": "4.25",
+            "refGap": "1.282",
+            "gameGap": "5.3149",
+            "gapDiff": "4.0329",
+            "faceDiff": "0.0329",
+            "asphaltGap": "8.0649"
+          },
+          {
+            "category": "same",
+            "gameId": "8035828608",
+            "refEdge": "8.25",
+            "gameEdge": "7",
+            "refGap": "1.282",
+            "gameGap": "2.5649",
+            "gapDiff": "1.2829",
+            "faceDiff": "0.0329",
+            "asphaltGap": "6.5649"
+          }
+        ],
+        "right": [
+          {
+            "category": "same",
+            "gameId": "8035828992",
+            "refEdge": "7.75",
+            "gameEdge": "7.75",
+            "refGap": "0.2856",
+            "gameGap": "0.4256",
+            "gapDiff": "0.14",
+            "faceDiff": "0.14",
+            "asphaltGap": "2.6756"
+          },
+          {
+            "category": "same",
+            "gameId": "8035828992",
+            "refEdge": "7.75",
+            "gameEdge": "7.75",
+            "refGap": "0.2856",
+            "gameGap": "0.3982",
+            "gapDiff": "0.1126",
+            "faceDiff": "0.1126",
+            "asphaltGap": "4.3982"
+          }
+        ]
+      }
+    },
+    {
+      "id": 48361,
+      "road": "宜佳街",
+      "widthError": [
+        -4.0,
+        -0.5
+      ],
+      "axisError": [
+        0.0,
+        -0.25
+      ],
+      "sides": {
+        "left": [
+          {
+            "category": "neither",
+            "gameId": "",
+            "refEdge": "7",
+            "gameEdge": "5",
+            "refGap": "",
+            "gameGap": "",
+            "gapDiff": "",
+            "faceDiff": "",
+            "asphaltGap": ""
+          },
+          {
+            "category": "neither",
+            "gameId": "",
+            "refEdge": "7",
+            "gameEdge": "6.5",
+            "refGap": "",
+            "gameGap": "",
+            "gapDiff": "",
+            "faceDiff": "",
+            "asphaltGap": ""
+          }
+        ],
+        "right": [
+          {
+            "category": "same",
+            "gameId": "8041574592",
+            "refEdge": "6.5",
+            "gameEdge": "5",
+            "refGap": "2.6231",
+            "gameGap": "4.1273",
+            "gapDiff": "1.5042",
+            "faceDiff": "0.0042",
+            "asphaltGap": "4.1273"
+          },
+          {
+            "category": "same",
+            "gameId": "8041574592",
+            "refEdge": "6.5",
+            "gameEdge": "6.5",
+            "refGap": "2.6231",
+            "gameGap": "2.6273",
+            "gapDiff": "0.0042",
+            "faceDiff": "0.0042",
+            "asphaltGap": "4.1273"
+          }
+        ]
+      }
+    },
+    {
+      "id": 49447,
+      "road": "育才路",
+      "widthError": [
+        -2.75,
+        -0.75
+      ],
+      "axisError": [
+        0.625,
+        0.0
+      ],
+      "sides": {
+        "left": [
+          {
+            "category": "same",
+            "gameId": "8042292288",
+            "refEdge": "6",
+            "gameEdge": "5.25",
+            "refGap": "0.1802",
+            "gameGap": "0.9266",
+            "gapDiff": "0.7464",
+            "faceDiff": "-0.0036",
+            "asphaltGap": "2.4266"
+          },
+          {
+            "category": "same",
+            "gameId": "8042292288",
+            "refEdge": "6",
+            "gameEdge": "5.5",
+            "refGap": "0.1802",
+            "gameGap": "0.6766",
+            "gapDiff": "0.4964",
+            "faceDiff": "-0.0036",
+            "asphaltGap": "2.9266"
+          }
+        ],
+        "right": [
+          {
+            "category": "same",
+            "gameId": "8042298432",
+            "refEdge": "5.75",
+            "gameEdge": "3.75",
+            "refGap": "0.0964",
+            "gameGap": "2.1274",
+            "gapDiff": "2.031",
+            "faceDiff": "0.031",
+            "asphaltGap": "3.6274"
+          },
+          {
+            "category": "same",
+            "gameId": "8042298432",
+            "refEdge": "5.75",
+            "gameEdge": "5.25",
+            "refGap": "0.0964",
+            "gameGap": "0.6274",
+            "gapDiff": "0.531",
+            "faceDiff": "0.031",
+            "asphaltGap": "3.1274"
+          }
+        ]
+      }
+    },
+    {
+      "id": 97144,
+      "road": "五權西五街",
+      "widthError": [
+        -4.0,
+        -1.0
+      ],
+      "axisError": [
+        1.5,
+        0.5
+      ],
+      "sides": {
+        "left": [
+          {
+            "category": "same",
+            "gameId": "8013401280",
+            "refEdge": "6.5",
+            "gameEdge": "6",
+            "refGap": "0.7698",
+            "gameGap": "1.2936",
+            "gapDiff": "0.5238",
+            "faceDiff": "0.0238",
+            "asphaltGap": "2.7936"
+          },
+          {
+            "category": "same",
+            "gameId": "8013401280",
+            "refEdge": "6.5",
+            "gameEdge": "6.5",
+            "refGap": "0.7698",
+            "gameGap": "0.7953",
+            "gapDiff": "0.0255",
+            "faceDiff": "0.0255",
+            "asphaltGap": "3.7953"
+          }
+        ],
+        "right": [
+          {
+            "category": "neither",
+            "gameId": "",
+            "refEdge": "7.5",
+            "gameEdge": "4",
+            "refGap": "",
+            "gameGap": "",
+            "gapDiff": "",
+            "faceDiff": "",
+            "asphaltGap": ""
+          },
+          {
+            "category": "neither",
+            "gameId": "",
+            "refEdge": "7.5",
+            "gameEdge": "6.5",
+            "refGap": "",
+            "gameGap": "",
+            "gapDiff": "",
+            "faceDiff": "",
+            "asphaltGap": ""
+          }
+        ]
+      }
+    }
+  ],
+  "fixed": [
+    7923,
+    48361,
+    49447,
+    97144
+  ],
+  "newErrors": [],
+  "before": {
+    "above2": 513,
+    "median": 0.25,
+    "mean": 0.6269624716648476,
+    "same": 17821,
+    "gapOver2": 1224,
+    "gapMean": 0.7548590763705736
+  },
+  "after": {
+    "above2": 509,
+    "median": 0.25,
+    "mean": 0.6259549995802199,
+    "same": 17821,
+    "gapOver2": 1222,
+    "gapMean": 0.7544928960215469
+  },
+  "wallPairs": {
+    "count": 17821,
+    "lost": [],
+    "added": [],
+    "means": [
+      0.7548590763705708,
+      0.7544928960215442
+    ]
+  },
+  "largerWidthErrors": []
+}

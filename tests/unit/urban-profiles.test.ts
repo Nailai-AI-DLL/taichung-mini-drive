@@ -1,5 +1,6 @@
 import { streetScale18 } from '../../tools/map-build/lib/street-scale-18';
 import { streetScale19 } from '../../tools/map-build/lib/street-scale-19';
+import { streetScale20 } from '../../tools/map-build/lib/street-scale-20';
 import { expect, it } from 'vitest';
 import { QUANT, type RoadWay, type WorldRoad } from '../../src/map/types';
 import type { Pt } from '../../src/world/gen/geom';
@@ -19,6 +20,7 @@ it.each([
   ['7A-2', dividedProfiles, 6, 6, 0],
   ['8A', blockProfiles, 30, 40, 0],
   ['9A', scaleProfiles, 65, 79, 4],
+  ['20D', streetScale20, 4, 4, 0],
   ['19B', streetScale19, 5, 5, 0],
   ['18C', streetScale18, 8, 8, 0],
   ['11A', jointSections, 3, 3, 0],
@@ -27,7 +29,7 @@ it.each([
   const previous = new Set([...mixedStreets, ...setbackProfiles].map((p) => p.osmId));
   const ids = new Set(planned.map((p) => p.osmId));
   // 既有 OSM 道路可再校正相鄰路段，不能重寫同一起點。
-  const allProfiles = [...mixedStreets, ...setbackProfiles, ...urbanProfiles, ...dividedProfiles, ...blockProfiles, ...scaleProfiles, ...districtSections, ...jointSections, ...streetScale18, ...streetScale19];
+  const allProfiles = [...mixedStreets, ...setbackProfiles, ...urbanProfiles, ...dividedProfiles, ...blockProfiles, ...scaleProfiles, ...districtSections, ...jointSections, ...streetScale18, ...streetScale19, ...streetScale20];
   if (planned !== scaleProfiles && planned !== districtSections) expect([...ids].some((id) => previous.has(id))).toBe(false);
   expect(new Set(allProfiles.map(p => [p.osmId, ...p.start].join('/'))).size).toBe(allProfiles.length);
   expect(planned.filter((p) => p.sharedLane)).toHaveLength(shared);
@@ -49,7 +51,7 @@ it.each([
   for (const p of planned) {
     const pieces = roads.filter((r) => r.osmId === p.osmId);
     const part = pieces.find((r) => r.pts[0] === p.start[0] && r.pts[1] === p.start[1]);
-    if (planned === districtSections || planned === jointSections || planned === streetScale18 || planned === streetScale19) {
+    if (planned === districtSections || planned === jointSections || planned === streetScale18 || planned === streetScale19 || planned === streetScale20) {
       expect(p.source).toBeDefined();
       expect(part?.highway).toBe(p.source!.highway);
       expect(part?.lanes ?? null).toBe(p.source!.lanes);

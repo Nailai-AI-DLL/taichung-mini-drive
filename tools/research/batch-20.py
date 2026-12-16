@@ -18,6 +18,9 @@ walls=defaultdict(list)
 for r in rows(sys.argv[2]):
     walls[int(r['id'])].append(r)
 
+source=json.loads(Path('data/osm/raw/range-a/range-a_area.json').read_text())
+node_counts={w['id']:len(w.get('nodes',[])) for w in source['elements'] if w['type']=='way'}
+
 def propose(r):
     key=int(r['osmId'])
     ref=int(r['id'])
@@ -59,6 +62,8 @@ def propose(r):
     if any(t['category']=='same' and min(float(t['gapDiff']),float(t['refGap']))<0 for t in sides):
         return 'wall-conflict'
     if abs(offset) > 2.1:return "axis-review"
+    if node_counts.get(key)!=len(pts)//2:
+        return 'clipped-source'
     return dict(osmId=key,name=w['name'],refs=[ref],start=pts[i:i+2],end=pts[i+2:i+4],
                 before=[w['width'],w['sidewalk']],after=[width,walk],shift=round(offset*.8,2),
                 source=dict(highway=w['highway'],lanes=w.get('lanes'),widthFrom=w['widthFrom'],via=[]))

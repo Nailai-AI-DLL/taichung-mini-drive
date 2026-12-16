@@ -205,37 +205,8 @@
   {
     "id": 48067,
     "road": "大勇街",
-    "reason": "preview",
-    "profile": {
-      "osmId": 369448735,
-      "name": "大勇街",
-      "refs": [
-        48067
-      ],
-      "start": [
-        59144,
-        38420
-      ],
-      "end": [
-        59114,
-        38927
-      ],
-      "before": [
-        5,
-        1.5
-      ],
-      "after": [
-        5,
-        2.5
-      ],
-      "shift": 0.28,
-      "source": {
-        "highway": "residential",
-        "lanes": null,
-        "widthFrom": "gov",
-        "via": []
-      }
-    }
+    "reason": "clipped-source",
+    "profile": null
   },
   {
     "id": 48319,
