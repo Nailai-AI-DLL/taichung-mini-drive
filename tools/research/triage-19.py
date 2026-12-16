@@ -36,3 +36,18 @@ with (out/'triage.csv').open('w', newline='') as f:
     writer.writeheader()
     writer.writerows(rows)
 print(Counter(r['queue'] for r in rows))
+
+# Keep the unchanged historical measurements for the remaining paired rows.
+comparison = out/'comparison.json'
+if comparison.exists():
+    diff = json.loads(comparison.read_text())
+    assert not diff['newErrors'] and diff['before']['above2'] == len(rows)
+    fixed = set(diff['fixed'])
+    pending = [r for r in rows if int(r['id']) not in fixed]
+    assert len(pending) == diff['after']['above2']
+    assert all(c['id'] in fixed for c in diff['changed'])
+    with (out/'remaining.csv').open('w', newline='') as f:
+        writer = csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(pending)
+    print(Counter(r['queue'] for r in pending))

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中街道校準 · 18E 與 19E</title>
+<style>
+body{max-width:1440px;margin:auto;padding:2vw;background:#0e1c24;color:#f2f5f6;font:16px system-ui}
+p,span{color:#a3dcd6}section{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+img{display:block;width:100%;border-radius:6px;margin-top:6px}h2{font-size:18px;margin-top:2em}
+@media(max-width:700px){section{grid-template-columns:1fr}}
+</style>
+<h1>台中街道校準</h1>
+<p>同一機位，離地 1.65 公尺。選取圖片可查看原圖。數字為道路外緣寬度的絕對誤差。</p>
+<main></main>
+<script>
+for(const [id,name,a,b] of [[5501,'松竹路二段74巷',3.75,1.25],[47222,'振福路300巷',3.25,0.5],[49210,'樹德路99巷',3.25,0.5],[102882,'西苑三街51巷',3.75,0],[130059,'上墩東街20巷',3.25,0.5]]){
+  const pair=[['before','18E',a],['after','19E',b]].map(([folder,v,error])=>{
+    const url=folder+'/'+id+'.jpg'
+    return '<div><span>'+v+' · '+error.toFixed(2)+' m</span><a href="'+url+'"><img alt="'+name+' '+v+'" src="'+url+'"></a></div>'
+  })
+  document.querySelector('main').insertAdjacentHTML('beforeend','<h2>'+name+' · #'+id+'</h2><section>'+pair.join('')+'</section>')
+}
+</script></html>

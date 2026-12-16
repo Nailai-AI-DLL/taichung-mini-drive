@@ -1,0 +1,110 @@
+{
+  "results": [
+    {
+      "id": "610564109-51837-14068",
+      "passed": true,
+      "progress": 12.1663,
+      "maxDrift": 0.0171,
+      "maxStep": 0.1956,
+      "autoRight": 0,
+      "frames": 122,
+      "kmh": 42.3669,
+      "tiles": 9,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 122,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "475336499-47484-17882",
+      "passed": true,
+      "progress": 12.0546,
+      "maxDrift": 0.0067,
+      "maxStep": 0.1976,
+      "autoRight": 0,
+      "frames": 120,
+      "kmh": 42.633,
+      "tiles": 14,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 120,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "647137343-41608--19537",
+      "passed": true,
+      "progress": 12.1339,
+      "maxDrift": 0.0089,
+      "maxStep": 0.1983,
+      "autoRight": 0,
+      "frames": 120,
+      "kmh": 42.8788,
+      "tiles": 24,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 120,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "230089915--22668--19107",
+      "passed": true,
+      "progress": 12.1244,
+      "maxDrift": 0.0034,
+      "maxStep": 0.197,
+      "autoRight": 0,
+      "frames": 121,
+      "kmh": 42.5472,
+      "tiles": 14,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 121,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "170932124--20544--22708",
+      "passed": true,
+      "progress": 12.0177,
+      "maxDrift": 0.0036,
+      "maxStep": 0.1968,
+      "autoRight": 0,
+      "frames": 120,
+      "kmh": 42.5337,
+      "tiles": 15,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 120,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    }
+  ],
+  "errors": []
+}

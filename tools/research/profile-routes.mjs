@@ -11,8 +11,9 @@ const blocks = process.argv[3] === '8A';
 const scale = process.argv[3] === '9A';
 const district = process.argv[3] === '10A';
 // node --import tsx tools/research/profile-routes.mjs routes.json 18D
-const scale18 = process.argv[3] === '18D' ? (await import('../map-build/lib/street-scale-18.ts')).streetScale18 : undefined;
-const city = !!scale18 || district || scale || blocks || process.argv[3] === '7A';
+const selectedProfiles = process.argv[3] === '19B' ? (await import('../map-build/lib/street-scale-19.ts')).streetScale19
+  : process.argv[3] === '18D' ? (await import('../map-build/lib/street-scale-18.ts')).streetScale18 : undefined;
+const city = !!selectedProfiles || district || scale || blocks || process.argv[3] === '7A';
 const key = (r) => [r.osmId, ...r.start].join('/');
 const previous = new Set(read('docs/qa/street-refinement-2026-12-12/sections.json').flatMap((t) => t.rules.map(key)));
 assert.equal(previous.size, 47);
@@ -62,7 +63,7 @@ for (const { osmId, rules: list } of rules)
   for (const row of list) {
     const id = key(row);
     // 9A 重新校正永春東七路，仍保留原本的節點與 R0002 編號。
-    const selected = scale18 ? scale18.some(p=>key(p)===id) : district ? !through9.has(id) : scale ? through9.has(id) && !isDeepStrictEqual(through8.get(id), row)
+    const selected = selectedProfiles ? selectedProfiles.some(p=>key(p)===id) : district ? !through9.has(id) : scale ? through9.has(id) && !isDeepStrictEqual(through8.get(id), row)
       : blocks ? through8.has(id) && !through7.has(id)
       : city ? through7.has(id) && !previous.has(id) : previous.has(id);
     if (!selected) continue;
@@ -81,7 +82,7 @@ if (!city) {
     );
   assert.equal(new Set(result.map((r) => r.id)).size, 51);
 } else {
-  assert.equal(result.length, scale18 ? scale18.length : district ? rules.flatMap(t => t.rules).length - through9.size : scale ? through9.size - through8.size + 1 : blocks ? 40 : 183);
+  assert.equal(result.length, selectedProfiles ? selectedProfiles.length : district ? rules.flatMap(t => t.rules).length - through9.size : scale ? through9.size - through8.size + 1 : blocks ? 40 : 183);
   assert.equal(new Set(result.map((r) => r.id)).size, result.length);
 }
 writeFileSync(process.argv[2], JSON.stringify(result, null, 2) + '\n');
