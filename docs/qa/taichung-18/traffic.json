@@ -1,0 +1,412 @@
+{
+  "routes": {
+    "worldHash": "ec7ff95f66b7cb4b68242861ae73f605f3df494a58594383490979df8e598a39",
+    "activeRoads": 13371,
+    "seed": 20261212,
+    "places": {
+      "n": 82,
+      "valid": 82,
+      "noCandidates": 0,
+      "oldSelectorOver20": 56,
+      "oldOver20": 56,
+      "newOver20": 0,
+      "newNotNearest": 0,
+      "oldM": {
+        "n": 82,
+        "med": 62.11,
+        "p95": 114.78,
+        "max": 117.47
+      },
+      "newM": {
+        "n": 82,
+        "med": 6.79,
+        "p95": 9.5,
+        "max": 12
+      },
+      "improved": 68,
+      "worse": 0,
+      "council": {
+        "name": "市議會",
+        "label": true,
+        "ok": true,
+        "hits": 6,
+        "oldM": 96.49,
+        "newM": 4.51,
+        "oldExcessM": 91.98,
+        "newExcessM": 0,
+        "oldSelectorExcessM": 91.98,
+        "deltaM": 91.98,
+        "oldXZ": [
+          -1444.1,
+          731.3
+        ],
+        "newXZ": [
+          -1523.14,
+          779.26
+        ]
+      }
+    },
+    "orders": {
+      "attempted": 30,
+      "successes": 30,
+      "legs": 60,
+      "reachable": 60,
+      "validRadius": 60,
+      "straightM": {
+        "n": 60,
+        "med": 482.9,
+        "p95": 647.96,
+        "max": 1159.7
+      },
+      "routeM": {
+        "n": 60,
+        "med": 728.17,
+        "p95": 1193.81,
+        "max": 1695.47
+      },
+      "detour": {
+        "n": 60,
+        "med": 1.36,
+        "p95": 2,
+        "max": 2.47
+      },
+      "over3x": 0,
+      "failures": []
+    },
+    "shortcuts": [
+      {
+        "label": "台 74 線高架（南屯段）",
+        "ok": true,
+        "deckM": 8.5,
+        "reachablePlaces": 29
+      },
+      {
+        "label": "台 74 線高架（西屯段）",
+        "ok": true,
+        "deckM": 8.53,
+        "reachablePlaces": 10
+      },
+      {
+        "label": "台 74 線高架（中清段）",
+        "ok": true,
+        "deckM": 8.15,
+        "reachablePlaces": 9
+      },
+      {
+        "label": "台 74 線高架（潭子段）",
+        "ok": true,
+        "deckM": 8.54,
+        "reachablePlaces": 0
+      },
+      {
+        "label": "台 74 線高架（潭興段）",
+        "ok": true,
+        "deckM": 8.6,
+        "reachablePlaces": 16
+      },
+      {
+        "label": "台 74 線高架（太原段）",
+        "ok": true,
+        "deckM": 8.4,
+        "reachablePlaces": 0
+      },
+      {
+        "label": "台 74 線高架（太平大里段）",
+        "ok": true,
+        "deckM": 8.73,
+        "reachablePlaces": 13
+      },
+      {
+        "label": "國道一號主線（台中段）",
+        "ok": true,
+        "deckM": 6.09,
+        "reachablePlaces": 0
+      }
+    ],
+    "bridgeStarts": [
+      {
+        "label": "台 74 線高架（南屯段）",
+        "firstAt": 0,
+        "target": "三厝四二巷"
+      },
+      {
+        "label": "台 74 線高架（西屯段）",
+        "firstAt": 0,
+        "target": "西屯路二段297之8巷12弄"
+      },
+      {
+        "label": "台 74 線高架（中清段）",
+        "firstAt": 0,
+        "target": "中康一街"
+      },
+      {
+        "label": "台 74 線高架（潭子段）",
+        "firstAt": null,
+        "target": null
+      },
+      {
+        "label": "台 74 線高架（潭興段）",
+        "firstAt": 0,
+        "target": "豐興路一段"
+      },
+      {
+        "label": "台 74 線高架（太原段）",
+        "firstAt": null,
+        "target": null
+      },
+      {
+        "label": "台 74 線高架（太平大里段）",
+        "firstAt": 0,
+        "target": "市民大道一段"
+      },
+      {
+        "label": "國道一號主線（台中段）",
+        "firstAt": null,
+        "target": null
+      }
+    ],
+    "notes": "Same map, exact place centers. Legacy hit-order and second snap replayed on current index. Seeded PickupSession.game with real world data, simulated stops, directed reachability double checked by independent BFS on identical topology. No driving, collision or browser verification."
+  },
+  "signals": [
+    {
+      "summary": {
+        "cars": 15,
+        "count": 5001,
+        "chunks": 996,
+        "matched": 4934,
+        "groups": 2255,
+        "stopLines": 4052,
+        "comparable": 4052,
+        "shiftedOver1m": 3,
+        "shiftP95": 0.08665689397187969,
+        "shiftMax": 1.158735545083998,
+        "longestCycle": 63,
+        "multipleAxes": 937,
+        "multiChunk": 245,
+        "conflicts": 0
+      },
+      "runs": [
+        {
+          "x": -2119,
+          "z": 397,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": -2119,
+          "z": 397,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 29,
+          "released": 27,
+          "lostWaiting": 0
+        },
+        {
+          "x": 146,
+          "z": -72,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": 146,
+          "z": -72,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 29,
+          "released": 28,
+          "lostWaiting": 0
+        },
+        {
+          "x": 3557,
+          "z": 3224,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": 3557,
+          "z": 3224,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 31,
+          "released": 28,
+          "lostWaiting": 0
+        }
+      ]
+    },
+    {
+      "summary": {
+        "cars": 30,
+        "count": 5001,
+        "chunks": 996,
+        "matched": 4934,
+        "groups": 2255,
+        "stopLines": 4052,
+        "comparable": 4052,
+        "shiftedOver1m": 3,
+        "shiftP95": 0.08665689397187969,
+        "shiftMax": 1.158735545083998,
+        "longestCycle": 63,
+        "multipleAxes": 937,
+        "multiChunk": 245,
+        "conflicts": 0
+      },
+      "runs": [
+        {
+          "x": -2119,
+          "z": 397,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": -2119,
+          "z": 397,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 51,
+          "released": 47,
+          "lostWaiting": 0
+        },
+        {
+          "x": 146,
+          "z": -72,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": 146,
+          "z": -72,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 50,
+          "released": 47,
+          "lostWaiting": 0
+        },
+        {
+          "x": 3557,
+          "z": 3224,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": 3557,
+          "z": 3224,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 78,
+          "released": 72,
+          "lostWaiting": 0
+        }
+      ]
+    },
+    {
+      "summary": {
+        "cars": 45,
+        "count": 5001,
+        "chunks": 996,
+        "matched": 4934,
+        "groups": 2255,
+        "stopLines": 4052,
+        "comparable": 4052,
+        "shiftedOver1m": 3,
+        "shiftP95": 0.08665689397187969,
+        "shiftMax": 1.158735545083998,
+        "longestCycle": 63,
+        "multipleAxes": 937,
+        "multiChunk": 245,
+        "conflicts": 0
+      },
+      "runs": [
+        {
+          "x": -2119,
+          "z": 397,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": -2119,
+          "z": 397,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 82,
+          "released": 71,
+          "lostWaiting": 0
+        },
+        {
+          "x": 146,
+          "z": -72,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": 146,
+          "z": -72,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 82,
+          "released": 77,
+          "lostWaiting": 0
+        },
+        {
+          "x": 3557,
+          "z": 3224,
+          "withSignals": false,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 0,
+          "released": 0,
+          "lostWaiting": 0
+        },
+        {
+          "x": 3557,
+          "z": 3224,
+          "withSignals": true,
+          "overlapSteps": 0,
+          "red": 0,
+          "stops": 110,
+          "released": 98,
+          "lostWaiting": 0
+        }
+      ]
+    }
+  ]
+}

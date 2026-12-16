@@ -1,0 +1,203 @@
+{
+  "before": 284300,
+  "after": 284299,
+  "changedIds": [
+    {
+      "id": 8028009088,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028009152,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028016192,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028017728,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028021056,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028021120,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028021184,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8028033408,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8029281728,
+      "before": 1,
+      "after": 0
+    },
+    {
+      "id": 8029281856,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8030022976,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8030023104,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8030130112,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8030130176,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8030131776,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8030132032,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035475008,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035476608,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035476672,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035476736,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035476800,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035476928,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035477376,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035477760,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035477824,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035477952,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035478144,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035478208,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035478272,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035478464,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035478528,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8035617024,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8038347840,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8043610944,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8043614272,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8044330496,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "id": 8044334720,
+      "before": 1,
+      "after": 1
+    }
+  ],
+  "unchangedFurniture": true,
+  "removed": [
+    {
+      "id": 8029281728,
+      "reason": "small-remainder",
+      "beforeM2": 10.75,
+      "afterM2": 0,
+      "roads": [
+        272610167
+      ]
+    }
+  ]
+}
