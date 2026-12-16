@@ -1,0 +1,95 @@
+{
+  "method": {
+    "pairing": "使用原始兩表的區塊、建物、道路、門面中心、寬深、法向、開間數、序號和開間座標逐值配對。精度限於 CSV。門面配置變動分列退樣及新增。",
+    "access": "依直進、偏移、轉彎的順序採第一個通過項。pathPass=1 的實測替代路線另列，重複通過不累加。未通過只表示所測路線受阻。",
+    "scope": "固定 271 筆不含原本可通行但本次失去通行的樣本。退樣不計改善，新增不計恢復。建物缺席只指未列入門面表。"
+  },
+  "baseline": {
+    "fronts": 16655,
+    "bays": 26452,
+    "accessible": 26181,
+    "blocked": 271,
+    "center": 26091,
+    "offsetOnly": 47,
+    "pathOnly": 43,
+    "pathPass": 43,
+    "hashes": {
+      "fronts": "05d244bbc9bf9dbe9a22c973122a1b0314261a6f9b0e1953c1ff2de03a2237ec",
+      "entries": "980ad901be0bb5e3c3c45f68d6a1fb8c5fe1f38f2d426e3ebb879bea609a0bbb"
+    }
+  },
+  "current": {
+    "fronts": 16656,
+    "bays": 26458,
+    "accessible": 26259,
+    "blocked": 199,
+    "center": 26164,
+    "offsetOnly": 47,
+    "pathOnly": 48,
+    "pathPass": 48,
+    "hashes": {
+      "fronts": "c8c0aa71046e20bc407e3e1ee36066ceb5d0fdfe9b09179062297674c2820986",
+      "entries": "9c6bfdcd8d687c6df707c3f8acc52730b01aed731beeba70dc2992e5250a8131"
+    }
+  },
+  "comparable": {
+    "fronts": 16650,
+    "bays": 26444,
+    "oldAccessible": 26173,
+    "newAccessible": 26245,
+    "recovered": 72,
+    "lost": 0,
+    "changes": {
+      "stable": 26173,
+      "stillBlocked": 199,
+      "recovered": 72
+    }
+  },
+  "fixed": {
+    "n": 271,
+    "matched": 271,
+    "recovered": 72,
+    "recoveredBy": {
+      "center": 67,
+      "path": 5
+    },
+    "stillBlocked": 199,
+    "retired": 0
+  },
+  "retired": {
+    "n": 8,
+    "byRoute": {
+      "center": 8
+    },
+    "reasons": {
+      "frontGeometryOrChunk": 4,
+      "bayCountChanged": 2,
+      "buildingNotInFronts": 2
+    }
+  },
+  "added": {
+    "n": 14,
+    "byRoute": {
+      "center": 14
+    },
+    "reasons": {
+      "frontGeometryOrChunk": 4,
+      "buildingNotInFronts": 9,
+      "bayCountChanged": 1
+    }
+  },
+  "paths": {
+    "attempted": 48,
+    "n": 48,
+    "byVia": {
+      "sibling": 26,
+      "offset": 6,
+      "sidewalk": 2,
+      "shared": 14
+    },
+    "byStatus": {
+      "stable": 43,
+      "recovered": 5
+    }
+  }
+}

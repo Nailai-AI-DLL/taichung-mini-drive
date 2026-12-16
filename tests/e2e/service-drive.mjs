@@ -39,7 +39,7 @@ try {
   await page.click('button[data-play="free"]');
   await page.waitForFunction(() => window.__game?.state().carModelLoaded);
   for (const route of samples) {
-    const data = await page.evaluate(async ({ x, z, dx, dz, id }) => {
+    const data = await page.evaluate(async ({ x, z, dx, dz, id, distance = 12 }) => {
       const g = window.__game,
         frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
       const a = x - 6 * dx,
@@ -76,9 +76,12 @@ try {
         frames = 0;
       const now = performance.now();
       g.setInput({ throttle: 1, brake: 0, steer: 0, handbrake: false });
-      while (progress < 12 && performance.now() - now < 6000) {
+      while (progress < distance && performance.now() - now < 6000 + (distance > 12 ? 150 * distance : 0)) {
         await frame();
         const s = g.state();
+        if (distance > 12) {
+          g.setInput({ throttle: s.speedKmh < 45 ? 0.8 : 0, brake: s.speedKmh > 50 ? 0.2 : 0, steer: 0, handbrake: false });
+        }
         if (!ready(s)) notReady++;
         frames++;
         progress = (s.x - a) * dx + (s.z - b) * dz;
@@ -91,7 +94,7 @@ try {
       g.monitorDrive?.(false);
       const autoRight = prev.autoRight - start.autoRight;
       const passed =
-        progress >= 12 &&
+        progress >= distance &&
         maxDrift < 0.85 &&
         maxStep < 2 &&
         autoRight === 0 &&

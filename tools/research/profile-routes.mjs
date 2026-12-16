@@ -11,7 +11,8 @@ const blocks = process.argv[3] === '8A';
 const scale = process.argv[3] === '9A';
 const district = process.argv[3] === '10A';
 // node --import tsx tools/research/profile-routes.mjs routes.json 18D
-const selectedProfiles = process.argv[3] === '19B' ? (await import('../map-build/lib/street-scale-19.ts')).streetScale19
+const selectedProfiles = process.argv[3] === '20D' ? (await import('../map-build/lib/street-scale-20.ts')).streetScale20
+  : process.argv[3] === '19B' ? (await import('../map-build/lib/street-scale-19.ts')).streetScale19
   : process.argv[3] === '18D' ? (await import('../map-build/lib/street-scale-18.ts')).streetScale18 : undefined;
 const city = !!selectedProfiles || district || scale || blocks || process.argv[3] === '7A';
 const key = (r) => [r.osmId, ...r.start].join('/');

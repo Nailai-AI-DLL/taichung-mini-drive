@@ -1,0 +1,89 @@
+{
+  "results": [
+    {
+      "id": "463664658-61442-11014",
+      "passed": true,
+      "progress": 12.07,
+      "maxDrift": 0.0108,
+      "maxStep": 0.196,
+      "autoRight": 0,
+      "frames": 122,
+      "kmh": 42.093,
+      "tiles": 13,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 122,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "202795250-53376-29202",
+      "passed": true,
+      "progress": 12.0871,
+      "maxDrift": 0.0033,
+      "maxStep": 0.1955,
+      "autoRight": 0,
+      "frames": 122,
+      "kmh": 42.1318,
+      "tiles": 20,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 122,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "388905986-39657--17876",
+      "passed": true,
+      "progress": 12.1577,
+      "maxDrift": 0.0016,
+      "maxStep": 0.1978,
+      "autoRight": 0,
+      "frames": 121,
+      "kmh": 42.7375,
+      "tiles": 24,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 121,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    },
+    {
+      "id": "240137739-107-34839",
+      "passed": true,
+      "progress": 12.1472,
+      "maxDrift": 0.0033,
+      "maxStep": 0.1953,
+      "autoRight": 0,
+      "frames": 123,
+      "kmh": 42.0746,
+      "tiles": 15,
+      "areaChecked": true,
+      "notReady": 0,
+      "stats": {
+        "steps": 123,
+        "relocations": 0,
+        "impacts": 0,
+        "maxDeltaV": 0,
+        "airborne": 0,
+        "maxAirborne": 0
+      }
+    }
+  ],
+  "errors": []
+}
