@@ -94,6 +94,30 @@ export const FRAGMENT = /* glsl */ `
       winW = st.x - 0.32;
       winZ = 0.63;
     }
+    // Keep authored district styles. For other blocks, vary bay pitch and sill by use.
+    if (uFrameW > 0.0 && district == ${DISTRICT.industrial}) {
+      st.x = 4.8;
+      winW = 3.45;
+      winZ = 1.85;
+      st.w = 2.75;
+    } else if (uFrameW > 0.0 && district == ${DISTRICT.neutral}) {
+      if (kind == ${KIND.House}) {
+        st.x = 4.4;
+        winW = mix(2.55, 3.25, styleHash);
+        winZ = 0.92;
+      } else if (kind == ${KIND.Apartment}) {
+        st.x = 3.2;
+        winW = mix(1.85, 2.45, styleHash);
+        winZ = 0.85;
+      } else if (kind == ${KIND.Commercial}) {
+        st.x = mix(1.65, 2.05, styleHash);
+        winW = st.x - 0.22;
+      }
+      if (shop > 0.5 && kind != ${KIND.Temple} && kind != ${KIND.Low}) {
+        st.x = uPillarGap * 0.5;
+        winW = st.x * 0.76;
+      }
+    }
     // 一個實體開間對應整數組窗。窗牆比仍採地區和原有用途設定。
     if (vFacade.y > 0.5) {
       float pitch = uPillarGap / max(1.0, floor(uPillarGap / st.x + 0.5));

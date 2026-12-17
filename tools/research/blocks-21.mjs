@@ -40,3 +40,5 @@ const save=(file,data)=>writeFileSync('docs/qa/taichung-21/'+file,data);
 save('inventory.json',JSON.stringify(summary,null,2)+'\n');
 save('cells.csv','cx,cz,records,footprintM2,shopFlags\n'+[...cells].sort().map(([k,v])=>[k,v.n,v.sum.toFixed(2),v.shops].join(',')).join('\n')+'\n');
 console.table(summary.groups);
+// Store only explicitly tagged OSM way IDs. Never infer industrial use from floor count.
+writeFileSync('src/world/gen/industrial-ways.json',JSON.stringify([...industrialIds].sort((a,b)=>a-b),null,2)+'\n');

@@ -3,7 +3,7 @@ import { hexToRgb } from '../../config/palette';
 import { hash32, type Pt } from './geom';
 
 // range-a 公尺座標。橢圓代表街景風格漸變區，非行政區或分區使用界線。
-export const DISTRICT = { neutral: 0, seventh: 1, fengjia: 2, shuinan: 3, central: 4 } as const;
+export const DISTRICT = { neutral: 0, seventh: 1, fengjia: 2, shuinan: 3, central: 4, industrial: 5 } as const;
 const zones = [
   {
     id: DISTRICT.seventh,

@@ -1,6 +1,7 @@
 // 把 world.json 的 2D 描述分到 250 m 格子,並生成單一格子的網格(docs/decisions/0012)。
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
-import { districtFacade } from './gen/district';
+import { DISTRICT, districtFacade } from './gen/district';
+import industrialWays from './gen/industrial-ways.json';
 import { addShopHeaders } from './gen/shop-signs';
 import { alignDuplicateShopDoors, drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
 import { PALETTE, hexToRgb } from '../config/palette';
@@ -691,9 +692,15 @@ function connectTileShops(c: ChunkSrc, buildings: readonly Building[], streets: 
   streets.connectNeighbors(neighbors, tile.cells.flatMap(cell => cell === c ? buildings : cell.buildings));
 }
 
+const industrialIds = new Set(industrialWays);
+
 function buildingPlan(bd: Building, street?: FrontageSource) {
+  // Keep authored landmark colors and retail frontage. Only the visual code changes.
+  const industrial = !bd.s && !bd.col && industrialIds.has(bd.id);
   const base = bd.col ?? buildingRgb(bd.id, bd.t);
-  const local = !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
+  const local = industrial
+    ? { style: DISTRICT.industrial, color: [173, 184, 189] as Rgb }
+    : !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
   const code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
   const walls = prepareWalls(bd.rings[0], bd.rings.slice(1), bd.sharp, bd.h, code, street);
   return { code, color: local?.color ?? base, walls, passages: undefined as Passage[] | undefined };
