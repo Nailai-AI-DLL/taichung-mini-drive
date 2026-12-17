@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { ALT_PAVERS, EDGE_PAVERS, HOME_PAVERS, SHOP_PAVERS } from '../world/gen/forecourt';
+import { ELEVATED_ROAD_CFG } from '../world/gen/elevated-road';
+import { BANK_RGB } from '../world/gen/open-space';
 import { SPACE_COLORS } from '../world/gen/open-space';
 
 let grain: THREE.DataTexture | undefined;
@@ -40,9 +42,24 @@ const sidewalk = [hexToRgb(PALETTE.sidewalk), HOME_PAVERS, EDGE_PAVERS].map(matc
 const forecourt = [SHOP_PAVERS, ALT_PAVERS, SPACE_COLORS.path].map(matches).join(' || ');
 const plaza = [SPACE_COLORS.plaza, SPACE_COLORS.corner].map(matches).join(' || ');
 
+const bridge = ELEVATED_ROAD_CFG.colors;
+const concrete = [bridge.slabSide, bridge.slabWeb, bridge.slabBottom, bridge.pier,
+  bridge.barrierInner, bridge.barrierOuter, bridge.barrierKick, '#D8DCE0']
+  .map(c => matches(hexToRgb(c))).join(' || ');
+const rails = [bridge.rail, bridge.railTop, bridge.motorwayRail, '#5A6772']
+  .map(c => matches(hexToRgb(c))).join(' || ');
+
+// Negative classes keep water and banks out of the street-light mask.
 export const GROUND_CLASS = `vPaving = (${asphalt}) ? 1.0
-  : (${sidewalk}) ? 2.0 : (${forecourt}) ? 3.0 : (${plaza}) ? 4.0 : (${matches(SPACE_COLORS.parking)}) ? 5.0 : 0.0;`;
-export const DECK_CLASS = `vPaving = (normal.y > 0.9 && aWall.y == 6.0 && ${asphalt}) ? 1.0 : 0.0;`;
+  : (${sidewalk}) ? 2.0 : (${forecourt}) ? 3.0 : (${plaza}) ? 4.0 : (${matches(SPACE_COLORS.parking)}) ? 5.0
+  : (${matches(hexToRgb(PALETTE.water))}) ? -1.0 : (${matches(BANK_RGB)}) ? -2.0
+  : (${matches(hexToRgb(PALETTE.curb))}) ? 6.0 : 0.0;`;
+export const DECK_CLASS = `vPaving = 0.0;
+  if (aWall.y == 6.0) {
+    if (normal.y > 0.9 && ${asphalt}) vPaving = 1.0;
+    else if (${concrete}) vPaving = 7.0;
+    else if (${rails}) vPaving = 8.0;
+  }`;
 
 export const PAVING_UNIFORMS = /* glsl */ `
   varying float vPaving;
@@ -54,13 +71,24 @@ export const PAVING_DETAIL = /* glsl */ `
   vec2 footprint = max(abs(dpX) + abs(dpY), vec2(0.0002));
   vec2 viewDelta = vStreetXZ - cameraPosition.xz;
   float nearWeight = 1.0 - smoothstep(324.0, 3136.0, dot(viewDelta, viewDelta));
-  if (vPaving > 0.5 && nearWeight > 0.0) {
+  if (abs(vPaving) > 0.5 && nearWeight > 0.0) {
     // 開啟 mipmap，使用分支外的導數。傾斜視角、遠處及移動中不呈現高頻白點。
     float fine = textureGrad(uGrain, vStreetXZ / 2.56, dpX / 2.56, dpY / 2.56).r - 0.5;
     mat2 turn = mat2(0.8, 0.6, -0.6, 0.8) / 17.0;
     float coarse = textureGrad(uGrain, turn * vStreetXZ, turn * dpX, turn * dpY).r - 0.5;
     float relief = 0.40 * fine + 0.095 * coarse;
-    if (vPaving > 4.5) {
+    if (vPaving < -1.5) {
+      relief = 0.55 * fine + 0.42 * coarse;
+    } else if (vPaving < -0.5) {
+      float phase = dot(vStreetXZ, vec2(2.6, 8.4)) + 3.5 * coarse;
+      float ripple = sin(phase) * (1.0 - smoothstep(0.05, 0.33, max(footprint.x, footprint.y)));
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.85, 0.80), nearWeight);
+      relief = 0.095 * ripple + 0.17 * coarse;
+    } else if (vPaving > 7.5) {
+      relief = 0.09 * fine + 0.15 * coarse;
+    } else if (vPaving > 5.5) {
+      relief = 0.22 * fine + 0.25 * coarse;
+    } else if (vPaving > 4.5) {
       // Large concrete panels in parking areas. No inferred parking stalls or traffic markings.
       vec2 edge = abs(fract(vStreetXZ / 4.0 + 0.5) - 0.5) * 4.0;
       vec2 joint = (1.0 - smoothstep(vec2(0.014) - footprint, vec2(0.014) + footprint, edge))
@@ -86,6 +114,17 @@ export const PAVING_DETAIL = /* glsl */ `
       float blockFade = 1.0 - smoothstep(0.085, 0.38, max(footprint.x / slab.x, footprint.y / slab.y));
       relief = 0.13 * fine + 0.045 * coarse + 0.16 * tone * blockFade
         - 0.34 * max(joint.x, joint.y) + 0.10 * max(bevel.x, bevel.y);
+    } else {
+      // Restrained, irregular resurfacing patches. Fade the edge before subpixel distances.
+      vec2 p = vStreetXZ * vec2(0.14, 0.24);
+      vec2 cell = floor(p);
+      vec3 h = fract(cell.xyx * vec3(0.1031, 0.1137, 0.0973));
+      h += dot(h, h.yzx + 19.19);
+      float chance = fract((h.x + h.y) * h.z);
+      vec2 q = abs(fract(p) - 0.5) - vec2(0.24, 0.32);
+      float edge = max(q.x,q.y) + 0.03 * coarse;
+      float aa = max(0.012, max(footprint.x,footprint.y)*0.24);
+      relief += 0.11 * coarse - 0.13 * step(0.81,chance) * (1.0 - smoothstep(-aa,aa,edge));
     }
     diffuseColor.rgb *= 1.0 + nearWeight * relief;
   }

@@ -30,6 +30,16 @@ export const AO_STRENGTH = 0.22;
 export const FRAGMENT = /* glsl */ `
   #include <color_fragment>
   ${PAVING_DETAIL}
+  float formAA = max(fwidth(vCivilY), 0.003);
+  if (vPaving > 6.5 && nearWeight > 0.0) {
+    // Formwork joints on piers and a narrow top highlight on steel caps.
+    float joint = abs(fract(vCivilY / 1.5 + 0.5) - 0.5) * 1.5;
+    float line = (1.0 - smoothstep(0.016 - formAA, 0.016 + formAA, joint))
+      * (1.0 - smoothstep(0.04, 0.18, formAA));
+    float factor = vPaving > 7.5 ? 0.27 * max(vUp, 0.0)
+      : -0.19 * line * (1.0 - abs(vUp)) - 0.14 * max(-vUp, 0.0);
+    diffuseColor.rgb *= 1.0 + nearWeight * factor;
+  }
   vec2 signUV = vec2(-1.0 - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
   vec2 signDx = dFdx(signUV), signDy = dFdy(signUV);
   if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
@@ -391,7 +401,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
       ...NIGHT_UNIFORMS,
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vStreetXZ;\nvarying float vPaving;\nvarying vec2 vWall;\nvarying vec2 vFacade;\nvarying float vBandY;\nvarying float vUp;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vStreetXZ;\nvarying float vPaving;\nvarying vec2 vWall;\nvarying vec2 vFacade;\nvarying float vBandY;\nvarying float vCivilY; varying float vUp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
         ${DECK_CLASS}
@@ -399,6 +409,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         vWall = vec2(aWall.x, mod(aWall.y, ${FACADE_STRIDE}.0));
         vFacade = vec2(mod(meta, ${STREET_FACE}.0), step(${STREET_FACE}.0, meta));
         vBandY = aWall.z;
+        vCivilY = (modelMatrix * vec4(transformed, 1.0)).y;
         vUp = normal.y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -408,7 +419,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         varying vec2 vWall;
         varying vec2 vFacade;
         varying float vBandY;
-        varying float vUp;
+        varying float vCivilY; varying float vUp;
         uniform sampler2D uShopSigns;
         ${SHOP_BRIGHTNESS_GLSL}
         uniform float uFloor, uAoHeight, uAoStrength, uToneMin, uToneMax, uStrength, uShopH, uPillarW, uPillarGap, uFrameW;

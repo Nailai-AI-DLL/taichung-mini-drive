@@ -110,7 +110,7 @@ export class StreetGlow {
           }
           ${land ? LAND_DETAIL : PAVING_DETAIL}`);
     };
-    mat.customProgramCacheKey = () => land ? 'land-cover-v1' : 'street-glow-v3';
+    mat.customProgramCacheKey = () => land ? 'land-cover-v1' : 'street-glow-v4';
   }
 
   /** 每個真正的臨街騎樓都有與材質共享的店格。店面和道路照明分兩階段載入。 */

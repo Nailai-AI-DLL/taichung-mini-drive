@@ -51,11 +51,26 @@ it('現有色票區分柏油、方板、錯縫磚與廣場，地面標線和綠�
   for (const [i, colors] of palette.entries()) {
     for (const color of colors) expect(groups.findIndex(g => g.includes(swatch(color)))).toBe(i);
   }
-  for (const shade of [PALETTE.markWhite, PALETTE.markYellow, PALETTE.park, PALETTE.water]) {
+  for (const shade of [PALETTE.markWhite, PALETTE.markYellow, PALETTE.park]) {
     expect(GROUND_CLASS).not.toContain(swatch(hexToRgb(shade)));
   }
   expect(PAVING_DETAIL).toContain('tileUV = vStreetXZ / slab');
   expect(PAVING_DETAIL).toContain('mod(floor(tileUV.y), 2.0)');
   expect(PAVING_DETAIL).toContain('visible.x *= visible.y');
   expect(PAVING_DETAIL.match(/textureGrad\(/g)).toHaveLength(2);
+});
+
+it('河道不接收街燈，橋面細節限於素面材質', () => {
+  expect(GROUND_CLASS).toContain('? -1.0');
+  expect(GROUND_CLASS).toContain('? -2.0');
+  expect(DECK_CLASS).toContain('if (aWall.y == 6.0)');
+  expect(PAVING_DETAIL).toContain('abs(vPaving)');
+});
+
+it('水面、河岸與路緣顏色各自配對，城市柏油只在近景出現修補色差', () => {
+  for (const [hex, code] of [[PALETTE.water, -1], ['#8e9a89', -2], [PALETTE.curb, 6]] as const) {
+    const rgb = new THREE.Color(hex).toArray().map(v => v.toFixed(7)).join(',');
+    expect(GROUND_CLASS).toContain(rgb + ')) < 0.0001) ? ' + code + '.0');
+  }
+  expect(PAVING_DETAIL).toContain('nearWeight * relief');
 });

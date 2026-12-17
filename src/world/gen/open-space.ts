@@ -3,6 +3,7 @@ import patches from './open-space.json';
 import type { MapMeta } from '../../map/types';
 import type { Pt } from './geom';
 
+export const BANK_RGB: [number, number, number] = [142, 154, 137];
 export const SPACE_COLORS = {
   plaza: [205, 192, 173],
   corner: [194, 177, 158],

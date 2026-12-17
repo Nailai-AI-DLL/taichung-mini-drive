@@ -28,7 +28,7 @@ import { addEntryGuides } from './gen/entry-guides';
 import { matchPassages, passagesAt, passageHeader, type Passage } from './gen/front-passage';
 import { addGroundPatch } from './gen/ground-patches';
 import { buildLand, coverFor, type LandPatch } from './gen/land-cover';
-import { SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
+import { BANK_RGB, SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
 import { connectArcadeLinks, registerArcadeWorld } from './gen/arcade-links';
@@ -823,6 +823,12 @@ export function buildChunk(
     addGroundPatch(gBase, c.rect, rings, SPACE_COLORS[kind], surface, SPACE_LAYER);
   }
   const patchEnd = gBase.pos.length;
+  // Draw banks before all water so tributaries do not paint over the main channel.
+  for (const w of c.waterways) {
+    if (w.w < 5) continue;
+    const shoulder = Math.min(1.4, w.w * 0.08);
+    addRibbon(gBase, lineForGround(w.pts), w.w + 2 * shoulder, Y_WATER - 0.002, BANK_RGB, true, maxCross);
+  }
   for (const a of c.areas) if (a.k === 2) gBase.flatPolygon(a.ring, Y_WATER, areaRgb[2], [], maxPolyEdge);
   for (const w of c.waterways) addRibbon(gBase, lineForGround(w.pts), w.w, Y_WATER, water, true, maxCross);
   for (const v of c.verges ?? []) gBase.flatPolygon(v.ring, Y_SIDEWALK, v.green ? hexToRgb(PALETTE.park) : sidewalk, [], maxPolyEdge);
