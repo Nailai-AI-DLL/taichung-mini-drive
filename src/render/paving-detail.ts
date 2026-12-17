@@ -1,7 +1,7 @@
 // 同一組世界公尺座標跨越 250 m 分塊、橋面與引道。只改近景反射率，保留幾何、深度和標線。
 import * as THREE from 'three';
 import { PALETTE, hexToRgb } from '../config/palette';
-import { ALT_PAVERS, HOME_PAVERS, SHOP_PAVERS } from '../world/gen/forecourt';
+import { ALT_PAVERS, EDGE_PAVERS, HOME_PAVERS, SHOP_PAVERS } from '../world/gen/forecourt';
 import { SPACE_COLORS } from '../world/gen/open-space';
 
 let grain: THREE.DataTexture | undefined;
@@ -36,12 +36,12 @@ function matches(rgb: [number, number, number]) {
     .join(',')})) < 0.0001`;
 }
 const asphalt = matches(hexToRgb(PALETTE.road));
-const sidewalk = [hexToRgb(PALETTE.sidewalk), HOME_PAVERS].map(matches).join(' || ');
+const sidewalk = [hexToRgb(PALETTE.sidewalk), HOME_PAVERS, EDGE_PAVERS].map(matches).join(' || ');
 const forecourt = [SHOP_PAVERS, ALT_PAVERS, SPACE_COLORS.path].map(matches).join(' || ');
 const plaza = [SPACE_COLORS.plaza, SPACE_COLORS.corner].map(matches).join(' || ');
 
-export const GROUND_CLASS = `vPaving = (${asphalt} || ${matches(SPACE_COLORS.parking)}) ? 1.0
-  : (${sidewalk}) ? 2.0 : (${forecourt}) ? 3.0 : (${plaza}) ? 4.0 : 0.0;`;
+export const GROUND_CLASS = `vPaving = (${asphalt}) ? 1.0
+  : (${sidewalk}) ? 2.0 : (${forecourt}) ? 3.0 : (${plaza}) ? 4.0 : (${matches(SPACE_COLORS.parking)}) ? 5.0 : 0.0;`;
 export const DECK_CLASS = `vPaving = (normal.y > 0.9 && aWall.y == 6.0 && ${asphalt}) ? 1.0 : 0.0;`;
 
 export const PAVING_UNIFORMS = /* glsl */ `
@@ -60,7 +60,13 @@ export const PAVING_DETAIL = /* glsl */ `
     mat2 turn = mat2(0.8, 0.6, -0.6, 0.8) / 17.0;
     float coarse = textureGrad(uGrain, turn * vStreetXZ, turn * dpX, turn * dpY).r - 0.5;
     float relief = 0.40 * fine + 0.095 * coarse;
-    if (vPaving > 1.5) {
+    if (vPaving > 4.5) {
+      // Large concrete panels in parking areas. No inferred parking stalls or traffic markings.
+      vec2 edge = abs(fract(vStreetXZ / 4.0 + 0.5) - 0.5) * 4.0;
+      vec2 joint = (1.0 - smoothstep(vec2(0.014) - footprint, vec2(0.014) + footprint, edge))
+        * (1.0 - smoothstep(vec2(0.03), vec2(0.20), footprint));
+      relief = 0.18 * fine + 0.15 * coarse - 0.26 * max(joint.x, joint.y);
+    } else if (vPaving > 1.5) {
       // 一般步道為方板，店前暖色鋪面錯縫半磚，廣場用寬石板。用世界座標跨越圖磚邊界。
       vec2 slab = vPaving < 2.5 ? vec2(0.9) : (vPaving < 3.5 ? vec2(0.60, 0.30) : vec2(1.20, 0.60));
       vec2 tileUV = vStreetXZ / slab;

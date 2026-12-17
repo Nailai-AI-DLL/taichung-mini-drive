@@ -1,0 +1,164 @@
+{
+  "checks": {
+    "entries.csv": {
+      "records": 26458,
+      "sha256": "fb6bb6d51006e5a0b907630b0ba39129ed853b88af1091e10a8e48793e18be15"
+    },
+    "fronts.csv": {
+      "records": 16656,
+      "sha256": "87158011dcaa1223ce7ff2aa78c9598f9334824c76a846eec83d67ca19aaecf0"
+    },
+    "parking.csv": {
+      "records": 10694,
+      "sha256": "4c6c42d8ef7565841dbabae2cb62608d6e704abb9e31ede0e8ee2413f4a14a77"
+    },
+    "obscured.csv": {
+      "records": 1499,
+      "sha256": "a6200fc5172e9f3998b58a17c5dacbee1b22d9631b777d517c61ff26a2592801"
+    },
+    "sections.csv": {
+      "records": 1719,
+      "sha256": "6b19ae94c310d9943903ea5c635b48bab675f6537150639c8564de0a8271f047"
+    }
+  },
+  "summary": {
+    "tiles": 134,
+    "show": {
+      "trees": true,
+      "scooters": false
+    },
+    "chunks": 1719,
+    "buildings": 284299,
+    "shopTagged": 36860,
+    "footprintM2": 28971236.935,
+    "wallSectionHeightM": 1.5,
+    "upperSectionHeightM": 2.55,
+    "wallSectionM2": 28634729.586,
+    "upperSectionM2": 28885910.274,
+    "residentialPortals": 22676,
+    "sourceSigns": 45086,
+    "buildingColliderTriangles": 8852780,
+    "fronts": 16656,
+    "bays": 26458,
+    "pillars": 9802,
+    "pillarFaceHit": 9721,
+    "ownChunkRearHit": 26267,
+    "ownChunkPillarHit": 9730,
+    "bayRearHit": 26196,
+    "soffitHit": 26443,
+    "bayEnter": 26164,
+    "insideSweep": 16556,
+    "throughSweep": 3462,
+    "behindPillars": 16587,
+    "eitherSweep": 16587,
+    "openEnds": 12276,
+    "sharedWalls": 6138,
+    "sharedSweep": 6138,
+    "twoOpenEnds": 3462,
+    "pathCandidates": 48,
+    "pathPass": 48,
+    "pathRecovered": 48,
+    "entryGuides": 52,
+    "guideSweep": 52,
+    "recoveredEntries": 47,
+    "shopPanels": 5771,
+    "homePaths": 4280,
+    "horizontal": {
+      "faces": 26415,
+      "clear": 25897
+    },
+    "vertical": {
+      "faces": 90172,
+      "clear": 89191
+    },
+    "scooterRows": 31928,
+    "scooterSlots": 182437,
+    "paintedRows": 1889,
+    "paintedSlots": 10694,
+    "occupiedSlots": 0,
+    "paintedWithModel": 10694,
+    "paintedWithScooterBox": 10694,
+    "byDepth": {
+      "1.55": {
+        "fronts": 5209,
+        "bays": 9048,
+        "pillars": 3839,
+        "pillarFaceHit": 3811,
+        "bayRearHit": 8955,
+        "bayEnter": 8936,
+        "insideSweep": 5209,
+        "throughSweep": 917,
+        "behindPillars": 5209,
+        "eitherSweep": 5209
+      },
+      "1.75": {
+        "fronts": 11348,
+        "bays": 17230,
+        "pillars": 5882,
+        "pillarFaceHit": 5832,
+        "bayRearHit": 17094,
+        "bayEnter": 17082,
+        "insideSweep": 11300,
+        "throughSweep": 2545,
+        "behindPillars": 11300,
+        "eitherSweep": 11300
+      },
+      "1.05": {
+        "fronts": 99,
+        "bays": 180,
+        "pillars": 81,
+        "pillarFaceHit": 78,
+        "bayRearHit": 147,
+        "bayEnter": 146,
+        "insideSweep": 47,
+        "throughSweep": 0,
+        "behindPillars": 78,
+        "eitherSweep": 78
+      }
+    },
+    "percentilesM": {
+      "p": [
+        0,
+        5,
+        50,
+        95,
+        100
+      ],
+      "frontWidth": [
+        2.552,
+        3.183,
+        4.601,
+        16.44,
+        27.99
+      ],
+      "rearHitDepth": [
+        1.027,
+        1.55,
+        1.75,
+        1.75,
+        1.75
+      ],
+      "headroom": [
+        2.3,
+        2.333,
+        2.391,
+        2.622,
+        2.949
+      ],
+      "slotWidth": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "slotDepth": [
+        1.94,
+        1.94,
+        1.94,
+        1.94,
+        1.94
+      ]
+    }
+  }
+}

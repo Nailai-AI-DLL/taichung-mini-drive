@@ -37,15 +37,16 @@ it('道路與步道共用場景座標，在近景套用紋理，保持夜間照�
 });
 
 it('現有色票區分柏油、方板、錯縫磚與廣場，地面標線和綠地不套磚', () => {
-  const groups = GROUND_CLASS.split(/\? [1-4]\.0/);
+  const groups = GROUND_CLASS.split(/\? [1-5]\.0/);
   const swatch = (rgb: [number, number, number]) => new THREE.Color()
     .setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace)
     .toArray().map(x => x.toFixed(7)).join(',');
   const palette = [
-    [hexToRgb(PALETTE.road), SPACE_COLORS.parking],
+    [hexToRgb(PALETTE.road)],
     [hexToRgb(PALETTE.sidewalk), HOME_PAVERS],
     [SHOP_PAVERS, ALT_PAVERS, SPACE_COLORS.path],
     [SPACE_COLORS.plaza, SPACE_COLORS.corner],
+    [SPACE_COLORS.parking],
   ];
   for (const [i, colors] of palette.entries()) {
     for (const color of colors) expect(groups.findIndex(g => g.includes(swatch(color)))).toBe(i);

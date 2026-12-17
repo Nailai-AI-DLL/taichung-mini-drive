@@ -55,6 +55,7 @@ export function entryStrip(
   return { a: start, b: end, left: left.p, right: right.p, shop, bays: shop ? bays : 1 };
 }
 
+export const EDGE_PAVERS: [number, number, number] = [155, 151, 141];
 export const SHOP_PAVERS: [number, number, number] = [194, 181, 166];
 export const ALT_PAVERS: [number, number, number] = [201, 190, 176];
 export const HOME_PAVERS: [number, number, number] = [188, 187, 179];
@@ -62,13 +63,22 @@ export function addForecourts(m: MeshBuilder, entries: Forecourt[], bounds: Rect
   const mix = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   for (const { a, b, left, right, bays, shop } of entries) {
     if (![a, b, left, right].every((p) => inRect(p, bounds))) continue;
+    // Reserve a 20 cm edging course within the setback. Never overlay the sidewalk.
+    const d0 = Math.hypot(left[0]-a[0], left[1]-a[1]);
+    const d1 = Math.hypot(right[0]-b[0], right[1]-b[1]);
+    const border = shop && Math.min(d0, d1) >= 1.2;
+    const l = border ? mix(left, a, 0.2/d0) : left;
+    const r = border ? mix(right, b, 0.2/d1) : right;
     for (let i = 0; i < bays; i++) {
       const u = i / bays,
         v = (i + 1) / bays;
       m.flatPolygon(
-        [mix(a, b, u), mix(left, right, u), mix(left, right, v), mix(a, b, v)],
+        [mix(a, b, u), mix(l, r, u), mix(l, r, v), mix(a, b, v)],
         y,
         shop ? (i % 2 ? ALT_PAVERS : SHOP_PAVERS) : HOME_PAVERS,
+      );
+      if (border) m.flatPolygon(
+        [mix(l, r, u), mix(left, right, u), mix(left, right, v), mix(l, r, v)], y, EDGE_PAVERS,
       );
     }
   }

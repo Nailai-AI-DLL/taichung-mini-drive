@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { KIND } from '../../src/config/buildings';
 import { planBuildings } from '../../src/world/chunks';
 import { FrontageIndex } from '../../src/world/gen/frontage';
-import { addForecourts, HOME_PAVERS, SHOP_PAVERS } from '../../src/world/gen/forecourt';
+import { addForecourts, EDGE_PAVERS, HOME_PAVERS, SHOP_PAVERS } from '../../src/world/gen/forecourt';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import type { Pt } from '../../src/world/gen/geom';
 
@@ -34,7 +34,8 @@ it('店前鋪面沿柱距分格，兩端銜接實際步道，保留牆與原柱�
     expect(f.a[1]).toBe(9);
     expect(f.bays).toBe(index.shopfronts[0].bays);
     addForecourts(m, index.forecourts, bounds, 0.01);
-    expect(m.idx.length).toBe(f.bays * 6);
+    expect(m.idx.length).toBe(f.bays * 12);
+    expect(m.col.slice(12, 15)).toEqual(EDGE_PAVERS);
     expect(m.col.slice(0, 3)).toEqual(SHOP_PAVERS);
     const outside = new MeshBuilder();
     addForecourts(outside, index.forecourts, { ...bounds, maxX: 5 }, 0.01);
