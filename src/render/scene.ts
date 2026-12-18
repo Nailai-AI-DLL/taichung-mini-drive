@@ -221,7 +221,19 @@ let buildingMat: THREE.Material | null = null;
 let scooters: ScooterLayer | null = null;
 let props: PropLayer | null = null;
 
-/** Tripo 街道物件圖層(除錯 / 測試讀數量用) */
+/** 依整格包圍球最近距離切換屋頂與店招，不裁切主體、街具或橋面。 */
+export function updateDetail(scene: THREE.Scene, eye: THREE.Vector3) {
+  scooters?.updateView(eye.x, eye.z);
+  for (const obj of scene.children) {
+    if (!obj.userData.detail) continue;
+    const geo = (obj as THREE.Mesh).geometry;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    const distance = geo.boundingSphere!.distanceToPoint(eye);
+    const far = distance > (geo.drawRange.count === Infinity ? 320 : 280);
+    geo.setDrawRange(0, far ? geo.index!.count - obj.userData.detail : Infinity);
+  }
+}
+
 export function propLayer() {
   return props;
 }
@@ -285,10 +297,15 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   addGroundLayer(m.roadSurface, 2);
   addGroundLayer(m.roadMarks, 3);
   const buildings = m.buildingDrawIndex ? { ...m.buildings, index: m.buildingDrawIndex } : m.buildings;
-  let solid = concatArrays(concatArrays(buildings, m.roofProps), m.furniture);
+  let solid = concatArrays(buildings, m.furniture);
   if (m.roadDeck?.index.length) solid = concatArrays(solid, m.roadDeck);
   if (m.roadBarrier?.index.length) solid = concatArrays(solid, m.roadBarrier);
-  if (solid.index.length) out.push(solidMesh(toGeometry(solid)));
+  solid = concatArrays(solid, m.roofProps);
+  if (solid.index.length) {
+    const mesh = solidMesh(toGeometry(solid));
+    mesh.userData.detail = m.roofProps.index.length;
+    out.push(mesh);
+  }
   if (out.length) scene.add(...out);
   if (m.streetLights) lighting.setLights(out, m.streetLights);
   if (m.shopfronts) lighting.setShops(out, m.visibleShops ?? m.shopfronts);
@@ -348,7 +365,7 @@ export function addChunkFurniture(scene: THREE.Scene, objects: THREE.Object3D[],
     const mesh = objects.find((o) => o.userData.solid) as THREE.Mesh | undefined;
     if (mesh) {
       const old = mesh.geometry;
-      mesh.geometry = appendGeometry(old, add);
+      mesh.geometry = appendGeometry(old, add, mesh.userData.detail ?? 0);
       old.dispose();
       add.dispose();
     } else {
@@ -369,7 +386,7 @@ export function addChunkFurniture(scene: THREE.Scene, objects: THREE.Object3D[],
 }
 
 /** 兩個 geometry(屬性相同)接成一個;頂點色已在 toGeometry 轉成線性,不用再轉 */
-function appendGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE.BufferGeometry {
+function appendGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry, detail: number): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry();
   for (const name of Object.keys(a.attributes)) {
     const x = a.getAttribute(name) as THREE.BufferAttribute, y = b.getAttribute(name) as THREE.BufferAttribute;
@@ -381,8 +398,11 @@ function appendGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry): THREE
   const ia = a.getIndex()!.array as Uint32Array, ib = b.getIndex()!.array as Uint32Array;
   const n = (a.getAttribute('position') as THREE.BufferAttribute).count;
   const idx = new Uint32Array(ia.length + ib.length);
-  idx.set(ia);
-  for (let i = 0; i < ib.length; i++) idx[ia.length + i] = ib[i] + n;
+  // 只移動索引，讓燈號頂點仍在最後，屋頂與店招可用 drawRange 省略。
+  const split = ia.length - detail;
+  idx.set(ia.subarray(0, split));
+  idx.set(ia.subarray(split), split + ib.length);
+  for (let i = 0; i < ib.length; i++) idx[split + i] = ib[i] + n;
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   out.computeBoundingSphere();
   return out;

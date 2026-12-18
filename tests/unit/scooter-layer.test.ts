@@ -59,3 +59,14 @@ describe('ScooterLayer', () => {
     expect(new THREE.Vector3().applyMatrix4(m).x).toBe(1499);
   });
 });
+
+it('遠方機車不送繪，移動與折返時顏色和位置仍配對', () => {
+  const { layer, mesh } = setup();
+  layer.set({}, new Float32Array([0,0,0,0, 500,0,0,1]));
+  for (const x of [0,500,0]) {
+    layer.updateView(x,0);
+    expect(layer.count).toBe(1);
+    expect(mesh()!.instanceMatrix.array[12]).toBe(x);
+    expect(mesh()!.instanceColor!.array[2]).toBe(x ? 1 : 0);
+  }
+});

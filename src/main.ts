@@ -17,7 +17,7 @@ import { Keyboard } from './input/keyboard';
 import { ChaseCamera, type Smoothing } from './camera/chase-camera';
 import { PoseInterpolator } from './core/pose-interpolator';
 import { PerfTracker } from './core/perf-tracker';
-import { CarMesh, createRenderer, createScene, followSun, isNight, propLayer, setLook, setNight } from './render/scene';
+import { CarMesh, createRenderer, createScene, followSun, isNight, updateDetail, propLayer, setLook, setNight } from './render/scene';
 import { fxFromUrl, PostFx } from './render/post';
 import { DriveSound } from './audio/drive-sound';
 import { initialQuality, setupPreferences } from './ui/preferences';
@@ -273,6 +273,7 @@ async function boot() {
   {
     const hidden = pickupSys.hiddenObjects().filter((o) => !o.visible);
     for (const o of hidden) o.visible = true;
+    updateDetail(scene, cam.camera.position);
     propLayer()?.updateView(cam.camera, sun);
     renderer.compile(scene, cam.camera);
     for (const o of hidden) o.visible = false;
@@ -528,6 +529,7 @@ async function boot() {
     renderer.info.reset();
     followMountains(horizonSkirt, cam.camera);
     if (mountains) followMountains(mountains, cam.camera);
+    updateDetail(scene, cam.camera.position);
     propLayer()?.updateView(cam.camera, sun);
     post.render();
     if (perf.frames === 1) performance.mark('drive:first-render');

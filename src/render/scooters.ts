@@ -30,6 +30,16 @@ export class ScooterLayer {
     if (this.chunks.delete(key)) this.rebuild();
   }
 
+  private x?: number;
+  private z = 0;
+
+  updateView(x: number, z: number) {
+    if (this.x !== undefined && (this.x - x) ** 2 + (this.z - z) ** 2 < 16 ** 2) return;
+    this.x = x;
+    this.z = z;
+    if (this.mesh) this.rebuild();
+  }
+
   private rebuild() {
     let n = 0;
     for (const p of this.chunks.values()) n += p.length / 4;
@@ -53,7 +63,8 @@ export class ScooterLayer {
     const col = this.mesh.instanceColor!.array as Float32Array;
     let i = 0;
     for (const p of this.chunks.values())
-      for (let k = 0; k < p.length; k += 4, i++) {
+      for (let k = 0; k < p.length; k += 4) {
+        if (this.x !== undefined && (p[k] - this.x) ** 2 + (p[k+1] - this.z) ** 2 > 230 ** 2) continue;
         // 繞 y 旋轉:局部 x 軸 → (cos a, 0, sin a)、局部 z 軸 → (-sin a, 0, cos a)(行優先存成欄)
         // 直接寫元素,不建暫時陣列(每次載入卸載要重寫幾千台,暫時陣列會造成垃圾回收停頓)
         const c = Math.cos(p[k + 2]), s = Math.sin(p[k + 2]);
@@ -67,8 +78,9 @@ export class ScooterLayer {
         col[i * 3] = cc.r;
         col[i * 3 + 1] = cc.g;
         col[i * 3 + 2] = cc.b;
+        i++;
       }
-    this.mesh.count = n;
+    this.mesh.count = i;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor!.needsUpdate = true;
   }

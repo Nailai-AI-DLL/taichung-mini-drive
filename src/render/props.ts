@@ -29,6 +29,7 @@ class PropBatch {
   private readonly bounds: Float32Array;
   private readonly groups: Uint8Array;
   private readonly sphere = new THREE.Sphere();
+  outlined = 0;
   private shadows = 0;
   private total = 0;
   size = 0;
@@ -57,23 +58,30 @@ class PropBatch {
     b[k + 3] = radius * Math.abs(s) + 0.25; // 包住描邊和浮點誤差
   }
 
-  select(view: THREE.Frustum | null, shadow: THREE.Frustum | null, dirty: boolean) {
+  select(view: THREE.Frustum | null, shadow: THREE.Frustum | null, dirty: boolean, eye?: THREE.Vector3) {
     const { mesh, sphere, bounds, groups, matrices } = this;
-    let shadows = 0;
+    let shadows = 0, near = 0;
     for (let i = 0; i < this.size; i++) {
       sphere.center.fromArray(bounds, i * 4);
       sphere.radius = bounds[i * 4 + 3] + (groups[i] ? 1 : 0); // 邊界預留，減少來回進出
-      const group = !view || shadow?.intersectsSphere(sphere) ? 1 : view.intersectsSphere(sphere) ? 2 : 0;
+      // 陰影、近景、遠景依序共用矩陣，遠景不畫細描邊。保留切換緩衝。
+      const d2 = eye ? eye.distanceToSquared(sphere.center) : 0;
+      const close = d2 < (groups[i] === 2 ? 165 : 145) ** 2;
+      const inRange = d2 < ((groups[i] ? 620 : 590) + sphere.radius) ** 2;
+      const group = !view || shadow?.intersectsSphere(sphere) ? 1
+        : inRange && view.intersectsSphere(sphere) ? (close ? 2 : 3) : 0;
+      if (group === 2) near++;
       if (group === 1) shadows++;
       if (groups[i] !== group) dirty = true;
       groups[i] = group;
     }
     if (!dirty) return;
     const out = mesh.instanceMatrix.array;
-    let head = 0, tail = shadows;
+    this.outlined = shadows + near;
+    let head = 0, mid = shadows, tail = this.outlined;
     for (let i = 0; i < this.size; i++) {
       if (!groups[i]) continue;
-      const dst = (groups[i] === 1 ? head++ : tail++) * 16;
+      const dst = (groups[i] === 1 ? head++ : groups[i] === 2 ? mid++ : tail++) * 16;
       for (let k = 0; k < 16; k++) out[dst + k] = matrices[i * 16 + k];
     }
     this.shadows = shadows;
@@ -267,17 +275,17 @@ export class PropLayer {
       if (!shadow.map) shadow.camera.updateProjectionMatrix();
       shadow.updateMatrices(sun);
     }
-    this.select(this.view, active ? shadow.getFrustum() : null);
+    this.select(this.view, active ? shadow.getFrustum() : null, camera.position);
   }
 
-  private select(view: THREE.Frustum | null, shadow: THREE.Frustum | null) {
+  private select(view: THREE.Frustum | null, shadow: THREE.Frustum | null, eye?: THREE.Vector3) {
     for (const vs of this.variants)
       for (const v of vs) {
         if (!v.mesh || !v.batch) continue;
-        v.batch.select(view, shadow, this.dirty);
+        v.batch.select(view, shadow, this.dirty, eye);
         if (v.outline?.mesh) {
-          v.outline.mesh.count = v.mesh.count;
-          v.outline.mesh.visible = v.mesh.visible;
+          v.outline.mesh.count = v.batch.outlined;
+          v.outline.mesh.visible = v.batch.outlined > 0;
         }
       }
     this.dirty = false;

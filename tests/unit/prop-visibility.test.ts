@@ -98,3 +98,17 @@ it('開場多格只在首次送繪時整批配置，保留最後一次設定', (
   expect(v.mesh!.count).toBe(2);
   expect(v.mesh!.instanceMatrix.array[12]).toBe(2);
 });
+
+it('遠近分級保留中景本體，移動後重選描邊', () => {
+  const { camera, layer, draw, v } = fixture();
+  camera.far = 900;
+  camera.updateProjectionMatrix();
+  layer.set({}, new Float32Array([0,0,-700,0,1, 0,0,-200,0,1, 0,0,-40,0,1]));
+  draw();
+  expect(v.mesh!.count).toBe(2);
+  expect(v.outline!.mesh!.count).toBe(1);
+  camera.position.z = -600;
+  draw();
+  expect(v.mesh!.count).toBe(1);
+  expect(v.outline!.mesh!.count).toBe(1);
+});
