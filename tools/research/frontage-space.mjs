@@ -176,10 +176,10 @@ function inspectSign(c,{ kind,x,y,z,nx,nz }) {
 }
 
 // 重播地面細節以定位標線尾段，確認位置相符後，從實際 roadMarks 的橫桿反算車格。
-function stalls(c, surface, marks) {
+function stalls(c, surface, marks, fronts) {
   if (!c.furniture.scooters.length) return [];
   const mb = new MeshBuilder();
-  const { stalls } = addStreetDetails(mb,c,0.045,surface);
+  const { stalls } = addStreetDetails(mb,c,0.045,surface,fronts);
   if (!stalls) return [];
   const p = marks.position, off = p.length-mb.pos.length;
   for (let i=0; i<mb.pos.length; i++) {
@@ -312,7 +312,7 @@ function prepare(c) {
   if (m.roadDeckCollision) bodies.push(addStaticRoadDeck(pw,m.roadDeck.position,m.roadDeckCollision));
   bodies.push(addStaticFurniture(pw,furnitureCollision(c,w.elevation)));
   obstacles.bind(c,bodies,m.buildings.index.length>0);
-  const slots = stalls(c,surface,m.roadMarks);
+  const slots = stalls(c,surface,m.roadMarks,m.shopfronts);
   inspectScooters(c,slots);
   return { c,surface,bodies, shops:m.shopfronts ?? [], slots,
     signs:signFaces(m.roofProps,'horizontal').concat(signFaces(m.furniture,'vertical')) };

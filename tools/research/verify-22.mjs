@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const [run, game, baseline] = process.argv.slice(2);
-const out = 'docs/qa/taichung-22';
-const old = 'docs/qa/taichung-21/streets';
+const out = process.argv[5] ?? 'docs/qa/taichung-22';
+const old = process.argv[6] ?? 'docs/qa/taichung-21/streets';
+const prior = process.argv[6] ? readFileSync(join(old,'comparison.json'),'utf8') : null;
+const previous = prior && JSON.parse(prior);
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const save = (name, data) => writeFileSync(join(out, name + '.json'), JSON.stringify(data, null, 2) + '\n');
 execFileSync(process.execPath, ['tools/research/verify-21.mjs', run, game, out]);
@@ -33,13 +35,15 @@ for (const [i, result] of runs.entries()) {
 const comparison = after.views.map((v, i) => {
   const b = before.views[i];
   const trials = runs.map(r => r.views[i].gpu[2]);
-  return { name: v.name, previousP95: b.gpu[2], trials, medianP95: [...trials].sort((a,b) => a-b)[1],
+  return { name: v.name, previousP95: previous?.find(row => row.name === b.name)?.medianP95 ?? b.gpu[2], trials, medianP95: [...trials].sort((a,b) => a-b)[1],
     previousTriangles: b.tri, triangles: v.tri, reductionPercent: +(100 * (1 - v.tri / b.tri)).toFixed(2) };
 });
 for (const name of ['entries', 'fronts', 'obscured', 'parking', 'sections']) {
   const file = name + '.csv';
   assert(readFileSync(join(run, 'frontage', file)).equals(readFileSync(join(baseline, file))), file);
 }
-assert.deepEqual(read(join(out, 'marks.json')), read(join(old, 'marks.json')));
+const expectedMarks = read(join(old, 'marks.json'));
+if (process.argv[7]) expectedMarks.stats.render.markTriangles += Number(process.argv[7]);
+assert.deepEqual(read(join(out, 'marks.json')), expectedMarks);
 save('comparison', comparison);
 console.table(comparison);

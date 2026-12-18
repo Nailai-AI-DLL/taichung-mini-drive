@@ -13,7 +13,7 @@ for (let i = 0; i < pts.length; i += 2) {
   if (i) length += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]) / 10;
   points.push({ x: pts[i] / 10, z: pts[i + 1] / 10, length });
 }
-const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true }, logLevel: 'error' });
+const server = await preview({ build: { outDir: process.argv[3] ?? 'dist' }, preview: { host: '127.0.0.1', port: 0, strictPort: true }, logLevel: 'error' });
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -30,13 +30,21 @@ try {
     const a = points[j], b = points[j + 1];
     g.teleport(a.x, a.z, Math.atan2(b.x - a.x, a.z - b.z) * 180 / Math.PI);
     for (let f = 0; f < 100; f++) await frame();
-    const windows = [], raw = [];
+    const windows = [], raw = [], spikes = [];
+    let lastState = g.state();
     let last = await frame(), start = last, interval = start, samples = [], maxOffset = 0;
     let previous = a, travelled = 0, maxStep = 0;
     const clamp = n => Math.min(1, Math.max(0, n));
     g.setNight(night);
     while (last - start < seconds * 1000) {
       const now = await frame(), s = g.state(), dt = now - last;
+      if (dt > 33) {
+        const work = g.perf().find(f => f.at === s.frames - 1);
+        spikes.push({ t: now - start, dt, x: s.x, z: s.z, frame: s.frames,
+          chunks: [lastState.chunksLoaded, s.chunksLoaded], tiles: [lastState.tilesLoaded, s.tilesLoaded],
+          work: work?.prev ?? null });
+      }
+      lastState = s;
       samples.push(dt);
       raw.push(dt);
       last = now;
@@ -74,7 +82,7 @@ try {
         if (windows.length % 5 === 0) g.setNight(night !== (windows.length % 10 === 5));
       }
     }
-    return { raw, night, seconds: (last - start) / 1000, windows, travelled, maxStep, maxOffset, autoRight: g.state().autoRight };
+    return { raw, spikes, night, seconds: (last - start) / 1000, windows, travelled, maxStep, maxOffset, autoRight: g.state().autoRight };
   }, { points, seconds, night: process.env.NIGHT === '1' });
   mkdirSync('tests/e2e/out', { recursive: true });
   writeFileSync('tests/e2e/out/route.json', JSON.stringify({ ...result, errors }));

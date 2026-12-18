@@ -1,0 +1,89 @@
+{
+  "chrome": "159.0.8154.110",
+  "errors": [],
+  "dpr": 1,
+  "boot": [
+    {
+      "menu": 1600,
+      "first": 1858.7000000029802,
+      "car": 2014.2000000029802,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          198.60000000149012
+        ],
+        [
+          "drive:world",
+          848.7999999970198
+        ],
+        [
+          "drive:scene",
+          957.8999999985099
+        ],
+        [
+          "drive:chunks",
+          1445
+        ],
+        [
+          "drive:compiled",
+          1556.8999999985099
+        ],
+        [
+          "drive:first-render",
+          1829.5
+        ]
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "city",
+      "night": false,
+      "calls": 264,
+      "tri": 812477,
+      "geometries": 260,
+      "textures": 35,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        5.101,
+        6.802,
+        11.384
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "taiyuan",
+      "night": false,
+      "calls": 124,
+      "tri": 657252,
+      "geometries": 200,
+      "textures": 35,
+      "chunks": 55,
+      "tiles": 16,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        4.426,
+        5.756,
+        11.063
+      ],
+      "disjoint": false,
+      "samples": 48
+    }
+  ],
+  "quality": "low"
+}

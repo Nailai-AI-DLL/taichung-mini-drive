@@ -1,0 +1,290 @@
+{
+  "chrome": "159.0.8154.110",
+  "errors": [],
+  "dpr": 1,
+  "boot": [
+    {
+      "menu": 1462.8999999985099,
+      "first": 1696.6000000014901,
+      "car": 1880.7999999970198,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          180.39999999850988
+        ],
+        [
+          "drive:world",
+          742.2999999970198
+        ],
+        [
+          "drive:scene",
+          853.7999999970198
+        ],
+        [
+          "drive:chunks",
+          1326.7000000029802
+        ],
+        [
+          "drive:compiled",
+          1422.7999999970198
+        ],
+        [
+          "drive:first-render",
+          1675.8999999985099
+        ]
+      ]
+    },
+    {
+      "menu": 2024.6999999955297,
+      "first": 2242.0999999940395,
+      "car": 2371.89999999851,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          168.59999999403954
+        ],
+        [
+          "drive:world",
+          1228.2999999970198
+        ],
+        [
+          "drive:scene",
+          1358
+        ],
+        [
+          "drive:chunks",
+          1875.7999999970198
+        ],
+        [
+          "drive:compiled",
+          1985
+        ],
+        [
+          "drive:first-render",
+          2227.6999999955297
+        ]
+      ]
+    },
+    {
+      "menu": 2497.89999999851,
+      "first": 2937.10000000149,
+      "car": 3244.8000000044703,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          290.20000000298023
+        ],
+        [
+          "drive:world",
+          1205
+        ],
+        [
+          "drive:scene",
+          1397
+        ],
+        [
+          "drive:chunks",
+          2106.10000000149
+        ],
+        [
+          "drive:compiled",
+          2440.10000000149
+        ],
+        [
+          "drive:first-render",
+          2900.39999999851
+        ]
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "seventh",
+      "night": false,
+      "calls": 209,
+      "tri": 645219,
+      "geometries": 226,
+      "textures": 35,
+      "chunks": 52,
+      "tiles": 11,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        6.753,
+        11.465,
+        14.535
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city",
+      "night": false,
+      "calls": 280,
+      "tri": 812771,
+      "geometries": 274,
+      "textures": 38,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        6.845,
+        9.733,
+        15.139
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night",
+      "night": true,
+      "calls": 270,
+      "tri": 741536,
+      "geometries": 278,
+      "textures": 39,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        6.942,
+        9.537,
+        21.203
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "arcade",
+      "night": false,
+      "calls": 160,
+      "tri": 711692,
+      "geometries": 267,
+      "textures": 42,
+      "chunks": 56,
+      "tiles": 17,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        7.685,
+        10.992,
+        15.852
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "central",
+      "night": false,
+      "calls": 122,
+      "tri": 588395,
+      "geometries": 207,
+      "textures": 43,
+      "chunks": 54,
+      "tiles": 23,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        6.535,
+        8.816,
+        15.748
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "market",
+      "night": true,
+      "calls": 174,
+      "tri": 605909,
+      "geometries": 227,
+      "textures": 44,
+      "chunks": 59,
+      "tiles": 23,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        6.445,
+        9.152,
+        14.344
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "taiyuan",
+      "night": false,
+      "calls": 137,
+      "tri": 655020,
+      "geometries": 225,
+      "textures": 44,
+      "chunks": 55,
+      "tiles": 25,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        7.586,
+        12.198,
+        15.866
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "seventh-back",
+      "night": false,
+      "calls": 209,
+      "tri": 646569,
+      "geometries": 238,
+      "textures": 44,
+      "chunks": 46,
+      "tiles": 21,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        6.007,
+        8.696,
+        14.132
+      ],
+      "disjoint": false,
+      "samples": 48
+    }
+  ]
+}

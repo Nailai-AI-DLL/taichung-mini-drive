@@ -300,6 +300,7 @@ const stores = { road: [], terrain: [], bar: [], median: [], curb: [] };
 const junctions = process.argv.includes('--junctions') ? (await import('./junction-audit.mjs')).junctionAudit() : undefined;
 const holes = sunkHolesOf(w.json.landmarks);
 const seen = new Set();
+const drains = { frames: 0, bars: 0 };
 let maxErr = 0,
   markTriangles = 0;
 for (const c of w.chunks.values()) {
@@ -348,6 +349,14 @@ for (const c of w.chunks.values()) {
   // 停車格與樹穴在車道標線後寫入，先核對其 XZ，再從末端回推車道標線的第一個頂點。
   const details = new MeshBuilder();
   addStreetDetails(details, { ...c, buildings: [], landmarks: [] }, 0.045, terrainSurface(c.rect, w.elevation));
+  // 由實際頂點辨識單段 64×4 cm 外框及 30×8 cm 橫條，不用標線總數倒推。
+  for (let i = 0; i < details.idx.length; i += 6) {
+    const k = details.idx[i] * 3, p = details.pos;
+    const width = Math.hypot(p[k+3]-p[k], p[k+5]-p[k+2]);
+    const length = Math.hypot(p[k+6]-p[k], p[k+8]-p[k+2]);
+    if (Math.abs(width-0.04)<1e-5 && Math.abs(length-0.64)<1e-5) drains.frames++;
+    if (Math.abs(width-0.08)<1e-5 && Math.abs(length-0.30)<1e-5) drains.bars++;
+  }
   for (let i = 0; i < details.pos.length; i++)
     if (i % 3 !== 1 && Math.fround(details.pos[i]) !== pos[pos.length - details.pos.length + i])
       throw Error('details mismatch');
@@ -926,5 +935,6 @@ picks['longitudinalWhiteCross'] = sortedX
 picks['pavedBlank'] = gaps.filter((g) => g.pavedBlank).slice(0, 7);
 picks['reversals'] = reversals.filter((r) => r.drawn);
 picks['bends'] = bends.slice(0, 8);
+write('drains', drains);
 write('summary', { stats, picks });
 console.log(JSON.stringify(stats, null, 2));
