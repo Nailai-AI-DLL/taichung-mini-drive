@@ -124,3 +124,18 @@ describe('平面柏油與地形', () => {
     }
   });
 });
+
+it('非中點山脊與路面邊交會時加入共用分點，避免中點取樣漏失', () => {
+  const mesh = new MeshBuilder();
+  mesh.flatPolygon([[8,0],[18,0],[18,5],[8,5]], 0.03, [1,2,3]);
+  const surface = terrainSurface({minX:0,minZ:0,maxX:160,maxZ:160}, {
+    sampleY: x => x <= 10 ? 0.02*x : 0.2-0.02*(x-10),
+    sampleNormal: () => [0,1,0],
+  });
+  drapePavement(mesh,surface,0.03);
+  expect(mesh.vertexCount).toBeGreaterThan(4);
+  for (let i=0;i<mesh.idx.length;i+=3) {
+    const [a,b,c] = mesh.idx.slice(i,i+3);
+    expect(mesh.isUpward(a,b,c)).toBe(true);
+  }
+});

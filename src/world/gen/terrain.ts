@@ -27,7 +27,9 @@ const gridTemplate = (() => {
  * 路口、路緣可跨格，故沿用鄰格規則格點，不把座標夾到本格。
  * 僅快取碰到的格點，保留原始 DTM 給建物與高架等其他系統。
  */
-export function terrainSurface(rect: Rect, elevation: ElevationSampler): ElevationSampler {
+type PavementSurface = ElevationSampler & { grid?: { x: number; z: number; dx: number; dz: number } };
+
+export function terrainSurface(rect: Rect, elevation: ElevationSampler): PavementSurface {
   const dx = (rect.maxX - rect.minX) / TERRAIN_CHUNK_DIVS;
   const dz = (rect.maxZ - rect.minZ) / TERRAIN_CHUNK_DIVS;
   // 格線外多兩列，涵蓋跨格道路的大部分端帽。更遠的路口直接重算。
@@ -42,6 +44,7 @@ export function terrainSurface(rect: Rect, elevation: ElevationSampler): Elevati
     return heights[key];
   };
   return {
+    grid: { x: rect.minX, z: rect.minZ, dx, dz },
     sampleNormal: (x, z) => elevation.sampleNormal(x, z),
     sampleY(x, z) {
       const u = (x - rect.minX) / dx, v = (z - rect.minZ) / dz;
@@ -57,28 +60,57 @@ export function terrainSurface(rect: Rect, elevation: ElevationSampler): Elevati
 
 /**
  * 柏油跨越地形折線時，即使頂點貼齊，邊的中段仍可能被山坡截斷。
- * 僅二分垂直誤差超過 8 cm 的邊，同一條邊共用分點，避免相鄰面分裂後留下裂縫。
+ * 檢查 X、Z 與對角折線的交點。只拆分有穿透風險或懸空的邊，相鄰面共用分點。
  */
-export function drapePavement(mb: MeshBuilder, surface: ElevationSampler, layer: number): void {
+export function drapePavement(mb: MeshBuilder, surface: PavementSurface, layer: number): void {
   const p = mb.pos;
   const y = (x: number, z: number) => surface.sampleY(x, z) + layer;
   for (let i = 0; i < p.length; i += 3) p[i + 1] = y(p[i], p[i + 2]);
-  const midpoints = new Map<string, number>();
+  const splitPoints = new Map<string, number>();
+  const grid = surface.grid;
   const split = (a: number, b: number): number => {
-    const x = (p[a * 3] + p[b * 3]) / 2;
-    const z = (p[a * 3 + 2] + p[b * 3 + 2]) / 2;
-    const h = y(x, z);
-    if (Math.abs(h - (p[a * 3 + 1] + p[b * 3 + 1]) / 2) <= 0.08) return -1;
-    const key = a < b ? a + '/' + b : b + '/' + a;
-    const hit = midpoints.get(key);
+    // 固定取樣方向，避免相鄰面在浮點門檻兩側做出不同決定。
+    if (a > b) [a,b] = [b,a];
+    const ax = p[3*a], az = p[3*a+2], ay = p[3*a+1];
+    const bx = p[3*b], bz = p[3*b+2], by = p[3*b+1];
+    let x = 0, z = 0, h = 0;
+    // 路面原本高於未下移地形 3 cm，為 2 cm 驗收限值保留 2 mm 緩衝。
+    const limit = layer + 0.018;
+    if (grid) {
+      const u = (ax-grid.x)/grid.dx, v = (az-grid.z)/grid.dz;
+      const r = (bx-grid.x)/grid.dx, s = (bz-grid.z)/grid.dz;
+      let peak = 1;
+      for (let axis=0; axis<3; axis++) {
+        const start = axis === 0 ? u : axis === 1 ? v : u+v;
+        const end = axis === 0 ? r : axis === 1 ? s : r+s;
+        for (let k=Math.floor(Math.min(start,end))+1; k<Math.max(start,end); k++) {
+          const t = (k-start)/(end-start);
+          const tx = ax+t*(bx-ax), tz = az+t*(bz-az), height = y(tx,tz);
+          const error = height - (ay+t*(by-ay));
+          const severity = error > 0 ? error/limit : -error/0.08;
+          if (severity > peak) {
+            peak = severity;
+            x = tx; z = tz; h = height;
+          }
+        }
+      }
+      // 每段內地形及柏油皆為線性，極值必在折點或端點。
+      if (peak === 1) return -1;
+    } else {
+      x = (ax+bx)/2; z = (az+bz)/2; h = y(x,z);
+      const delta = h - (ay+by)/2;
+      if (delta <= limit && delta >= -0.08) return -1;
+    }
+    const key = a + '/' + b;
+    const hit = splitPoints.get(key);
     if (hit !== undefined) return hit;
     const k = 3 * a;
     const mid = mb.vertex(x, h, z, 0, 1, 0, [mb.col[k], mb.col[k + 1], mb.col[k + 2]]);
-    midpoints.set(key, mid);
+    splitPoints.set(key, mid);
     return mid;
   };
   const refine = (i: number, depth: number) => {
-    if (depth >= 12) return;
+    if (depth >= 16) return;
     for (let side = 0; side < 3; side++) {
       const a = mb.idx[i + side], b = mb.idx[i + (side + 1) % 3], c = mb.idx[i + (side + 2) % 3];
       const m = split(a, b);

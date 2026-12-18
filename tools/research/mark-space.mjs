@@ -473,6 +473,10 @@ const road = triQuery(stores.road),
   bar = triQuery(stores.bar),
   green = triQuery(stores.median),
   curb = triQuery(stores.curb);
+if (process.argv.includes('--edges')) {
+  const {auditPavementEdges} = await import('./pavement-edges.mjs');
+  write('edges', auditPavementEdges(stores.road,road,terrain,terrainDrop,w.chunkSize));
+}
 stats.render.triangles = {
   road: road.count,
   terrain: terrain.count,
