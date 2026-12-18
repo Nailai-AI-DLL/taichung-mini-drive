@@ -70,3 +70,19 @@ it('遠方機車不送繪，移動與折返時顏色和位置仍配對', () => {
     expect(mesh()!.instanceColor!.array[2]).toBe(x ? 1 : 0);
   }
 });
+
+it('串流同幀合併增刪，重選視野共用地形取樣', () => {
+  let calls = 0;
+  const layer = new ScooterLayer(new THREE.Scene(), new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(),
+    [new THREE.Color()], () => ++calls);
+  layer.updateView(0,0);
+  const key = {};
+  layer.set(key, new Float32Array([0,0,0,0]));
+  layer.set({}, new Float32Array([1,0,0,0]));
+  layer.delete(key);
+  expect(calls).toBe(0);
+  layer.updateView(0,0);
+  layer.updateView(20,0);
+  expect(layer.count).toBe(1);
+  expect(calls).toBe(1);
+});

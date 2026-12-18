@@ -375,31 +375,34 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
   const old = look === 'old';
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const color = (hex: string) => new THREE.Color(hex);
+  // 同材質在陰影、實例化等變體間共享設定，保留夜間 uniform 的即時引用。
+  const uniforms = {
+    uGrain: { value: pavementGrain() },
+    uShopSigns: { value: shopAtlas() },
+    uFloor: { value: FLOOR_HEIGHT },
+    uAoHeight: { value: AO_HEIGHT },
+    uAoStrength: { value: AO_STRENGTH },
+    uWinStyle: { value: (old ? WINDOW_STYLE_OLD : WINDOW_STYLE).map((s) => new THREE.Vector4(...s)) },
+    uDetail: { value: FACADE_DETAIL.map(([a, b]) => (old ? new THREE.Vector2(0, 0) : new THREE.Vector2(a, b))) },
+    uGlintFrac: { value: WINDOW_GLINT_FRAC },
+    uSill: { value: new THREE.Vector3(SILL_DROP, SILL_H, SILL_OVERHANG) },
+    uSillLighten: { value: SILL_LIGHTEN },
+    uToneMin: { value: WINDOW_TONE_MIN },
+    uToneMax: { value: WINDOW_TONE_MAX },
+    uStrength: { value: PALETTE.windowStrength },
+    uFrameW: { value: PALETTE.windowFrame ? WINDOW_FRAME_W : 0 },
+    uFrameColor: { value: color(PALETTE.windowFrame ?? '#ffffff') },
+    uGlassDark: { value: color(PALETTE.glassDark) },
+    uGlassLight: { value: color(PALETTE.glassLight) },
+    uShopColor: { value: color(PALETTE.shopfront) },
+    uShopH: { value: SHOP_HEIGHT },
+    uPillarW: { value: SHOP_PILLAR_W },
+    uPillarGap: { value: SHOP_PILLAR_GAP },
+    ...NIGHT_UNIFORMS,
+  };
+  mat.customProgramCacheKey = () => 'city-facade-v22';
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, {
-      uGrain: { value: pavementGrain() },
-      uShopSigns: { value: shopAtlas() },
-      uFloor: { value: FLOOR_HEIGHT },
-      uAoHeight: { value: AO_HEIGHT },
-      uAoStrength: { value: AO_STRENGTH },
-      uWinStyle: { value: (old ? WINDOW_STYLE_OLD : WINDOW_STYLE).map((s) => new THREE.Vector4(...s)) },
-      uDetail: { value: FACADE_DETAIL.map(([a, b]) => (old ? new THREE.Vector2(0, 0) : new THREE.Vector2(a, b))) },
-      uGlintFrac: { value: WINDOW_GLINT_FRAC },
-      uSill: { value: new THREE.Vector3(SILL_DROP, SILL_H, SILL_OVERHANG) },
-      uSillLighten: { value: SILL_LIGHTEN },
-      uToneMin: { value: WINDOW_TONE_MIN },
-      uToneMax: { value: WINDOW_TONE_MAX },
-      uStrength: { value: PALETTE.windowStrength },
-      uFrameW: { value: PALETTE.windowFrame ? WINDOW_FRAME_W : 0 },
-      uFrameColor: { value: color(PALETTE.windowFrame ?? '#ffffff') },
-      uGlassDark: { value: color(PALETTE.glassDark) },
-      uGlassLight: { value: color(PALETTE.glassLight) },
-      uShopColor: { value: color(PALETTE.shopfront) },
-      uShopH: { value: SHOP_HEIGHT },
-      uPillarW: { value: SHOP_PILLAR_W },
-      uPillarGap: { value: SHOP_PILLAR_GAP },
-      ...NIGHT_UNIFORMS,
-    });
+    Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aWall;\nvarying vec2 vStreetXZ;\nvarying float vPaving;\nvarying vec2 vWall;\nvarying vec2 vFacade;\nvarying float vBandY;\nvarying float vCivilY; varying float vUp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
