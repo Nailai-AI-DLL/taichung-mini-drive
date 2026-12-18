@@ -14,7 +14,7 @@ type Owner = THREE.Object3D[];
 
 const SIZE = 512; // 1 m / texel，R8 共 256 KiB
 const SNAP = 64; // 世界整數公尺對齊，切換覆蓋範圍時相同地點仍取樣相同的光暈
-const LONG = 11, ACROSS = 7.5; // 沿道路、沿懸臂的半徑
+const LONG = 11, ACROSS = 8.5; // 沿道路、沿懸臂的半徑
 const PAD = SIZE / 2 + LONG + LIGHT_LENS_OFFSET;
 
 /** 光斑沿道路或店面長軸伸展。重合時採較亮的一盞，避免過曝。 */

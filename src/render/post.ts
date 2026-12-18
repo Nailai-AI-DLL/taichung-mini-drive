@@ -82,6 +82,13 @@ export class SceneDepthPass extends Pass {
   }
 }
 
+// Composer 會用完整畫布覆寫建構尺寸。只縮小泛光金字塔，保留主畫面和標線解析度。
+class ScaledBloom extends UnrealBloomPass {
+  override setSize(width: number, height: number) {
+    super.setSize(Math.max(32, Math.round(width * 0.65)), Math.max(32, Math.round(height * 0.65)));
+  }
+}
+
 export class PostFx {
   readonly composer: EffectComposer;
   private gtao: GTAOPass;
@@ -108,7 +115,7 @@ export class PostFx {
     this.gtao.updateGtaoMaterial({ radius: LOOK_AO.radius, distanceExponent: LOOK_AO.distanceExponent, thickness: LOOK_AO.thickness, samples: LOOK_AO.samples });
     this.gtao.blendIntensity = LOOK_AO.intensity;
     this.composer.addPass(this.gtao);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), LOOK_BLOOM.strength, LOOK_BLOOM.radius, LOOK_BLOOM.threshold);
+    this.bloom = new ScaledBloom(new THREE.Vector2(w / 2, h / 2), LOOK_BLOOM.strength, LOOK_BLOOM.radius, LOOK_BLOOM.threshold);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GRADE_SHADER);

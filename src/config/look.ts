@@ -126,7 +126,7 @@ export const HEADLIGHT = {
   intensity: 300,
   distance: 80,
   angle: 0.75,
-  penumbra: 0.7,
+  penumbra: 0.78,
   decay: 1.3,
   pos: [1.9, 0.35, 0] as [number, number, number],
   aim: 25,

@@ -33,7 +33,7 @@ export const NIGHT_WINDOWS = /* glsl */ `
       strength *= mix(1.0, topLight * (1.0 - cover * 0.58 * step(0.21, decor)), textureWeight);
     }
     diffuseColor.rgb = mix(diffuseColor.rgb, uNightGlass, uStrength * inner * vertical * (1.0 - litW));
-    totalEmissiveRadiance += wc * uWinGlow * litW * inner * vertical * mix(strength, 0.66, blurW);
+    totalEmissiveRadiance += wc * uWinGlow * litW * inner * vertical * mix(strength, 0.58, blurW);
   }
 `;
 

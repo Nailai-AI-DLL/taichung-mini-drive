@@ -66,6 +66,8 @@ describe('夜間路燈光暈', () => {
     layer.update(-31, 0);
     expect(u.at(x, z)).toBe(255);
     expect(u.at(x + 5, z)).toBeLessThan(u.at(x, z + 5));
+    expect(u.at(x + 8, z)).toBeGreaterThan(0);
+    expect(u.at(x + 9, z)).toBe(0);
     expect(u.at(x, z + 11)).toBe(0);
     const v = u.at(x + 3, z - 4);
     layer.setLights(b, [east]);
