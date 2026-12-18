@@ -577,6 +577,8 @@ async function boot() {
       inspectView = v;
     },
     perf: () => perf.reportWorst(),
+    frameWork: () => perf.previousFrame(),
+    programCount: () => renderer.info.programs?.length ?? null,
     setBigMap: toggleMap,
     trafficSignals: () => signals.snapshot(),
     trafficCars: () => trafficSys.cars.map((c) => ({ id: c.id, speed: c.speed, waitingSignal: !!c.waitingSignal, x: c.x, y: c.y ?? 0, z: c.z, heading: c.heading, kind: c.kind, color: c.color })),

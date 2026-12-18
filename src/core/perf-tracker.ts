@@ -27,6 +27,14 @@ export class PerfTracker {
   frames = 0;
   fps = 0;
   readonly work: FrameWork = emptyWork();
+  private sorted?: number[];
+  private completed = emptyWork();
+
+  // RAF 間隔對應上一幀的工作，即使未進前五名也保留一次。
+  previousFrame() {
+    return { ...this.completed };
+  }
+
   private prevWork: FrameWork = emptyWork();
   private worstFrames: { ms: number; at: number; prev: FrameWork }[] = [];
   private frameTimes: number[] = [];
@@ -41,6 +49,8 @@ export class PerfTracker {
 
   /** 每幀開頭呼叫:結算上一幀間隔、更新最慢幀與 FPS,並歸零本幀的 work 分項;回傳限制在 0.1 秒內的 dt */
   beginFrame(now: number): number {
+    this.sorted = undefined;
+    this.completed = this.prevWork;
     const rawDt = Math.max(0, (now - this.last) / 1000);
     const rawMs = rawDt * 1000;
     this.maxFrameMs = Math.max(this.maxFrameMs, rawMs);
@@ -78,13 +88,13 @@ export class PerfTracker {
   }
 
   p95FrameMs(): number {
-    const sorted = [...this.frameTimes].sort((a, b) => a - b);
+    const sorted = this.sorted ??= [...this.frameTimes].sort((a, b) => a - b);
     return (sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0) * 1000;
   }
 
   p1LowFps(): number {
     if (!this.frameTimes.length) return 0;
-    const sorted = [...this.frameTimes].sort((a, b) => a - b);
+    const sorted = this.sorted ??= [...this.frameTimes].sort((a, b) => a - b);
     const worst = sorted[Math.floor(sorted.length * 0.99)] ?? 1;
     return worst > 0 ? 1 / worst : 0;
   }

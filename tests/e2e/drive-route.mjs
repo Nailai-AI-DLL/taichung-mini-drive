@@ -5,6 +5,8 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
 const seconds = Number(process.argv[2] ?? 300);
+const speed = Number(process.env.ROUTE_KMH ?? 51);
+assert(speed >= 15 && speed <= 51 && seconds > 0);
 const index = JSON.parse(readFileSync('public/map/range-a/index.json', 'utf8'));
 const pts = index.roads.find(r => r.osmId === 1040814122).pts;
 const points = [];
@@ -13,6 +15,9 @@ for (let i = 0; i < pts.length; i += 2) {
   if (i) length += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]) / 10;
   points.push({ x: pts[i] / 10, z: pts[i + 1] / 10, length });
 }
+const startM = Number(process.env.ROUTE_START_M ?? 0);
+const initial = points.findIndex((p,i) => i >= 5 && p.length >= points[5].length + startM);
+assert(initial >= 5 && startM >= 0 && startM < length && points[initial].length + seconds*speed/3.6 < length, 'route too short');
 const server = await preview({ build: { outDir: process.argv[3] ?? 'dist' }, preview: { host: '127.0.0.1', port: 0, strictPort: true }, logLevel: 'error' });
 let browser;
 try {
@@ -24,13 +29,20 @@ try {
   await page.exposeFunction('reportLap', data => console.log(JSON.stringify(data)));
   await page.goto(server.resolvedUrls.local[0] + '?traffic=off');
   await page.click('button[data-play="free"]');
-  const result = await page.evaluate(async ({points, seconds, night}) => {
+  const result = await page.evaluate(async ({points, seconds, night, initial, speed}) => {
     const g = window.__game, frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-    let j = 5;
+    let j = initial;
     const a = points[j], b = points[j + 1];
     g.teleport(a.x, a.z, Math.atan2(b.x - a.x, a.z - b.z) * 180 / Math.PI);
     for (let f = 0; f < 100; f++) await frame();
     const windows = [], raw = [], spikes = [];
+    const tasks = [];
+    const taskTiming = PerformanceObserver.supportedEntryTypes.includes('longtask');
+    const observer = new PerformanceObserver(list => {
+      for (const e of list.getEntries()) tasks.push({start: e.startTime, duration: e.duration});
+    });
+    if (taskTiming) observer.observe({type:'longtask'});
+    let programs = g.programCount?.();
     let lastState = g.state();
     let last = await frame(), start = last, interval = start, samples = [], maxOffset = 0;
     let previous = a, travelled = 0, maxStep = 0;
@@ -39,11 +51,12 @@ try {
     while (last - start < seconds * 1000) {
       const now = await frame(), s = g.state(), dt = now - last;
       if (dt > 33) {
-        const work = g.perf().find(f => f.at === s.frames - 1);
+        const work = g.frameWork?.() ?? g.perf().find(f => f.at === s.frames - 1)?.prev;
         spikes.push({ t: now - start, dt, x: s.x, z: s.z, frame: s.frames,
           chunks: [lastState.chunksLoaded, s.chunksLoaded], tiles: [lastState.tilesLoaded, s.tilesLoaded],
-          work: work?.prev ?? null });
+          work: work ?? null, programs: [programs, g.programCount?.()] });
       }
+      programs = g.programCount?.();
       lastState = s;
       samples.push(dt);
       raw.push(dt);
@@ -67,7 +80,7 @@ try {
       };
       const offset = Math.min(segmentDistance(points[j - 1], points[j]), segmentDistance(points[j], points[j + 1]));
       maxOffset = Math.max(maxOffset, offset);
-      g.setInput({ throttle: clamp((51 - s.speedKmh) / 6), brake: clamp((s.speedKmh - 53) / 10),
+      g.setInput({ throttle: clamp((speed - s.speedKmh) / 6), brake: clamp((s.speedKmh - speed - 2) / 10),
         steer: Math.min(1, Math.max(-1, 1.3 * angle)), handbrake: false });
       if (now - interval >= 10000 || now - start >= seconds * 1000) {
         samples.sort((a, b) => a - b);
@@ -82,12 +95,19 @@ try {
         if (windows.length % 5 === 0) g.setNight(night !== (windows.length % 10 === 5));
       }
     }
-    return { raw, spikes, night, seconds: (last - start) / 1000, windows, travelled, maxStep, maxOffset, autoRight: g.state().autoRight };
-  }, { points, seconds, night: process.env.NIGHT === '1' });
+    await frame();
+    for (const e of observer.takeRecords()) tasks.push({start:e.startTime,duration:e.duration});
+    observer.disconnect();
+    for (const task of tasks) task.start -= start;
+    for (const spike of spikes) {
+      spike.taskOverlap = taskTiming ? tasks.filter(e => e.start < spike.t && e.start+e.duration > spike.t-spike.dt).length : null;
+    }
+    return { raw, spikes, night, tasks, taskTiming, speed, initial, seconds: (last - start) / 1000, windows, travelled, maxStep, maxOffset, autoRight: g.state().autoRight };
+  }, { points, seconds, initial, speed, night: process.env.NIGHT === '1' });
   mkdirSync('tests/e2e/out', { recursive: true });
   writeFileSync('tests/e2e/out/route.json', JSON.stringify({ ...result, errors }));
   assert.deepEqual(errors, []);
-  assert.ok(result.travelled > seconds * 10 && result.maxStep < 4 && result.maxOffset < 8 && result.autoRight === 0,
+  assert.ok(result.travelled > seconds * 10 * speed / 51 && result.maxStep < 4 && result.maxOffset < 8 && result.autoRight === 0,
     JSON.stringify([result.travelled, result.maxStep, result.maxOffset, result.autoRight]));
 } finally {
   await browser?.close();
