@@ -62,3 +62,12 @@ describe('夜景', () => {
     expect(decodeTreeKind(4).kind).toBe(4);
   });
 });
+
+it('設備與水平面略過窗格，店面分支保留夜間柱面溢光', () => {
+  const facade = FRAGMENT.indexOf('if (u < 0.0 || (isPlain < 0.5 && vertical > 0.0))');
+  expect(facade).toBeGreaterThan(FRAGMENT.indexOf('fwidth(y)'));
+  expect(facade).toBeLessThan(FRAGMENT.indexOf('float styleHash'));
+  expect(FRAGMENT).toContain('y < uShopH + wy');
+  expect(FRAGMENT).toContain('uNight > 0.0 && u < -3.0 && isPlain > 0.5');
+  expect(FRAGMENT.lastIndexOf('uSignGlow')).toBeGreaterThan(FRAGMENT.indexOf('float shopFloor'));
+});

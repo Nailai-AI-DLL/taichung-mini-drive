@@ -82,276 +82,284 @@ export const FRAGMENT = /* glsl */ `
     float aboveGround = smoothstep(-wy, wy, y);
 
     // ---- 窗格(依 seed 區分多種立面變化 + 窗洞上緣內凹陰影) ----
-    float styleHash = fract(seed * 0.3719);
-    float fl = floor(max(y, 0.0) / uFloor);
-    float fy = y - fl * uFloor;
-    // 大樓/一般住宅依種子微調橫向開窗比例(帶狀陽台感 / 雙開窗韻律),維持反鋸齒穩定不閃爍
-    float winW = st.y;
-    float winZ = st.z;
-    if ((kind == ${KIND.Apartment} || kind == ${KIND.Generic}) && styleHash > 0.66) {
-      winW = min(st.x - 0.35, st.y * 1.15);
-      winZ = max(0.55, st.z - 0.15);
-    }
-    // 開窗樣式與建物共用種子，整棟不會在分塊交界切換。
-    if (district == ${DISTRICT.seventh}) {
-      st.x = 1.92;
-      winW = 1.78;
-      winZ = 0.28;
-      st.w = 2.98;
-    } else if (district == ${DISTRICT.central}) {
-      winW = min(winW, st.x * 0.58);
-      winZ = max(winZ, 0.82);
-    } else if (district == ${DISTRICT.shuinan}) {
-      winW = st.x - 0.32;
-      winZ = 0.63;
-    }
-    // Keep authored district styles. For other blocks, vary bay pitch and sill by use.
-    if (uFrameW > 0.0 && district == ${DISTRICT.industrial}) {
-      st.x = 4.8;
-      winW = 3.45;
-      winZ = 1.85;
-      st.w = 2.75;
-    } else if (uFrameW > 0.0 && district == ${DISTRICT.neutral}) {
-      if (kind == ${KIND.House}) {
-        st.x = 4.4;
-        winW = mix(2.55, 3.25, styleHash);
-        winZ = 0.92;
-      } else if (kind == ${KIND.Apartment}) {
-        st.x = 3.2;
-        winW = mix(1.85, 2.45, styleHash);
-        winZ = 0.85;
-      } else if (kind == ${KIND.Commercial}) {
-        st.x = mix(1.65, 2.05, styleHash);
-        winW = st.x - 0.22;
+    // 一般設備、橋面與屋頂不需要住宅窗格，負座標保留特殊門板和柱面。
+    if (u < 0.0 || (isPlain < 0.5 && vertical > 0.0)) {
+      float styleHash = fract(seed * 0.3719);
+      float fl = floor(max(y, 0.0) / uFloor);
+      float fy = y - fl * uFloor;
+      // 大樓/一般住宅依種子微調橫向開窗比例(帶狀陽台感 / 雙開窗韻律),維持反鋸齒穩定不閃爍
+      float winW = st.y;
+      float winZ = st.z;
+      if ((kind == ${KIND.Apartment} || kind == ${KIND.Generic}) && styleHash > 0.66) {
+        winW = min(st.x - 0.35, st.y * 1.15);
+        winZ = max(0.55, st.z - 0.15);
       }
-      if (shop > 0.5 && kind != ${KIND.Temple} && kind != ${KIND.Low}) {
-        st.x = uPillarGap * 0.5;
-        winW = st.x * 0.76;
+      // 開窗樣式與建物共用種子，整棟不會在分塊交界切換。
+      if (district == ${DISTRICT.seventh}) {
+        st.x = 1.92;
+        winW = 1.78;
+        winZ = 0.28;
+        st.w = 2.98;
+      } else if (district == ${DISTRICT.central}) {
+        winW = min(winW, st.x * 0.58);
+        winZ = max(winZ, 0.82);
+      } else if (district == ${DISTRICT.shuinan}) {
+        winW = st.x - 0.32;
+        winZ = 0.63;
+      }
+      // Keep authored district styles. For other blocks, vary bay pitch and sill by use.
+      if (uFrameW > 0.0 && district == ${DISTRICT.industrial}) {
+        st.x = 4.8;
+        winW = 3.45;
+        winZ = 1.85;
+        st.w = 2.75;
+      } else if (uFrameW > 0.0 && district == ${DISTRICT.neutral}) {
+        if (kind == ${KIND.House}) {
+          st.x = 4.4;
+          winW = mix(2.55, 3.25, styleHash);
+          winZ = 0.92;
+        } else if (kind == ${KIND.Apartment}) {
+          st.x = 3.2;
+          winW = mix(1.85, 2.45, styleHash);
+          winZ = 0.85;
+        } else if (kind == ${KIND.Commercial}) {
+          st.x = mix(1.65, 2.05, styleHash);
+          winW = st.x - 0.22;
+        }
+        if (shop > 0.5 && kind != ${KIND.Temple} && kind != ${KIND.Low}) {
+          st.x = uPillarGap * 0.5;
+          winW = st.x * 0.76;
+        }
+      }
+      // 一個實體開間對應整數組窗。窗牆比仍採地區和原有用途設定。
+      if (vFacade.y > 0.5) {
+        float pitch = uPillarGap / max(1.0, floor(uPillarGap / st.x + 0.5));
+        winW *= pitch / st.x;
+        st.x = pitch;
+      }
+      float col = floor(u / st.x);
+      float fu = u - col * st.x;
+      float m = (st.x - winW) * 0.5;
+      float inU = smoothstep(m - wu, m + wu, fu) - smoothstep(m + winW - wu, m + winW + wu, fu);
+      float inY = smoothstep(winZ - wy, winZ + wy, fy) - smoothstep(st.w - wy, st.w + wy, fy);
+      // 一個週期小於約 4 像素就改用平均覆蓋率
+      float blurU = smoothstep(0.12, 0.3, wu / st.x);
+      float blurY = smoothstep(0.12, 0.3, wy / uFloor);
+      float glass = mix(inU, winW / st.x, blurU) * mix(inY, (st.w - winZ) / uFloor, blurY) * step(0.001, winW);
+      // 窗框(方案丁,0016 §9):窗洞內縮 uFrameW 的內側是玻璃,外圈一圈是淺色窗框;uFrameW = 0 時沒有窗框
+      float facadeWeight = (det.y > 0.0 && uFrameW > 0.0)
+        ? vertical * nearWeight * (1.0 - smoothstep(0.046, 0.16, max(wu, wy))) : 0.0;
+      // 整棟的玻璃反射不隨近距細節消失，超過 240 m 才逐漸回到遠景平均色。
+      float curtainWall = (district == ${DISTRICT.seventh} && det.y > 0.0 && uFrameW > 0.0)
+        ? vertical * (1.0 - smoothstep(57600.0, 270400.0, dot(viewDelta, viewDelta))) : 0.0;
+      float fw = uFrameW;
+      fw *= 1.0 - 0.61 * curtainWall * (1.0 - uNight);
+      float iU = smoothstep(m + fw - wu, m + fw + wu, fu) - smoothstep(m + winW - fw - wu, m + winW - fw + wu, fu);
+      float iY = smoothstep(winZ + fw - wy, winZ + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
+      float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
+      inner = fw > 0.0 ? inner : glass;
+      // 住宅寬窗加直框，遠處縮至一像素前淡出。框線一併遮住夜間透光。
+      float nearFacade = nearWeight * (1.0 - smoothstep(0.030, 0.115, max(wu, wy)));
+      bool residential = kind == ${KIND.Generic} || kind == ${KIND.House} || kind == ${KIND.Apartment};
+      float sash = 0.0;
+      if (vFacade.y > 0.5 && kind == ${KIND.House} && fw > 0.0 && st.x > 3.0) {
+        float jamb = abs(fu - 0.5 * st.x);
+        float divider = 1.0 - smoothstep(0.032 - wu, 0.032 + wu, jamb);
+        inner *= 1.0 - divider * (1.0 - smoothstep(0.045, 0.14, wu));
+      }
+      // 住宅鋁窗採雙扇或帶上氣窗的樣式。七期帷幕牆、舊版窗格及招牌不套用。
+      if (nearFacade > 0.0 && det.x > 0.5 && fw > 0.0 && residential && district != ${DISTRICT.seventh}
+          && winW > 1.5 && inner > 0.0) {
+        float mullion = 1.0 - smoothstep(0.025 - wu, 0.025 + wu, abs(fu - 0.5 * st.x));
+        float transom = 1.0 - smoothstep(0.023 - wy, 0.023 + wy, abs(fy - st.w + 0.44));
+        sash = nearFacade * max(mullion * step(0.22, styleHash), transom * step(0.68, styleHash));
+        inner *= 1.0 - sash;
+      }
+      if (district == ${DISTRICT.central} && facadeWeight > 0.0 && inner > 0.0) {
+        float barX = 1.0 - smoothstep(0.045 - wu, 0.045 + wu, abs(fu - 0.5 * st.x));
+        float barY = 1.0 - smoothstep(0.046 - wy, 0.046 + wy, abs(fy - st.w + 0.51));
+        inner *= 1.0 - max(barX, barY) * facadeWeight;
+      }
+      float frame = max(glass - inner, 0.0);
+      float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      tone = mix(mix(uToneMin, uToneMax, tone), 0.5 * (uToneMin + uToneMax), max(blurU, blurY));
+      vec3 glassColor = mix(uGlassDark, uGlassLight, tone);
+      if (district == ${DISTRICT.seventh}) {
+        glassColor = mix(glassColor, vec3(0.11,0.24,0.32), 0.32 + 0.24 * tone);
+      } else if (district == ${DISTRICT.shuinan}) {
+        glassColor = mix(glassColor, vec3(0.14,0.34,0.35), 0.32);
+      } else if (district == ${DISTRICT.central}) {
+        float course = 1.0 - smoothstep(0.04, 0.09 + wy, abs(fy - 0.25));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8,0.68,0.5), course * vertical * (1.0 - blurY) * aboveGround);
+      }
+      // 玻璃反光(0023):窗洞上方 uGlintFrac 的部分往白色混;遠處用平均
+      float gTop = st.w - fw - (st.w - winZ - 2.0 * fw) * uGlintFrac;
+      float glint = mix(smoothstep(gTop - wy, gTop + wy, fy), uGlintFrac, max(blurU, blurY));
+      glassColor = mix(glassColor, vec3(1.0), det.y * glint);
+      // 窗洞上緣內凹陰影(假立體深度,免增加三角形)
+      float lintelY = st.w - fw - (st.w - winZ - 2.0 * fw) * 0.20;
+      float recess = mix(smoothstep(lintelY - wy, lintelY + wy, fy), 0.15, max(blurU, blurY));
+      glassColor *= 1.0 - 0.24 * recess;
+      // 日間住宅部分窗戶有半掩的米色或灰藍布簾，方向與開度固定於該戶。夜間交由原本的室內光控制。
+      if (uNight < 0.5 && nearFacade > 0.0 && inner > 0.0 && det.x > 0.5 && residential && district != ${DISTRICT.seventh}) {
+        float curtainKey = fract(seed * 0.293 + fl * 0.417 + col * 0.731);
+        float side = mix(fu - m, m + winW - fu, step(0.5, curtainKey));
+        float drawn = fract(curtainKey * 7.31);
+        float cover = 1.0 - smoothstep(-wu, wu, side - winW * (0.17 + 0.41 * drawn));
+        vec3 fabric = mix(vec3(0.30, 0.37, 0.42), vec3(0.52, 0.43, 0.32), step(0.63, drawn));
+        float shade = 0.65 + 0.35 * smoothstep(winZ, st.w, fy);
+        glassColor = mix(glassColor, fabric * shade, nearFacade * cover * step(0.55, curtainKey) * 0.52);
+      }
+
+      // ---- 窗台線(0023):窗下緣往下一條淺色水平線,比窗洞左右各寬一點 ----
+      float sU = smoothstep(m - uSill.z - wu, m - uSill.z + wu, fu) - smoothstep(m + winW + uSill.z - wu, m + winW + uSill.z + wu, fu);
+      float s1 = winZ - uSill.x;
+      float sY = smoothstep(s1 - uSill.y - wy, s1 - uSill.y + wy, fy) - smoothstep(s1 - wy, s1 + wy, fy);
+      float sill = mix(sU, min((winW + 2.0 * uSill.z) / st.x, 1.0), blurU) * mix(sY, uSill.y / uFloor, blurY);
+      float sillOn = det.x * step(0.001, winW);
+      // 帶狀陽台風格:每層樓板處加一條微暗水平線強化樓層節奏
+      float slabLine = ((kind == ${KIND.Apartment} || kind == ${KIND.Commercial}) && styleHash < 0.35)
+        ? (1.0 - smoothstep(0.14 - wy, 0.14 + wy, fy)) * (1.0 - blurY) * (1.0 - isPlain)
+        : 0.0;
+
+      float windows = aboveGround * (1.0 - isPlain) * (1.0 - max(shop, vFacade.y) * step(y, uFloor));
+      if (vFacade.x > 0.5 && fl >= vFacade.x) windows = 0.0;
+      glass *= windows;
+      frame *= windows;
+      inner *= windows;
+      sill *= sillOn * windows;
+      if (isPlain > 0.5 && glow < 0.5 && u < -0.75 && u > -2.75 && y >= 0.0) {
+        float panel = abs(fract((-1.0 - u) * 2.0 + 0.5) - 0.5);
+        float rail = 1.0 - smoothstep(0.016 - 2.0 * wu, 0.016 + 2.0 * wu, panel);
+        float rib = 1.0 - smoothstep(0.006 - wy, 0.006 + wy, abs(mod(y, 0.095) - 0.0475));
+        diffuseColor.rgb *= 1.0 - 0.33 * rail * (1.0 - smoothstep(0.01, 0.04, wu))
+          - 0.16 * rib * (1.0 - smoothstep(0.012, 0.04, wy));
+      }
+
+      // 遠處整體再淡一點,避免平均色讓遠景發灰
+      float fade = 1.0 - 0.5 * smoothstep(0.3, 1.0, wy);
+      diffuseColor.rgb *= 1.0 - 0.10 * slabLine * vertical * aboveGround * fade;
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(1.0), uSillLighten), sill * vertical * fade);
+      // 中框採比外框暗的鋁色，避免整排開窗在日光下連成白格。
+      vec3 frameColor = uFrameColor * (1.0 - 0.52 * sash);
+      if (district == ${DISTRICT.seventh}) frameColor = mix(frameColor, vec3(0.13, 0.19, 0.24), curtainWall);
+      if (district == ${DISTRICT.central}) frameColor = mix(frameColor,
+        mix(vec3(0.115, 0.065, 0.043), vec3(0.18, 0.22, 0.20), styleHash), facadeWeight);
+      diffuseColor.rgb = mix(diffuseColor.rgb, frameColor, frame * vertical * fade);
+      diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
+      ${DISTRICT_WINDOWS}
+      ${HOME_DETAIL}
+      // 斜坡低側裸露的裙腳：水泥色基座及水平伸縮縫。僅使用外牆本地高度，不移動屋頂或樓層。
+      if (y < 0.0 && isPlain < 0.5 && vertical > 0.0) {
+        float course = ${SHOP_OPENING.retainingCourse};
+        float lineY = abs(mod(-y + 0.5 * course, course) - 0.5 * course);
+        float joint = (1.0 - smoothstep(0.022 - wy, 0.022 + wy, lineY)) * (1.0 - smoothstep(0.08, 0.22, wy));
+        vec3 base = mix(diffuseColor.rgb, vec3(0.43, 0.45, 0.44), 0.42) * (0.84 - 0.16 * joint);
+        diffuseColor.rgb = mix(diffuseColor.rgb, base, vertical * smoothstep(0.0, 0.16, -y));
+      }
+      // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓營業店面與橫招牌發光 ----
+      if (uNight > 0.0) {
+        ${NIGHT_WINDOWS}
+      }
+      // 只有實際店層及特殊騎樓柱面需要店面參數。保持導數計算在分支外。
+      if ((shop > 0.0 && vertical > 0.0 && y > -wy && y < uShopH + wy)
+          || (uNight > 0.0 && u < -3.0 && isPlain > 0.5)) {
+        // ---- 台灣特色一樓騎樓店面(層次一:彩色橫式招牌帶 + 騎樓柱列 + 走廊內縮陰影 + 玻璃櫥窗/鐵捲門變化) ----
+        float isTemple = (kind == ${KIND.Temple}) ? 1.0 : 0.0;
+        float shopFloor = shop * aboveGround * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
+        float fasciaBot = 2.32;
+        float fasciaBand = shop * (1.0 - isTemple) * aboveGround
+          * smoothstep(fasciaBot - wy, fasciaBot + wy, y)
+          * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
+        float arcadeBand = shopFloor * (1.0 - smoothstep(fasciaBot - wy, fasciaBot + wy, y));
+        float bay = floor(u / uPillarGap);
+        float pu = mod(u, uPillarGap);
+        float pillar = 1.0 - smoothstep(uPillarW - wu, uPillarW + wu, pu);
+        pillar = mix(pillar, uPillarW / uPillarGap, smoothstep(0.12, 0.3, wu / uPillarGap));
+        // 騎樓柱旁微暗凹影,營造柱列立體感
+        float pillarEdge = smoothstep(uPillarW - wu, uPillarW + wu, pu) * (1.0 - smoothstep(uPillarW + 0.18 - wu, uPillarW + 0.18 + wu, pu))
+          + smoothstep(uPillarGap - 0.18 - wu, uPillarGap - 0.18 + wu, pu);
+        // 依 seed 決定每棟店面的台灣橫招牌色(珊瑚紅、寶藍、翠綠、暖黃、米白、暖橘)
+        float sc = mod(floor(seed * 0.73 + bay * 0.25), 6.0);
+        vec3 fasciaCol = (sc < 0.5) ? vec3(0.84, 0.28, 0.22)
+          : (sc < 1.5) ? vec3(0.18, 0.42, 0.78)
+          : (sc < 2.5) ? vec3(0.18, 0.54, 0.36)
+          : (sc < 3.5) ? vec3(0.88, 0.68, 0.22)
+          : (sc < 4.5) ? vec3(0.92, 0.90, 0.85)
+          : vec3(0.85, 0.46, 0.20);
+        // 橫招牌中央細白字帶意象(純色塊,遠距自動淡出不閃爍)
+        float signStripe = smoothstep(2.54 - wy, 2.54 + wy, y) * (1.0 - smoothstep(2.82 - wy, 2.82 + wy, y))
+          * smoothstep(0.25, 0.35, pu / uPillarGap) * (1.0 - smoothstep(0.75, 0.85, pu / uPillarGap)) * (1.0 - blurU);
+        vec3 stripeCol = (sc > 3.5 && sc < 4.5) ? vec3(0.75, 0.22, 0.18) : vec3(0.98, 0.97, 0.94);
+        fasciaCol = mix(fasciaCol, stripeCol, signStripe * 0.75);
+        if (district == ${DISTRICT.fengjia}) {
+          float stripe = smoothstep(0.0, 0.1 + wu, sin(u * 10.0));
+          fasciaCol = mix(fasciaCol, vec3(0.96,0.76,0.45), stripe * 0.8 * (1.0 - smoothstep(0.04, 0.18, wu)));
+        } else if (district == ${DISTRICT.central}) {
+          fasciaCol = mix(fasciaCol, vec3(0.16,0.065,0.035), 0.76);
+        }
+        // 騎樓柱內:隨機分為「明亮玻璃店面」與「台灣灰白鐵捲門」(約 3 成拉下鐵捲門)
+        float bayHash = fract(sin(dot(vec2(bay, seed), vec2(41.3, 19.7))) * 43758.5453);
+        float trade = 0.0;
+        float isShutter = (1.0 - isTemple) * step(0.68, bayHash);
+        if (uNight > 0.0 && shopFloor > 0.0 && isTemple < 0.5) {
+          trade = shopBrightness(seed, bay, district);
+          isShutter = 1.0 - step(0.01, trade);
+        }
+        float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
+        vec3 bayCol = mix(uShopColor, vec3(0.56, 0.58, 0.60) * shutterSlat, isShutter);
+        // 捲門兩側導軌、底部壓條和提把。只在既有閉店開間顯示，沿用店面開關與柱列。
+        if (isShutter > 0.5 && arcadeBand > 0.0 && vertical > 0.0 && nearFacade > 0.0 && det.y > 0.0) {
+          float across = pu - 0.5 * (uPillarW + uPillarGap);
+          float edge = min(pu - uPillarW, uPillarGap - pu);
+          float guide = 1.0 - smoothstep(0.090 - wu, 0.090 + wu, edge);
+          float baseRail = 1.0 - smoothstep(0.17 - wy, 0.17 + wy, y);
+          float handle = (1.0 - smoothstep(0.14 - wu, 0.14 + wu, abs(across)))
+            * (1.0 - smoothstep(0.036 - wy, 0.036 + wy, abs(y - 0.47)));
+          vec3 enamel = mix(vec3(0.90, 0.94, 0.99), vec3(1.02, 0.95, 0.86), step(0.83, bayHash));
+          bayCol *= mix(vec3(1.0), enamel * (1.0 - 0.44 * max(guide, baseRail) - 0.75 * handle), nearFacade);
+        }
+        // 騎樓在幾何上仍是可碰撞的牆。駕駛視距內用公尺尺度畫玻璃門、反光窗楣與下框。
+        // y、u 的導數已於條件式外計算；屋頂、傢俱、遠景、鐵捲門及廟宇不進入這段細節。
+        float shopLight = 1.0;
+        if (arcadeBand > 0.0 && isTemple < 0.5 && isShutter < 0.5 && vertical > 0.0 && max(wu, wy) < 0.30) {
+          float detail = 1.0 - smoothstep(0.065, 0.30, max(wu, wy));
+          float openU = pu - uPillarW;
+          float bayW = uPillarGap - uPillarW;
+          float doorW = ${SHOP_OPENING.width};
+          float doorX = mix(openU, bayW - openU, step(0.34, bayHash));
+          float door = 1.0 - smoothstep(doorW - wu, doorW + wu, doorX);
+          float halfW = ${SHOP_OPENING.frame} * 0.5;
+          float jamb = 1.0 - smoothstep(halfW - wu, halfW + wu, abs(doorX - doorW));
+          float head = 1.0 - smoothstep(halfW - wy, halfW + wy, abs(y - ${SHOP_OPENING.height}));
+          float plinth = (1.0 - door) * (1.0 - smoothstep(${SHOP_OPENING.plinth} - wy, ${SHOP_OPENING.plinth} + wy, y));
+          float bar = (1.0 - smoothstep(0.026 - wu, 0.026 + wu, abs(doorX - doorW + 0.14)))
+            * (1.0 - smoothstep(0.25 - wy, 0.25 + wy, abs(y - 1.1)));
+          float trim = max(plinth, max(jamb, head));
+          if (district == ${DISTRICT.fengjia} && facadeWeight > 0.0) {
+            float split = doorW + (bayW - doorW) * 0.50;
+            float narrowFrame = 1.0 - smoothstep(0.055 - wu, 0.055 + wu, abs(doorX - split));
+            trim = max(trim, narrowFrame * facadeWeight);
+          }
+          vec3 pane = mix(bayCol, uGlassLight, 0.14 + 0.24 * smoothstep(1.24, 1.98, y));
+          pane *= 1.0 - door * 0.23;
+          ${SHOP_DETAIL}
+          pane = mix(pane, diffuseColor.rgb * 0.72, trim);
+          bayCol = mix(bayCol, mix(pane, vec3(0.78), bar), detail);
+          shopLight *= 1.0 - detail * max(trim, 0.8 * bar);
+        }
+        // 騎樓頂部走廊暗影(2.05–2.32 m) + 柱邊凹影
+        float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
+        bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
+        ${MARKET_VALANCE}
+        diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
+        diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
+        if (uNight > 0.0) {
+          ${NIGHT_STORES}
+        }
       }
     }
-    // 一個實體開間對應整數組窗。窗牆比仍採地區和原有用途設定。
-    if (vFacade.y > 0.5) {
-      float pitch = uPillarGap / max(1.0, floor(uPillarGap / st.x + 0.5));
-      winW *= pitch / st.x;
-      st.x = pitch;
-    }
-    float col = floor(u / st.x);
-    float fu = u - col * st.x;
-    float m = (st.x - winW) * 0.5;
-    float inU = smoothstep(m - wu, m + wu, fu) - smoothstep(m + winW - wu, m + winW + wu, fu);
-    float inY = smoothstep(winZ - wy, winZ + wy, fy) - smoothstep(st.w - wy, st.w + wy, fy);
-    // 一個週期小於約 4 像素就改用平均覆蓋率
-    float blurU = smoothstep(0.12, 0.3, wu / st.x);
-    float blurY = smoothstep(0.12, 0.3, wy / uFloor);
-    float glass = mix(inU, winW / st.x, blurU) * mix(inY, (st.w - winZ) / uFloor, blurY) * step(0.001, winW);
-    // 窗框(方案丁,0016 §9):窗洞內縮 uFrameW 的內側是玻璃,外圈一圈是淺色窗框;uFrameW = 0 時沒有窗框
-    float facadeWeight = (det.y > 0.0 && uFrameW > 0.0)
-      ? vertical * nearWeight * (1.0 - smoothstep(0.046, 0.16, max(wu, wy))) : 0.0;
-    // 整棟的玻璃反射不隨近距細節消失，超過 240 m 才逐漸回到遠景平均色。
-    float curtainWall = (district == ${DISTRICT.seventh} && det.y > 0.0 && uFrameW > 0.0)
-      ? vertical * (1.0 - smoothstep(57600.0, 270400.0, dot(viewDelta, viewDelta))) : 0.0;
-    float fw = uFrameW;
-    fw *= 1.0 - 0.61 * curtainWall * (1.0 - uNight);
-    float iU = smoothstep(m + fw - wu, m + fw + wu, fu) - smoothstep(m + winW - fw - wu, m + winW - fw + wu, fu);
-    float iY = smoothstep(winZ + fw - wy, winZ + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
-    float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
-    inner = fw > 0.0 ? inner : glass;
-    // 住宅寬窗加直框，遠處縮至一像素前淡出。框線一併遮住夜間透光。
-    float nearFacade = nearWeight * (1.0 - smoothstep(0.030, 0.115, max(wu, wy)));
-    bool residential = kind == ${KIND.Generic} || kind == ${KIND.House} || kind == ${KIND.Apartment};
-    float sash = 0.0;
-    if (vFacade.y > 0.5 && kind == ${KIND.House} && fw > 0.0 && st.x > 3.0) {
-      float jamb = abs(fu - 0.5 * st.x);
-      float divider = 1.0 - smoothstep(0.032 - wu, 0.032 + wu, jamb);
-      inner *= 1.0 - divider * (1.0 - smoothstep(0.045, 0.14, wu));
-    }
-    // 住宅鋁窗採雙扇或帶上氣窗的樣式。七期帷幕牆、舊版窗格及招牌不套用。
-    if (nearFacade > 0.0 && det.x > 0.5 && fw > 0.0 && residential && district != ${DISTRICT.seventh}
-        && winW > 1.5 && inner > 0.0) {
-      float mullion = 1.0 - smoothstep(0.025 - wu, 0.025 + wu, abs(fu - 0.5 * st.x));
-      float transom = 1.0 - smoothstep(0.023 - wy, 0.023 + wy, abs(fy - st.w + 0.44));
-      sash = nearFacade * max(mullion * step(0.22, styleHash), transom * step(0.68, styleHash));
-      inner *= 1.0 - sash;
-    }
-    if (district == ${DISTRICT.central} && facadeWeight > 0.0 && inner > 0.0) {
-      float barX = 1.0 - smoothstep(0.045 - wu, 0.045 + wu, abs(fu - 0.5 * st.x));
-      float barY = 1.0 - smoothstep(0.046 - wy, 0.046 + wy, abs(fy - st.w + 0.51));
-      inner *= 1.0 - max(barX, barY) * facadeWeight;
-    }
-    float frame = max(glass - inner, 0.0);
-    float tone = fract(sin(dot(vec3(col, fl, seed), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-    tone = mix(mix(uToneMin, uToneMax, tone), 0.5 * (uToneMin + uToneMax), max(blurU, blurY));
-    vec3 glassColor = mix(uGlassDark, uGlassLight, tone);
-    if (district == ${DISTRICT.seventh}) {
-      glassColor = mix(glassColor, vec3(0.11,0.24,0.32), 0.32 + 0.24 * tone);
-    } else if (district == ${DISTRICT.shuinan}) {
-      glassColor = mix(glassColor, vec3(0.14,0.34,0.35), 0.32);
-    } else if (district == ${DISTRICT.central}) {
-      float course = 1.0 - smoothstep(0.04, 0.09 + wy, abs(fy - 0.25));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8,0.68,0.5), course * vertical * (1.0 - blurY) * aboveGround);
-    }
-    // 玻璃反光(0023):窗洞上方 uGlintFrac 的部分往白色混;遠處用平均
-    float gTop = st.w - fw - (st.w - winZ - 2.0 * fw) * uGlintFrac;
-    float glint = mix(smoothstep(gTop - wy, gTop + wy, fy), uGlintFrac, max(blurU, blurY));
-    glassColor = mix(glassColor, vec3(1.0), det.y * glint);
-    // 窗洞上緣內凹陰影(假立體深度,免增加三角形)
-    float lintelY = st.w - fw - (st.w - winZ - 2.0 * fw) * 0.20;
-    float recess = mix(smoothstep(lintelY - wy, lintelY + wy, fy), 0.15, max(blurU, blurY));
-    glassColor *= 1.0 - 0.24 * recess;
-    // 日間住宅部分窗戶有半掩的米色或灰藍布簾，方向與開度固定於該戶。夜間交由原本的室內光控制。
-    if (uNight < 0.5 && nearFacade > 0.0 && inner > 0.0 && det.x > 0.5 && residential && district != ${DISTRICT.seventh}) {
-      float curtainKey = fract(seed * 0.293 + fl * 0.417 + col * 0.731);
-      float side = mix(fu - m, m + winW - fu, step(0.5, curtainKey));
-      float drawn = fract(curtainKey * 7.31);
-      float cover = 1.0 - smoothstep(-wu, wu, side - winW * (0.17 + 0.41 * drawn));
-      vec3 fabric = mix(vec3(0.30, 0.37, 0.42), vec3(0.52, 0.43, 0.32), step(0.63, drawn));
-      float shade = 0.65 + 0.35 * smoothstep(winZ, st.w, fy);
-      glassColor = mix(glassColor, fabric * shade, nearFacade * cover * step(0.55, curtainKey) * 0.52);
-    }
-
-    // ---- 窗台線(0023):窗下緣往下一條淺色水平線,比窗洞左右各寬一點 ----
-    float sU = smoothstep(m - uSill.z - wu, m - uSill.z + wu, fu) - smoothstep(m + winW + uSill.z - wu, m + winW + uSill.z + wu, fu);
-    float s1 = winZ - uSill.x;
-    float sY = smoothstep(s1 - uSill.y - wy, s1 - uSill.y + wy, fy) - smoothstep(s1 - wy, s1 + wy, fy);
-    float sill = mix(sU, min((winW + 2.0 * uSill.z) / st.x, 1.0), blurU) * mix(sY, uSill.y / uFloor, blurY);
-    float sillOn = det.x * step(0.001, winW);
-    // 帶狀陽台風格:每層樓板處加一條微暗水平線強化樓層節奏
-    float slabLine = ((kind == ${KIND.Apartment} || kind == ${KIND.Commercial}) && styleHash < 0.35)
-      ? (1.0 - smoothstep(0.14 - wy, 0.14 + wy, fy)) * (1.0 - blurY) * (1.0 - isPlain)
-      : 0.0;
-
-    // ---- 台灣特色一樓騎樓店面(層次一:彩色橫式招牌帶 + 騎樓柱列 + 走廊內縮陰影 + 玻璃櫥窗/鐵捲門變化) ----
-    float isTemple = (kind == ${KIND.Temple}) ? 1.0 : 0.0;
-    float shopFloor = shop * aboveGround * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
-    float fasciaBot = 2.32;
-    float fasciaBand = shop * (1.0 - isTemple) * aboveGround
-      * smoothstep(fasciaBot - wy, fasciaBot + wy, y)
-      * (1.0 - smoothstep(uShopH - wy, uShopH + wy, y));
-    float arcadeBand = shopFloor * (1.0 - smoothstep(fasciaBot - wy, fasciaBot + wy, y));
-    float bay = floor(u / uPillarGap);
-    float pu = mod(u, uPillarGap);
-    float pillar = 1.0 - smoothstep(uPillarW - wu, uPillarW + wu, pu);
-    pillar = mix(pillar, uPillarW / uPillarGap, smoothstep(0.12, 0.3, wu / uPillarGap));
-    // 騎樓柱旁微暗凹影,營造柱列立體感
-    float pillarEdge = smoothstep(uPillarW - wu, uPillarW + wu, pu) * (1.0 - smoothstep(uPillarW + 0.18 - wu, uPillarW + 0.18 + wu, pu))
-      + smoothstep(uPillarGap - 0.18 - wu, uPillarGap - 0.18 + wu, pu);
-    // 依 seed 決定每棟店面的台灣橫招牌色(珊瑚紅、寶藍、翠綠、暖黃、米白、暖橘)
-    float sc = mod(floor(seed * 0.73 + bay * 0.25), 6.0);
-    vec3 fasciaCol = (sc < 0.5) ? vec3(0.84, 0.28, 0.22)
-      : (sc < 1.5) ? vec3(0.18, 0.42, 0.78)
-      : (sc < 2.5) ? vec3(0.18, 0.54, 0.36)
-      : (sc < 3.5) ? vec3(0.88, 0.68, 0.22)
-      : (sc < 4.5) ? vec3(0.92, 0.90, 0.85)
-      : vec3(0.85, 0.46, 0.20);
-    // 橫招牌中央細白字帶意象(純色塊,遠距自動淡出不閃爍)
-    float signStripe = smoothstep(2.54 - wy, 2.54 + wy, y) * (1.0 - smoothstep(2.82 - wy, 2.82 + wy, y))
-      * smoothstep(0.25, 0.35, pu / uPillarGap) * (1.0 - smoothstep(0.75, 0.85, pu / uPillarGap)) * (1.0 - blurU);
-    vec3 stripeCol = (sc > 3.5 && sc < 4.5) ? vec3(0.75, 0.22, 0.18) : vec3(0.98, 0.97, 0.94);
-    fasciaCol = mix(fasciaCol, stripeCol, signStripe * 0.75);
-    if (district == ${DISTRICT.fengjia}) {
-      float stripe = smoothstep(0.0, 0.1 + wu, sin(u * 10.0));
-      fasciaCol = mix(fasciaCol, vec3(0.96,0.76,0.45), stripe * 0.8 * (1.0 - smoothstep(0.04, 0.18, wu)));
-    } else if (district == ${DISTRICT.central}) {
-      fasciaCol = mix(fasciaCol, vec3(0.16,0.065,0.035), 0.76);
-    }
-    // 騎樓柱內:隨機分為「明亮玻璃店面」與「台灣灰白鐵捲門」(約 3 成拉下鐵捲門)
-    float bayHash = fract(sin(dot(vec2(bay, seed), vec2(41.3, 19.7))) * 43758.5453);
-    float trade = 0.0;
-    float isShutter = (1.0 - isTemple) * step(0.68, bayHash);
-    if (uNight > 0.0 && shopFloor > 0.0 && isTemple < 0.5) {
-      trade = shopBrightness(seed, bay, district);
-      isShutter = 1.0 - step(0.01, trade);
-    }
-    float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
-    vec3 bayCol = mix(uShopColor, vec3(0.56, 0.58, 0.60) * shutterSlat, isShutter);
-    // 捲門兩側導軌、底部壓條和提把。只在既有閉店開間顯示，沿用店面開關與柱列。
-    if (isShutter > 0.5 && arcadeBand > 0.0 && vertical > 0.0 && nearFacade > 0.0 && det.y > 0.0) {
-      float across = pu - 0.5 * (uPillarW + uPillarGap);
-      float edge = min(pu - uPillarW, uPillarGap - pu);
-      float guide = 1.0 - smoothstep(0.090 - wu, 0.090 + wu, edge);
-      float baseRail = 1.0 - smoothstep(0.17 - wy, 0.17 + wy, y);
-      float handle = (1.0 - smoothstep(0.14 - wu, 0.14 + wu, abs(across)))
-        * (1.0 - smoothstep(0.036 - wy, 0.036 + wy, abs(y - 0.47)));
-      vec3 enamel = mix(vec3(0.90, 0.94, 0.99), vec3(1.02, 0.95, 0.86), step(0.83, bayHash));
-      bayCol *= mix(vec3(1.0), enamel * (1.0 - 0.44 * max(guide, baseRail) - 0.75 * handle), nearFacade);
-    }
-    // 騎樓在幾何上仍是可碰撞的牆。駕駛視距內用公尺尺度畫玻璃門、反光窗楣與下框。
-    // y、u 的導數已於條件式外計算；屋頂、傢俱、遠景、鐵捲門及廟宇不進入這段細節。
-    float shopLight = 1.0;
-    if (arcadeBand > 0.0 && isTemple < 0.5 && isShutter < 0.5 && vertical > 0.0 && max(wu, wy) < 0.30) {
-      float detail = 1.0 - smoothstep(0.065, 0.30, max(wu, wy));
-      float openU = pu - uPillarW;
-      float bayW = uPillarGap - uPillarW;
-      float doorW = ${SHOP_OPENING.width};
-      float doorX = mix(openU, bayW - openU, step(0.34, bayHash));
-      float door = 1.0 - smoothstep(doorW - wu, doorW + wu, doorX);
-      float halfW = ${SHOP_OPENING.frame} * 0.5;
-      float jamb = 1.0 - smoothstep(halfW - wu, halfW + wu, abs(doorX - doorW));
-      float head = 1.0 - smoothstep(halfW - wy, halfW + wy, abs(y - ${SHOP_OPENING.height}));
-      float plinth = (1.0 - door) * (1.0 - smoothstep(${SHOP_OPENING.plinth} - wy, ${SHOP_OPENING.plinth} + wy, y));
-      float bar = (1.0 - smoothstep(0.026 - wu, 0.026 + wu, abs(doorX - doorW + 0.14)))
-        * (1.0 - smoothstep(0.25 - wy, 0.25 + wy, abs(y - 1.1)));
-      float trim = max(plinth, max(jamb, head));
-      if (district == ${DISTRICT.fengjia} && facadeWeight > 0.0) {
-        float split = doorW + (bayW - doorW) * 0.50;
-        float narrowFrame = 1.0 - smoothstep(0.055 - wu, 0.055 + wu, abs(doorX - split));
-        trim = max(trim, narrowFrame * facadeWeight);
-      }
-      vec3 pane = mix(bayCol, uGlassLight, 0.14 + 0.24 * smoothstep(1.24, 1.98, y));
-      pane *= 1.0 - door * 0.23;
-      ${SHOP_DETAIL}
-      pane = mix(pane, diffuseColor.rgb * 0.72, trim);
-      bayCol = mix(bayCol, mix(pane, vec3(0.78), bar), detail);
-      shopLight *= 1.0 - detail * max(trim, 0.8 * bar);
-    }
-    // 騎樓頂部走廊暗影(2.05–2.32 m) + 柱邊凹影
-    float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
-    bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
-    ${MARKET_VALANCE}
-
-    float windows = aboveGround * (1.0 - isPlain) * (1.0 - max(shop, vFacade.y) * step(y, uFloor));
-    if (vFacade.x > 0.5 && fl >= vFacade.x) windows = 0.0;
-    glass *= windows;
-    frame *= windows;
-    inner *= windows;
-    sill *= sillOn * windows;
-    if (isPlain > 0.5 && glow < 0.5 && u < -0.75 && u > -2.75 && y >= 0.0) {
-      float panel = abs(fract((-1.0 - u) * 2.0 + 0.5) - 0.5);
-      float rail = 1.0 - smoothstep(0.016 - 2.0 * wu, 0.016 + 2.0 * wu, panel);
-      float rib = 1.0 - smoothstep(0.006 - wy, 0.006 + wy, abs(mod(y, 0.095) - 0.0475));
-      diffuseColor.rgb *= 1.0 - 0.33 * rail * (1.0 - smoothstep(0.01, 0.04, wu))
-        - 0.16 * rib * (1.0 - smoothstep(0.012, 0.04, wy));
-    }
-
-    // 遠處整體再淡一點,避免平均色讓遠景發灰
-    float fade = 1.0 - 0.5 * smoothstep(0.3, 1.0, wy);
-    diffuseColor.rgb *= 1.0 - 0.10 * slabLine * vertical * aboveGround * fade;
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(1.0), uSillLighten), sill * vertical * fade);
-    // 中框採比外框暗的鋁色，避免整排開窗在日光下連成白格。
-    vec3 frameColor = uFrameColor * (1.0 - 0.52 * sash);
-    if (district == ${DISTRICT.seventh}) frameColor = mix(frameColor, vec3(0.13, 0.19, 0.24), curtainWall);
-    if (district == ${DISTRICT.central}) frameColor = mix(frameColor,
-      mix(vec3(0.115, 0.065, 0.043), vec3(0.18, 0.22, 0.20), styleHash), facadeWeight);
-    diffuseColor.rgb = mix(diffuseColor.rgb, frameColor, frame * vertical * fade);
-    diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
-    ${DISTRICT_WINDOWS}
-    ${HOME_DETAIL}
-    diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
-    diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
-    // 斜坡低側裸露的裙腳：水泥色基座及水平伸縮縫。僅使用外牆本地高度，不移動屋頂或樓層。
-    if (y < 0.0 && isPlain < 0.5 && vertical > 0.0) {
-      float course = ${SHOP_OPENING.retainingCourse};
-      float lineY = abs(mod(-y + 0.5 * course, course) - 0.5 * course);
-      float joint = (1.0 - smoothstep(0.022 - wy, 0.022 + wy, lineY)) * (1.0 - smoothstep(0.08, 0.22, wy));
-      vec3 base = mix(diffuseColor.rgb, vec3(0.43, 0.45, 0.44), 0.42) * (0.84 - 0.16 * joint);
-      diffuseColor.rgb = mix(diffuseColor.rgb, base, vertical * smoothstep(0.0, 0.16, -y));
-    }
-    // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓營業店面與橫招牌發光 ----
-    if (uNight > 0.0) {
-      ${NIGHT_WINDOWS}
-      ${NIGHT_STORES}
-      totalEmissiveRadiance += diffuseColor.rgb * uSignGlow * glow * uNight;
-    }
+    totalEmissiveRadiance += diffuseColor.rgb * uSignGlow * glow * uNight;
     // 牆腳壓暗(假的環境光遮蔽):貼地處最暗,往上 AO_HEIGHT 公尺內漸亮,建築才像「站」在地上
     diffuseColor.rgb *= mix(1.0 - uAoStrength, 1.0, smoothstep(0.0, uAoHeight, max(y, 0.0)) * vertical + (1.0 - vertical));
   }`;
@@ -403,7 +411,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
     uPillarGap: { value: SHOP_PILLAR_GAP },
     ...NIGHT_UNIFORMS,
   };
-  mat.customProgramCacheKey = () => 'city-facade-v22';
+  mat.customProgramCacheKey = () => 'city-facade-v24';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
