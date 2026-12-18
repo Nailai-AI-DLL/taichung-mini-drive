@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中街景觀察 · 21E</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101d25;color:#f3f5f3;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:clamp(14px,3vw,40px)}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,3vw,36px);margin:0}small,output{color:#93d5c1;letter-spacing:.1em}
+nav{margin:20px 0 12px;justify-content:flex-start}
+select,button{background:#233943;color:white;border:1px solid #46626c;border-radius:8px;padding:9px 12px;font:inherit;max-width:100%;cursor:pointer}
+button:hover{background:#38616b}
+figure{margin:0;position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#192e36}
+img{position:absolute;width:100%;height:100%;inset:0}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+i{position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid white;pointer-events:none}
+input{position:absolute;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #76edc4}
+label{position:absolute;top:12px;background:#081419cc;padding:4px 10px;border-radius:6px;pointer-events:none}
+#l{left:12px}#r{right:12px}
+footer{margin:14px 0}p{color:#bcd0d6;margin:6px 0}a{color:#98e4d2}
+</style>
+<main>
+<header><h1>台中街景觀察</h1><small>TAICHUNG　/　21E</small></header>
+<nav><select id="group" aria-label="比較類型"><option>街道材質 · 21C 與 21D</option><option>建築立面 · 20E 與 21C</option><option>同一街景 · 21E 日夜</option></select><select id="site" aria-label="地點"></select><output id="count"></output></nav>
+<figure style="--split:50%">
+<img id="right" alt=""><img id="left" alt=""><i></i>
+<input id="slider" aria-label="調整左右畫面比例" type="range" min="0" max="100" value="50">
+<label id="l"></label><label id="r"></label>
+</figure>
+<footer><button id="prev">← 上一處</button><button id="reset">回到中線</button><button id="next">下一處 →</button></footer>
+<p>拖曳畫面或用方向鍵移動分隔線。<a id="a">左側原圖</a>　<a id="b">右側原圖</a></p>
+<p id="note"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const streets=[['292836036','東門橋'],['deck','台 74 線'],['under','黎明路二段橋下'],['bank','振興路河岸'],['night','台 74 線夜間'],['city','街廓內院']]
+const homes=[['5501','北屯 · 松竹路二段74巷'],['47222','太平 · 振福路300巷'],['49210','太平 · 樹德路99巷'],['102882','西屯 · 西苑三街51巷'],['130059','西屯 · 上墩東街20巷']]
+const districts=homes.concat([['avenue','臺灣大道'],['fengjia','逢甲街區'],['central','中區街道'],['station','臺中車站周邊'],['arcade','騎樓近景']])
+const sets=[streets,homes,districts], labels=[['21C','21D'],['20E','21C'],['白天','夜間']]
+const slider=$('slider'),site=$('site'),group=$('group')
+function split(){slider.parentElement.style.setProperty('--split',slider.value+'%')}
+function show(){
+ const g=group.selectedIndex,j=site.selectedIndex
+ const [id,name]=sets[g][j],root=g===0?'streets/':''
+ const urls=g===2?['streets/districts/'+id+'.jpg','streets/districts/'+id+'-night.jpg']:[root+'before/'+id+'.jpg',root+'after/'+id+'.jpg']
+ ;['left','right'].forEach((side,i)=>{
+   $(side).src=urls[i];$(side).alt=name+' '+labels[g][i]
+   $(i?'b':'a').href=urls[i];$(i?'r':'l').textContent=labels[g][i]
+ })
+ $('count').textContent=(j+1)+' / '+sets[g].length
+ $('note').textContent=['路面、橋體與水面使用相同的世界座標。留意近景紋理與標線的對比。','比較住宅窗組和店面柱距。此輪保留建物輪廓與碰撞。','日夜畫面取自同一版遊戲，鏡頭固定，車流關閉。'][g]
+}
+function populate(){site.replaceChildren(...sets[group.selectedIndex].map(([id,name])=>new Option(name,id)));show()}
+group.onchange=populate;site.onchange=show;slider.oninput=split
+$('reset').onclick=()=>{slider.value=50;split()}
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{site.selectedIndex=(site.selectedIndex+d+site.length)%site.length;show()}
+populate()
+</script></html>

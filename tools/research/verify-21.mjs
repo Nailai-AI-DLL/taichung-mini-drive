@@ -1,0 +1,41 @@
+// Summarize already completed local runs. Preserve spikes and missing GPU measurements.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [folder,gameFile]=process.argv.slice(2);
+const read=name=>JSON.parse(readFileSync(join(folder,name),'utf8'));
+const out='docs/qa/taichung-21/streets';
+const save=(name,data)=>writeFileSync(join(out,name+'.json'),JSON.stringify(data,null,2)+'\n');
+const {raw,...lap}=read('long.json');
+assert(lap.seconds>=300 && lap.travelled>3000 && lap.maxStep<4 && lap.maxOffset<8 && lap.autoRight===0);
+assert.deepEqual(lap.errors,[]);
+const sorted=[...raw].sort((a,b)=>a-b);
+const p=f=>+sorted[Math.floor(f*sorted.length)].toFixed(2);
+const over33=raw.filter(x=>x>33).length;
+assert.equal(over33,lap.windows.reduce((n,r)=>n+r.over33,0));
+save('drive',{...lap,frames:raw.length,p50:p(.5),p95:p(.95),p99:p(.99),max:sorted.at(-1),over33});
+const budget=read('budget/budget.json');
+assert.equal(budget.views.length,8);
+assert.equal(budget.boot.length,3);
+assert.deepEqual(budget.errors,[]);
+save('budget',budget);
+const revisit=read('revisit.json');
+assert.deepEqual(revisit.errors,[]);
+assert.equal(revisit.visits.length,20);
+for(const {id} of revisit.stops){
+  const visits=revisit.visits.filter(v=>v.id===id && v.pass>=2);
+  assert.equal(visits.length,4);
+  for(const v of visits)for(const k of ['tiles','chunks','textures','geometries'])assert.deepEqual(v[k],visits[0][k]);
+}
+save('revisit',revisit);
+const {pass,checks,viewport,seconds,gpu}=JSON.parse(readFileSync(gameFile,'utf8'));
+assert(pass && Object.keys(checks).length>=20);
+save('game',{pass,checks,viewport,seconds,gpu});
+const river=read('river.json');
+assert(river.results.length===6 && river.results.every(r=>r.passed));
+assert.deepEqual(river.errors,[]);
+save('river',river);
+const {summary}=read('bridge-drive.json');
+assert(Object.values(summary).every(r=>r.runs===r.passed && !r.chassisContacts));
+save('physics',summary);
+save('marks',read('marks/mark-summary.json'));
