@@ -290,3 +290,24 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
     expect(chunkedTris).toBe(directTris);
   }, 60000);
 });
+
+it('遠景單格超時先保留純網格，下幀才提交，失效時不交付舊網格', () => {
+  const c = [...world.chunks.values()].find(c => c.buildings.length > 2)!;
+  const limited = { ...world, chunks: new Map([[c.key, c]]), elevation: undefined };
+  let time = 0, loads = 0;
+  const s = new ChunkStreamer(limited, {
+    onLoad() { loads++; }, onUnload() {}, onFurniture() {},
+  }, undefined, () => time += 5);
+  const x = c.rect.minX - 350, z = c.rect.minZ;
+  s.update(x,z);
+  expect(s.stagedChunks).toBe(1);
+  expect(loads).toBe(0);
+  s.invalidateChunks([c.key]);
+  expect(s.stagedChunks).toBe(0);
+  s.update(x,z);
+  s.update(x,z);
+  expect(loads).toBe(1);
+  expect(s.isReady(c.key)).toBe(true);
+  s.loadAll(x,z);
+  expect(s.isReady(c.key,true)).toBe(true);
+});

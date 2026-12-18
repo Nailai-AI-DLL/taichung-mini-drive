@@ -53,6 +53,8 @@ export class ChunkStreamer {
   /** 已載入、還沒生成街道傢俱的格子(兩段生成時) */
   private furniturePending = new Set<string>();
   private reserveBuildFrame = false;
+  private lastX = NaN;
+  private lastZ = NaN;
   private version = 0;
   private stagedGroup: {
     version: number;
@@ -160,7 +162,17 @@ export class ChunkStreamer {
       this.lastStats = { generated: 0, unloaded, ms: this.now() - t0 };
       return { ...this.lastStats, pending: missing.length, furniturePending: this.furniturePending.size };
     }
-    missing.sort((a, b) => a[0] - b[0]);
+    // 只在已有載入半徑內調整遠景順序，短距離移動優先前方最多 60 m。
+    // 傳送、開場與降落圈一律保持原距離順序。
+    const dx = x - this.lastX, dz = z - this.lastZ;
+    this.lastX = x;
+    this.lastZ = z;
+    const step = Math.hypot(dx,dz);
+    if (Number.isFinite(budgetMs) && step > 0.02 && step < 5 && missing.length > 1) {
+      const rank = ([distance, c]: [number, ChunkSrc]) => distance <= LANDING_RADIUS ? distance :
+        Math.max(LANDING_RADIUS + 0.001, distToChunk(c, x + 60*dx/step, z + 60*dz/step));
+      missing.sort((a,b) => rank(a)-rank(b) || a[0]-b[0]);
+    } else missing.sort((a,b) => a[0]-b[0]);
     const split = !!this.hooks.onFurniture;
     let generated = 0;
     let furnished = 0;
@@ -216,7 +228,8 @@ export class ChunkStreamer {
       while (queue.length) {
         const k = queue.shift()!;
         buildInto(k, group, queue, built);
-        if (sliceable && queue.length && this.now() - t0 >= budgetMs) {
+        // 單格預建也可跨幀，超出預算時讓幾何上傳及碰撞註冊留到下一幀。
+        if (sliceable && (queue.length || split) && this.now() - t0 >= budgetMs) {
           this.stagedGroup = { version: this.version, queue, group, built };
           this.maxStagedChunks = Math.max(this.maxStagedChunks, built.size);
           return false;
@@ -260,14 +273,18 @@ export class ChunkStreamer {
       if (this.stagedGroup || !allowGenerate || (generated > 0 && this.now() - t0 >= budgetMs)) break;
       if (!this.isReady(c.key)) replace(c.key, canSlice && d > LANDING_RADIUS);
     }
-    // 街道傢俱:這一幀沒生成格子就至少做一格;有生成格子就只在預算還有剩時做
-    if (allowGenerate && split && this.furniturePending.size) {
+    // 遠景預建已用完預算時不疊加另一格街具。保留同步降落與無限預算清空路徑。
+    if (allowGenerate && split && this.furniturePending.size && !this.stagedGroup &&
+        (!generated || this.now() - t0 < budgetMs)) {
       // 降落、預載只補近處，不能因為 Infinity 順帶清空整個遠景佇列。
       const pend = [...this.furniturePending]
-        .map((k) => this.world.chunks.get(k)!)
-        .filter((c) => radius === this.opts.loadRadius || distToChunk(c, x, z) <= radius)
-        .sort((a, b) => distToChunk(a, x, z) - distToChunk(b, x, z));
-      for (const c of pend) {
+        .map(k => {
+          const c = this.world.chunks.get(k)!;
+          return { c, distance: distToChunk(c,x,z) };
+        })
+        .filter(row => radius === this.opts.loadRadius || row.distance <= radius)
+        .sort((a,b) => a.distance - b.distance);
+      for (const { c } of pend) {
         if ((generated > 0 || furnished > 0) && this.now() - t0 >= budgetMs) break;
         const s = this.now();
         const f = buildFurniture(c, this.world.elevation);
