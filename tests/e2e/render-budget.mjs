@@ -52,6 +52,10 @@ const views = [
     lz = z - Math.cos(a) * d;
   return { name, night, view: { x, y: ground(x, z) + h, z, lx, lz, ly: ground(lx, lz) + aim } };
 });
+const profile = process.argv.includes('--profile');
+const cases = profile ? views.filter(v => v.name.startsWith('city')).flatMap(v =>
+  ['full', 'solid', 'road', ...(v.night ? ['bloom'] : ['shadow']), 'repeat'].map(layer =>
+    ({ ...v, layer, name: v.name + '-' + layer }))) : views;
 const report = { chrome: browser.version(), errors, dpr: 1, boot: [], views: [] };
 const save = () => fs.writeFileSync(out + '/budget.json', JSON.stringify(report, null, 2) + '\n');
 try {
@@ -78,7 +82,7 @@ try {
       }
       requestAnimationFrame(tick);
     });
-    await page.goto(url + '?traffic=off');
+    await page.goto(url + '?traffic=off' + (profile ? '&profileGpu' : ''));
     await page.waitForFunction(() => window.__boot.car && window.__boot.first);
     const data = await page.evaluate(() => {
       const times = window.__boot,
@@ -106,13 +110,18 @@ try {
   await page.click('button[data-play=free]');
   await page.waitForFunction(() => window.__game?.state().carModelLoaded);
   await page.keyboard.press('Escape');
-  for (const scene of views) {
-    const record = await page.evaluate(async ({ name, night, view }) => {
+  for (const scene of cases) {
+    const record = await page.evaluate(async ({ name, night, view, layer }) => {
       const frame = () => new Promise((r) => requestAnimationFrame(r)),
         g = window.__game;
       g.setNight(night);
       g.inspect(view);
       for (let i = 0; i < 95; i++) await frame();
+      if (layer) {
+        g.profileGpu(layer);
+        g.setFx({ bloom: layer !== 'bloom' });
+        for (let i = 0; i < 24; i++) await frame();
+      }
       const gl = document.querySelector('#game').getContext('webgl2'),
         ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
 

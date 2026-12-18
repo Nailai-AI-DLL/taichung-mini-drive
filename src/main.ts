@@ -541,6 +541,15 @@ async function boot() {
   (window as unknown as { __game: unknown }).__game = {
     start,
     setInput: (i: DriveInput | null) => (autoInput = i),
+    ...(params.has('profileGpu') && {
+      profileGpu(layer: string) {
+        sun.shadow.autoUpdate = !isNight() && layer !== 'shadow';
+        for (const obj of scene.children) {
+          if (obj.userData.solid) obj.visible = layer !== 'solid';
+          if (obj.userData.roadLayer) obj.visible = layer !== 'road';
+        }
+      },
+    }),
     monitorDrive: (enabled: boolean) => { driveProbe = enabled ? newProbe() : undefined; },
     driveSample: () => {
       const { x, y, z } = vehicle.position();

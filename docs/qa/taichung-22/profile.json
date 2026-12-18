@@ -1,0 +1,334 @@
+{
+  "chrome": "159.0.8154.110",
+  "errors": [],
+  "dpr": 1,
+  "boot": [
+    {
+      "menu": 1880.5999999977648,
+      "first": 2172,
+      "car": 2297.7999999970198,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          236.89999999850988
+        ],
+        [
+          "drive:world",
+          921.8999999985099
+        ],
+        [
+          "drive:scene",
+          1067.0999999977648
+        ],
+        [
+          "drive:chunks",
+          1596.2999999970198
+        ],
+        [
+          "drive:compiled",
+          1832.699999999255
+        ],
+        [
+          "drive:first-render",
+          2125
+        ]
+      ]
+    },
+    {
+      "menu": 1583.6000000014901,
+      "first": 1811.2000000029802,
+      "car": 1976,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          227.30000000074506
+        ],
+        [
+          "drive:world",
+          834.4000000022352
+        ],
+        [
+          "drive:scene",
+          938.2000000029802
+        ],
+        [
+          "drive:chunks",
+          1393.7000000029802
+        ],
+        [
+          "drive:compiled",
+          1538.800000000745
+        ],
+        [
+          "drive:first-render",
+          1790.2000000029802
+        ]
+      ]
+    },
+    {
+      "menu": 1530.5,
+      "first": 1831.6000000014901,
+      "car": 2040.1000000014901,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+      "chunks": 45,
+      "tiles": 6,
+      "bytes": 2837763,
+      "startup": [
+        [
+          "drive:boot",
+          172.90000000223517
+        ],
+        [
+          "drive:world",
+          756.5
+        ],
+        [
+          "drive:scene",
+          872.7000000029802
+        ],
+        [
+          "drive:chunks",
+          1365.7000000029802
+        ],
+        [
+          "drive:compiled",
+          1486.5
+        ],
+        [
+          "drive:first-render",
+          1802.800000000745
+        ]
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "city-full",
+      "night": false,
+      "calls": 278,
+      "tri": 1966268,
+      "geometries": 260,
+      "textures": 35,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        7.896,
+        10.721,
+        13.141
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-solid",
+      "night": false,
+      "calls": 231,
+      "tri": 1581553,
+      "geometries": 260,
+      "textures": 35,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        6.991,
+        7.87,
+        10.149
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-road",
+      "night": false,
+      "calls": 202,
+      "tri": 1875864,
+      "geometries": 260,
+      "textures": 35,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        10.07,
+        12.516,
+        15.359
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-shadow",
+      "night": false,
+      "calls": 268,
+      "tri": 1890587,
+      "geometries": 260,
+      "textures": 35,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        9.412,
+        12.028,
+        15.223
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-repeat",
+      "night": false,
+      "calls": 278,
+      "tri": 1966268,
+      "geometries": 260,
+      "textures": 35,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        8.161,
+        9.529,
+        10.735
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night-full",
+      "night": true,
+      "calls": 268,
+      "tri": 1890587,
+      "geometries": 264,
+      "textures": 36,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        8.697,
+        11.588,
+        16.35
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night-solid",
+      "night": true,
+      "calls": 228,
+      "tri": 1561796,
+      "geometries": 264,
+      "textures": 36,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        7.767,
+        11.101,
+        16.133
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night-road",
+      "night": true,
+      "calls": 192,
+      "tri": 1800183,
+      "geometries": 264,
+      "textures": 36,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        8.179,
+        9.424,
+        10.555
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night-bloom",
+      "night": true,
+      "calls": 255,
+      "tri": 1890574,
+      "geometries": 264,
+      "textures": 36,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.8
+      ],
+      "gpu": [
+        5.66,
+        6.69,
+        7.361
+      ],
+      "disjoint": false,
+      "samples": 48
+    },
+    {
+      "name": "city-night-repeat",
+      "night": true,
+      "calls": 268,
+      "tri": 1890587,
+      "geometries": 264,
+      "textures": 36,
+      "chunks": 53,
+      "tiles": 13,
+      "frame": [
+        16.6,
+        16.7,
+        16.7
+      ],
+      "gpu": [
+        8.748,
+        9.544,
+        11.066
+      ],
+      "disjoint": false,
+      "samples": 48
+    }
+  ]
+}

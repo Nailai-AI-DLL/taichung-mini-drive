@@ -276,6 +276,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
     if (!arr?.index.length) return;
     const mesh = new THREE.Mesh(toGeometry(arr), order === 1 ? lighting.pavement : lighting.material);
     mesh.renderOrder = order;
+    mesh.userData.roadLayer = order >= 2;
     mesh.receiveShadow = true;
     out.push(mesh);
   };
