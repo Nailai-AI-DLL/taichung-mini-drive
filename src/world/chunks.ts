@@ -16,7 +16,7 @@ import { centroid, clipPolygon, clipPolyline, clipPolyline3D, hash32, pointInPol
 import { miterNormals } from './gen/polyline';
 import { paintedLines } from './gen/painted-lines';
 import { CODE_DISTRICT, MeshBuilder, packBuildingCode } from './gen/mesh';
-import { addStreetDetails } from './gen/street-details';
+import { addServiceLines, addStreetDetails } from './gen/street-details';
 import { addJunctionSymbols, isJunctionSymbolMap } from './gen/junction-symbols';
 import { addMedianNoses } from './gen/median-noses';
 import { addRibbon } from './gen/ribbon';
@@ -939,7 +939,7 @@ export function buildChunk(
     addRibbon(gMarks, lineForMark(m.pts), m.w, Y_MARK, m.c ? yellow : white, false);
   }
 
-  addStreetDetails(gMarks, c, Y_MARK, surface);
+  addStreetDetails(gMarks, c, Y_MARK, surface, streets?.shopfronts);
   const groundArr = gBase.toArrays();
   const roadMarksArr = gMarks.toArrays();
   if (elevation && surface) {
@@ -1066,6 +1066,7 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
     addStreetLight(fm, l.p, l.a, fc);
     if (support) shiftMeshRangeY(fm.pos, start, fm.vertexCount, support.sampleY(...l.p));
   }
+  if (!tripo) addServiceLines(fm, c, support);
   const signalStarts: number[] = [];
   for (const s of c.furniture.signals) {
     const start = fm.vertexCount;

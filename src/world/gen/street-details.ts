@@ -11,6 +11,8 @@ import { QUANT } from '../../map/quant';
 import type { ChunkSrc } from '../chunks';
 import type { ElevationSampler } from '../surface';
 import { pointInPolygon, type Pt } from './geom';
+import { addBox, quad } from './furniture';
+import type { ShopFront } from './frontage';
 import type { MeshBuilder } from './mesh';
 
 type Road = ChunkSrc['roads'][number];
@@ -85,7 +87,7 @@ function parkingRun(f: ChunkSrc['furniture'], p: Pt, d: Pt, count: number, depth
   return { first, slots };
 }
 
-export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surface?: ElevationSampler) {
+export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surface?: ElevationSampler, fronts: readonly ShopFront[] = []) {
   const count = { red: 0, yellow: 0, stalls: 0, pits: 0 };
   const f = c.furniture;
   if (!f.signals.length && !f.busStops.length && !f.signs.length && !f.scooters.length && !f.trees.length) return count;
@@ -227,5 +229,86 @@ export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surfac
     blocked.push({ p, d, len: 0, radius: 0.78 });
     count.pits++;
   }
+  // 公車站側的排水格柵。沿路緣向人行道內退，最後才放置，避開已保留的標線與樹穴。
+  if (f.busStops.length) {
+    for (const building of c.buildings) {
+      const ring = building.rings[0];
+      for (let i = 0; i < ring.length; i++) blockEdge(ring[i], ring[(i+1)%ring.length], 0.08);
+    }
+    for (const front of fronts) blockEdge(front.a, front.b, front.depth + 0.8);
+    for (const b of f.busStops) blocked.push({ p: b.p, d: [1,0], len: 0, radius: b.shelter ? 2.3 : 0.3 });
+    for (const post of [...f.lights, ...f.signals]) blocked.push({ p: post.p, d: [1,0], len: 0, radius: 0.4 });
+    let drains = 0;
+    for (const stop of f.busStops) {
+      if (drains >= 2) break;
+      const found = nearest(stop.p, edges);
+      if (!found || found.edge.road.sidewalk < 1.8) continue;
+      const { edge, s, side } = found;
+      const { d, len, radius } = edge;
+      const n = right(d);
+      for (const offset of [3.4, -3.4]) {
+        if (s + offset < 1 || s + offset > len - 1) continue;
+        const center = along(along(edge.p, d, s + offset), n, side * (radius + CURB_W + 0.76));
+        if (!clear(center, 0.44, edge) || c.buildings.some(b => pointInPolygon(center, b.rings[0]))) continue;
+        // 無重疊的兩側框和五根橫條，共 14 個三角形。
+        for (const sign of [-1,1]) strip(along(along(center,n,sign*0.17),d,-0.32),d,0.64,0.04,grate);
+        for (let k = -2; k <= 2; k++) strip(along(along(center,d,k*0.14),n,-0.15),n,0.30,0.08,grate);
+        blocked.push({ p: center, d, len: 0, radius: 0.44 });
+        drains++;
+        break;
+      }
+    }
+  }
   return count;
+}
+
+// 僅在同一直線人行道上的既有桿件間連線，不另外放置碰撞柱。
+export function addServiceLines(mb: MeshBuilder, c: ChunkSrc, surface?: ElevationSampler) {
+  const lights = c.furniture.lights;
+  if (lights.length < 2 || c.furniture.viaduct || c.roads.some(r => r.elev || r.layer)) return 0;
+  const used = new Set<Pt>();
+  let spans = 0;
+  const cable = hexToRgb('#303738');
+  for (const r of c.roads) {
+    if (r.highway !== 'residential' && r.highway !== 'tertiary') continue;
+    for (let i = 1; i < r.pts.length; i++) {
+      const p = r.pts[i-1], q = r.pts[i];
+      const len = Math.hypot(q[0]-p[0], q[1]-p[1]);
+      if (len < 14) continue;
+      const d: Pt = [(q[0]-p[0])/len, (q[1]-p[1])/len];
+      const edge = { p, d, len, radius: r.width/2, road: r };
+      const poles = lights.flatMap(l => {
+        const hit = nearest(l.p, [edge]);
+        if (!hit || hit.offset < 0.3 || hit.offset > r.sidewalk || hit.s < 2 || hit.s > len-2) return [];
+        return [{ ...hit, l }];
+      }).sort((a,b) => a.s-b.s);
+      for (let j = 1; j < poles.length; j++) {
+        const a = poles[j-1], b = poles[j];
+        const start = a.l.p, end = b.l.p;
+        if (a.side !== b.side || used.has(start) || used.has(end) || b.s-a.s < 10 || b.s-a.s > 38) continue;
+        // 保守排除建築或路口外框與跨距相交的候選，包含端點在多邊形內的情形。
+        const overlaps = (ring: Pt[]) => !(
+          ring.every(([x]) => x < Math.min(start[0],end[0])-0.3) ||
+          ring.every(([x]) => x > Math.max(start[0],end[0])+0.3) ||
+          ring.every(([,z]) => z < Math.min(start[1],end[1])-0.3) ||
+          ring.every(([,z]) => z > Math.max(start[1],end[1])+0.3));
+        if (c.buildings.some(bd => overlaps(bd.rings[0])) || c.street.junctions.some(overlaps)) continue;
+        const y0 = surface?.sampleY(...start) ?? 0, y1 = surface?.sampleY(...end) ?? 0;
+        if (Math.abs(y1-y0) > 1.2) continue;
+        const at = (t: number, dy: number): [number,number,number] => [
+          start[0]+(end[0]-start[0])*t, y0+(y1-y0)*t+6.45-1.6*t*(1-t)+dy, start[1]+(end[1]-start[1])*t,
+        ];
+        for (let k = 0; k < 4; k++) {
+          const u = k/4, v = u+0.25;
+          for (const side of [-1,1]) quad(mb, [at(u,0),at(v,0),at(v,0.032),at(u,0.032)], [-d[1]*side,0,d[0]*side], cable);
+        }
+        // 小型桿上配電箱，平面對角半徑小於原有 0.2 m 碰撞半徑。
+        addBox(mb, start, d, 0.15, 0.12, y0+1.28, y0+1.83, hexToRgb('#708379'));
+        used.add(start);
+        used.add(end);
+        if (++spans === 2) return spans;
+      }
+    }
+  }
+  return spans;
 }

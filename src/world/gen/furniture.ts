@@ -249,11 +249,18 @@ export function addBusStop(mb: MeshBuilder, p: Pt, a: number, shelter: boolean, 
       const q = (u: number, y: number): V3 => [pc[0] + f[0] * u + d[0] * o, y, pc[1] + f[1] * u + d[1] * o];
       quad(mb, [q(-0.24, BUS_POLE_H - 0.5), q(0.24, BUS_POLE_H - 0.5), q(0.24, BUS_POLE_H - 0.38), q(-0.24, BUS_POLE_H - 0.38)], [d[0] * side, 0, d[1] * side], c.signText);
     }
+    // 站牌桿上的雙面時刻表，維持原有投影範圍。
+    addBox(mb, p, f, 0.14, 0.055, 1.04, 1.65, c.signText);
+    addBox(mb, p, f, 0.14, 0.055, 1.65, 1.76, c.busBlue);
     return;
   }
   const L = BUS_SHELTER_L, D = BUS_SHELTER_D, H = BUS_SHELTER_H;
   const back = along(p, f, -(D / 2 - 0.08));
   addBox(mb, back, d, L / 2 - 0.1, 0.04, 0.25, H - 0.15, c.busGlass);
+  // 亭內路線面板與分色帶，不推進通行空間。
+  const board = along(along(back, d, L/2 - 0.58), f, 0.065);
+  addBox(mb, board, d, 0.34, 0.02, 0.83, 1.76, c.signText);
+  addBox(mb, board, d, 0.34, 0.02, 1.76, 1.94, c.busBlue);
   for (const u of [-1, 1]) addCylinder(mb, along(back, d, u * (L / 2 - 0.08)), 0.06, 0, H, c.pole, false);
   addBox(mb, along(p, f, 0.05), d, L / 2 + 0.1, D / 2 + 0.1, H, H + 0.12, c.busRoof);
   addBox(mb, along(p, f, -(D / 2 - 0.4)), d, L / 2 - 0.6, 0.2, 0.42, 0.5, shade(c.pole, 0.85));

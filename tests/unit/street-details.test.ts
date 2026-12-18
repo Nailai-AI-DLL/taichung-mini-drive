@@ -170,3 +170,28 @@ describe('台灣路緣與街道設施', () => {
     expect(glowing.length).toBe(4 + 2 * 8);
   });
 });
+
+it('站旁排水孔受入口保護，避開車道與路口', () => {
+  const c = block();
+  const normal = generate(c).mb;
+  const protectedMesh = new MeshBuilder();
+  addStreetDetails(protectedMesh, c, 0.045, undefined, [{
+    id: 1, code: 0, a: [199,108], b: [211,108], depth: 3, bays: 3, normal: [0,-1], baseY: 0,
+  }]);
+  expect(normal.idx.length - protectedMesh.idx.length).toBe(14 * 3);
+  for (let i = protectedMesh.pos.length; i < normal.pos.length; i += 3) {
+    expect(normal.pos[i+2]).toBeGreaterThan(105.5);
+    expect(normal.pos[i+2]).toBeLessThan(108.5);
+  }
+});
+
+it('同側路燈配線與配電箱只加在一般道路，不改碰撞', () => {
+  const c = block();
+  c.roads[0].highway = 'residential';
+  c.furniture.lights.push({p: [212,106], a: -Math.PI/2});
+  const before = furnitureCollision(c);
+  const withCable = buildFurniture(c).furniture;
+  expect(furnitureCollision(c)).toEqual(before);
+  c.roads[0].layer = 1;
+  expect(withCable.index.length - buildFurniture(c).furniture.index.length).toBe(28*3);
+});
