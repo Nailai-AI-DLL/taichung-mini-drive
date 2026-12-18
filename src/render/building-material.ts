@@ -14,6 +14,7 @@ import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
 import { NIGHT_WINDOWS, NIGHT_STORES } from './night-facade';
+import { HOME_DETAIL } from './local-facade';
 import { DISTRICT_WINDOWS, MARKET_VALANCE } from './district-facade';
 import { NIGHT } from '../config/look';
 import {
@@ -333,6 +334,7 @@ export const FRAGMENT = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, frameColor, frame * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
     ${DISTRICT_WINDOWS}
+    ${HOME_DETAIL}
     diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
     diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
     // 斜坡低側裸露的裙腳：水泥色基座及水平伸縮縫。僅使用外牆本地高度，不移動屋頂或樓層。
