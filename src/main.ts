@@ -548,6 +548,7 @@ async function boot() {
         sun.shadow.autoUpdate = !isNight() && layer !== 'shadow';
         for (const obj of scene.children) {
           if (obj.userData.solid) obj.visible = layer !== 'solid';
+          if (obj.name === 'land-cover') obj.visible = layer !== 'land';
           if (obj.userData.roadLayer) obj.visible = layer !== 'road';
         }
       },

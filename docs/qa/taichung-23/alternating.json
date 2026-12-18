@@ -1,0 +1,198 @@
+[
+  {
+    "commit": "9641ec9",
+    "views": [
+      {
+        "name": "city",
+        "night": false,
+        "calls": 278,
+        "tri": 1966268,
+        "geometries": 260,
+        "textures": 35,
+        "chunks": 53,
+        "tiles": 13,
+        "frame": [
+          16.6,
+          16.7,
+          16.7
+        ],
+        "gpu": [
+          7.882,
+          9.287,
+          11.371
+        ],
+        "disjoint": false,
+        "samples": 48
+      },
+      {
+        "name": "taiyuan",
+        "night": false,
+        "calls": 138,
+        "tri": 880562,
+        "geometries": 200,
+        "textures": 35,
+        "chunks": 55,
+        "tiles": 16,
+        "frame": [
+          16.6,
+          16.7,
+          16.7
+        ],
+        "gpu": [
+          6.883,
+          10.331,
+          15.301
+        ],
+        "disjoint": false,
+        "samples": 48
+      }
+    ]
+  },
+  {
+    "commit": "ae2baea",
+    "views": [
+      {
+        "name": "city",
+        "night": false,
+        "calls": 278,
+        "tri": 809631,
+        "geometries": 260,
+        "textures": 35,
+        "chunks": 53,
+        "tiles": 13,
+        "frame": [
+          16.6,
+          16.7,
+          16.8
+        ],
+        "gpu": [
+          6.536,
+          11.053,
+          16.955
+        ],
+        "disjoint": false,
+        "samples": 48
+      },
+      {
+        "name": "taiyuan",
+        "night": false,
+        "calls": 138,
+        "tri": 656284,
+        "geometries": 200,
+        "textures": 35,
+        "chunks": 55,
+        "tiles": 16,
+        "frame": [
+          16.6,
+          16.7,
+          16.7
+        ],
+        "gpu": [
+          6.208,
+          9.515,
+          14.549
+        ],
+        "disjoint": false,
+        "samples": 48
+      }
+    ]
+  },
+  {
+    "commit": "9641ec9",
+    "views": [
+      {
+        "name": "city",
+        "night": false,
+        "calls": 278,
+        "tri": 1966268,
+        "geometries": 260,
+        "textures": 35,
+        "chunks": 53,
+        "tiles": 13,
+        "frame": [
+          16.6,
+          16.7,
+          16.8
+        ],
+        "gpu": [
+          7.631,
+          8.557,
+          9.468
+        ],
+        "disjoint": false,
+        "samples": 48
+      },
+      {
+        "name": "taiyuan",
+        "night": false,
+        "calls": 138,
+        "tri": 880562,
+        "geometries": 200,
+        "textures": 35,
+        "chunks": 55,
+        "tiles": 16,
+        "frame": [
+          16.6,
+          16.7,
+          16.8
+        ],
+        "gpu": [
+          8.019,
+          9.117,
+          10.181
+        ],
+        "disjoint": false,
+        "samples": 48
+      }
+    ]
+  },
+  {
+    "commit": "ae2baea",
+    "views": [
+      {
+        "name": "city",
+        "night": false,
+        "calls": 278,
+        "tri": 809631,
+        "geometries": 260,
+        "textures": 35,
+        "chunks": 53,
+        "tiles": 13,
+        "frame": [
+          16.6,
+          16.7,
+          16.7
+        ],
+        "gpu": [
+          7.914,
+          11.451,
+          16.72
+        ],
+        "disjoint": false,
+        "samples": 48
+      },
+      {
+        "name": "taiyuan",
+        "night": false,
+        "calls": 138,
+        "tri": 656284,
+        "geometries": 200,
+        "textures": 35,
+        "chunks": 55,
+        "tiles": 16,
+        "frame": [
+          16.6,
+          16.7,
+          16.7
+        ],
+        "gpu": [
+          6.907,
+          10.559,
+          14.52
+        ],
+        "disjoint": false,
+        "samples": 48
+      }
+    ]
+  }
+]

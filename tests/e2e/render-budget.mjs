@@ -52,15 +52,19 @@ const views = [
     lz = z - Math.cos(a) * d;
   return { name, night, view: { x, y: ground(x, z) + h, z, lx, lz, ly: ground(lx, lz) + aim } };
 });
-const profile = process.argv.includes('--profile');
-const cases = profile ? views.filter(v => v.name.startsWith('city')).flatMap(v =>
-  ['full', 'solid', 'road', ...(v.night ? ['bloom'] : ['shadow']), 'repeat'].map(layer =>
+const taiyuan = process.argv.includes('--taiyuan');
+const profile = taiyuan || process.argv.includes('--profile');
+const focus = process.argv.includes('--focus');
+const quality = process.argv.find(a => a.startsWith('--quality='))?.split('=')[1];
+if (quality) assert(['low','balanced','high'].includes(quality));
+const cases = focus ? views.filter(v => ['city','taiyuan'].includes(v.name)) : profile ? views.filter(v => taiyuan ? v.name === 'taiyuan' : v.name.startsWith('city')).flatMap(v =>
+  ['full', 'solid', 'road', ...(taiyuan ? ['land','smaa','bloom'] : []), ...(v.night ? ['bloom'] : ['shadow']), 'repeat'].map(layer =>
     ({ ...v, layer, name: v.name + '-' + layer }))) : views;
 const report = { chrome: browser.version(), errors, dpr: 1, boot: [], views: [] };
 const save = () => fs.writeFileSync(out + '/budget.json', JSON.stringify(report, null, 2) + '\n');
 try {
   let page;
-  for (let run = 0; run < 3; run++) {
+  for (let run = 0; run < (focus ? 1 : 3); run++) {
     page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     page.setDefaultTimeout(90000);
     page.on('console', (m) => {
@@ -105,11 +109,15 @@ try {
     report.boot.push(data);
     save();
     console.log('boot', run, data.menu, data.first, data.tiles, data.bytes);
-    if (run < 2) await page.close();
+    if (!focus && run < 2) await page.close();
   }
   await page.click('button[data-play=free]');
   await page.waitForFunction(() => window.__game?.state().carModelLoaded);
   await page.keyboard.press('Escape');
+  if (quality) {
+    await page.evaluate(q => window.__game.setQuality(q), quality);
+    report.quality = quality;
+  }
   for (const scene of cases) {
     const record = await page.evaluate(async ({ name, night, view, layer }) => {
       const frame = () => new Promise((r) => requestAnimationFrame(r)),
@@ -119,7 +127,7 @@ try {
       for (let i = 0; i < 95; i++) await frame();
       if (layer) {
         g.profileGpu(layer);
-        g.setFx({ bloom: layer !== 'bloom' });
+        g.setFx({ bloom: layer !== 'bloom', smaa: layer !== 'smaa' });
         for (let i = 0; i < 24; i++) await frame();
       }
       const gl = document.querySelector('#game').getContext('webgl2'),

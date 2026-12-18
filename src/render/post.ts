@@ -7,28 +7,29 @@ import { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { LOOK_AO, LOOK_BLOOM, LOOK_GRADE, type FxName, NIGHT } from '../config/look';
 
 /** 調色著色器(輸入已是畫面色彩空間 sRGB):飽和度、S 曲線對比、亮暖暗冷、暗角 */
-export const GRADE_SHADER = {
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
+export function gradedOutput() {
+  const pass = new OutputPass();
+  const shader = pass.material.fragmentShader;
+  if (!shader.includes('void main()')) throw new Error('OutputPass shader entry changed');
+  Object.assign(pass.uniforms, {
+    uGrade: { value: true },
     uSat: { value: LOOK_GRADE.saturation },
     uContrast: { value: LOOK_GRADE.contrast },
     uWarm: { value: LOOK_GRADE.warm },
     uVignette: { value: LOOK_GRADE.vignette },
-  },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
+  });
+  // 在 Three 完成色彩空間轉換後直接調色，省去一次全尺寸浮點貼圖寫入與取樣。
+  pass.material.fragmentShader = shader.replace('void main()', 'void outputColor()') + /* glsl */ `
+    uniform bool uGrade;
     uniform float uSat, uContrast, uWarm, uVignette;
-    varying vec2 vUv;
     void main() {
-      vec4 t = texture2D(tDiffuse, vUv);
+      outputColor();
+      if (!uGrade) return;
+      vec4 t = gl_FragColor;
       vec3 c = t.rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, uSat);
@@ -40,8 +41,9 @@ export const GRADE_SHADER = {
       vec2 d = vUv - 0.5;
       c *= 1.0 - uVignette * smoothstep(0.25, 0.75, dot(d, d) * 2.0);
       gl_FragColor = vec4(clamp(c, 0.0, 1.0), t.a);
-    }`,
-};
+    }`;
+  return pass;
+}
 
 /**
  * 場景只畫一次:畫進自己的 render target(帶深度貼圖),再複製到後製鏈。
@@ -85,7 +87,7 @@ export class SceneDepthPass extends Pass {
 // Composer 會用完整畫布覆寫建構尺寸。只縮小泛光金字塔，保留主畫面和標線解析度。
 class ScaledBloom extends UnrealBloomPass {
   override setSize(width: number, height: number) {
-    super.setSize(Math.max(32, Math.round(width * 0.65)), Math.max(32, Math.round(height * 0.65)));
+    super.setSize(Math.max(32, Math.round(width * 0.50)), Math.max(32, Math.round(height * 0.50)));
   }
 }
 
@@ -93,7 +95,7 @@ export class PostFx {
   readonly composer: EffectComposer;
   private gtao: GTAOPass;
   private bloom: UnrealBloomPass;
-  private grade: ShaderPass;
+  private output = gradedOutput();
   private smaa: SMAAPass;
   private enabled: Record<string, boolean> = {};
   private scenePass: SceneDepthPass;
@@ -117,9 +119,7 @@ export class PostFx {
     this.composer.addPass(this.gtao);
     this.bloom = new ScaledBloom(new THREE.Vector2(w / 2, h / 2), LOOK_BLOOM.strength, LOOK_BLOOM.radius, LOOK_BLOOM.threshold);
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GRADE_SHADER);
-    this.composer.addPass(this.grade);
+    this.composer.addPass(this.output);
     this.smaa = new SMAAPass();
     this.composer.addPass(this.smaa);
     this.setSize(w, h);
@@ -131,7 +131,7 @@ export class PostFx {
     this.gtao.enabled = this.enabled.gtao !== false;
     this.scenePass.needsDepthTexture = this.gtao.enabled;
     this.bloom.enabled = this.enabled.bloom !== false;
-    this.grade.enabled = this.enabled.grade !== false;
+    this.output.uniforms.uGrade.value = this.enabled.grade !== false;
     this.smaa.enabled = this.enabled.smaa !== false;
   }
 
