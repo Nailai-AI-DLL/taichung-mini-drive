@@ -1,0 +1,325 @@
+{
+  "results": [
+    {
+      "name": "avenue",
+      "view": {
+        "x": -2072,
+        "y": 59.257,
+        "z": -319,
+        "lx": -1981.378763335227,
+        "lz": -248.1989303375493,
+        "ly": 3.434100835011614
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 693935,
+      "calls": 205,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 36,
+      "geometries": 179
+    },
+    {
+      "name": "avenue",
+      "view": {
+        "x": -2072,
+        "y": 59.257,
+        "z": -319,
+        "lx": -1981.378763335227,
+        "lz": -248.1989303375493,
+        "ly": 3.434100835011614
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 693922,
+      "calls": 192,
+      "quality": "low",
+      "vehicles": 22,
+      "textures": 36,
+      "geometries": 179
+    },
+    {
+      "name": "avenue",
+      "view": {
+        "x": -2072,
+        "y": 59.257,
+        "z": -319,
+        "lx": -1981.378763335227,
+        "lz": -248.1989303375493,
+        "ly": 3.434100835011614
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 693940,
+      "calls": 210,
+      "quality": "high",
+      "vehicles": 22,
+      "textures": 42,
+      "geometries": 179
+    },
+    {
+      "name": "avenue",
+      "view": {
+        "x": -2072,
+        "y": 59.257,
+        "z": -319,
+        "lx": -1981.378763335227,
+        "lz": -248.1989303375493,
+        "ly": 3.434100835011614
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 693935,
+      "calls": 205,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 42,
+      "geometries": 179
+    },
+    {
+      "name": "avenue-drive",
+      "view": {
+        "x": -1990,
+        "y": 4.936875,
+        "z": -237,
+        "lx": -1963.577037310463,
+        "lz": -215.60310670430553,
+        "ly": 4.4156682928598165
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 668628,
+      "calls": 188,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 42,
+      "geometries": 179
+    },
+    {
+      "name": "avenue-drive",
+      "view": {
+        "x": -1990,
+        "y": 4.936875,
+        "z": -237,
+        "lx": -1963.577037310463,
+        "lz": -215.60310670430553,
+        "ly": 4.4156682928598165
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 668615,
+      "calls": 175,
+      "quality": "low",
+      "vehicles": 22,
+      "textures": 42,
+      "geometries": 179
+    },
+    {
+      "name": "avenue-drive",
+      "view": {
+        "x": -1990,
+        "y": 4.936875,
+        "z": -237,
+        "lx": -1963.577037310463,
+        "lz": -215.60310670430553,
+        "ly": 4.4156682928598165
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 668633,
+      "calls": 193,
+      "quality": "high",
+      "vehicles": 22,
+      "textures": 42,
+      "geometries": 179
+    },
+    {
+      "name": "avenue-drive",
+      "view": {
+        "x": -1990,
+        "y": 4.936875,
+        "z": -237,
+        "lx": -1963.577037310463,
+        "lz": -215.60310670430553,
+        "ly": 4.4156682928598165
+      },
+      "night": false,
+      "tiles": 13,
+      "chunks": 53,
+      "triangles": 668628,
+      "calls": 188,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 42,
+      "geometries": 179
+    },
+    {
+      "name": "west-night",
+      "view": {
+        "x": -1741,
+        "y": 14.264249999999997,
+        "z": -1346,
+        "lx": -1730.0000010320734,
+        "lz": -1344.9999998823919,
+        "ly": 15.8312499831388
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 60,
+      "triangles": 433221,
+      "calls": 135,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 219
+    },
+    {
+      "name": "west-night",
+      "view": {
+        "x": -1741,
+        "y": 14.264249999999997,
+        "z": -1346,
+        "lx": -1730.0000010320734,
+        "lz": -1344.9999998823919,
+        "ly": 15.8312499831388
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 60,
+      "triangles": 433208,
+      "calls": 122,
+      "quality": "low",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 222
+    },
+    {
+      "name": "west-night",
+      "view": {
+        "x": -1741,
+        "y": 14.264249999999997,
+        "z": -1346,
+        "lx": -1730.0000010320734,
+        "lz": -1344.9999998823919,
+        "ly": 15.8312499831388
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 60,
+      "triangles": 433226,
+      "calls": 140,
+      "quality": "high",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 222
+    },
+    {
+      "name": "west-night",
+      "view": {
+        "x": -1741,
+        "y": 14.264249999999997,
+        "z": -1346,
+        "lx": -1730.0000010320734,
+        "lz": -1344.9999998823919,
+        "ly": 15.8312499831388
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 60,
+      "triangles": 433221,
+      "calls": 135,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 222
+    },
+    {
+      "name": "shop-night",
+      "view": {
+        "x": -1401,
+        "y": 16.893249999999995,
+        "z": -1428,
+        "lx": -1411.999996221526,
+        "lz": -1434.9999969776002,
+        "ly": 17.356250044541316
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 63,
+      "triangles": 467126,
+      "calls": 138,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 283
+    },
+    {
+      "name": "shop-night",
+      "view": {
+        "x": -1401,
+        "y": 16.893249999999995,
+        "z": -1428,
+        "lx": -1411.999996221526,
+        "lz": -1434.9999969776002,
+        "ly": 17.356250044541316
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 63,
+      "triangles": 467113,
+      "calls": 125,
+      "quality": "low",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 283
+    },
+    {
+      "name": "shop-night",
+      "view": {
+        "x": -1401,
+        "y": 16.893249999999995,
+        "z": -1428,
+        "lx": -1411.999996221526,
+        "lz": -1434.9999969776002,
+        "ly": 17.356250044541316
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 63,
+      "triangles": 467131,
+      "calls": 143,
+      "quality": "high",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 283
+    },
+    {
+      "name": "shop-night",
+      "view": {
+        "x": -1401,
+        "y": 16.893249999999995,
+        "z": -1428,
+        "lx": -1411.999996221526,
+        "lz": -1434.9999969776002,
+        "ly": 17.356250044541316
+      },
+      "night": true,
+      "tiles": 17,
+      "chunks": 63,
+      "triangles": 467126,
+      "calls": 138,
+      "quality": "balanced",
+      "vehicles": 22,
+      "textures": 45,
+      "geometries": 283
+    }
+  ],
+  "errors": []
+}

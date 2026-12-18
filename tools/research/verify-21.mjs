@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const [folder,gameFile]=process.argv.slice(2);
 const read=name=>JSON.parse(readFileSync(join(folder,name),'utf8'));
-const out='docs/qa/taichung-21/streets';
+const out=process.argv[4] ?? 'docs/qa/taichung-21/streets';
 const save=(name,data)=>writeFileSync(join(out,name+'.json'),JSON.stringify(data,null,2)+'\n');
 const {raw,...lap}=read('long.json');
 assert(lap.seconds>=300 && lap.travelled>3000 && lap.maxStep<4 && lap.maxOffset<8 && lap.autoRight===0);

@@ -1,0 +1,106 @@
+[
+  {
+    "name": "seventh",
+    "previousP95": 15.283,
+    "trials": [
+      14.999,
+      12.208,
+      19.338
+    ],
+    "medianP95": 14.999,
+    "previousTriangles": 1200509,
+    "triangles": 643772,
+    "reductionPercent": 46.38
+  },
+  {
+    "name": "city",
+    "previousP95": 17.591,
+    "trials": [
+      15.838,
+      11.284,
+      16.558
+    ],
+    "medianP95": 15.838,
+    "previousTriangles": 1987629,
+    "triangles": 809950,
+    "reductionPercent": 59.25
+  },
+  {
+    "name": "city-night",
+    "previousP95": 19.114,
+    "trials": [
+      13.002,
+      13.03,
+      10.161
+    ],
+    "medianP95": 13.002,
+    "previousTriangles": 1911948,
+    "triangles": 739147,
+    "reductionPercent": 61.34
+  },
+  {
+    "name": "arcade",
+    "previousP95": 15.392,
+    "trials": [
+      15.824,
+      12.405,
+      10.66
+    ],
+    "medianP95": 12.405,
+    "previousTriangles": 1204739,
+    "triangles": 709969,
+    "reductionPercent": 41.07
+  },
+  {
+    "name": "central",
+    "previousP95": 13.047,
+    "trials": [
+      13.745,
+      12.846,
+      10.405
+    ],
+    "medianP95": 12.846,
+    "previousTriangles": 757504,
+    "triangles": 587268,
+    "reductionPercent": 22.47
+  },
+  {
+    "name": "market",
+    "previousP95": 14.695,
+    "trials": [
+      11.508,
+      17.831,
+      10.483
+    ],
+    "medianP95": 11.508,
+    "previousTriangles": 1130181,
+    "triangles": 604456,
+    "reductionPercent": 46.52
+  },
+  {
+    "name": "taiyuan",
+    "previousP95": 16.258,
+    "trials": [
+      14.188,
+      20.276,
+      22.852
+    ],
+    "medianP95": 20.276,
+    "previousTriangles": 879664,
+    "triangles": 654039,
+    "reductionPercent": 25.65
+  },
+  {
+    "name": "seventh-back",
+    "previousP95": 13.874,
+    "trials": [
+      12.702,
+      14.19,
+      11.103
+    ],
+    "medianP95": 12.702,
+    "previousTriangles": 1198711,
+    "triangles": 645122,
+    "reductionPercent": 46.18
+  }
+]
