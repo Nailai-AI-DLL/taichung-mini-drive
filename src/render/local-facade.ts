@@ -40,3 +40,37 @@ export const HOME_DETAIL = /* glsl */ `
     }
   }
 `;
+
+// 展示窗後的第二層以視線沿牆分量產生有限視差，不移動入口或遮擋門把。
+export const SHOP_DETAIL = /* glsl */ `
+  if (nearFacade > 0.0 && det.y > 0.0) {
+    float visiblePane = (1.0 - door) * (1.0 - trim) * (1.0 - pillar) * nearFacade;
+    vec3 sight = normalize(vViewPosition);
+    float slide = 0.0;
+    #ifndef FLAT_SHADED
+      vec3 wallNormal = vNormal * mat3(viewMatrix);
+      vec3 eyeRay = sight * mat3(viewMatrix);
+      slide = dot(eyeRay.xz, vec2(wallNormal.z, -wallNormal.x)) * 0.42;
+    #endif
+    float displayX = doorX - doorW + slide * mix(1.0, -1.0, step(0.34,bayHash));
+    float back = smoothstep(-wu, 0.12 + wu, displayX)
+      * (1.0 - smoothstep(bayW-doorW-0.12-wu, bayW-doorW+wu, displayX));
+    float stall = district == ${DISTRICT.fengjia} ? 1.0 : step(0.73, fract(seed * 0.317 + bay));
+    float cabinet = 1.0 - smoothstep(0.91-wy, 0.96+wy, y);
+    float spacing = mix(0.38, 0.63, stall);
+    float rack = abs(fract((y-0.27)/spacing+0.5)-0.5)*spacing;
+    float shelf = 1.0 - smoothstep(0.021-wy,0.021+wy,rack);
+    float item = floor(displayX / 0.21);
+    float hue = fract(item*0.718 + floor((y-0.27)/spacing)*0.315 + bayHash);
+    float goods = smoothstep(0.015,0.045+wu,abs(fract(displayX / 0.21)-0.5)*0.21)
+      * (1.0-smoothstep(0.12-wy,0.16+wy,mod(y-0.27,spacing))) * (1.0-smoothstep(0.03,0.08,wu));
+    vec3 stock = mix(vec3(0.42,0.19,0.07),vec3(0.16,0.36,0.38),hue);
+    vec3 behind = mix(pane*0.76, stock, 0.73*goods);
+    behind = mix(behind, vec3(0.10,0.075,0.05), max(shelf,stall*cabinet));
+    float ceiling = smoothstep(1.92,2.08,y);
+    behind = mix(behind,vec3(0.36,0.34,0.29),ceiling);
+    float reflection = smoothstep(1.16,1.45,y+slide*0.37);
+    pane = mix(pane, behind * (0.42+0.58*back) + vec3(0.06,0.09,0.12)*reflection, visiblePane);
+    shopLight *= 1.0 - visiblePane * max(0.65*stall*cabinet,0.45*shelf);
+  }
+`;

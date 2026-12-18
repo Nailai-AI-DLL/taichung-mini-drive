@@ -14,7 +14,7 @@ import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
 import { NIGHT_WINDOWS, NIGHT_STORES } from './night-facade';
-import { HOME_DETAIL } from './local-facade';
+import { HOME_DETAIL, SHOP_DETAIL } from './local-facade';
 import { DISTRICT_WINDOWS, MARKET_VALANCE } from './district-facade';
 import { NIGHT } from '../config/look';
 import {
@@ -299,9 +299,10 @@ export const FRAGMENT = /* glsl */ `
       }
       vec3 pane = mix(bayCol, uGlassLight, 0.14 + 0.24 * smoothstep(1.24, 1.98, y));
       pane *= 1.0 - door * 0.23;
+      ${SHOP_DETAIL}
       pane = mix(pane, diffuseColor.rgb * 0.72, trim);
       bayCol = mix(bayCol, mix(pane, vec3(0.78), bar), detail);
-      shopLight = 1.0 - detail * max(trim, 0.8 * bar);
+      shopLight *= 1.0 - detail * max(trim, 0.8 * bar);
     }
     // 騎樓頂部走廊暗影(2.05–2.32 m) + 柱邊凹影
     float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
