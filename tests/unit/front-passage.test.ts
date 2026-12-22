@@ -170,7 +170,7 @@ it('遷移橫招保留原字面、數量及長寬比，遇號誌桿時仍在牆�
   expect(c.pos.slice(12)).toEqual(a.pos.slice(12));
   expect(c.idx).toEqual(a.idx);
   expect(c.pos[2]).toBeCloseTo(-1.025);
-  expect(Math.abs((c.pos[3] - c.pos[0]) / (c.pos[7] - c.pos[1]))).toBeCloseTo(502 / 118);
+  expect(Math.abs((c.pos[3] - c.pos[0]) / (c.pos[7] - c.pos[1]))).toBeCloseTo(504 / 120);
 });
 
 it('12B 共面基座門洞只切開首層臨街外牆，保留上層立面代碼與繞向', () => {

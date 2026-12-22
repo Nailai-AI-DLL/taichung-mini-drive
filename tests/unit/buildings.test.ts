@@ -353,10 +353,12 @@ describe('範圍 A 實際資料', () => {
     for (let i = 1; i < walls.length; i += 3) {
       if (walls[i - 1] < -0.5) {
         expect(walls[i]).toBe(GLOW_CODE);
-        expect(walls[i - 1]).toBeLessThan(-1);
-        expect(walls[i - 1]).toBeGreaterThan(-2);
+        // 原店招 -1 至 -2，全市招牌 -5 至 -6。
+        const base = walls[i - 1] < -4.5 ? -5 : -1;
+        expect(walls[i - 1]).toBeLessThan(base);
+        expect(walls[i - 1]).toBeGreaterThan(base - 1);
         expect(walls[i + 1]).toBeGreaterThan(0);
-        expect(walls[i + 1]).toBeLessThan(0.5);
+        expect(walls[i + 1]).toBeLessThan(base === -5 ? 1 : 0.5);
       } else expect(walls[i]).toBe(PLAIN_CODE);
     }
     const col = colliderMeshes(m);

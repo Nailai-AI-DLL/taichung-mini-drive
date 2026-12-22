@@ -1,5 +1,6 @@
+import { signPick } from './city-catalog';
 import { signFace, shopId } from './shop-signs';
-import { marketFace, marketShop, usesMarket } from './market-catalog';
+import { marketFace, marketShop, signSet } from './market-catalog';
 // 街道傢俱幾何(decisions/0015 第四批):行道樹(5 種樹形)、路燈、號誌桿、機車、直式招牌、公車站。純幾何、頂點色,和建築同材質畫(代碼 PLAIN_CODE,不畫窗)。
 // 位置來自 world.json 的 furniture(建置端 tools/map-build/lib/furniture.ts 擺好);樹的大小、色調、轉向由位置雜湊決定。
 import {
@@ -217,9 +218,10 @@ function shade(rgb: Rgb, k: number): Rgb {
 export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: number, ci: number, c: FurnitureColors) {
   const n: Pt = [Math.cos(a), Math.sin(a)];
   const t: Pt = [-n[1], n[0]];
-  const id = shopId(p, ci), market = usesMarket(id);
+  const id = shopId(p, ci), market = signSet(id, p);
+  if (market === 'city' && signPick(p) === 'wide') return; // 這家只掛橫招
   const board: Rgb = market ? [122, 126, 128] : c.signBoards[ci % c.signBoards.length];
-  // 逢甲直招維持 1:4 字面，外框跟著縮短，不留空白色塊。
+  // 逢甲與全市直招維持 1:4 字面，外框跟著縮短，不留空白色塊。
   if (market) y1 = Math.min(y1, y0 + (SIGN_DEPTH - 0.04) * 4 + 0.07);
   const cx = p[0] + n[0] * (SIGN_WALL_GAP + SIGN_DEPTH / 2), cz = p[1] + n[1] * (SIGN_WALL_GAP + SIGN_DEPTH / 2);
   const code0 = mb.code;
@@ -234,7 +236,7 @@ export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: numbe
       const w = Math.min(SIGN_DEPTH - 0.04, (y1 - y0 - 0.07) / 4), h = w * 4;
       const mid = (y0 + y1) / 2;
       marketFace(mb, [cx + t[0] * o, cz + t[1] * o], [t[0] * side, t[1] * side], w, mid - h / 2, mid + h / 2,
-        marketShop(p), 'tall', 0.8);
+        marketShop(p, n), 'tall', 0.8, market);
     } else signFace(mb, [cx + t[0] * o, cz + t[1] * o], [t[0] * side, t[1] * side],
       SIGN_DEPTH - 0.04, y0 + 0.035, y1 - 0.035, id, false);
   }

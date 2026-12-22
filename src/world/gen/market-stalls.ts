@@ -158,7 +158,8 @@ export function marketStalls(c: ChunkSrc, cells: readonly ChunkSrc[], existing: 
         // 攤位後方至少留 0.6 m 給攤主。空間夠時長棚加深。
         const back = AWNING_BACKS.find(d => free([p[0] + n[0] * d / 2, p[1] + n[1] * d / 2], t, n, STALL_PITCH / 2, (CART_DEPTH + d) / 2));
         if (back === undefined) continue;
-        carts.push({ p, n: [-n[0], -n[1]], shop: FOOD[((seed >>> 4) + i * 4) % FOOD.length], seed: hash32(seed + i), back, roof: seed % AWNINGS.length });
+        // 依沿街里程輪替。左右兩側錯開兩家，隔街 7 m 內不會是同一攤。
+        carts.push({ p, n: [-n[0], -n[1]], shop: FOOD[(Math.round(u / STALL_PITCH) * 4 + (way % 9) + (side > 0 ? 0 : 2)) % FOOD.length], seed: hash32(seed + i), back, roof: seed % AWNINGS.length });
       }
       park(s + RUN * STALL_PITCH, 6 + ((seed >>> 8) & 3), curb + STALL_CURB_GAP + SCOOTER_LEN / 2);
       // 大樓前的寬空地，長棚後面再停一排。

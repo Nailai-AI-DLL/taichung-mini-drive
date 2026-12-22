@@ -34,6 +34,8 @@ export interface ShopFront {
   /** 外牆高度（公尺），供招牌避開屋頂線。 */
   height?: number;
   roadId?: number;
+  /** 所臨道路的路面寬（公尺），決定招牌的密度與大小。 */
+  roadWidth?: number;
   depth: number;
   bays: number;
   /** 只記錄已經雙向配對的共有壁開口。 */
@@ -258,7 +260,7 @@ export class FrontageIndex {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const shop: ShopFront = {
           id: origin.id, code, a, b, normal: [(b[1] - a[1]) / len, (a[0] - b[0]) / len],
-          baseY: origin.baseY, height, roadId: best.roadId, depth: best.depth, bays: best.bays,
+          baseY: origin.baseY, height, roadId: best.roadId, roadWidth: section?.road.width, depth: best.depth, bays: best.bays,
         };
         this.shopfronts.push(shop);
         if (rings.length === 1 && best.depth >= SHALLOW) {
@@ -288,7 +290,7 @@ export class FrontageIndex {
         const curb = (s.a[0] + s.dx * t - x) * nx + (s.a[1] + s.dz * t - z) * nz - s.road.width / 2;
         const gap = curb - s.road.sidewalk;
         if (gap < -0.2 || gap > 4.5 || this.blocked(x, z, nx, nz, curb, rings)) continue;
-        out.push({ ...origin, code, height, a, b, normal: [nx, nz], roadId: s.road.osmId, depth: 0,
+        out.push({ ...origin, code, height, a, b, normal: [nx, nz], roadId: s.road.osmId, roadWidth: s.road.width, depth: 0,
           bays: Math.max(1, Math.round(len / SHOP_PILLAR_GAP)) });
         break;
       }

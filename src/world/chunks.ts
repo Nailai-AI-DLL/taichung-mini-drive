@@ -1,9 +1,10 @@
 // 把 world.json 的 2D 描述分到 250 m 格子,並生成單一格子的網格(docs/decisions/0012)。
 // 不依賴 DOM 與 three.js,可在 Node 測試中使用。
-import { DISTRICT, districtAt, districtFacade } from './gen/district';
+import { DISTRICT, districtFacade } from './gen/district';
 import industrialWays from './gen/industrial-ways.json';
 import { addShopHeaders } from './gen/shop-signs';
 import { addMarketSigns } from './gen/market-signs';
+import { cityZone } from './gen/city-catalog';
 import { buildingUse } from './gen/market-streets';
 import { addCart, CART_DEPTH, CART_H, CART_LEN, marketStalls, type MarketStalls } from './gen/market-stalls';
 import { alignDuplicateShopDoors, drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
@@ -1010,16 +1011,14 @@ export function buildChunk(
   const buildingDrawIndex = drawIndex(buildings.index, omit);
   const shops = streets?.shopfronts.length ? visibleShops(streets.shopfronts) : undefined;
   if (shops) {
-    addShopHeaders(props, shops, c.furniture.signs);
-    addMarketSigns(props, shops, c.furniture.signs);
+    addShopHeaders(props, shops, c.furniture.signs, addMarketSigns(props, shops, c.furniture.signs));
   }
-  // 逢甲店面不受立體騎樓的每格上限影響，其餘臨街牆面也掛招牌。
+  // 掛招牌不受立體騎樓的每格上限影響，其餘臨街牆面也有。七期與中區舊城維持原樣。
   if (streets) {
     const walls = plans.flatMap(({ bd, terrain, plan }, i) => bd.s && !hidden.has(i)
-      && districtAt(bd.rings[0][0])?.zone.id === DISTRICT.fengjia
+      && cityZone(bd.rings[0][0])
       ? streets.signWalls(plan.walls.rings, plan.code, bd.h, { id: bd.id, baseY: terrain?.maxY ?? 0 }, plan.walls.front?.edge) : []);
-    addShopHeaders(props, walls, c.furniture.signs);
-    addMarketSigns(props, walls, c.furniture.signs);
+    addShopHeaders(props, walls, c.furniture.signs, addMarketSigns(props, walls, c.furniture.signs));
   }
   const landmarkSolids = c.landmarks.map((lm) => {
     const l = new MeshBuilder({ wall: true });

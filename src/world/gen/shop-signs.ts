@@ -1,10 +1,11 @@
 // 兩種招牌共用一張 2048² 圖集。上半部 16×2 直招，下半部 4×8 橫招。
+import { signPick } from './city-catalog';
 import { hash32, type Pt } from './geom';
 import { DISTRICT, districtAt } from './district';
 import type { ShopFront } from './frontage';
 import { shopBrightness } from './night-shops';
 import { GLOW_CODE, type MeshBuilder } from './mesh';
-import { marketFace, marketShop, usesMarket } from './market-catalog';
+import { marketFace, marketShop, signSet } from './market-catalog';
 
 export const ATLAS_SIZE = 2048;
 const BLEED = 5;
@@ -72,11 +73,15 @@ export function signFace(m: MeshBuilder, [x, z]: Pt, [nx, nz]: Pt, width: number
 const header = signRect(0, true);
 const ASPECT = (header.w - 2 * BLEED) / (header.h - 2 * BLEED);
 
+/** 一般街區新掛直招的店，仍保留橫招的比例。地圖原有直招的店由 signPick 決定。 */
+export const BOTH_SIGNS = 0.2;
+
 /** 每個實際開間一面。退讓 30 cm，避開 24 cm 邊框及中柱兩側各 17 cm。 */
-export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: Pt; a: number; c: number}[]) {
+export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: Pt; a: number; c: number}[],
+  hung?: ReadonlySet<string>) {
   const paired: number[] = [];
-  const spots: (Pt | undefined)[] = [];
-  for (const { a, b, normal, baseY, id, code, bays, passageHeaders } of fronts) {
+  const spots: ({ p: Pt; a: number } | undefined)[] = [];
+  for (const [index, { a, b, normal, baseY, id, code, bays, passageHeaders }] of fronts.entries()) {
     const dx = b[0] - a[0], dz = b[1] - a[1];
     const pitch = Math.hypot(dx, dz) / bays;
     const width = Math.min(0.64 * ASPECT, pitch - 0.60);
@@ -102,7 +107,7 @@ export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: 
         if (d >= nearest || normal[0] * Math.cos(sign.a) + normal[1] * Math.sin(sign.a) < 0.97) continue;
         nearest = d;
         paired[bay] = shopId(sign.p, sign.c);
-        spots[bay] = sign.p;
+        spots[bay] = sign;
       }
       if (paired[bay] >= 0) taken |= 1 << paired[bay];
     }
@@ -110,16 +115,22 @@ export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: 
       const p = center(bay);
       const title = paired[bay] >= 0 ? paired[bay] : shopId(p, id, taken);
       taken |= 1 << title;
-      if (usesMarket(title) && !passageHeaders?.[bay]) {
-        // 逢甲橫招做滿整個開間。同牆有直招時取同一家店。
-        const shop = spots[bay] ? marketShop(spots[bay]!) : marketShop(p, market);
+      const set = signSet(title, p);
+      const header = passageHeaders?.[bay];
+      if (set) {
+        // 逢甲與全市橫招做滿整個開間。同牆有直招時取同一家店。
+        const spot = spots[bay];
+        const shop = spot ? marketShop(spot.p, [Math.cos(spot.a), Math.sin(spot.a)]) : marketShop(p, normal, market);
         market |= 1 << shop;
-        const w = Math.min(3.7, pitch - 0.34), h = w * 120 / 504;
-        marketFace(m, p, normal, w, baseY + 2.35, baseY + 2.35 + h,
-          shop, 'wide', shopBrightness(code, bay));
+        if (set === 'city' && !header && (spot ? signPick(spot.p) === 'tall'
+          : hung?.has(index + ':' + bay) && hash32(id * 53 + bay * 677) / 4294967296 >= BOTH_SIGNS)) continue;
+        // 通道口的橫招沿用原本的寬度與位置，只換店名。
+        const w = header ? Math.min(1.52, width) : Math.min(3.7, pitch - 0.34), h = w * 120 / 504;
+        const low = header ? header.y - h / 2 : baseY + 2.35;
+        marketFace(m, header?.center ?? p, header?.normal ?? normal, w, low, low + h,
+          shop, 'wide', shopBrightness(code, bay), set);
         continue;
       }
-      const header = passageHeaders?.[bay];
       if (header) {
         const w = Math.min(1.52, width), h = w / (2 * ASPECT);
         signFace(m, header.center, header.normal, w, header.y - h, header.y + h, title, true, shopBrightness(code, bay));

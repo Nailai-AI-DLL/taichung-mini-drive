@@ -83,7 +83,7 @@ describe('街道斷面與一樓騎樓', () => {
     const reflected = mb.wall!.filter((v, i) => i % 3 === 0 && v < -3);
     expect(reflected.length).toBeGreaterThan(0);
     expect(Math.min(...reflected)).toBeGreaterThanOrEqual(-4);
-    expect(index.shopfronts).toEqual([{ id: 100, code, a: [0, 8], b: [12, 8], normal: [0, -1], baseY: -12, height: house.h, roadId: 1234, depth: 1.75, bays: 3 }]);
+    expect(index.shopfronts).toEqual([{ id: 100, code, a: [0, 8], b: [12, 8], normal: [0, -1], baseY: -12, height: house.h, roadId: 1234, roadWidth: 10, depth: 1.75, bays: 3 }]);
   });
 
   it('外框繞向互換後，商店仍朝街面，內院與側牆不出現商店材質', () => {

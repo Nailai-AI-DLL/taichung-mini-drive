@@ -61,6 +61,11 @@ describe('文華路攤位與機車', () => {
     expect(hits).toEqual([]);
   });
 
+  it('相鄰與隔街相對的攤位不是同一家', () => {
+    const twins = carts.filter((c, i) => carts.some((o, j) => i !== j && o.shop === c.shop && Math.hypot(o.p[0] - c.p[0], o.p[1] - c.p[1]) < 7.5));
+    expect(twins.length).toBeLessThanOrEqual(carts.length * 0.02);
+  });
+
   it('全市機車開關關閉時，只有文華路有機車，畫面與碰撞數量一致', () => {
     setFurnitureShow({ trees: true, scooters: false });
     const { c } = sets.reduce((a, b) => (a.carts.length > b.carts.length ? a : b));

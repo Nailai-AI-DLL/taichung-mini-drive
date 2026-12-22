@@ -70,10 +70,10 @@ it('主字與底色對比足夠，店名不超過五個字', () => {
 });
 
 it('同一地點直橫招取到同一家，同棟十六格內不重複', () => {
-  expect(marketShop(FENGJIA)).toBe(marketShop([FENGJIA[0] + 0.01, FENGJIA[1] + 0.01]));
+  expect(marketShop(FENGJIA, [0, -1])).toBe(marketShop([FENGJIA[0] + 0.01, FENGJIA[1] + 0.01], [0, -1]));
   let taken = 0;
   for (let i = 0; i < 16; i++) {
-    const id = marketShop([FENGJIA[0] + i, FENGJIA[1]], taken);
+    const id = marketShop([FENGJIA[0] + i, FENGJIA[1]], [0, -1], taken);
     expect(taken & (1 << id)).toBe(0);
     taken |= 1 << id;
   }
@@ -81,7 +81,7 @@ it('同一地點直橫招取到同一家，同棟十六格內不重複', () => {
   expect(usesMarket(SHOPS.indexOf('早餐店'))).toBe(false);
 });
 
-it('只在逢甲掛招牌，全部在淨高以上、屋頂線以下，伸出距離有上限', () => {
+it('七期與中區不掛新招牌，逢甲全部在淨高以上、屋頂線以下，伸出距離有上限', () => {
   const fronts = Array.from({ length: 24 }, (_, i) => front(-1700 + i * 21, -1310, { id: i * 97 }));
   const m = build(fronts);
   expect(panels(m).length).toBeGreaterThan(200);
@@ -91,7 +91,7 @@ it('只在逢甲掛招牌，全部在淨高以上、屋頂線以下，伸出距�
     expect(-1310 - m.pos[i + 2]).toBeLessThanOrEqual(MARKET_REACH + 0.1);
   }
   expect(m.code).toBe(0);
-  for (const [x, z] of [[-1700, 540], [2070, 2730], [4600, 1800]]) expect(build([front(x, z)]).vertexCount).toBe(0);
+  for (const [x, z] of [[-1700, 540], [2070, 2730]]) expect(build([front(x, z)]).vertexCount).toBe(0);
 });
 
 it('一層樓房子不掛側招，已有直招的柱位不疊第二支', () => {

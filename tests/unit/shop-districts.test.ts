@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { signInk, signLayout } from '../../src/render/shop-atlas';
 import { DISTRICT } from '../../src/world/gen/district';
 import type { Pt } from '../../src/world/gen/geom';
-import { marketRect, marketShop, usesMarket } from '../../src/world/gen/market-catalog';
+import { marketRect, marketShop, signSet } from '../../src/world/gen/market-catalog';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import { addShopHeaders, ATLAS_SIZE, shopId, SHOPS, SHOP_DISTRICTS, signRect } from '../../src/world/gen/shop-signs';
 
@@ -24,7 +24,8 @@ it('街區核心用各地業種，外圈過渡到住宅，共用同一座標與�
 });
 
 it('五格街屋先保留末格既有直招，再安排前四格，不改高度、位置或三角形數', () => {
-  for (const [[x,z]] of examples) {
+  // 一般街區改為抽籤掛直招或橫招，見 city-signs.test.ts。
+  for (const [[x,z]] of examples.filter(([, d]) => d !== DISTRICT.neutral)) {
     const m = new MeshBuilder({wall:true});
     const board = { p:[x+18,z] as Pt, a:-Math.PI/2, c:4 };
     addShopHeaders(m, [{id:27, a:[x,z], b:[x+20,z], normal:[0,-1], baseY:0, depth:1.5, bays:5, code:123}], [board]);
@@ -36,11 +37,11 @@ it('五格街屋先保留末格既有直招，再安排前四格，不改高度�
       expect(m.pos[k+2]).toBeCloseTo(z-0.025);
     }
     const title = shopId(board.p,board.c);
-    // 逢甲業種改用專用圖集，直招與橫招仍須是同一家店。
-    const market = usesMarket(title);
-    const last = market ? marketRect(marketShop(board.p),'wide') : signRect(title,true);
+    // 逢甲業種與一般街區改用專用圖集，直招與橫招仍須是同一家店。
+    const market = signSet(title, board.p);
+    const last = market ? marketRect(marketShop(board.p,[0,-1]),'wide') : signRect(title,true);
     const inset = market ? 4 : 5;
-    expect((market ? -3 : -1)-m.wall![48]).toBeCloseTo((last.x+inset)/ATLAS_SIZE);
+    expect((market === 'market' ? -3 : market ? -5 : -1)-m.wall![48]).toBeCloseTo((last.x+inset)/ATLAS_SIZE);
     expect(m.wall![50]).toBeCloseTo(1-(last.y+last.h-inset)/ATLAS_SIZE);
     expect(titles.size).toBe(5);
     expect(m.idx).toHaveLength(30);

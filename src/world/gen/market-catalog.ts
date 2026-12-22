@@ -1,7 +1,8 @@
 // 逢甲專用招牌圖集（2048²）。店名全為虛構，業種參考一般商圈，不對應真實商家。
 // 上半部 16×2 直招；第三段 4×4 橫招；最下段 4×2 二樓大招牌。
+import { cityZone } from './city-catalog';
 import { DISTRICT } from './district';
-import { hash32, type Pt } from './geom';
+import { type Pt } from './geom';
 import { GLOW_CODE, type MeshBuilder } from './mesh';
 import { SHOP_DISTRICTS } from './shop-signs';
 
@@ -10,7 +11,8 @@ const BLEED = 4;
 /** 面板樣式。white、yellow 為燈箱；red、green、blue 為彩色燈箱；led 為黑底字幕機；canvas 為輸出帆布；neon 為霓虹管字。 */
 export type MarketStyle = 'white' | 'yellow' | 'red' | 'green' | 'blue' | 'led' | 'canvas' | 'neon';
 export type MarketArt = 'cutlet' | 'papaya' | 'tea' | 'braised' | 'popcorn' | 'soup' | 'sweetball' | 'noodle' | 'pancake'
-  | 'takoyaki' | 'shirt' | 'phone' | 'glasses' | 'shoe' | 'plush' | 'basket';
+  | 'takoyaki' | 'shirt' | 'phone' | 'glasses' | 'shoe' | 'plush' | 'basket'
+  | 'burger' | 'cross' | 'scooter' | 'bento' | 'washer' | 'wrench' | 'scissors' | 'bulb' | 'fruit' | 'pencil' | 'bread' | 'paw' | 'heart';
 /** art 為自繪商品圖；price 為虛構標價，只作招牌裝飾。 */
 export interface MarketShop { name: string; item: string; note: string; style: MarketStyle; art?: MarketArt; price?: string }
 export const MARKET_SHOPS: readonly MarketShop[] = [
@@ -49,21 +51,35 @@ export function marketRect(id: number, panel: MarketPanel) {
   if (panel === 'wide') return { x: (id % 4) * 512, y: 1024 + Math.floor(id / 4) * 128, w: 512, h: 128 };
   return { x: (id % 4) * 512, y: 1536 + Math.floor(id / 4) * 256, w: 512, h: 256 };
 }
-/** 原店招抽到逢甲業種時，改用這套圖集。住宅店面沿用原本的招牌。 */
+/** 圖集。market = 逢甲商圈，city = 全市一般街區。兩者格位相同。 */
+export type SignSet = 'market' | 'city';
+const SET_BASE: Record<SignSet, number> = { market: -3, city: -5 };
+/** 原店招抽到逢甲業種時，改用逢甲圖集。住宅店面沿用原本的招牌。 */
 export const usesMarket = (shop: number) => SHOP_DISTRICTS[shop] === DISTRICT.fengjia;
+/** 該位置的店招用哪一套圖集。undefined = 七期、中區、水湳等保留的原招牌。 */
+export function signSet(shop: number, p: Pt): SignSet | undefined {
+  if (usesMarket(shop)) return 'market';
+  return SHOP_DISTRICTS[shop] === DISTRICT.neutral && cityZone(p) ? 'city' : undefined;
+}
 
-/** 沿街每 3 m 換一家，直招與同位置橫招取到同一家店。taken 為本棟已用店家的位元。 */
-export function marketShop(p: Pt, taken = 0) {
-  const ix = Math.floor(p[0] / 3), iz = Math.floor(p[1] / 3);
-  const phase = hash32(Math.floor(ix / 20) * 73856093 + Math.floor(iz / 20) * 19349663) >>> 8;
-  const start = (((ix * 5 + iz * 7) % 16) + 16 + phase) % 16;
+const SECTORS = 16;
+/**
+ * 沿街每 3 m 換一家，直招與同位置橫招取到同一家店。n = 外牆法線，taken 為本棟已用店家的位元。
+ * 以法線量化出的街道方向計里程，左右兩側錯開半輪，對面 24 m 內不會排到同一家（decisions/0062）。
+ */
+export function marketShop(p: Pt, n: Pt, taken = 0) {
+  const sector = Math.round(Math.atan2(n[1], n[0]) / Math.PI * SECTORS) + SECTORS;
+  const street = (sector % SECTORS) * Math.PI / SECTORS;
+  const slot = Math.floor((p[1] * Math.cos(street) - p[0] * Math.sin(street)) / 3);
+  const side = Math.floor(sector / SECTORS) % 2;
+  const start = (((slot * 5 + side * 8) % 16) + 16) % 16;
   for (let i = 0; i < 16; i++) if (!(taken & (1 << ((start + i) % 16)))) return (start + i) % 16;
   return start;
 }
 
-/** 貼圖面。u 以 -3 - 圖集座標編碼，和一般店招的 -1 - 座標區隔，不增加頂點屬性或材質。 */
+/** 貼圖面。u 以 -3（逢甲）或 -5（全市）減圖集座標編碼，和原店招的 -1 - 座標區隔，不增加頂點屬性或材質。 */
 export function marketFace(m: MeshBuilder, [x, z]: Pt, [nx, nz]: Pt, width: number, low: number, high: number,
-  id: number, panel: MarketPanel, brightness: number) {
+  id: number, panel: MarketPanel, brightness: number, set: SignSet = 'market') {
   const cell = marketRect(id, panel);
   const level = Math.round(255 * brightness);
   const code = m.code;
@@ -71,7 +87,7 @@ export function marketFace(m: MeshBuilder, [x, z]: Pt, [nx, nz]: Pt, width: numb
   const corner = (right: boolean, top: boolean) => {
     const d = (right ? 0.5 : -0.5) * width;
     const i = m.vertex(x + d * nz, top ? high : low, z - d * nx, nx, 0, nz, [level, 1, 1],
-      -3 - (cell.x + (right ? cell.w - BLEED : BLEED)) / MARKET_ATLAS);
+      SET_BASE[set] - (cell.x + (right ? cell.w - BLEED : BLEED)) / MARKET_ATLAS);
     if (m.wall) m.wall[i * 3 + 2] = 1 - (cell.y + (top ? BLEED : cell.h - BLEED)) / MARKET_ATLAS;
     return i;
   };

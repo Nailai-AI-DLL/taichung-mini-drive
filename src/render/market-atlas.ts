@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MARKET_ATLAS, MARKET_SHOPS, MARKET_UPSTAIRS, marketRect, type MarketShop, type MarketStyle } from '../world/gen/market-catalog';
+import { CITY_SHOPS, CITY_UPSTAIRS } from '../world/gen/city-catalog';
 import { drawArt, drawPrice } from './market-art';
 
 const FONT = '"PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif';
@@ -106,11 +107,14 @@ function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
   c.restore();
 }
 
-let shared: THREE.CanvasTexture | undefined;
+const atlases = new Map<readonly MarketShop[], THREE.CanvasTexture>();
+/** 逢甲與全市招牌圖集，首次建立材質時各排版一次。 */
+export const marketAtlas = () => atlas(MARKET_SHOPS, MARKET_UPSTAIRS);
+export const cityAtlas = () => atlas(CITY_SHOPS, CITY_UPSTAIRS);
 
-/** 逢甲招牌圖集，首次建立材質時排版一次。 */
-export function marketAtlas() {
-  if (shared || typeof document === 'undefined') return shared ?? null;
+function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
+  const done = atlases.get(shops);
+  if (done || typeof document === 'undefined') return done ?? null;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = MARKET_ATLAS;
   const c = canvas.getContext('2d')!;
@@ -127,7 +131,7 @@ export function marketAtlas() {
   };
   const title = (shop: MarketShop, look: Look, text: string, x: number, y: number, size: number, max: number, turn = 0) =>
     write(c, text, x, y, size, max, look.ink, look.edge, look.halo, shop.style === 'neon', turn);
-  MARKET_SHOPS.forEach((shop, id) => {
+  shops.forEach((shop, id) => {
     const look = marketLook(shop, id);
     const disc = shop.style === 'white' ? undefined : '#fff8e6';
     // 帆布與黃燈箱的手寫感：字交替微傾，仍在同一條中線上。
@@ -171,7 +175,7 @@ export function marketAtlas() {
       frame(c, look, shop.style, 512, 128);
     });
   });
-  MARKET_UPSTAIRS.forEach((shop, id) => cell(marketRect(id, 'upstairs'), () => {
+  upstairs.forEach((shop, id) => cell(marketRect(id, 'upstairs'), () => {
     const look = marketLook(shop, id);
     panel(c, look, shop.style, 512, 256, id);
     title(shop, look, shop.name, 256, 92, 138, 492);
@@ -181,8 +185,9 @@ export function marketAtlas() {
     write(c, shop.note, 306, 218, 46, 384, look.bandInk);
     frame(c, look, shop.style, 512, 256);
   }));
-  shared = new THREE.CanvasTexture(canvas);
+  const shared = new THREE.CanvasTexture(canvas);
   shared.colorSpace = THREE.SRGBColorSpace;
   shared.anisotropy = 4;
+  atlases.set(shops, shared);
   return shared;
 }
