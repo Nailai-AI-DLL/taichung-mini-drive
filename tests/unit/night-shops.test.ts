@@ -21,7 +21,7 @@ function program(mat: THREE.MeshLambertMaterial) {
 }
 
 describe('夜間街屋', () => {
-  it('每個店格結果穩定，逢甲商圈晚間開店率較高，兩區都保留歇業及不同強度的店家', () => {
+  it('每個店格結果穩定，逢甲商圈晚間幾乎全亮，兩區都保留歇業及不同強度的店家', () => {
     function census(district: number) {
       const samples = [];
       for (let seed = 1; seed <= 255; seed++) {
@@ -35,7 +35,7 @@ describe('夜間街屋', () => {
     }
     const regular = census(0);
     expect(regular).toBeCloseTo(0.60, 1);
-    expect(census(DISTRICT.fengjia)).toBeCloseTo(0.82, 1);
+    expect(census(DISTRICT.fengjia)).toBeGreaterThan(0.94);
     expect(census(0)).toBe(regular);
   });
 

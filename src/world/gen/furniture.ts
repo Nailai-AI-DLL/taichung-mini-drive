@@ -1,4 +1,5 @@
 import { signFace, shopId } from './shop-signs';
+import { marketFace, marketShop, usesMarket } from './market-catalog';
 // 街道傢俱幾何(decisions/0015 第四批):行道樹(5 種樹形)、路燈、號誌桿、機車、直式招牌、公車站。純幾何、頂點色,和建築同材質畫(代碼 PLAIN_CODE,不畫窗)。
 // 位置來自 world.json 的 furniture(建置端 tools/map-build/lib/furniture.ts 擺好);樹的大小、色調、轉向由位置雜湊決定。
 import {
@@ -216,7 +217,10 @@ function shade(rgb: Rgb, k: number): Rgb {
 export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: number, ci: number, c: FurnitureColors) {
   const n: Pt = [Math.cos(a), Math.sin(a)];
   const t: Pt = [-n[1], n[0]];
-  const board = c.signBoards[ci % c.signBoards.length];
+  const id = shopId(p, ci), market = usesMarket(id);
+  const board: Rgb = market ? [122, 126, 128] : c.signBoards[ci % c.signBoards.length];
+  // 逢甲直招維持 1:4 字面，外框跟著縮短，不留空白色塊。
+  if (market) y1 = Math.min(y1, y0 + (SIGN_DEPTH - 0.04) * 4 + 0.07);
   const cx = p[0] + n[0] * (SIGN_WALL_GAP + SIGN_DEPTH / 2), cz = p[1] + n[1] * (SIGN_WALL_GAP + SIGN_DEPTH / 2);
   const code0 = mb.code;
   mb.code = GLOW_CODE; // 夜裡招牌板發光(0042)
@@ -224,10 +228,14 @@ export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: numbe
   mb.code = code0;
   // 固定架:貼牆的一小段深色
   addBox(mb, [p[0] + n[0] * (SIGN_WALL_GAP / 2), p[1] + n[1] * (SIGN_WALL_GAP / 2)], n, SIGN_WALL_GAP / 2, 0.04, y1 - 0.4, y1 - 0.3, shade(board, 0.6), false);
-  const id = shopId(p, ci);
   for (const side of [1, -1]) {
     const o = (SIGN_THICK / 2 + 0.01) * side;
-    signFace(mb, [cx + t[0] * o, cz + t[1] * o], [t[0] * side, t[1] * side],
+    if (market) {
+      const w = Math.min(SIGN_DEPTH - 0.04, (y1 - y0 - 0.07) / 4), h = w * 4;
+      const mid = (y0 + y1) / 2;
+      marketFace(mb, [cx + t[0] * o, cz + t[1] * o], [t[0] * side, t[1] * side], w, mid - h / 2, mid + h / 2,
+        marketShop(p), 'tall', 0.8);
+    } else signFace(mb, [cx + t[0] * o, cz + t[1] * o], [t[0] * side, t[1] * side],
       SIGN_DEPTH - 0.04, y0 + 0.035, y1 - 0.035, id, false);
   }
 }

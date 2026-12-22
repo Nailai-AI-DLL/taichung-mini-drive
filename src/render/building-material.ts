@@ -9,6 +9,7 @@ import { PALETTE } from '../config/palette';
 import { DECK_CLASS, PAVING_DETAIL, PAVING_UNIFORMS, pavementGrain } from './paving-detail';
 import { ATLAS_SIZE } from '../world/gen/shop-signs';
 import { shopAtlas } from './shop-atlas';
+import { marketAtlas } from './market-atlas';
 import { FACADE_STRIDE, STREET_FACE } from '../world/gen/facade';
 import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
@@ -41,12 +42,14 @@ export const FRAGMENT = /* glsl */ `
       : -0.19 * line * (1.0 - abs(vUp)) - 0.14 * max(-vUp, 0.0);
     diffuseColor.rgb *= 1.0 + nearWeight * factor;
   }
-  vec2 signUV = vec2(-1.0 - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
+  // u 在 -1 到 -2 為一般店招，-3 到 -4 為逢甲招牌圖集。
+  bool marketSign = vWall.x < -2.5;
+  vec2 signUV = vec2((marketSign ? -3.0 : -1.0) - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
   vec2 signDx = dFdx(signUV), signDy = dFdy(signUV);
   if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
     // 圖集上下半部有不同方向的 128 × 512 招牌。LOD 7 是短邊剩一個像素的最後一層。
     // 各層都把取樣中心限制在自己的格子內，再插值，避免遠景閃出隔壁店的字色。
-    vec2 size = vBandY > 0.5 ? vec2(128.0,512.0) : vec2(512.0,128.0);
+    vec2 size = vBandY > 0.5 ? vec2(128.0,512.0) : marketSign && vBandY < 0.25 ? vec2(512.0,256.0) : vec2(512.0,128.0);
     vec2 texel = signUV;
     vec2 origin = floor(texel / size) * size;
     float lod = clamp(0.5 * log2(max(1.0, max(dot(signDx,signDx), dot(signDy,signDy)))), 0.0, 7.0);
@@ -54,7 +57,9 @@ export const FRAGMENT = /* glsl */ `
     vec2 edge0 = vec2(0.5 * exp2(lo)), edge1 = vec2(0.5 * exp2(hi));
     vec2 uv0 = clamp(texel, origin + edge0, origin + size - edge0) / ${ATLAS_SIZE}.0;
     vec2 uv1 = clamp(texel, origin + edge1, origin + size - edge1) / ${ATLAS_SIZE}.0;
-    vec3 ink = mix(textureLod(uShopSigns, uv0, lo).rgb, textureLod(uShopSigns, uv1, hi).rgb, fract(lod));
+    vec3 ink = marketSign
+      ? mix(textureLod(uMarketSigns, uv0, lo).rgb, textureLod(uMarketSigns, uv1, hi).rgb, fract(lod))
+      : mix(textureLod(uShopSigns, uv0, lo).rgb, textureLod(uShopSigns, uv1, hi).rgb, fract(lod));
     // 圖集招牌專用頂點色，解回商店亮度。不影響其他 GLOW_CODE 物件的發光。
     float boardLight = 0.04 + 0.81 * sqrt(diffuseColor.r);
     diffuseColor.rgb = ink;
@@ -390,6 +395,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
   const uniforms = {
     uGrain: { value: pavementGrain() },
     uShopSigns: { value: shopAtlas() },
+    uMarketSigns: { value: marketAtlas() },
     uFloor: { value: FLOOR_HEIGHT },
     uAoHeight: { value: AO_HEIGHT },
     uAoStrength: { value: AO_STRENGTH },
@@ -411,7 +417,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
     uPillarGap: { value: SHOP_PILLAR_GAP },
     ...NIGHT_UNIFORMS,
   };
-  mat.customProgramCacheKey = () => 'city-facade-v24';
+  mat.customProgramCacheKey = () => 'city-facade-v25';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -434,7 +440,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         varying vec2 vFacade;
         varying float vBandY;
         varying float vCivilY; varying float vUp;
-        uniform sampler2D uShopSigns;
+        uniform sampler2D uShopSigns, uMarketSigns;
         ${SHOP_BRIGHTNESS_GLSL}
         uniform float uFloor, uAoHeight, uAoStrength, uToneMin, uToneMax, uStrength, uShopH, uPillarW, uPillarGap, uFrameW;
         uniform vec3 uFrameColor;

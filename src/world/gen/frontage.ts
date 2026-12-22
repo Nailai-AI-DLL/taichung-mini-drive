@@ -31,6 +31,8 @@ export interface ShopFront {
   b: Pt;
   normal: Pt;
   baseY: number;
+  /** 外牆高度（公尺），供招牌避開屋頂線。 */
+  height?: number;
   roadId?: number;
   depth: number;
   bays: number;
@@ -256,7 +258,7 @@ export class FrontageIndex {
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const shop: ShopFront = {
           id: origin.id, code, a, b, normal: [(b[1] - a[1]) / len, (a[0] - b[0]) / len],
-          baseY: origin.baseY, roadId: best.roadId, depth: best.depth, bays: best.bays,
+          baseY: origin.baseY, height, roadId: best.roadId, depth: best.depth, bays: best.bays,
         };
         this.shopfronts.push(shop);
         if (rings.length === 1 && best.depth >= SHALLOW) {
@@ -265,6 +267,33 @@ export class FrontageIndex {
       }
     }
     return best;
+  }
+
+  /**
+   * 只供掛招牌的臨街牆面：不挖騎樓、不計入門面預算，也不加入 shopfronts。
+   * 條件與 select 的店面相同（面向道路、退縮不超過 4.5 m、前方沒有別棟），skip 為已有立體店面的牆。
+   */
+  signWalls(rings: Pt[][], code: number, height: number, origin: { id: number; baseY: number }, skip = -1): ShopFront[] {
+    const r = rings[0], out: ShopFront[] = [];
+    if (height < FLOOR_HEIGHT * 0.9) return out;
+    for (let i = 0; i < r.length; i++) {
+      if (i === skip) continue;
+      const a = r[i], b = r[(i + 1) % r.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 2.55) continue;
+      const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, nx = dz / len, nz = -dx / len;
+      for (const s of this.streets.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
+        const normalDot = nx * s.dx + nz * s.dz, t = (x - s.a[0]) * s.dx + (z - s.a[1]) * s.dz;
+        if (Math.abs(normalDot) > 0.38 || t < 0 || t > s.len) continue;
+        const curb = (s.a[0] + s.dx * t - x) * nx + (s.a[1] + s.dz * t - z) * nz - s.road.width / 2;
+        const gap = curb - s.road.sidewalk;
+        if (gap < -0.2 || gap > 4.5 || this.blocked(x, z, nx, nz, curb, rings)) continue;
+        out.push({ ...origin, code, height, a, b, normal: [nx, nz], roadId: s.road.osmId, depth: 0,
+          bays: Math.max(1, Math.round(len / SHOP_PILLAR_GAP)) });
+        break;
+      }
+    }
+    return out;
   }
 
   /** 同磚內已各自完成規劃的鄰格才可配對。雙方都使用完整的第三棟遮擋資訊。 */

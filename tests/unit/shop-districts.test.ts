@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { signInk, signLayout } from '../../src/render/shop-atlas';
 import { DISTRICT } from '../../src/world/gen/district';
 import type { Pt } from '../../src/world/gen/geom';
+import { marketRect, marketShop, usesMarket } from '../../src/world/gen/market-catalog';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import { addShopHeaders, ATLAS_SIZE, shopId, SHOPS, SHOP_DISTRICTS, signRect } from '../../src/world/gen/shop-signs';
 
@@ -34,9 +35,13 @@ it('五格街屋先保留末格既有直招，再安排前四格，不改高度�
       expect(m.pos[k+1]).toBeCloseTo(2.35);
       expect(m.pos[k+2]).toBeCloseTo(z-0.025);
     }
-    const last = signRect(shopId(board.p,board.c),true);
-    expect(-1-m.wall![48]).toBeCloseTo((last.x+5)/ATLAS_SIZE);
-    expect(m.wall![50]).toBeCloseTo(1-(last.y+last.h-5)/ATLAS_SIZE);
+    const title = shopId(board.p,board.c);
+    // 逢甲業種改用專用圖集，直招與橫招仍須是同一家店。
+    const market = usesMarket(title);
+    const last = market ? marketRect(marketShop(board.p),'wide') : signRect(title,true);
+    const inset = market ? 4 : 5;
+    expect((market ? -3 : -1)-m.wall![48]).toBeCloseTo((last.x+inset)/ATLAS_SIZE);
+    expect(m.wall![50]).toBeCloseTo(1-(last.y+last.h-inset)/ATLAS_SIZE);
     expect(titles.size).toBe(5);
     expect(m.idx).toHaveLength(30);
   }

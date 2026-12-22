@@ -4,7 +4,7 @@ import { DISTRICT } from './district';
 import { CODE_DISTRICT, unpackBuildingCode } from './mesh';
 
 const MOD = 251;
-const MARKET = 207, CITY = 149; // 逢甲商圈約八成，其他街廓約六成
+const MARKET = 241, CITY = 149; // 逢甲商圈幾乎全亮（約 96%，Cooper 2026-12-22 指定），其他街廓約六成
 const FIRST = 73, STEP = 107, CROSS = 17, CURVE = 19;
 
 export function shopBrightness(code: number, bay: number) {

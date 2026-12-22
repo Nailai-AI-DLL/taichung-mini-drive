@@ -75,6 +75,7 @@
    - `0055-bigmap-fast-travel.md` 大地圖點擊快速移動(已實作(補記於 2026-11-21;commit e8e32fd))
    - `0056-title-mode-buttons.md` 開始畫面改成兩顆玩法按鈕(自由探索 / 接送慈慈)(已實作)
    - `0057-map-network-retry-version-lock.md` 地圖下載的網路容錯與地圖版本綁定(已實作;第一個版本 `20261121-142853-b13ef99`(= 當時 map-data 分支 b13ef99…)
+   - `0058-fengjia-market-signs.md` 逢甲樣板街區：台灣式密集招牌(已實作，Cooper 2026-12-22 認可招牌樣式)
    <!-- decisions:end -->
 5. `reviews/2026-11-21-project-review.md` — 專案優缺點分析報告(細節在 `reviews/2026-11-21/`)
 6. `milestones/M0-report.md` — M0 驗收報告
