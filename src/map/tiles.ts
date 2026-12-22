@@ -2,7 +2,6 @@
 // 將佔 world.json 93% 體積的「建築、街道標線、街道傢俱」按 1 km × 1 km(預設 4 × 4 個 250 m Chunk)切為獨立 Tile,
 // 開場只需載入輕量的全區骨架(index.json)與出生點附近 Tile,其餘隨車子移動按需下載與釋放。
 import { HttpError, retryBackoffMs } from './fetch-retry';
-import type { BuildingKind } from '../config/buildings';
 import {
   chunkKey,
   FRONTAGE_TILE_SIZE,
@@ -15,6 +14,7 @@ import {
 } from '../world/chunks';
 import { centroid, type Pt, type Rect } from '../world/gen/geom';
 import { replaceArcadeTile } from '../world/gen/arcade-links';
+import { buildingUse } from '../world/gen/market-streets';
 import { isJunctionSymbolMap } from '../world/gen/junction-symbols';
 import {
   QUANT,
@@ -343,8 +343,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
     c.buildings.push({
       id: b.id,
       h: b.h / 10,
-      t: b.t as BuildingKind,
-      s: b.s === 1,
+      ...buildingUse(b, rings[0]),
       rings,
       ...(b.c && { sharp: sharpFlags(rings[0].length, b.c) }),
       ...(b.k && { col: placeWallRgb(b.k) }),

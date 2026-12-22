@@ -4,6 +4,7 @@ import { DISTRICT, districtAt, districtFacade } from './gen/district';
 import industrialWays from './gen/industrial-ways.json';
 import { addShopHeaders } from './gen/shop-signs';
 import { addMarketSigns } from './gen/market-signs';
+import { buildingUse } from './gen/market-streets';
 import { alignDuplicateShopDoors, drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { conditionRamps } from '../map/ramp-geometry';
@@ -347,7 +348,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   for (const b of json.buildings) {
     const rings = b.rings.map(toPts);
     const [x, z] = centroid(rings[0]);
-    get(Math.floor(x / size), Math.floor(z / size)).buildings.push({ id: b.id, h: b.h / 10, t: b.t as BuildingKind, s: b.s === 1, rings, ...(b.c && { sharp: sharpFlags(rings[0].length, b.c) }), ...(b.k && { col: placeWallRgb(b.k) }) });
+    get(Math.floor(x / size), Math.floor(z / size)).buildings.push({ id: b.id, h: b.h / 10, ...buildingUse(b, rings[0]), rings, ...(b.c && { sharp: sharpFlags(rings[0].length, b.c) }), ...(b.k && { col: placeWallRgb(b.k) }) });
   }
   for (const l of json.landmarks ?? []) {
     get(Math.floor(l.x / size), Math.floor(l.z / size)).landmarks.push({ id: l.id, name: l.name, model: l.model, x: l.x, z: l.z, h: l.h / 10, ...(l.sink && { sink: l.sink }), rings: l.rings.map(toPts) });

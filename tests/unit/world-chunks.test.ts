@@ -15,9 +15,9 @@ import { QUANT } from '../../src/map/types';
 import { resolveWidth, runsAlongside, sidewalkForGov, splitWidth } from '../../tools/map-build/lib/roads';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import { chunkKey, extrudeBuilding, planBuildings, sharpFlags } from '../../src/world/chunks';
-import type { BuildingKind } from '../../src/config/buildings';
 import { centroid, type Pt } from '../../src/world/gen/geom';
 import { FrontageIndex } from '../../src/world/gen/frontage';
+import { buildingUse } from '../../src/world/gen/market-streets';
 
 const world = loadWorld('range-a');
 
@@ -261,12 +261,11 @@ describe('分塊生成 = 直接生成(0012 §4)', () => {
         for (let i = 0; i < r.length; i += 2) out.push([r[i] / QUANT, r[i + 1] / QUANT]);
         return out;
       });
-      const t = b.t as BuildingKind;
       const [x, z] = centroid(rings[0]);
       const key = chunkKey(Math.floor(x / world.chunkSize), Math.floor(z / world.chunkSize));
       let batch = batches.get(key);
       if (!batch) batches.set(key, batch = []);
-      batch.push({ id: b.id, h: b.h / 10, t, s: b.s === 1, rings, sharp: b.c && sharpFlags(rings[0].length, b.c) });
+      batch.push({ id: b.id, h: b.h / 10, ...buildingUse(b, rings[0]), rings, sharp: b.c && sharpFlags(rings[0].length, b.c) });
     }
     for (const [key, batch] of batches) {
       const c = world.chunks.get(key)!;
