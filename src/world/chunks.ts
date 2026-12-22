@@ -5,6 +5,7 @@ import industrialWays from './gen/industrial-ways.json';
 import { addShopHeaders } from './gen/shop-signs';
 import { addMarketSigns } from './gen/market-signs';
 import { buildingUse } from './gen/market-streets';
+import { addCart, CART_DEPTH, CART_H, CART_LEN, marketStalls, type MarketStalls } from './gen/market-stalls';
 import { alignDuplicateShopDoors, drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
 import { PALETTE, hexToRgb } from '../config/palette';
 import { conditionRamps } from '../map/ramp-geometry';
@@ -596,11 +597,29 @@ function addRiverBridgeRailings(
   }
 }
 
+/** 文華路攤車與機車（0060）。不受全市機車開關（0025）影響，開啟時避開原有機車排。 */
+const stallCache = new WeakMap<ChunkSrc, { key: string; stalls: MarketStalls }>();
+export function stallsOf(c: ChunkSrc): MarketStalls {
+  if (!c.rect) return { carts: [], scooters: [] }; // 只有傢俱的精簡分塊（測試、樣板）
+  const parked = furnitureShow.scooters
+    ? c.furniture.scooters.flatMap((s) => Array.from({ length: s.n }, (_, i): Pt =>
+      [s.p[0] + Math.cos(s.a) * i * SCOOTER_SLOT, s.p[1] + Math.sin(s.a) * i * SCOOTER_SLOT])) : [];
+  // 畫面與碰撞在不同幀各取一次。鄰格資料到齊或開關改變時才重算。
+  const cells = frontageTiles.get(c)?.cells ?? [c];
+  const key = `${cells.length},${c.buildings.length},${parked.length}`;
+  const hit = stallCache.get(c);
+  if (hit?.key === key) return hit.stalls;
+  const stalls = marketStalls(c, cells, parked);
+  stallCache.set(c, { key, stalls });
+  return stalls;
+}
+
 /** 街道傢俱的碰撞形狀(世界座標):樹幹、路燈、號誌桿各一個圓柱,一排機車一個長方體;物理端用 addStaticFurniture 加入 */
 export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): FurnitureCollision {
   const f = c.furniture;
   const trees = furnitureShow.trees ? f.trees : [];
-  const scooters = furnitureShow.scooters ? f.scooters : [];
+  const stalls = stallsOf(c);
+  const scooters = [...(furnitureShow.scooters ? f.scooters : []), ...stalls.scooters];
   const lights = f.lights;
   // 實體桿件與路面共用三角面採樣。選用 Tripo 時燈和樹仍依渲染端實例的原始 DTM 高度。
   const support = elevation && (lights.length || f.signals.length) ? terrainSurface(c.rect, elevation) : elevation;
@@ -621,6 +640,7 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
         const z = s.p[1] + Math.sin(s.a) * k;
         return { x, z, ...yOpt(x, z), a: s.a, hx: (s.n * SCOOTER_SLOT) / 2, hz: SCOOTER_LEN / 2, h: SCOOTER_H };
       }),
+      ...stalls.carts.map(({ p, n }) => ({ x: p[0], z: p[1], ...yOpt(p[0], p[1]), a: Math.atan2(-n[0], n[1]), hx: CART_LEN / 2, hz: CART_DEPTH / 2, h: CART_H })),
       // 候車亭:長邊沿道路(朝向車道 a 轉 90°)
       ...f.busStops.filter((b) => b.shelter).map((b) => ({ x: b.p[0], z: b.p[1], ...yOpt(b.p[0], b.p[1]), a: b.a + Math.PI / 2, hx: BUS_SHELTER_L / 2, hz: BUS_SHELTER_D / 2, h: BUS_SHELTER_H })),
       ...(f.viaduct ? viaductCollision(f.viaduct).map((b) => ({ ...b, ...yOpt(b.x, b.z) })) : []),
@@ -1068,6 +1088,8 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   const treeCodes = furnitureShow.trees ? c.furniture.treeKinds : [];
   // 樹不進這一格的網格:Tripo 模式用 GLB 樣板、程式生成模式用 5 種樹形樣板,都是 InstancedMesh(0044)
   for (const s of c.furniture.signs) addSign(fm, s.p, s.a, s.y0, s.y1, s.c, fc);
+  const stalls = stallsOf(c);
+  for (const cart of stalls.carts) addCart(fm, cart);
   for (const b of c.furniture.busStops) addBusStop(fm, b.p, b.a, b.shelter, fc);
   const mrtMb = c.furniture.viaduct ? new MeshBuilder() : null;
   if (c.furniture.viaduct && mrtMb) addViaduct(fm, c.furniture.viaduct, undefined, mrtMb);
@@ -1094,7 +1116,7 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
     ...(signalStarts.length && { signalStarts }),
     ...(lights.length && { streetLights: lights }),
     ...(mrtArr?.index.length ? { mrtOverhead: mrtArr } : {}),
-    scooters: scooterPoses(furnitureShow.scooters ? c.furniture.scooters : [], PALETTE.scooterBody.length),
+    scooters: scooterPoses([...(furnitureShow.scooters ? c.furniture.scooters : []), ...stalls.scooters], PALETTE.scooterBody.length),
     props: tripo ? propPoses(trees, lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),
   };
 }

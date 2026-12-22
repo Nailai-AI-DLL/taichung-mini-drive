@@ -5,7 +5,7 @@ import { BUS_SHELTER_D, BUS_SHELTER_L, CLEAR_CROSSWALK, SIGN_CHANCE, SIGN_COLORS
 import { GLOW_CODE, MeshBuilder } from '../../src/world/gen/mesh';
 import { addBusStop, addSign, addSignal, addStreetLight, addTree, scooterPoses, scooterTemplate, type FurnitureColors } from '../../src/world/gen/furniture';
 import { PLAIN_CODE } from '../../src/world/gen/extrude';
-import { buildChunk, colliderMeshes, furnitureCollision, type ChunkSrc } from '../../src/world/chunks';
+import { stallsOf, buildChunk, colliderMeshes, furnitureCollision, type ChunkSrc } from '../../src/world/chunks';
 import R from '@dimforge/rapier3d-compat';
 import { addStaticFurniture, createPhysicsWorld, FIXED_DT, removeBody } from '../../src/physics/world';
 import { Vehicle } from '../../src/vehicle/vehicle';
@@ -525,15 +525,17 @@ describe('範圍 A 實際資料', () => {
   it('逐格計算每件傢俱與捷運門架的兩隻柱腳，全區來源數不重複、不遺失', () => {
     let total = 0, portals = 0;
     for (const c of world.chunks.values()) {
+      // 文華路攤車與機車由執行端推估（0060），不在來源資料內。
+      const stalls = stallsOf(c), extra = stalls.carts.length + stalls.scooters.length;
       const fc = furnitureCollision(c);
       const shelters = c.furniture.busStops.filter((b) => b.shelter).length;
       expect(fc.posts.length).toBe(c.furniture.trees.length + c.furniture.lights.length + c.furniture.signals.length + c.furniture.busStops.length - shelters);
       const piers = c.furniture.viaduct?.piers ?? [];
       const frames = piers.filter(p => p.portalHalf !== undefined).length;
       portals += frames;
-      expect(fc.boxes.length).toBe(c.furniture.scooters.length + shelters + piers.length + frames);
+      expect(fc.boxes.length).toBe(c.furniture.scooters.length + shelters + piers.length + frames + extra);
       expect(c.furniture.treeKinds.length).toBe(c.furniture.trees.length);
-      total += fc.posts.length + fc.boxes.length;
+      total += fc.posts.length + fc.boxes.length - extra;
     }
     // 普通墩各有一個碰撞盒。每座門架的第二隻柱腳再增加一個。
     expect(portals).toBe(4);
@@ -549,7 +551,7 @@ describe('範圍 A 實際資料', () => {
         if (m.furniture.wall![i] === GLOW_CODE) glow++;
       }
       expect(colliderMeshes(m)).not.toContain(m.furniture);
-      expect(m.scooters.length / 4).toBe(c.furniture.scooters.reduce((t, r) => t + r.n, 0));
+      expect(m.scooters.length / 4).toBe([...c.furniture.scooters, ...stallsOf(c).scooters].reduce((t, r) => t + r.n, 0));
       n += m.furniture.index.length;
     }
     expect(n).toBeGreaterThan(0);
