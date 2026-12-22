@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { KIND } from '../../src/config/buildings';
 import { MARKET_LOOKS, marketLook } from '../../src/render/market-atlas';
+import { MARKET_ARTS } from '../../src/render/market-art';
 import { FrontageIndex, type ShopFront } from '../../src/world/gen/frontage';
 import type { Pt } from '../../src/world/gen/geom';
 import {
@@ -62,6 +63,9 @@ it('主字與底色對比足夠，店名不超過五個字', () => {
   MARKET_SHOPS.forEach((s, i) => {
     expect(s.name.length).toBeLessThanOrEqual(5);
     expect(marketLook(s, i)).toBeDefined();
+    // 每家店都有自繪商品圖，彼此不同。
+    expect(MARKET_ARTS).toContain(s.art);
+    expect(MARKET_SHOPS.findIndex(o => o.art === s.art)).toBe(i);
   });
 });
 

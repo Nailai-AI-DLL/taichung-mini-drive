@@ -121,7 +121,8 @@ export interface ChunkSrc {
     trees: Pt[];
     /** 和 trees 一一對應的樹種 */
     treeKinds: number[];
-    lights: { p: Pt; a: number }[];
+    /** stall = 攤位棚燈，只有地面光暈，沒有燈桿 */
+    lights: { p: Pt; a: number; stall?: true }[];
     signals: { p: Pt; a: number; arm: number }[];
     scooters: { p: Pt; a: number; n: number; f: number }[];
     /** 直式招牌:p = 貼牆處、a = 伸出方向、y0 / y1 高度、c 底色 */
@@ -1114,7 +1115,9 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   return {
     furniture: furnArr,
     ...(signalStarts.length && { signalStarts }),
-    ...(lights.length && { streetLights: lights }),
+    ...((lights.length || stalls.carts.length) && {
+      streetLights: [...lights, ...stalls.carts.map(({ p, n }) => ({ p, a: Math.atan2(n[1], n[0]), stall: true as const }))],
+    }),
     ...(mrtArr?.index.length ? { mrtOverhead: mrtArr } : {}),
     scooters: scooterPoses([...(furnitureShow.scooters ? c.furniture.scooters : []), ...stalls.scooters], PALETTE.scooterBody.length),
     props: tripo ? propPoses(trees, lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),

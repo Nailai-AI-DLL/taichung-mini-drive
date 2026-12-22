@@ -1,8 +1,8 @@
-// 文華路路邊的攤車與機車（docs/decisions/0060）。位置與攤種是美術推估，沒有實際攤位資料。
+// 文華路路邊的攤位與機車（docs/decisions/0060、0061）。位置與攤種是美術推估，沒有實際攤位資料。
 // 只在路緣到建築之間有足夠空間的地方擺，不占車道。畫面與碰撞共用 marketStalls 的結果。
 import { SCOOTER_LEN, SCOOTER_SLOT } from '../../config/furniture';
 import type { ChunkSrc } from '../chunks';
-import { addBox } from './furniture';
+import { addBox, quad } from './furniture';
 import { hash32, pointInPolygon, type Pt } from './geom';
 import { marketFace } from './market-catalog';
 import { MARKET_STREETS } from './market-streets';
@@ -10,10 +10,23 @@ import { PLAIN_CODE } from './extrude';
 import { GLOW_CODE, type MeshBuilder } from './mesh';
 
 type Rgb = [number, number, number];
-/** 攤車長、深、棚頂高（公尺） */
+/** 攤台長、深，以及碰撞高度（公尺） */
 export const CART_LEN = 2;
 export const CART_DEPTH = 1;
 export const CART_H = 2.35;
+/** 相鄰攤位中心距。棚面各做一段，剛好接成連續長棚。 */
+export const STALL_PITCH = 2.3;
+/** 長棚前後緣離地高度，前低後高 */
+export const AWNING_FRONT_Y = 2.72;
+export const AWNING_BACK_Y = 3.2;
+/** 棚面由攤台前緣再往車道伸出的長度，小於 STALL_CURB_GAP，不越過路緣 */
+export const AWNING_OUT = 0.35;
+/** 棚面由攤台後緣往建築延伸的長度，由深到淺取放得下的一種 */
+const AWNING_BACKS = [1.6, 1.1, 0.6] as const;
+/** 每組攤位數，以及組距（公尺） */
+const RUN = 9, RUN_PITCH = 30;
+/** 每段路兩端各留白（公尺），避免相接的兩段路在接點重疊擺放 */
+const END_GAP = 1.5;
 /** 攤車、機車與車道邊緣的距離 */
 export const STALL_CURB_GAP = 0.5;
 /** 離其他道路的路緣，保留路口視線與轉彎空間 */
@@ -24,10 +37,14 @@ export const STALL_BEND = 0.2;
 const TILE = 1000, TILE_MARGIN = 20;
 /** 適合擺攤的小吃（market-catalog 的店家編號） */
 const FOOD = [0, 1, 3, 5, 7, 9, 11, 14, 15];
-const AWNINGS: readonly Rgb[] = [[205, 48, 42], [240, 176, 38], [38, 122, 86], [40, 92, 158], [222, 104, 40]];
-const STEEL: Rgb = [186, 192, 194], DARK: Rgb = [58, 60, 62], CLOTH: Rgb = [246, 240, 224], LAMP: Rgb = [255, 226, 160];
+const AWNINGS: readonly Rgb[] = [[132, 44, 44], [150, 158, 160], [38, 104, 78], [46, 84, 134], [170, 64, 40]];
+const FRONTS: readonly Rgb[] = [[186, 192, 194], [196, 62, 46], [226, 172, 62], [64, 116, 96]];
+/** 食材色：炸物、滷味、蔬菜、丸類、海鮮 */
+const FOODS: readonly Rgb[] = [[222, 146, 52], [128, 66, 34], [92, 142, 62], [244, 206, 128], [226, 120, 88]];
+const STEEL: Rgb = [186, 192, 194], DARK: Rgb = [58, 60, 62], LAMP: Rgb = [255, 226, 160], CEILING: Rgb = [122, 92, 56];
 
-export interface Cart { p: Pt; /** 朝向車道的單位向量 */ n: Pt; shop: number; seed: number }
+/** n 朝向車道；back 為棚面往建築延伸的長度；roof 為整組共用的棚色。 */
+export interface Cart { p: Pt; n: Pt; shop: number; seed: number; back: number; roof: number }
 export interface ScooterRow { p: Pt; a: number; n: number; f: number }
 export interface MarketStalls { carts: Cart[]; scooters: ScooterRow[] }
 
@@ -115,70 +132,96 @@ export function marketStalls(c: ChunkSrc, cells: readonly ChunkSrc[], existing: 
     const park = (from: number, n: number, off: number) => {
       let row: ScooterRow | undefined, last = 0;
       for (let i = 0; i < n; i++) {
-        const { p, t, n: out } = at(from + i * SCOOTER_SLOT, off);
-        if (!mine(p) || bends(from + i * SCOOTER_SLOT) || !free(p, t, out, SCOOTER_SLOT / 2, SCOOTER_LEN / 2 + 0.1)) { row = undefined; continue; }
+        const u = from + i * SCOOTER_SLOT;
+        const { p, t, n: out } = at(u, off);
+        if (u > len - END_GAP || !mine(p) || bends(u) || !free(p, t, out, SCOOTER_SLOT / 2, SCOOTER_LEN / 2 + 0.1)) { row = undefined; continue; }
         const a = Math.atan2(t[1], t[0]);
         if (row && row.a === a && last === i - 1) row.n++;
         else scooters.push(row = { p, a, n: 1, f: Math.atan2(out[1], out[0]) });
         last = i;
       }
     };
-    // 每 20 m 一組：三到四台攤車，接著一排機車。左右兩側錯開。
-    for (let k = 0, s = side > 0 ? 3 : 11; s < len; k++, s += 20) {
+    // 每 30 m 一組：九個攤位連成一座長棚，接著一排機車。左右兩側錯開。
+    for (let k = 0, s = side > 0 ? 3 : 17; s < len; k++, s += RUN_PITCH) {
       const seed = hash32(way + k * 7919 + (side > 0 ? 0 : 104729));
-      const count = 3 + (seed & 1);
       const row = curb + STALL_CURB_GAP + CART_DEPTH / 2;
-      for (let i = 0; i < count; i++) {
-        const u = s + i * (CART_LEN + 0.7);
-        if (u > len) break;
+      for (let i = 0; i < RUN; i++) {
+        const u = s + i * STALL_PITCH;
+        if (u > len - END_GAP) break;
         const { p, t, n } = at(u, row);
-        // 攤車後方多留 0.8 m 給攤主與騎樓通行。
-        if (!mine(p) || bends(u) || !free([p[0] + n[0] * 0.4, p[1] + n[1] * 0.4], t, n, CART_LEN / 2 + 0.1, CART_DEPTH / 2 + 0.4)) continue;
-        carts.push({ p, n: [-n[0], -n[1]], shop: FOOD[((seed >>> 4) + i * 4) % FOOD.length], seed: hash32(seed + i) });
+        if (!mine(p) || bends(u)) continue;
+        // 緩彎內側的攤位會互相靠近，太擠就空一格。
+        if (i) {
+          const q = at(u - STALL_PITCH, row).p;
+          if (Math.hypot(p[0] - q[0], p[1] - q[1]) < CART_LEN + 0.15) continue;
+        }
+        // 攤位後方至少留 0.6 m 給攤主。空間夠時長棚加深。
+        const back = AWNING_BACKS.find(d => free([p[0] + n[0] * d / 2, p[1] + n[1] * d / 2], t, n, STALL_PITCH / 2, (CART_DEPTH + d) / 2));
+        if (back === undefined) continue;
+        carts.push({ p, n: [-n[0], -n[1]], shop: FOOD[((seed >>> 4) + i * 4) % FOOD.length], seed: hash32(seed + i), back, roof: seed % AWNINGS.length });
       }
-      const from = s + count * (CART_LEN + 0.7);
-      park(from, 5 + ((seed >>> 8) & 3), curb + STALL_CURB_GAP + SCOOTER_LEN / 2);
-      // 大樓前的寬空地，攤車後面再停一排。
-      park(s, 8 + ((seed >>> 12) & 3), curb + 5);
+      park(s + RUN * STALL_PITCH, 6 + ((seed >>> 8) & 3), curb + STALL_CURB_GAP + SCOOTER_LEN / 2);
+      // 大樓前的寬空地，長棚後面再停一排。
+      park(s, 14 + ((seed >>> 12) & 7), curb + 5);
     }
   }
   return { carts, scooters };
 }
 
-/** 一台攤車：不鏽鋼車體、輪子、檯面、玻璃櫃、四柱棚、招牌、燈管與側面布旗。 */
-export function addCart(m: MeshBuilder, { p, n, shop, seed }: Cart) {
+/** 一個攤位：攤台、正面燈箱、食材櫃、一段斜棚、棚下招牌與燈泡，部分攤位有側面直立燈箱。 */
+export function addCart(m: MeshBuilder, { p, n, shop, seed, back, roof }: Cart) {
   const code = m.code;
   const t: Pt = [n[1], -n[0]];
   const at = (u: number, v: number): Pt => [p[0] + t[0] * u + n[0] * v, p[1] + t[1] * u + n[1] * v];
   const box = (u: number, v: number, ha: number, hb: number, y0: number, y1: number, rgb: Rgb, bottom = false) =>
     addBox(m, at(u, v), t, ha, hb, y0, y1, rgb, bottom);
-  const roof = AWNINGS[seed % AWNINGS.length];
-  const L = CART_LEN / 2, D = CART_DEPTH / 2;
+  const L = CART_LEN / 2, D = CART_DEPTH / 2, H = STALL_PITCH / 2;
+  const tint = AWNINGS[roof];
   m.code = PLAIN_CODE;
-  box(0, 0, L - 0.14, D - 0.16, 0.28, 0.86, seed & 16 ? STEEL : roof);
-  box(0, 0, L - 0.08, D - 0.1, 0.86, 0.92, STEEL, true);
-  for (const u of [-0.5, 0.5]) box(u, 0, 0.17, D - 0.1, 0, 0.34, DARK);
-  // 食材櫃與鍋具左右輪替
-  const flip = seed & 32 ? 1 : -1;
-  m.code = GLOW_CODE; // 夜裡由櫃內燈照亮，白天維持暖白色
-  box(0.38 * flip, 0.05, 0.4, 0.22, 0.92, 1.24, [250, 214, 150]);
-  m.code = PLAIN_CODE;
-  box(-0.45 * flip, 0, 0.2, 0.2, 0.92, 1.12, DARK);
-  for (const u of [-L + 0.1, L - 0.1]) for (const v of [-D + 0.12, D - 0.12]) box(u, v, 0.02, 0.02, 0.9, 2.08, STEEL);
-  // 條紋棚頂：五條色帶，前緣略低
-  const stripe = (2 * L) / 5;
-  for (let i = 0; i < 5; i++) box(-L + stripe * (i + 0.5), 0, stripe / 2, D, 2.08, CART_H - 0.1, i % 2 ? CLOTH : roof, true);
-  // 招牌掛在棚前，正反兩面都看得到
-  const y0 = 1.72, h = (CART_LEN - 0.1) * 120 / 504;
-  marketFace(m, at(0, D + 0.02), n, CART_LEN - 0.1, y0, y0 + h, shop, 'wide', 0.9);
-  marketFace(m, at(0, D - 0.02), [-n[0], -n[1]], CART_LEN - 0.1, y0, y0 + h, shop, 'wide', 0.6);
-  // 布旗朝車流方向
-  const w = 0.42;
-  box(L + 0.06, D - 0.05, 0.015, 0.015, 0.1, 2.3, STEEL);
-  for (const s of [1, -1]) {
-    marketFace(m, at(L + 0.06 + 0.015 * s, D - 0.05 - w / 2), [t[0] * s, t[1] * s], w, 0.55, 0.55 + w * 4, shop, 'item', 0.7);
-  }
+  box(0, 0, L - 0.04, D - 0.08, 0, 0.86, FRONTS[(seed >>> 4) % FRONTS.length]);
+  box(0, 0, L, D - 0.03, 0.86, 0.92, STEEL, true);
+  // 鍋具與三格食材左右輪替，上方一片玻璃櫃頂。夜裡由棚下燈照亮食材。
+  const flip = seed & 1 ? 1 : -1;
+  box(-0.62 * flip, 0, 0.24, 0.24, 0.92, 1.14, DARK);
+  box(0.34 * flip, -0.04, 0.6, 0.24, 1.24, 1.28, STEEL, true);
   m.code = GLOW_CODE;
-  box(0, 0.1, L - 0.25, 0.03, 2.0, 2.05, LAMP, true);
+  for (let i = 0; i < 3; i++) {
+    box((-0.06 + i * 0.4) * flip, 0.04, 0.17, 0.26, 0.92, 1 + ((seed >>> (16 + i)) & 1) * 0.06, FOODS[(seed >>> (20 + i * 2)) % FOODS.length]);
+  }
+  for (const u of [-0.6, 0.6]) box(u, 0.1, 0.07, 0.07, 2.4, 2.54, LAMP, true);
+
+  // 斜棚：上面、下面、前後緣與兩側。下面由棚下燈照成暖色。
+  const front = D + AWNING_OUT, rear = -D - back, thick = 0.07;
+  const P = (u: number, v: number, y: number): [number, number, number] => { const q = at(u, v); return [q[0], y, q[1]]; };
+  const rise = AWNING_BACK_Y - AWNING_FRONT_Y, run = front - rear, slope = Math.hypot(rise, run);
+  const up: Rgb = [n[0] * rise / slope, run / slope, n[1] * rise / slope];
+  quad(m, [P(-H, front, AWNING_FRONT_Y - thick), P(H, front, AWNING_FRONT_Y - thick), P(H, rear, AWNING_BACK_Y - thick), P(-H, rear, AWNING_BACK_Y - thick)],
+    [-up[0], -up[1], -up[2]], CEILING);
+  m.code = PLAIN_CODE;
+  quad(m, [P(-H, front, AWNING_FRONT_Y), P(H, front, AWNING_FRONT_Y), P(H, rear, AWNING_BACK_Y), P(-H, rear, AWNING_BACK_Y)], up, tint);
+  const edge = tint.map(v => Math.round(v * 0.72)) as Rgb;
+  for (const [v, y, s] of [[front, AWNING_FRONT_Y, 1], [rear, AWNING_BACK_Y, -1]] as const) {
+    quad(m, [P(-H, v, y - thick), P(H, v, y - thick), P(H, v, y), P(-H, v, y)], [n[0] * s, 0, n[1] * s], edge);
+  }
+  for (const s of [1, -1]) {
+    quad(m, [P(H * s, front, AWNING_FRONT_Y - thick), P(H * s, rear, AWNING_BACK_Y - thick), P(H * s, rear, AWNING_BACK_Y), P(H * s, front, AWNING_FRONT_Y)],
+      [t[0] * s, 0, t[1] * s], edge);
+  }
+  box(-H + 0.05, D - 0.05, 0.03, 0.03, 0, 2.72, STEEL);
+  box(-H + 0.05, rear + 0.08, 0.03, 0.03, 0, 3.1, STEEL);
+
+  // 棚下招牌：正反兩面都看得到。長寬比固定，不拉伸文字。
+  const w = CART_LEN + 0.08, h = w * 120 / 504, y0 = 2.1;
+  box(0, D + 0.14, w / 2 + 0.03, 0.05, y0 - 0.03, y0 + h + 0.03, STEEL, true);
+  marketFace(m, at(0, D + 0.2), n, w, y0, y0 + h, shop, 'wide', 0.92);
+  marketFace(m, at(0, D + 0.08), [-n[0], -n[1]], w, y0, y0 + h, shop, 'wide', 0.6);
+  // 攤台正面燈箱：約三分之二的攤位有。
+  if ((seed >>> 8) % 3) marketFace(m, at(0, D - 0.06), n, 1.84, 0.3, 0.3 + 1.84 * 120 / 504, shop, 'wide', 0.8);
+  // 側面直立燈箱面向來車，每隔一攤左右一座。
+  if ((seed >>> 12) & 1) {
+    const sw = 0.36, sy = 0.98;
+    box(H - 0.06, D - 0.12, 0.04, sw / 2 + 0.02, sy - 0.02, sy + 0.02 + sw * 3, STEEL);
+    for (const s of [1, -1]) marketFace(m, at(H - 0.06 + 0.045 * s, D - 0.12), [t[0] * s, t[1] * s], sw * 0.75, sy, sy + sw * 3, shop, 'item', 0.85);
+  }
   m.code = code;
 }

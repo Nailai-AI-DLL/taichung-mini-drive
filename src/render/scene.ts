@@ -216,7 +216,6 @@ export function followSun(sun: THREE.DirectionalLight, x: number, z: number, y =
 /** 地面類每高 1 m 往鏡頭方向的深度偏移(NDC)。各層只差幾毫米,靠這個決定前後,遠處才不會閃爍 */
 export const GROUND_DEPTH_BIAS = 1e-3;
 
-let terrainMat: THREE.Material | null = null;
 let buildingMat: THREE.Material | null = null;
 let scooters: ScooterLayer | null = null;
 let props: PropLayer | null = null;
@@ -271,14 +270,7 @@ export function addChunkMeshes(scene: THREE.Scene, m: ChunkMeshes, elevation?: E
   buildingMat ??= createBuildingMaterial(buildingLookFromSearch(globalThis.location?.search ?? ''));
   const out: THREE.Object3D[] = [];
   if (m.terrain?.index.length) {
-    // 視覺底層地形比物理碰撞面略降 20 cm 並推後深度緩衝,徹底避免底層淺灰地形穿出馬路/路口/綠地(Rapier 物理仍用原精準高程)
-    terrainMat ??= new THREE.MeshLambertMaterial({
-      vertexColors: true,
-      polygonOffset: true,
-      polygonOffsetFactor: 4,
-      polygonOffsetUnits: 8,
-    });
-    const terrain = new THREE.Mesh(toGeometry(m.terrain), terrainMat);
+    const terrain = new THREE.Mesh(toGeometry(m.terrain), lighting.ground);
     terrain.position.y = -0.2;
     terrain.renderOrder = 0;
     terrain.receiveShadow = true;

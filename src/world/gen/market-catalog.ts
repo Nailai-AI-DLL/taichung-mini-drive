@@ -7,26 +7,29 @@ import { SHOP_DISTRICTS } from './shop-signs';
 
 export const MARKET_ATLAS = 2048;
 const BLEED = 4;
-/** 面板樣式。white、yellow 為燈箱；red、green、blue 為彩色燈箱；led 為黑底字幕機；canvas 為輸出帆布。 */
-export type MarketStyle = 'white' | 'yellow' | 'red' | 'green' | 'blue' | 'led' | 'canvas';
-export interface MarketShop { name: string; item: string; note: string; style: MarketStyle }
+/** 面板樣式。white、yellow 為燈箱；red、green、blue 為彩色燈箱；led 為黑底字幕機；canvas 為輸出帆布；neon 為霓虹管字。 */
+export type MarketStyle = 'white' | 'yellow' | 'red' | 'green' | 'blue' | 'led' | 'canvas' | 'neon';
+export type MarketArt = 'cutlet' | 'papaya' | 'tea' | 'braised' | 'popcorn' | 'soup' | 'sweetball' | 'noodle' | 'pancake'
+  | 'takoyaki' | 'shirt' | 'phone' | 'glasses' | 'shoe' | 'plush' | 'basket';
+/** art 為自繪商品圖；price 為虛構標價，只作招牌裝飾。 */
+export interface MarketShop { name: string; item: string; note: string; style: MarketStyle; art?: MarketArt; price?: string }
 export const MARKET_SHOPS: readonly MarketShop[] = [
-  { name: '阿財雞排', item: '雞排', note: '現炸 外帶', style: 'yellow' },
-  { name: '冰菓妹', item: '木瓜牛奶', note: '現打果汁', style: 'white' },
-  { name: '小潔服飾', item: '女裝', note: '全面出清', style: 'white' },
-  { name: '夜貓滷味', item: '滷味', note: '加熱冷滷', style: 'red' },
-  { name: '宏亮通訊', item: '手機維修', note: '現場快修', style: 'blue' },
-  { name: '好運鹽酥雞', item: '鹽酥雞', note: '九層塔多', style: 'red' },
-  { name: '亮晶眼鏡', item: '眼鏡', note: '免費驗光', style: 'white' },
-  { name: '呷飽魷魚羹', item: '魷魚羹', note: '內用外帶', style: 'canvas' },
-  { name: '步步鞋坊', item: '球鞋', note: '任選兩雙', style: 'white' },
-  { name: '阿嬤地瓜球', item: '地瓜球', note: '一份十顆', style: 'canvas' },
-  { name: '夾夾樂', item: '夾娃娃機', note: '24H 營業', style: 'led' },
-  { name: '福來茶飲', item: '手搖飲', note: '外送專線', style: 'green' },
-  { name: '大碗牛肉麵', item: '牛肉麵', note: '加麵免費', style: 'yellow' },
-  { name: '十元小舖', item: '生活百貨', note: '樣樣便宜', style: 'white' },
-  { name: '陳記蔥抓餅', item: '蔥抓餅', note: '加蛋加料', style: 'red' },
-  { name: '圓圓章魚燒', item: '章魚燒', note: '六顆一份', style: 'led' },
+  { name: '阿財雞排', item: '雞排', note: '現炸 外帶', style: 'yellow', art: 'cutlet', price: '75元' },
+  { name: '冰菓妹', item: '木瓜牛奶', note: '現打果汁', style: 'white', art: 'papaya', price: '60元' },
+  { name: '小潔服飾', item: '女裝', note: '全面出清', style: 'white', art: 'shirt', price: '390元' },
+  { name: '夜貓滷味', item: '滷味', note: '加熱冷滷', style: 'red', art: 'braised', price: '80元' },
+  { name: '宏亮通訊', item: '手機維修', note: '現場快修', style: 'blue', art: 'phone' },
+  { name: '好運鹽酥雞', item: '鹽酥雞', note: '九層塔多', style: 'red', art: 'popcorn', price: '70元' },
+  { name: '亮晶眼鏡', item: '眼鏡', note: '免費驗光', style: 'white', art: 'glasses', price: '990元' },
+  { name: '呷飽魷魚羹', item: '魷魚羹', note: '內用外帶', style: 'canvas', art: 'soup', price: '65元' },
+  { name: '步步鞋坊', item: '球鞋', note: '任選兩雙', style: 'white', art: 'shoe', price: '490元' },
+  { name: '阿嬤地瓜球', item: '地瓜球', note: '一份十顆', style: 'canvas', art: 'sweetball', price: '40元' },
+  { name: '夾夾樂', item: '夾娃娃機', note: '24H 營業', style: 'led', art: 'plush', price: '10元' },
+  { name: '福來茶飲', item: '手搖飲', note: '外送專線', style: 'green', art: 'tea', price: '35元' },
+  { name: '大碗牛肉麵', item: '牛肉麵', note: '加麵免費', style: 'yellow', art: 'noodle', price: '130元' },
+  { name: '十元小舖', item: '生活百貨', note: '樣樣便宜', style: 'white', art: 'basket', price: '10元' },
+  { name: '陳記蔥抓餅', item: '蔥抓餅', note: '加蛋加料', style: 'red', art: 'pancake', price: '45元' },
+  { name: '圓圓章魚燒', item: '章魚燒', note: '六顆一份', style: 'neon', art: 'takoyaki', price: '60元' },
 ];
 /** 二樓以上的業種 */
 export const MARKET_UPSTAIRS: readonly MarketShop[] = [
@@ -36,7 +39,7 @@ export const MARKET_UPSTAIRS: readonly MarketShop[] = [
   { name: '安心牙醫', item: '2F', note: '矯正 植牙 健保', style: 'white' },
   { name: '靜心K書中心', item: '3F', note: '冷氣開放 全日營業', style: 'blue' },
   { name: '套房出租', item: '近校', note: '家具全 可短租', style: 'yellow' },
-  { name: '歡唱KTV', item: 'B1', note: '包廂 歡唱 生日優惠', style: 'led' },
+  { name: '歡唱KTV', item: 'B1', note: '包廂 歡唱 生日優惠', style: 'neon' },
   { name: '剪燙染髮廊', item: '2F', note: '學生價 免預約', style: 'canvas' },
 ];
 

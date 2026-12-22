@@ -4,7 +4,9 @@ import { SCOOTER_LEN, SCOOTER_SLOT, furnitureShow, setFurnitureShow } from '../.
 import { buildFurniture, decodeWorld, furnitureCollision, type ChunkSrc } from '../../src/world/chunks';
 import { pointInPolygon, type Pt } from '../../src/world/gen/geom';
 import { MeshBuilder } from '../../src/world/gen/mesh';
-import { addCart, CART_DEPTH, CART_H, CART_LEN, marketStalls } from '../../src/world/gen/market-stalls';
+import {
+  addCart, AWNING_BACK_Y, AWNING_FRONT_Y, AWNING_OUT, CART_DEPTH, CART_H, CART_LEN, marketStalls, STALL_CURB_GAP, STALL_PITCH,
+} from '../../src/world/gen/market-stalls';
 import { MARKET_STREETS } from '../../src/world/gen/market-streets';
 
 const world = decodeWorld(JSON.parse(readFileSync('public/map/range-a/world.json', 'utf8')));
@@ -29,15 +31,24 @@ const lineDist = (p: Pt, pts: readonly Pt[]) => Math.min(...pts.slice(1).map((b,
   return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t);
 }));
 
-describe('文華路攤車與機車', () => {
+// 先比範圍框再做精確判斷，否則數百個物件逐一比對數千棟建築，電腦忙碌時會逾時。
+const boxed = (pts: Pt[], pad = 0) => {
+  const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+  return { pts, x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad };
+};
+const around = (p: Pt, b: ReturnType<typeof boxed>) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.z0 && p[1] <= b.z1;
+const rings = near.flatMap(c => c.buildings.map(b => boxed(b.rings[0])));
+const inBuilding = (p: Pt) => rings.some(r => around(p, r) && pointInPolygon(p, r.pts));
+
+describe('文華路攤位與機車', () => {
   it('整條街有足夠密度，不侵入建築，也不占任何車道', () => {
     expect(carts.length).toBeGreaterThan(80);
     expect(bikes.length).toBeGreaterThan(200);
-    const rings = near.flatMap(c => c.buildings.map(b => b.rings[0]));
-    const roads = near.flatMap(c => c.roads.filter(r => !r.elev?.some(y => y > 2)));
+    const roads = near.flatMap(c => c.roads.filter(r => !r.elev?.some(y => y > 2)))
+      .map(r => ({ half: r.width / 2, ...boxed(r.pts, r.width / 2) }));
     const points = boxes.flat();
-    expect(points.filter(p => rings.some(r => pointInPolygon(p, r)))).toEqual([]);
-    expect(points.filter(p => roads.some(r => lineDist(p, r.pts) <= r.width / 2))).toEqual([]);
+    expect(points.filter(inBuilding)).toEqual([]);
+    expect(points.filter(p => roads.some(r => around(p, r) && lineDist(p, r.pts) <= r.half))).toEqual([]);
     expect(points.filter(p => MARKET_STREETS.some(s => lineDist(p, s.pts) <= s.curb))).toEqual([]);
   });
 
@@ -77,17 +88,32 @@ describe('文華路攤車與機車', () => {
     expect(Math.min(...times)).toBeLessThan(60);
   });
 
-  it('攤車網格落在碰撞範圍附近，結束後還原建築代碼', () => {
-    const m = new MeshBuilder({ wall: true });
-    m.code = 7;
-    addCart(m, { p: [0, 0], n: [0, 1], shop: 0, seed: 5 });
-    expect(m.code).toBe(7);
-    for (let i = 0; i < m.pos.length; i += 3) {
-      expect(Math.abs(m.pos[i])).toBeLessThan(CART_LEN / 2 + 0.12);
-      expect(Math.abs(m.pos[i + 2])).toBeLessThan(CART_DEPTH / 2 + 0.05);
-      expect(m.pos[i + 1]).toBeGreaterThanOrEqual(0);
-      expect(m.pos[i + 1]).toBeLessThanOrEqual(CART_H);
+  it('攤位多半連成長棚，棚面不插進建築，也不越過路緣', () => {
+    const joined = carts.filter(c => carts.some(o => o !== c && Math.abs(Math.hypot(o.p[0] - c.p[0], o.p[1] - c.p[1]) - STALL_PITCH) < 0.15));
+    expect(joined.length / carts.length).toBeGreaterThan(0.85);
+    expect(AWNING_OUT).toBeLessThan(STALL_CURB_GAP);
+    const rear = carts.flatMap(c => [-1, 0, 1].map((i): Pt => {
+      const v = CART_DEPTH / 2 + c.back - 0.05;
+      return [c.p[0] - c.n[0] * v + c.n[1] * i, c.p[1] - c.n[1] * v - c.n[0] * i];
+    }));
+    expect(rear.filter(inBuilding)).toEqual([]);
+  });
+
+  it('攤位網格落在長棚範圍內，結束後還原建築代碼，三角形有上限', () => {
+    for (let seed = 0; seed < 5000; seed += 257) {
+      const m = new MeshBuilder({ wall: true }), back = 1.6;
+      m.code = 7;
+      addCart(m, { p: [0, 0], n: [0, 1], shop: 0, seed, back, roof: 1 });
+      expect(m.code).toBe(7);
+      for (let i = 0; i < m.pos.length; i += 3) {
+        expect(Math.abs(m.pos[i])).toBeLessThanOrEqual(STALL_PITCH / 2 + 1e-4);
+        expect(m.pos[i + 2]).toBeLessThanOrEqual(CART_DEPTH / 2 + AWNING_OUT + 1e-4);
+        expect(m.pos[i + 2]).toBeGreaterThanOrEqual(-CART_DEPTH / 2 - back - 1e-4);
+        expect(m.pos[i + 1]).toBeGreaterThanOrEqual(0);
+        expect(m.pos[i + 1]).toBeLessThanOrEqual(AWNING_BACK_Y + 1e-4);
+      }
+      expect(m.idx.length / 3).toBeLessThan(200);
     }
-    expect(m.idx.length / 3).toBeLessThan(260);
+    expect(AWNING_FRONT_Y).toBeGreaterThan(CART_H);
   });
 });

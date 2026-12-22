@@ -78,6 +78,7 @@
    - `0058-fengjia-market-signs.md` 逢甲樣板街區：台灣式密集招牌(已實作，Cooper 2026-12-22 認可招牌樣式)
    - `0059-wenhua-market-shops.md` 文華路店面補齊(已實作，待 Cooper 看過畫面)
    - `0060-wenhua-stalls-scooters.md` 文華路攤車與機車(已實作，待 Cooper 看過畫面)
+   - `0061-wenhua-awning-photo-signs.md` 文華路長棚攤位與照片式招牌(已實作，待 Cooper 看過畫面)
    <!-- decisions:end -->
 5. `reviews/2026-11-21-project-review.md` — 專案優缺點分析報告(細節在 `reviews/2026-11-21/`)
 6. `milestones/M0-report.md` — M0 驗收報告

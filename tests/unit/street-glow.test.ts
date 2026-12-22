@@ -56,6 +56,19 @@ describe('夜間路燈光暈', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('攤位棚燈照在攤前，範圍比路燈小，相鄰兩攤連成光帶，移除後消失', () => {
+    const layer = new StreetGlow(), u = uniforms(layer), owner: THREE.Object3D[] = [];
+    layer.setNight(true);
+    layer.setLights(owner, [{ p: [0, 0], a: 0, stall: true }, { p: [0, 2.3], a: 0, stall: true }]);
+    layer.update(0, 0);
+    expect(u.at(1, 1)).toBeGreaterThan(150);
+    expect(u.at(3, 1)).toBeGreaterThan(40);
+    expect(u.at(7, 1)).toBe(0);
+    layer.setLights(owner);
+    layer.update(0, 0);
+    expect(u.at(1, 1)).toBe(0);
+  });
+
   it('中心在燈頭下方，橢圓沿道路延展。相機跨格、疊燈和換區後皆不漂移', () => {
     const layer = new StreetGlow(), u = uniforms(layer);
     const x = -29.5, z = 21.5;

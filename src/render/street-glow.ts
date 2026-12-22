@@ -45,6 +45,9 @@ export class StreetGlow {
   readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   readonly pavement = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
   readonly land = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false });
+  /** 裸地。建築與路緣之間沒有鋪面時，燈光照得到地面，不會在柏油邊緣中斷（docs/decisions/0061）。
+   * 視覺地形比物理面略低 20 cm，深度往後推，避免穿出路面與綠地。 */
+  readonly ground = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 });
   private lamps = new Map<Owner, Lamps>();
   private fronts = new Map<Owner, ShopFront[]>();
   private dirty = true;
@@ -56,9 +59,11 @@ export class StreetGlow {
     this.prepare(this.material, false);
     this.prepare(this.pavement, true);
     this.prepare(this.land, true, true);
+    this.prepare(this.ground, true, false, true);
     this.material.addEventListener('dispose', () => {
       this.pavement.dispose();
       this.land.dispose();
+      this.ground.dispose();
       this.mask.value?.dispose();
       this.mask.value = null;
       this.lamps.clear();
@@ -67,7 +72,7 @@ export class StreetGlow {
     });
   }
 
-  private prepare(mat: THREE.MeshLambertMaterial, pavement: boolean, land = false) {
+  private prepare(mat: THREE.MeshLambertMaterial, pavement: boolean, land = false, ground = false) {
     mat.onBeforeRender = (_renderer, _scene, camera) => {
       if (!this.night.value) return;
       const e = camera.matrixWorld.elements;
@@ -84,7 +89,7 @@ export class StreetGlow {
         .replace('#include <common>', '#include <common>\nvarying float vPaving;\nvarying vec2 vStreetXZ;' +
           (land ? '\nattribute vec3 aLand; varying vec3 vLand;' : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStreetXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n' +
-          (land ? 'vPaving=1.0; vLand=vec3(dot(aLand.xy,vStreetXZ),dot(vec2(-aLand.y,aLand.x),vStreetXZ),aLand.z);' : GROUND_CLASS));
+          (ground ? 'vPaving=0.0;' : land ? 'vPaving=1.0; vLand=vec3(dot(aLand.xy,vStreetXZ),dot(vec2(-aLand.y,aLand.x),vStreetXZ),aLand.z);' : GROUND_CLASS));
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           ${PAVING_UNIFORMS}
@@ -99,7 +104,7 @@ export class StreetGlow {
             float d2 = dot(delta, delta);
             // 半徑 210 m 以外完全淡出。跨越 64 m 格線前仍留足邊界。
             // 同批次中的河川、湖泊與綠地不接收照度。色票和頂點皆已轉為線性 RGB。
-            bool receive = !uPavement || vPaving > 0.5
+            bool receive = ${ground} || !uPavement || vPaving > 0.5
                            || distance(diffuseColor.rgb, uCurbColor) < 0.001;
             if (receive && d2 < 44100.0) {
               vec2 uv = (vStreetXZ - uStreetCenter) / ${SIZE}.0 + 0.5;
@@ -108,9 +113,9 @@ export class StreetGlow {
               totalEmissiveRadiance += weight * vec3(1.0, 0.72, 0.38) * (0.055 + diffuseColor.rgb * (uPavement ? 0.36 : 0.61));
             }
           }
-          ${land ? LAND_DETAIL : PAVING_DETAIL}`);
+          ${ground ? '' : land ? LAND_DETAIL : PAVING_DETAIL}`);
     };
-    mat.customProgramCacheKey = () => land ? 'land-cover-v1' : 'street-glow-v4';
+    mat.customProgramCacheKey = () => ground ? 'ground-glow-v1' : land ? 'land-cover-v1' : 'street-glow-v4';
   }
 
   /** 每個真正的臨街騎樓都有與材質共享的店格。店面和道路照明分兩階段載入。 */
@@ -171,6 +176,11 @@ export class StreetGlow {
       const dx = l.p[0] - x, dz = l.p[1] - z;
       if (!needed(dx, dz, PAD - SIZE / 2) || Math.abs(dx) >= PAD || Math.abs(dz) >= PAD) continue;
       const nx = Math.cos(l.a), nz = Math.sin(l.a);
+      if (l.stall) {
+        // 棚燈照在攤前路面。相鄰攤位的光斑重疊，連成一條光帶。
+        stamp(data, dx + SIZE / 2 + nx * 1.1, dz + SIZE / 2 + nz * 1.1, nx, nz, 4.2, 3.2, 215);
+        continue;
+      }
       stamp(data, dx + SIZE / 2 + nx * LIGHT_LENS_OFFSET, dz + SIZE / 2 + nz * LIGHT_LENS_OFFSET,
         nx, nz, ACROSS, LONG, 255);
     }
