@@ -219,7 +219,7 @@ export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: numbe
   const n: Pt = [Math.cos(a), Math.sin(a)];
   const t: Pt = [-n[1], n[0]];
   const id = shopId(p, ci), market = signSet(id, p);
-  if (market === 'city' && signPick(p) === 'wide') return; // 這家只掛橫招
+  if (market && market !== 'market' && signPick(p) === 'wide') return; // 這家只掛橫招
   const board: Rgb = market ? [122, 126, 128] : c.signBoards[ci % c.signBoards.length];
   // 逢甲與全市直招維持 1:4 字面，外框跟著縮短，不留空白色塊。
   if (market) y1 = Math.min(y1, y0 + (SIGN_DEPTH - 0.04) * 4 + 0.07);

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { signInk, signLayout } from '../../src/render/shop-atlas';
 import { DISTRICT } from '../../src/world/gen/district';
 import type { Pt } from '../../src/world/gen/geom';
-import { marketRect, marketShop, signSet } from '../../src/world/gen/market-catalog';
+import { SET_BASE, marketRect, marketShop, signSet } from '../../src/world/gen/market-catalog';
 import { MeshBuilder } from '../../src/world/gen/mesh';
 import { addShopHeaders, ATLAS_SIZE, shopId, SHOPS, SHOP_DISTRICTS, signRect } from '../../src/world/gen/shop-signs';
 
@@ -41,7 +41,7 @@ it('五格街屋先保留末格既有直招，再安排前四格，不改高度�
     const market = signSet(title, board.p);
     const last = market ? marketRect(marketShop(board.p,[0,-1]),'wide') : signRect(title,true);
     const inset = market ? 4 : 5;
-    expect((market === 'market' ? -3 : market ? -5 : -1)-m.wall![48]).toBeCloseTo((last.x+inset)/ATLAS_SIZE);
+    expect((market ? SET_BASE[market] : -1)-m.wall![48]).toBeCloseTo((last.x+inset)/ATLAS_SIZE);
     expect(m.wall![50]).toBeCloseTo(1-(last.y+last.h-inset)/ATLAS_SIZE);
     expect(titles.size).toBe(5);
     expect(m.idx).toHaveLength(30);

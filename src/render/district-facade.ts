@@ -54,7 +54,21 @@ export const DISTRICT_WINDOWS = /* glsl */ `
         vec3 brick = diffuseColor.rgb * vec3(1.05, 0.89, 0.78) * (1.0 + patina * 0.24 + fleck * 0.18);
         brick = mix(brick, vec3(0.67, 0.59, 0.46), 0.53 * joint);
         vec3 grit = mix(diffuseColor.rgb, vec3(0.56, 0.50, 0.40), 0.45) * (1.0 + 0.47 * fleck);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(brick, grit, stone), localFace * (1.0 - glass));
+        vec3 skin = mix(brick, grit, stone);
+        if (heritage > 0.5) {
+          // 洗石子灰泥：細顆粒、壁柱、樓層線腳與窗楣，灰縫只留很淡的水平分割。
+          float gapU = mod(u + 0.21, uPillarGap);
+          float pilaster = 1.0 - smoothstep(0.42 - wu, 0.42 + wu, gapU);
+          float edge = pilaster * smoothstep(0.34 - wu, 0.34 + wu, gapU);
+          float cornice = 1.0 - smoothstep(0.26 - wy, 0.26 + wy, fy);
+          float under = smoothstep(uFloor - 0.16 - wy, uFloor - 0.16 + wy, fy);
+          float hood = (1.0 - smoothstep(0.075 - wy, 0.075 + wy, abs(fy - st.w - 0.12)))
+            * (1.0 - smoothstep(winW * 0.5 + 0.14 - wu, winW * 0.5 + 0.14 + wu, abs(fu - 0.5 * st.x))) * step(0.6, styleHash);
+          float streak = fract(sin(floor(u * 1.7) * 12.7 + seed) * 43.7) * smoothstep(0.4, 1.0, fy / uFloor);
+          skin = diffuseColor.rgb * (1.0 + 0.22 * fleck - 0.07 * streak);
+          skin *= 1.0 + 0.11 * max(pilaster * (1.0 - edge), max(cornice, hood)) - 0.20 * edge - 0.20 * under;
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, skin, localFace * (1.0 - glass));
       }
     } else if (district == ${DISTRICT.neutral} && residential && fl >= 1.0) {
       // 每戶陽台欄板有暗底、粉體烤漆上緣與兩側支柱。其餘窗戶為有遮陽板的鋁窗。

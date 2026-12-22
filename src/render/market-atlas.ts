@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { MARKET_ATLAS, MARKET_SHOPS, MARKET_UPSTAIRS, marketRect, type MarketShop, type MarketStyle } from '../world/gen/market-catalog';
 import { CITY_SHOPS, CITY_UPSTAIRS } from '../world/gen/city-catalog';
+import { OLD_SHOPS, OLD_UPSTAIRS } from '../world/gen/oldtown-catalog';
 import { drawArt, drawPrice } from './market-art';
 
+const SERIF = '"Songti TC", "DFKai-SB", "Noto Serif TC", serif';
 const FONT = '"PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif';
 /** edge 為貼字描邊，halo 為最外圈描邊。 */
 interface Look { back: string; ink: string; edge?: string; halo?: string; band: string; bandInk: string }
@@ -40,6 +42,27 @@ export const MARKET_LOOKS: Record<MarketStyle, readonly [Look, Look]> = {
     { back: '#17131f', ink: '#ff86c4', band: '#231a33', bandInk: '#7be7ff' },
     { back: '#151a22', ink: '#8df0ff', band: '#2a1626', bandInk: '#ff9ad0' },
   ],
+  // 中區老行業：木匾金字、米底紅字或黑字、素色漆底。不加外圈描邊。
+  wood: [
+    { back: '#3b1d12', ink: '#f5c75c', band: '#5b2a18', bandInk: '#ffe3a0' },
+    { back: '#2b1a14', ink: '#f7dfa6', band: '#7a1f18', bandInk: '#ffe9bd' },
+  ],
+  paper: [
+    { back: '#f0e4c6', ink: '#8f1a16', band: '#8f1a16', bandInk: '#fff0cf' },
+    { back: '#efe6cf', ink: '#231a16', band: '#24405f', bandInk: '#f7efd9' },
+  ],
+  crimson: [
+    { back: '#8d1a1a', ink: '#fff1cf', band: '#f0d9a0', bandInk: '#6e1010' },
+    { back: '#8d1a1a', ink: '#ffd873', band: '#5c0f11', bandInk: '#ffe6ae' },
+  ],
+  navy: [
+    { back: '#1b3c66', ink: '#ffffff', band: '#e9dfc4', bandInk: '#17355b' },
+    { back: '#1b3c66', ink: '#ffe9ae', band: '#122a49', bandInk: '#f3ead2' },
+  ],
+  jade: [
+    { back: '#1b5142', ink: '#fff3d2', band: '#f0ddac', bandInk: '#174436' },
+    { back: '#1b5142', ink: '#ffdd86', band: '#123a2f', bandInk: '#f7ecca' },
+  ],
 };
 
 export const marketLook = (shop: MarketShop, id: number) => MARKET_LOOKS[shop.style][id >> 1 & 1];
@@ -69,8 +92,8 @@ function frame(c: CanvasRenderingContext2D, look: Look, style: MarketStyle, w: n
 
 /** 貼滿板面的粗字：外圈、描邊、字身三層。空間不足時整行縮小，不裁字。 */
 function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, max: number,
-  ink: string, edge?: string, halo?: string, neon = false, turn = 0) {
-  c.font = `800 ${size}px ${FONT}`;
+  ink: string, edge?: string, halo?: string, neon = false, turn = 0, font = FONT) {
+  c.font = `800 ${size}px ${font}`;
   const fit = Math.min(1, max / (c.measureText(text).width + (halo ? size * 0.26 : edge ? size * 0.14 : 0)));
   c.save();
   c.translate(x, y);
@@ -111,6 +134,7 @@ const atlases = new Map<readonly MarketShop[], THREE.CanvasTexture>();
 /** 逢甲與全市招牌圖集，首次建立材質時各排版一次。 */
 export const marketAtlas = () => atlas(MARKET_SHOPS, MARKET_UPSTAIRS);
 export const cityAtlas = () => atlas(CITY_SHOPS, CITY_UPSTAIRS);
+export const oldAtlas = () => atlas(OLD_SHOPS, OLD_UPSTAIRS);
 
 function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
   const done = atlases.get(shops);
@@ -130,7 +154,7 @@ function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
     c.restore();
   };
   const title = (shop: MarketShop, look: Look, text: string, x: number, y: number, size: number, max: number, turn = 0) =>
-    write(c, text, x, y, size, max, look.ink, look.edge, look.halo, shop.style === 'neon', turn);
+    write(c, text, x, y, size, max, look.ink, look.edge, look.halo, shop.style === 'neon', turn, shops === OLD_SHOPS && shop.style !== 'neon' ? SERIF : FONT);
   shops.forEach((shop, id) => {
     const look = marketLook(shop, id);
     const disc = shop.style === 'white' ? undefined : '#fff8e6';

@@ -79,7 +79,8 @@
    - `0059-wenhua-market-shops.md` 文華路店面補齊(已實作，待 Cooper 看過畫面)
    - `0060-wenhua-stalls-scooters.md` 文華路攤車與機車(已實作，待 Cooper 看過畫面)
    - `0061-wenhua-awning-photo-signs.md` 文華路長棚攤位與照片式招牌(已實作，待 Cooper 看過畫面)
-   - `0062-city-basic-signs.md` 全市基本招牌樣張、隔街不重複、白底招牌夜間減光(Cooper 已認可樣式與疏密，並要求每家店隨機掛一種；修改後的比例已認可。效能通過，未上線。)
+   - `0062-city-basic-signs.md` 全市基本招牌樣張、隔街不重複、白底招牌夜間減光(Cooper 已認可樣式與疏密，並要求每家店隨機掛一種；修改後的比例已認可。效能通過，已隨 `438316d` 上線（2…)
+   - `0063-central-oldtown.md` 中區舊城樣張：灰泥老街屋、老行業招牌、帆布棚(Cooper 於 2026-12-22 同意 commit 並推到開發分支。未上線。)
    <!-- decisions:end -->
 5. `reviews/2026-11-21-project-review.md` — 專案優缺點分析報告(細節在 `reviews/2026-11-21/`)
 6. `milestones/M0-report.md` — M0 驗收報告

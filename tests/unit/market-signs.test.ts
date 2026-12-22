@@ -81,7 +81,7 @@ it('同一地點直橫招取到同一家，同棟十六格內不重複', () => {
   expect(usesMarket(SHOPS.indexOf('早餐店'))).toBe(false);
 });
 
-it('七期與中區不掛新招牌，逢甲全部在淨高以上、屋頂線以下，伸出距離有上限', () => {
+it('七期不掛新招牌，逢甲全部在淨高以上、屋頂線以下，伸出距離有上限', () => {
   const fronts = Array.from({ length: 24 }, (_, i) => front(-1700 + i * 21, -1310, { id: i * 97 }));
   const m = build(fronts);
   expect(panels(m).length).toBeGreaterThan(200);
@@ -91,7 +91,7 @@ it('七期與中區不掛新招牌，逢甲全部在淨高以上、屋頂線以�
     expect(-1310 - m.pos[i + 2]).toBeLessThanOrEqual(MARKET_REACH + 0.1);
   }
   expect(m.code).toBe(0);
-  for (const [x, z] of [[-1700, 540], [2070, 2730]]) expect(build([front(x, z)]).vertexCount).toBe(0);
+  expect(build([front(-1700, 540)]).vertexCount).toBe(0);
 });
 
 it('一層樓房子不掛側招，已有直招的柱位不疊第二支', () => {

@@ -1,5 +1,5 @@
 // 全市一般街區的招牌（docs/decisions/0062）。店名全為虛構，格位與逢甲圖集相同。
-// 七期與中區舊城維持原本的招牌，不使用這一套。
+// 七期維持原本的招牌。中區的老行業另用 oldtown-catalog.ts。
 import { DISTRICT, districtAt } from './district';
 import { hash32, type Pt } from './geom';
 import type { MarketShop } from './market-catalog';
@@ -42,8 +42,7 @@ export function signPick(p: Pt): 'tall' | 'wide' | 'both' {
   return roll < 0.45 ? 'tall' : roll < 0.85 ? 'wide' : 'both';
 }
 
-/** 七期玻璃大樓區與中區舊城保留原招牌。 */
+/** 七期玻璃大樓區保留原招牌。 */
 export function cityZone(p: Pt) {
-  const zone = districtAt(p)?.zone.id;
-  return zone !== DISTRICT.seventh && zone !== DISTRICT.central;
+  return districtAt(p)?.zone.id !== DISTRICT.seventh;
 }

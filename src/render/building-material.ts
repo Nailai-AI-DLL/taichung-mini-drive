@@ -9,7 +9,7 @@ import { PALETTE } from '../config/palette';
 import { DECK_CLASS, PAVING_DETAIL, PAVING_UNIFORMS, pavementGrain } from './paving-detail';
 import { ATLAS_SIZE } from '../world/gen/shop-signs';
 import { shopAtlas } from './shop-atlas';
-import { cityAtlas, marketAtlas } from './market-atlas';
+import { cityAtlas, marketAtlas, oldAtlas } from './market-atlas';
 import { FACADE_STRIDE, STREET_FACE } from '../world/gen/facade';
 import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
@@ -42,10 +42,11 @@ export const FRAGMENT = /* glsl */ `
       : -0.19 * line * (1.0 - abs(vUp)) - 0.14 * max(-vUp, 0.0);
     diffuseColor.rgb *= 1.0 + nearWeight * factor;
   }
-  // u 在 -1 到 -2 為原店招，-3 到 -4 為逢甲圖集，-5 到 -6 為全市圖集。
+  // u 在 -1 到 -2 為原店招，-3 到 -4 為逢甲圖集，-5 到 -6 為全市圖集，-7 到 -8 為中區圖集。
+  bool oldSign = vWall.x < -6.5;
   bool citySign = vWall.x < -4.5;
   bool marketSign = vWall.x < -2.5;
-  vec2 signUV = vec2((citySign ? -5.0 : marketSign ? -3.0 : -1.0) - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
+  vec2 signUV = vec2((oldSign ? -7.0 : citySign ? -5.0 : marketSign ? -3.0 : -1.0) - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
   vec2 signDx = dFdx(signUV), signDy = dFdy(signUV);
   if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
     // 圖集上下半部有不同方向的 128 × 512 招牌。LOD 7 是短邊剩一個像素的最後一層。
@@ -58,7 +59,9 @@ export const FRAGMENT = /* glsl */ `
     vec2 edge0 = vec2(0.5 * exp2(lo)), edge1 = vec2(0.5 * exp2(hi));
     vec2 uv0 = clamp(texel, origin + edge0, origin + size - edge0) / ${ATLAS_SIZE}.0;
     vec2 uv1 = clamp(texel, origin + edge1, origin + size - edge1) / ${ATLAS_SIZE}.0;
-    vec3 ink = citySign
+    vec3 ink = oldSign
+      ? mix(textureLod(uOldSigns, uv0, lo).rgb, textureLod(uOldSigns, uv1, hi).rgb, fract(lod))
+      : citySign
       ? mix(textureLod(uCitySigns, uv0, lo).rgb, textureLod(uCitySigns, uv1, hi).rgb, fract(lod))
       : marketSign
       ? mix(textureLod(uMarketSigns, uv0, lo).rgb, textureLod(uMarketSigns, uv1, hi).rgb, fract(lod))
@@ -74,6 +77,9 @@ export const FRAGMENT = /* glsl */ `
     float u = vWall.x;
     float code = floor(vWall.y + 0.5);
     int district = int(floor(code / ${CODE_DISTRICT}.0));
+    // 中區老街屋沿用中區的窗型與夜景，另換灰泥立面。
+    float heritage = district == ${DISTRICT.heritage} ? 1.0 : 0.0;
+    if (heritage > 0.5) district = ${DISTRICT.central};
     code = mod(code, ${CODE_DISTRICT}.0);
     int kind = int(mod(code, ${CODE_SHOP}.0));
     float shop = mod(floor(code / ${CODE_SHOP}.0), 2.0);
@@ -168,6 +174,14 @@ export const FRAGMENT = /* glsl */ `
       float iY = smoothstep(winZ + fw - wy, winZ + fw + wy, fy) - smoothstep(st.w - fw - wy, st.w - fw + wy, fy);
       float inner = mix(iU, max(winW - 2.0 * fw, 0.0) / st.x, blurU) * mix(iY, max(st.w - winZ - 2.0 * fw, 0.0) / uFloor, blurY) * step(0.001, winW);
       inner = fw > 0.0 ? inner : glass;
+      // 老街屋約六成是弧拱窗，拱線以上還原成牆面。
+      float arched = heritage * step(styleHash, 0.6) * (1.0 - max(blurU, blurY));
+      if (arched > 0.0) {
+        float bow = (fu - 0.5 * st.x) / max(0.5 * winW, 0.1);
+        float crown = st.w - 0.46 * bow * bow;
+        glass *= 1.0 - arched * smoothstep(crown - wy, crown + wy, fy);
+        inner *= 1.0 - arched * smoothstep(crown - fw - wy, crown - fw + wy, fy);
+      }
       // 住宅寬窗加直框，遠處縮至一像素前淡出。框線一併遮住夜間透光。
       float nearFacade = nearWeight * (1.0 - smoothstep(0.030, 0.115, max(wu, wy)));
       bool residential = kind == ${KIND.Generic} || kind == ${KIND.House} || kind == ${KIND.Apartment};
@@ -305,6 +319,8 @@ export const FRAGMENT = /* glsl */ `
         if (district == ${DISTRICT.fengjia}) {
           float stripe = smoothstep(0.0, 0.1 + wu, sin(u * 10.0));
           fasciaCol = mix(fasciaCol, vec3(0.96,0.76,0.45), stripe * 0.8 * (1.0 - smoothstep(0.04, 0.18, wu)));
+        } else if (heritage > 0.5) {
+          fasciaCol = diffuseColor.rgb * (0.90 + 0.12 * step(2.96, y));
         } else if (district == ${DISTRICT.central}) {
           fasciaCol = mix(fasciaCol, vec3(0.16,0.065,0.035), 0.76);
         }
@@ -362,6 +378,16 @@ export const FRAGMENT = /* glsl */ `
         float arcadeCeiling = smoothstep(2.02 - wy, 2.30 + wy, y);
         bayCol *= (1.0 - 0.32 * arcadeCeiling) * (1.0 - 0.22 * clamp(pillarEdge, 0.0, 1.0) * (1.0 - blurU));
         ${MARKET_VALANCE}
+        // 老街屋的圓拱店門：拱線以上的兩側肩部是牆，不是櫥窗。
+        if (heritage > 0.5) {
+          float half0 = 0.5 * (uPillarGap - uPillarW);
+          float off = (pu - uPillarW - half0) / half0;
+          float spring = 2.30 - 0.92 * (1.0 - sqrt(max(0.0, 1.0 - off * off * 0.97)));
+          float shoulder = smoothstep(spring - wy, spring + wy, y) * (1.0 - smoothstep(0.12, 0.3, wu));
+          float rim = shoulder * (1.0 - smoothstep(spring + 0.15 - wy, spring + 0.15 + wy, y));
+          bayCol = mix(bayCol, diffuseColor.rgb * (1.0 + 0.10 * rim - 0.05 * (1.0 - rim)), shoulder);
+          shopLight *= 1.0 - shoulder;
+        }
         diffuseColor.rgb = mix(diffuseColor.rgb, bayCol, arcadeBand * (1.0 - pillar) * vertical * fade);
         diffuseColor.rgb = mix(diffuseColor.rgb, fasciaCol, fasciaBand * vertical * fade);
         if (uNight > 0.0) {
@@ -402,6 +428,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
     uShopSigns: { value: shopAtlas() },
     uMarketSigns: { value: marketAtlas() },
     uCitySigns: { value: cityAtlas() },
+    uOldSigns: { value: oldAtlas() },
     uFloor: { value: FLOOR_HEIGHT },
     uAoHeight: { value: AO_HEIGHT },
     uAoStrength: { value: AO_STRENGTH },
@@ -423,7 +450,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
     uPillarGap: { value: SHOP_PILLAR_GAP },
     ...NIGHT_UNIFORMS,
   };
-  mat.customProgramCacheKey = () => 'city-facade-v26';
+  mat.customProgramCacheKey = () => 'city-facade-v27';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -446,7 +473,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         varying vec2 vFacade;
         varying float vBandY;
         varying float vCivilY; varying float vUp;
-        uniform sampler2D uShopSigns, uMarketSigns, uCitySigns;
+        uniform sampler2D uShopSigns, uMarketSigns, uCitySigns, uOldSigns;
         ${SHOP_BRIGHTNESS_GLSL}
         uniform float uFloor, uAoHeight, uAoStrength, uToneMin, uToneMax, uStrength, uShopH, uPillarW, uPillarGap, uFrameW;
         uniform vec3 uFrameColor;

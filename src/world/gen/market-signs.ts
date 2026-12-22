@@ -4,7 +4,7 @@ import { PLAIN_CODE } from './extrude';
 import type { ShopFront } from './frontage';
 import { addBox } from './furniture';
 import { hash32, type Pt } from './geom';
-import { marketFace, marketShop, signSet, type MarketPanel, type SignSet } from './market-catalog';
+import { marketFace, marketShop, upstairsShop, signSet, type MarketPanel, type SignSet } from './market-catalog';
 import type { MeshBuilder } from './mesh';
 import { shopBrightness } from './night-shops';
 import { shopId } from './shop-signs';
@@ -45,7 +45,7 @@ export function addMarketSigns(m: MeshBuilder, fronts: readonly ShopFront[], boa
       addBox(m, c, n, w / 2, 0.09, low, low + h, FRAME);
       const arm = at(u, gap / 2);
       // 一般街區只畫一支固定架，節省全市的三角形。
-      for (const y of set === 'city' ? [low + h * 0.5] : [low + h * 0.2, low + h * 0.8]) addBox(m, arm, n, gap / 2, 0.03, y - 0.03, y + 0.03, FRAME, false);
+      for (const y of set !== 'market' ? [low + h * 0.5] : [low + h * 0.2, low + h * 0.8]) addBox(m, arm, n, gap / 2, 0.03, y - 0.03, y + 0.03, FRAME, false);
       for (const side of [1, -1]) {
         marketFace(m, [c[0] + t[0] * 0.1 * side, c[1] + t[1] * 0.1 * side], [t[0] * side, t[1] * side],
           w - 0.05, low + 0.03, low + h - 0.03, shop, panel, light, set);
@@ -53,7 +53,8 @@ export function addMarketSigns(m: MeshBuilder, fronts: readonly ShopFront[], boa
     };
     let taken = 0;
     // 步幅與 8 互質，同棟八個開間內的樓上店家不重複。小燈箱取另一半的偏移。
-    const upstairs = (bay: number, small = 0) => (hash32(id) + bay * 3 + small * 4) & 7;
+    const upstairs = (bay: number, set: SignSet, small = 0) => set !== 'market'
+      ? (upstairsShop(at((bay + 0.5) * pitch, 0), n) + small * 4) & 7 : (hash32(id) + bay * 3 + small * 4) & 7;
     for (let bay = 0; bay < bays; bay++) {
       const mid = at((bay + 0.5) * pitch, 0.025);
       const set = signSet(shopId(mid, id), mid);
@@ -72,10 +73,10 @@ export function addMarketSigns(m: MeshBuilder, fronts: readonly ShopFront[], boa
         const low = baseY + 3.4, c = at((bay + 0.5) * pitch, 0.1);
         addBox(m, c, t, wide / 2, 0.08, low, low + tall, FRAME);
         const face = at((bay + 0.5) * pitch, 0.19);
-        marketFace(m, face, n, wide - 0.06, low + 0.03, low + tall - 0.03, upstairs(bay), 'upstairs', lit * 0.9, set);
+        marketFace(m, face, n, wide - 0.06, low + 0.03, low + tall - 0.03, upstairs(bay, set), 'upstairs', lit * 0.9, set);
         wallTop = low + tall;
         // 一般街區每個開間只選一種：有二樓大招牌就不再側掛直招。
-        if (set === 'city') continue;
+        if (set !== 'market') continue;
       }
 
       // 側掛直招掛在開間左緣柱線。高低、大小、伸出距離都由店家種子決定。
@@ -89,7 +90,7 @@ export function addMarketSigns(m: MeshBuilder, fronts: readonly ShopFront[], boa
         hung.add(index + ':' + bay);
         y += h + 0.18;
         // 上方再疊一塊樓上店家的小燈箱。
-        if (roof - y > 0.65 && roll(24) < 0.6 * rate.extra) hang(u, 0.2, 1.2, y, 0.6, upstairs(bay, 1), 'upstairs', lit, set);
+        if (roof - y > 0.65 && roll(24) < 0.6 * rate.extra) hang(u, 0.2, 1.2, y, 0.6, upstairs(bay, set, 1), 'upstairs', lit, set);
       }
       // 開間夠寬時，在另一側掛一支較小、較高的直招，形成前後交錯。
       const v = u + pitch * 0.5, high = Math.max(wallTop + 0.25, baseY + 4.6 + roll(6));

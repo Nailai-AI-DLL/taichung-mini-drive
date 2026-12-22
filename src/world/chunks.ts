@@ -4,6 +4,7 @@ import { DISTRICT, districtFacade } from './gen/district';
 import industrialWays from './gen/industrial-ways.json';
 import { addShopHeaders } from './gen/shop-signs';
 import { addMarketSigns } from './gen/market-signs';
+import { addOldTownDetails } from './gen/oldtown';
 import { cityZone } from './gen/city-catalog';
 import { buildingUse } from './gen/market-streets';
 import { addCart, CART_DEPTH, CART_H, CART_LEN, marketStalls, type MarketStalls } from './gen/market-stalls';
@@ -724,7 +725,7 @@ function buildingPlan(bd: Building, street?: FrontageSource) {
   const base = bd.col ?? buildingRgb(bd.id, bd.t);
   const local = industrial
     ? { style: DISTRICT.industrial, color: [173, 184, 189] as Rgb }
-    : !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base) : undefined;
+    : !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base, !!bd.s) : undefined;
   const code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
   const walls = prepareWalls(bd.rings[0], bd.rings.slice(1), bd.sharp, bd.h, code, street);
   return { code, color: local?.color ?? base, walls, passages: undefined as Passage[] | undefined };
@@ -1013,11 +1014,14 @@ export function buildChunk(
   if (shops) {
     addShopHeaders(props, shops, c.furniture.signs, addMarketSigns(props, shops, c.furniture.signs));
   }
-  // 掛招牌不受立體騎樓的每格上限影響，其餘臨街牆面也有。七期與中區舊城維持原樣。
+  // 掛招牌不受立體騎樓的每格上限影響，其餘臨街牆面也有。七期維持原樣。
   if (streets) {
+    const colors = new Map(plans.map(({ bd, plan }) => [bd.id, plan.color]));
+    if (shops) addOldTownDetails(props, shops, id => colors.get(id));
     const walls = plans.flatMap(({ bd, terrain, plan }, i) => bd.s && !hidden.has(i)
       && cityZone(bd.rings[0][0])
       ? streets.signWalls(plan.walls.rings, plan.code, bd.h, { id: bd.id, baseY: terrain?.maxY ?? 0 }, plan.walls.front?.edge) : []);
+    addOldTownDetails(props, walls, id => colors.get(id));
     addShopHeaders(props, walls, c.furniture.signs, addMarketSigns(props, walls, c.furniture.signs));
   }
   const landmarkSolids = c.landmarks.map((lm) => {

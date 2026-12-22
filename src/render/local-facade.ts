@@ -2,7 +2,7 @@ import { DISTRICT } from '../world/gen/district';
 
 // 局部座標以公尺計。只在既有住宅窗層描繪，避免改變樓高與門口淨空。
 export const HOME_DETAIL = /* glsl */ `
-  if (nearFacade > 0.0 && windows > 0.0 && fl >= 1.0 && residential && det.x > 0.5
+  if (heritage < 0.5 && nearFacade > 0.0 && windows > 0.0 && fl >= 1.0 && residential && det.x > 0.5
       && vertical > 0.0 && district != ${DISTRICT.seventh} && district != ${DISTRICT.shuinan}
       && district != ${DISTRICT.industrial}) {
     float weight = nearFacade * vertical * windows;

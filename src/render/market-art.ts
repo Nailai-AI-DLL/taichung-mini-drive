@@ -229,6 +229,83 @@ const DRAW: Record<MarketArt, (c: C) => void> = {
     c.beginPath(); c.moveTo(0, 48); c.bezierCurveTo(-80, -6, -40, -66, 0, -26); c.bezierCurveTo(40, -66, 80, -6, 0, 48); c.fill();
     path(c, [[-8, -20], [8, -20], [8, -6], [22, -6], [22, 10], [8, 10], [8, 24], [-8, 24], [-8, 10], [-22, 10], [-22, -6], [-8, -6]], '#ffffff');
   },
+  suncake(c) {
+    ball(c, 0, 0, 48, '#ffe9b0', '#d9943a');
+    c.strokeStyle = 'rgba(160,92,24,.55)'; c.lineWidth = 3;
+    for (const r of [38, 28, 18]) { c.beginPath(); c.arc(0, 0, r, 0.3, 5.6); c.stroke(); }
+    blob(c, 0, 0, 9, 9, 0, '#c4252a');
+  },
+  herb(c) {
+    c.strokeStyle = '#a8702c'; c.lineWidth = 13; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -22); c.lineTo(0, 14); c.moveTo(0, 8); c.lineTo(-24, 46); c.moveTo(0, 8); c.lineTo(22, 48); c.moveTo(0, -8); c.lineTo(-30, 8); c.moveTo(0, -8); c.lineTo(30, 6); c.stroke();
+    c.lineCap = 'butt';
+    for (const [x, y, a] of [[-16, -38, 0.6], [16, -38, -0.6], [0, -46, 1.57]] as const) blob(c, x, y, 17, 8, a, '#3f8a45');
+  },
+  cloth(c) {
+    for (const [y, f, d] of [[-34, '#d23c50', '#8f1b2e'], [0, '#e9b23c', '#a8741a'], [34, '#3f86c0', '#1f4f80']] as const) {
+      path(c, [[-48, y - 14], [40, y - 14], [40, y + 14], [-48, y + 14]], f, '#ffffff', 3);
+      ball(c, 42, y, 14, '#fff4d8', d);
+    }
+  },
+  clock(c) {
+    ball(c, 0, 0, 50, '#e7bd62', '#8a5a1c');
+    blob(c, 0, 0, 39, 39, 0, '#fffdf2');
+    c.strokeStyle = '#231a16'; c.lineWidth = 6;
+    c.beginPath(); c.moveTo(0, 2); c.lineTo(0, -27); c.moveTo(0, 0); c.lineTo(20, 11); c.stroke();
+    for (let i = 0; i < 12; i++) blob(c, Math.sin(i * TAU / 12) * 33, Math.cos(i * TAU / 12) * 33, 2.6, 2.6, 0, '#231a16');
+  },
+  ring(c) {
+    c.strokeStyle = '#d99a1c'; c.lineWidth = 13;
+    c.beginPath(); c.arc(0, 16, 32, 0, TAU); c.stroke();
+    c.strokeStyle = '#ffe08a'; c.lineWidth = 4;
+    c.beginPath(); c.arc(0, 16, 34, 2.4, 4.4); c.stroke();
+    path(c, [[-22, -36], [-11, -52], [11, -52], [22, -36], [0, -10]], '#a9e6ff', '#2f7fae', 4);
+  },
+  teapot(c) {
+    c.strokeStyle = '#7a3a1c'; c.lineWidth = 9;
+    c.beginPath(); c.arc(38, 6, 17, -1.6, 1.6); c.stroke();
+    path(c, [[-34, 12], [-58, -16], [-48, -20], [-26, -4]], '#8f4a26');
+    ball(c, 0, 10, 38, '#c97a48', '#6e3218');
+    blob(c, 0, -24, 22, 7, 0, '#5b2812');
+    ball(c, 0, -34, 7, '#c97a48', '#5b2812');
+  },
+  meatball(c) {
+    bowl(c, '#e2a35a', '#24405f');
+    for (const [x, y] of [[-20, -2], [18, 0], [0, -14]]) ball(c, x, y, 18, '#fff0d8', '#c98f5a');
+    for (const [x, y] of [[-8, 4], [10, -10], [26, -6]]) blob(c, x, y, 5, 2.5, 0.5, '#3f9a45');
+  },
+  seal(c) {
+    path(c, [[-20, -54], [20, -54], [20, -8], [-20, -8]], '#c9a36a', '#6e4a1c', 4);
+    path(c, [[-34, 0], [34, 0], [34, 54], [-34, 54]], '#b5201e');
+    c.strokeStyle = '#fff1dc'; c.lineWidth = 5;
+    c.strokeRect(-26, 8, 52, 38);
+    c.beginPath(); c.moveTo(0, 8); c.lineTo(0, 46); c.moveTo(-26, 27); c.lineTo(26, 27); c.stroke();
+  },
+  book(c) {
+    path(c, [[-52, -30], [-4, -20], [-4, 42], [-52, 32]], '#fff8e4', '#7a2318', 5);
+    path(c, [[52, -30], [4, -20], [4, 42], [52, 32]], '#fff8e4', '#7a2318', 5);
+    c.strokeStyle = '#7b8a96'; c.lineWidth = 3;
+    for (const y of [-10, 2, 14]) { c.beginPath(); c.moveTo(-44, y - 5); c.lineTo(-12, y + 2); c.moveTo(44, y - 5); c.lineTo(12, y + 2); c.stroke(); }
+  },
+  camera(c) {
+    path(c, [[-52, -26], [-24, -26], [-14, -42], [14, -42], [24, -26], [52, -26], [52, 38], [-52, 38]], '#2b2f36', '#d9d3c4', 4);
+    ball(c, 0, 6, 26, '#cfd8df', '#4a535c');
+    ball(c, 0, 6, 17, '#7fb8e0', '#14283c');
+    blob(c, 38, -14, 6, 4, 0, '#ffe08a');
+  },
+  suit(c) {
+    path(c, [[-18, -50], [18, -50], [46, -34], [40, 50], [-40, 50], [-46, -34]], '#2b3b52', '#e9dfc4', 4);
+    path(c, [[-16, -50], [16, -50], [0, 8]], '#fffdf4');
+    path(c, [[-6, -42], [6, -42], [8, -6], [0, 6], [-8, -6]], '#b5201e');
+    for (const y of [20, 34]) blob(c, 0, y, 3.5, 3.5, 0, '#e7bd62');
+  },
+  key(c) {
+    c.strokeStyle = '#e7b23c'; c.lineWidth = 12;
+    c.beginPath(); c.arc(0, -28, 20, 0, TAU); c.stroke();
+    path(c, [[-6, -8], [6, -8], [6, 54], [-6, 54]], '#e7b23c');
+    path(c, [[6, 26], [24, 26], [24, 36], [6, 36]], '#e7b23c');
+    path(c, [[6, 42], [20, 42], [20, 52], [6, 52]], '#e7b23c');
+  },
 };
 
 /** 以 (x, y) 為中心、r 為半徑畫一張商品圖。disc 為圓底色，省略時直接畫在招牌上。 */

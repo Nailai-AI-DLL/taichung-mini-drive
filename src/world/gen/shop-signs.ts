@@ -122,7 +122,7 @@ export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: 
         const spot = spots[bay];
         const shop = spot ? marketShop(spot.p, [Math.cos(spot.a), Math.sin(spot.a)]) : marketShop(p, normal, market);
         market |= 1 << shop;
-        if (set === 'city' && !header && (spot ? signPick(spot.p) === 'tall'
+        if (set !== 'market' && !header && (spot ? signPick(spot.p) === 'tall'
           : hung?.has(index + ':' + bay) && hash32(id * 53 + bay * 677) / 4294967296 >= BOTH_SIGNS)) continue;
         // 通道口的橫招沿用原本的寬度與位置，只換店名。
         const w = header ? Math.min(1.52, width) : Math.min(3.7, pitch - 0.34), h = w * 120 / 504;
