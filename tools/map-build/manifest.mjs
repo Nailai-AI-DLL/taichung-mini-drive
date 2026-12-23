@@ -12,7 +12,7 @@ const sources = [
   ...['area', 'nodes', 'rail', 'signals', 'surfaces'].map(s => 'osm/raw/range-a/range-a_' + s + '.json'),
   'gov/roads/centerline-114.csv', 'gov/roads/lanes-range-a.json', 'gov/road-width/widths-range-a.json',
   'gov/roads/shp/centerline/114期末_R0002_1226.shp', 'gov/roads/shp/centerline/114期末_R0002_1226.dbf',
-  'gov/roads/shp/surface/114期末_R0003_1106.shp', 'gov/trees/trees-range-a.json',
+  'gov/roads/shp/surface/114期末_R0003_1106.shp', 'gov/trees/trees-range-a.json', 'gov/sidewalk/shp/sidewalk.shp',
   'gov/buildings/shp/01-SHP/b114.shp', 'gov/buildings/shp/01-SHP/b114.dbf',
   'elevation/moi_dtm20_taichung/taichung_dem20.zip', 'landmarks/landmarks.json',
   'landmarks/places.json', 'overrides/road-width.json',

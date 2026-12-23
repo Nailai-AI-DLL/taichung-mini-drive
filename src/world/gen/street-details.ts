@@ -87,6 +87,20 @@ function parkingRun(f: ChunkSrc['furniture'], p: Pt, d: Pt, count: number, depth
   return { first, slots };
 }
 
+/** 從 p 沿 n 往外 3.5 m 內,第一道人行道外框的距離 */
+function walkGap(walks: ChunkSrc['walks'], p: Pt, n: Pt): number | undefined {
+  if (walks?.some(r => pointInPolygon(p, r))) return 0; // 車道邊緣已在人行道上,碰到的會是外緣
+  let best: number | undefined;
+  for (const ring of walks ?? []) for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const sa = (a[0] - p[0]) * n[1] - (a[1] - p[1]) * n[0], sb = (b[0] - p[0]) * n[1] - (b[1] - p[1]) * n[0];
+    if (sa > 0 === sb > 0) continue;
+    const k = sa / (sa - sb), d = (a[0] + (b[0] - a[0]) * k - p[0]) * n[0] + (a[1] + (b[1] - a[1]) * k - p[1]) * n[1];
+    if (d >= 0 && d < 3.5 && (best === undefined || d < best)) best = d;
+  }
+  return best;
+}
+
 export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surface?: ElevationSampler, fronts: readonly ShopFront[] = []) {
   const count = { red: 0, yellow: 0, stalls: 0, pits: 0 };
   const f = c.furniture;
@@ -204,7 +218,11 @@ export function addStreetDetails(mb: MeshBuilder, c: ChunkSrc, y: number, surfac
       else if (t - start > longest) { first = start; longest = t - start; }
     }
     if (longest < 4) return;
-    const q = along(p, d, first);
+    // 實際人行道的路緣可能比車道邊緣更外面(0065)。整段平行才外移,否則留在車道邊緣。
+    const n: Pt = [right(d)[0] * side, right(d)[1] * side];
+    const gaps = [0, 0.5, 1].map(k => walkGap(c.walks, along(p, d, first + longest * k), n));
+    const out = gaps.every(g => g !== undefined && Math.abs(g - gaps[0]!) < 0.3) && gaps[0]! > 0 ? Math.min(...gaps as number[]) + CURB_W / 2 : 0;
+    const q = along(along(p, d, first), n, out);
     strip(q, d, longest, 0.22, key === 'red' ? red : ochre);
     blocked.push({ p: q, d, len: longest, radius: 0.32 });
     count[key]++;

@@ -56,6 +56,24 @@ describe('台灣路緣與街道設施', () => {
     expect(mesh.roadDeck?.index.length ?? 0).toBe(0);
   });
 
+  it('實際人行道比車道邊緣更外面時,紅黃線貼著真的路緣(0065)', () => {
+    const c = block();
+    c.furniture.scooters = [];
+    c.furniture.trees = [];
+    c.furniture.busStops = []; // 站旁的排水格柵不在路緣線上
+    const at = (z: number[]) => [Math.min(...z), Math.max(...z)];
+    const zs = () => generate(c).mb.pos.filter((_, i) => i % 3 === 2);
+    const plain = at(zs());
+    c.walks = [[[0, 107], [250, 107], [250, 109], [0, 109]]];
+    const moved = at(zs());
+    expect(plain[0]).toBeLessThan(105.2);
+    expect(moved[0]).toBeGreaterThan(106.9);
+    expect(moved[1]).toBeLessThan(107.3);
+    // 車道邊緣已壓在人行道上時,不跑到建築側
+    c.walks = [[[0, 104], [250, 104], [250, 107], [0, 107]]];
+    expect(at(zs())).toEqual(plain);
+  });
+
   it('不侵入橫交道路、斜向行穿線、路口外框及分隔島', () => {
     const c = block();
     c.roads.push({ pts: [[85, 5], [85, 245]], width: 14, sidewalk: 0, curbs: [] });

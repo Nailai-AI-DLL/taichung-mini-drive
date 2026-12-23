@@ -212,7 +212,7 @@ class Spacing {
  */
 export function placeFurniture(
   roads: FurnitureRoad[],
-  obstacles: { rings: Pt[][]; water: Pt[][]; shops?: Pt[][]; waterways?: { pts: Pt[]; w: number }[]; junctions?: Pt[][]; shopBuildings?: { ring: Pt[]; h: number; id: number; dense?: boolean }[]; govTrees?: { p: Pt; code: number }[]; signalNodes?: Pt[] },
+  obstacles: { rings: Pt[][]; water: Pt[][]; shops?: Pt[][]; waterways?: { pts: Pt[]; w: number }[]; junctions?: Pt[][]; shopBuildings?: { ring: Pt[]; h: number; id: number; dense?: boolean }[]; govTrees?: { p: Pt; code: number }[]; signalNodes?: Pt[]; walks?: { span(p: Pt, n: Pt, reach: number): { from: number; to: number } | undefined }; medians?: { pts: Pt[]; ws: number[] }[] },
   crossings: FurnitureCrossing[],
   busStops: { p: Pt; shelter: boolean }[] = [],
   approaches: FurnitureApproach[] = [],
@@ -272,6 +272,22 @@ export function placeFurniture(
     return true;
   };
   const clearOfCrosswalk = (p: Pt) => !walks.near(p).some((w) => segDist(p, w.a, w.b) < CLEAR_CROSSWALK);
+
+  // 分隔島不是人行道,但照舊可以推估種樹(0065)
+  const islands = new Grid<{ a: Pt; b: Pt; half: number }>();
+  for (const m of obstacles.medians ?? [])
+    for (let i = 0; i + 1 < m.pts.length; i++) {
+      const a = m.pts[i], b = m.pts[i + 1], half = Math.min(m.ws[i], m.ws[i + 1]) / 2;
+      islands.add(Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.max(a[0], b[0]) + half, Math.max(a[1], b[1]) + half, { a, b, half });
+    }
+  const onIsland = (p: Pt) => islands.near(p).some((s) => segDist(p, s.a, s.b) < s.half - 0.4);
+  // 實際人行道(0065):從路緣起算可用的一段。沒給資料時回傳推估的路側帶,維持原規則。
+  const walkSpan = (c: Pt, n: Pt, side: number, half: number, sidewalk: number) => {
+    if (!obstacles.walks) return { from: half, to: half + sidewalk };
+    const w = obstacles.walks.span(c, [n[0] * side, n[1] * side], half + Math.max(3.5, sidewalk));
+    const from = w && Math.max(half, w.from);
+    return w && w.to - from! >= 1.2 ? { from: from!, to: w.to } : undefined;
+  };
 
   const out: Furniture = { trees: [], treeKinds: [], lights: [], signals: [], scooters: [], signs: [], busStops: [] };
 
@@ -381,9 +397,12 @@ export function placeFurniture(
       for (let s = side < 0 ? LIGHT_SPACING / 2 : LIGHT_SPACING; s < len - 3; s += LIGHT_SPACING) {
         const { p: c, dir } = pointAt(r.pts, cum, s);
         const n = leftNormal(dir);
-        const e = r.width / 2 + LIGHT_CURB;
-        const p: Pt = [c[0] + n[0] * e * side, c[1] + n[1] * e * side];
-        if (!lightSpace.free(p) || !lightOrTree.free(p) || !busClear(p) || !clearOfCrosswalk(p) || !ok(p, dir, POLE_BUILDING_GAP)) continue;
+        const walk = walkSpan(c, n, side, r.width / 2, r.sidewalk);
+        // 沒有人行道就靠路肩外緣(店面側)立,放不下才靠車道
+        const spots = walk ? [walk.from + LIGHT_CURB] : [r.width / 2 + Math.max(LIGHT_CURB, r.sidewalk - 0.4), r.width / 2 + LIGHT_CURB];
+        const p = spots.map((e): Pt => [c[0] + n[0] * e * side, c[1] + n[1] * e * side])
+          .find(p => lightSpace.free(p) && lightOrTree.free(p) && busClear(p) && clearOfCrosswalk(p) && ok(p, dir, POLE_BUILDING_GAP));
+        if (!p) continue;
         lightSpace.add(p);
         lightOrTree.add(p);
         out.lights.push({ p, a: Math.atan2(-n[1] * side, -n[0] * side) });
@@ -418,7 +437,6 @@ export function placeFurniture(
     if (r.bridge || r.sidewalk < TREE_MIN_SIDEWALK || !(TREE_HIGHWAYS as readonly string[]).includes(r.highway)) continue;
     const cum = cumLength(r.pts);
     const len = cum[cum.length - 1];
-    const e = r.width / 2 + Math.min(TREE_CURB_MAX, r.sidewalk / 2);
     const kind = treeKindOf({ id: r.id, name: r.name, width: r.name ? (minWidthByName.get(r.name) ?? r.width) : r.width });
     for (const side of [-1, 1]) {
       let k = 0;
@@ -427,7 +445,12 @@ export function placeFurniture(
         const s = Math.max(1, Math.min(len - 1, s0 + j));
         const { p: c, dir } = pointAt(r.pts, cum, s);
         const n = leftNormal(dir);
-        const p: Pt = [c[0] + n[0] * e * side, c[1] + n[1] * e * side];
+        const walk = walkSpan(c, n, side, r.width / 2, r.sidewalk);
+        const at = (e: number): Pt => [c[0] + n[0] * e * side, c[1] + n[1] * e * side];
+        const guess = at(r.width / 2 + Math.min(TREE_CURB_MAX, r.sidewalk / 2));
+        const useWalk = walk && (!obstacles.walks || walk.to - walk.from >= 1.5) && !onIsland(guess);
+        if (!useWalk && !onIsland(guess)) continue; // 路肩上不推估種樹
+        const p = useWalk ? at(walk.from + Math.min(TREE_CURB_MAX, (walk.to - walk.from) / 2)) : guess;
         if (
           !govSpace.free(p) ||
           !treeSpace.free(p) ||

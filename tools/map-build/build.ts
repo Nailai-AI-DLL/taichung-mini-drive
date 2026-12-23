@@ -25,7 +25,7 @@ import { PLACE_CLEAR, placePickup } from './lib/places';
 import { intersectionSignals, placeFurniture, type FurnitureRoad } from './lib/furniture';
 import { crossingMarked, generateStreet, type StreetCrossing, type StreetResult, type StreetWay } from './lib/street';
 import { writeWorldTiles } from './lib/write-tiles';
-import { playableRoads, alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampEnabled, isInterchangeRampWay } from '../../src/map/elevated';
+import { groundLinks, playableRoads, alignElevatedRamps, assignElevatedRoads, cleanElevatedGroundStreet, ELEVATED_DECK_Y, isInterchangeRampEnabled, isInterchangeRampWay } from '../../src/map/elevated';
 import { clearStreetObstacles } from './lib/street-clearance';
 import { alignGroundMarks } from './lib/align-ground-marks';
 import { preserveMedianCanals } from './lib/canal-banks';
@@ -42,6 +42,8 @@ import { urbanProfiles } from './lib/urban-profiles';
 import { setbackProfiles } from './lib/setback-profiles';
 import { applySectionProfiles, mixedStreets } from './lib/section-profiles';
 import { buildBoulevardVerges } from './lib/boulevard-verges';
+import { rampChains } from '../../src/map/ramp-plans';
+import { markDividers, readWalks, sideProfile, trimToWalks, WalkIndex } from './lib/sidewalks';
 import { applyCorridorTransitions } from './lib/corridor-transitions';
 import { calibrateCorridors } from './lib/corridors';
 import { calibrateLaneProportions } from './lib/lane-proportions';
@@ -82,6 +84,8 @@ interface AreaConfig {
   govLanes?: string;
   /** OSM 號誌點(decisions/0047 A;選用):range_a_signals.overpassql 的輸出;有就依它放路口號誌 */
   osmSignals?: string;
+  /** 臺中市人行道主體範圍圖(decisions/0065) */
+  govWalks?: string;
 }
 
 /** 建物圖建築從被換掉的 OSM 建築繼承的細分類(0039) */
@@ -107,6 +111,7 @@ const AREAS: Record<string, AreaConfig> = {
     govTrees: 'data/gov/trees/trees-range-a.json',
     govLanes: 'data/gov/roads/lanes-range-a.json',
     osmSignals: 'data/osm/raw/range-a/range-a_signals.json',
+    govWalks: 'data/gov/sidewalk/shp/sidewalk.shp',
     detail: 'all',
   },
 };
@@ -505,6 +510,22 @@ function main() {
     stats.laneProportionsCalibrated = laneFits.length;
     writeFileSync(join(dir, `lane-proportions-${areaName}.json`), JSON.stringify(laneFits));
   }
+  // ---- 市府實際人行道(decisions/0065):壓到人行道的車道收窄,之後的標線、建築、傢俱都用收窄後的路 ----
+  let walks: WalkIndex | undefined;
+  let singles = new Set<number>();
+  if (cfg.govWalks && existsSync(join(ROOT, cfg.govWalks))) {
+    // 匝道方案會核對前後承接路的原始線形與寬度(ramp-plans 的 source),改了就會整條關閉
+    const rampRoads = new Set([...rampChains, ...groundLinks].flatMap(c => [c.from, ...c.ids, c.to]));
+    walks = new WalkIndex(readWalks(join(ROOT, cfg.govWalks), origin, rect));
+    const trim = trimToWalks(streetWays, walks, crossings, r => profiled.has(r) || rampRoads.has(r.osmId));
+    stats.sidewalkPolygons = walks.rings.length;
+    stats.sidewalkTrimmedWays = trim.audit.length;
+    stats.sidewalkTrimSkippedM = trim.skippedM;
+    writeFileSync(join(ROOT, 'data/osm/derived', `sidewalk-trims-${areaName}.json`), JSON.stringify(trim.audit));
+    const dividers = markDividers(roads);
+    stats.sidewalkDividers = dividers.count;
+    singles = dividers.single;
+  } else if (cfg.govWalks) throw new Error(`找不到人行道範圍圖 ${cfg.govWalks}`);
   // 開放的平面接道須同步裁開路緣、標線和傢俱。高架仍保留原本的下方廊帶。
   const playable = new Set(playableRoads(roads));
   const active = (r: WorldRoad) => isInterchangeRampEnabled(r.highway, r.name) ||
@@ -524,6 +545,7 @@ function main() {
         id: w.id, dividedBoulevard: dividedBoulevards.has(w.id), innerCarriageway: innerCarriageways.has(w.id),
         name: w.tags.name ?? '', highway: w.tags.highway, oneway: isOneway(w.tags),
         width: w.pieces[0].width, sidewalk: w.pieces[0].sidewalk,
+        ...(walks && w.pieces[0].sidewalk > 0 && !w.pieces[0].div && { edges: ([-1, 1] as const).map(side => sideProfile(walks!, dequantPts(w.pieces[0].pts), w.pieces[0].width, side).cover < 0.5 && (side === 1 || !isOneway(w.tags) || singles.has(w.pieces[0].osmId))) as [boolean, boolean] }),
         ...(w.pieces[0].lanes && { lanes: w.pieces[0].lanes }), nodes: w.nodes, line: w.line,
       }));
     streetRaw = generateStreet(sw, crossings);
@@ -864,6 +886,7 @@ function main() {
         shopBuildings: buildings.filter((b) => b.s).map((b) => ({ ring: dequantPts(b.rings[0]), h: b.h / 10, id: b.id, ...(govType.get(b.id) === GOV_ROW_TYPE && { dense: true }) })),
         govTrees,
         ...(signalNodes && { signalNodes }),
+        ...(walks && { walks, medians: streetRaw.medians }),
         rings: [...buildings.map((b) => dequantPts(b.rings[0])), ...landmarks.flatMap((l) => l.rings.map((r) => dequantPts(r).map(([x, z]) => [x + l.x, z + l.z] as Pt)))], water: areas.filter((a) => a.k === 2).map((a) => dequantPts(a.ring)) },
       streetRaw.crosswalks.map((c) => ({ p: c.p, v: [Math.cos(c.v), Math.sin(c.v)] as Pt, reach: c.reach, sig: c.sig })),
       busStops,
@@ -1241,6 +1264,7 @@ function main() {
     ...(furniture && { furniture }),
     ...(viaduct && { viaduct }),
     ...(places.length && { places }),
+    ...(walks && { walks: walks.rings.map(qPts) }),
   };
   if (areaName === 'range-a' && cfg.govLanes) {
     const verges = buildBoulevardVerges(json, dirname(join(ROOT, cfg.govLanes)), origin);

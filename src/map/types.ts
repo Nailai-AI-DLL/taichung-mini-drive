@@ -18,7 +18,10 @@ export interface WorldRoad {
   highway: string;
   oneway: boolean;
   width: number; // 路面寬(公尺)
-  sidewalk: number; // 單側人行道寬(公尺),0 = 不畫
+  /** 單側路側帶寬(公尺),0 = 不畫。地圖有 walks 時畫成柏油路肩,人行道另依 walks(decisions/0065);沒有時畫成人行道 */
+  sidewalk: number;
+  /** 1 = 右側是快慢分隔帶,不是路肩(0065) */
+  div?: 1;
   /** 寬度來源:gov = 臺中市政府路寬換算(0011),default = 依道路等級預設,override = 手動 */
   widthFrom: 'gov' | 'default' | 'override';
   /** 每向車道數、速限(km/h;臺中市道路圖,decisions/0046);沒對到就沒有 */
@@ -142,6 +145,8 @@ export interface WorldJson {
   spawn: { x: number; z: number; headingDeg: number; label: string };
   /** 分隔幹道外側綠帶及步道，與道路骨架一起載入。 */
   verges?: { green: boolean; ring: number[] }[];
+  /** 臺中市實際人行道範圍的外環(decisions/0065),座標量化同道路 */
+  walks?: number[][];
   roads: WorldRoad[];
   buildings: WorldBuilding[];
   areas: WorldArea[];

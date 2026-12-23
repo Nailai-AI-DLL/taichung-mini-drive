@@ -1,6 +1,6 @@
 # 0064 全市外觀一次更新
 
-狀態：實作完成，等 Cooper 總驗收。未 commit、未上線。設計依據：`docs/design/city-look-table.md`（Cooper 於 2026-12-23 確認）。
+狀態：已上線（`b3baa75`，2026-12-23），Cooper 已確認版本沒問題。設計依據：`docs/design/city-look-table.md`（Cooper 於 2026-12-23 確認）。
 
 ## 決定
 - **一次做完、只驗收一次**：不分區上線。

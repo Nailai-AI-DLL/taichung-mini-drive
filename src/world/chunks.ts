@@ -34,6 +34,7 @@ import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrud
 import { addEntryGuides } from './gen/entry-guides';
 import { matchPassages, passagesAt, passageHeader, type Passage } from './gen/front-passage';
 import { addGroundPatch } from './gen/ground-patches';
+import { addShoulder, addWalk, addWalkRing, inBounds, WALK_MARGIN, walkRect } from './gen/walks';
 import { buildLand, coverFor, type LandPatch } from './gen/land-cover';
 import { BANK_RGB, SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
@@ -66,6 +67,8 @@ interface RoadPiece {
   pts: Pt[];
   width: number;
   sidewalk: number;
+  /** 右側是快慢分隔帶,照舊畫淺色鋪面(0065) */
+  div?: boolean;
   /** 裁切到街道細節範圍內的部分(畫路緣石) */
   curbs: Pt[][];
   /** 高架道路或上下匝道的各折點高度(公尺);未定義或全為 0 時為一般平面道路 */
@@ -100,6 +103,8 @@ export interface ChunkSrc {
   openSpaces?: OpenPatch[];
   land?: LandPatch[];
   verges?: { green: boolean; ring: Pt[] }[];
+  /** 實際人行道(0065),裁到格子外擴 WALK_MARGIN。有這個欄位(含空陣列)時,推估的路側帶改畫柏油路肩 */
+  walks?: Pt[][];
   roads: RoadPiece[];
   /** 鄰近 24 m 範圍內的高架路段(跨格判斷匯流開口和下層道路) */
   elevatedContext?: ElevatedRoadPiece[];
@@ -227,6 +232,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
       const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
       c = { key, cx, cz, rect, roads: [], waterways: [], areas: [], buildings: [], street: { junctions: [], strips: [], crosswalks: [], medians: [] }, landmarks: [], furniture: { trees: [], treeKinds: [], lights: [], signals: [], scooters: [], signs: [], busStops: [] } };
       c.junctionSymbols = isJunctionSymbolMap(json.meta);
+      if (json.walks) c.walks = [];
       chunks.set(key, c);
     }
     return c;
@@ -315,9 +321,22 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
     each(pts, 0, (c) => {
       for (const piece of clipPolyline(pts, c.rect)) {
         const curbs = detailRect && r.sidewalk > 0 ? clipPolyline(piece, detailRect) : [];
-        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway, name: r.name, highway: r.highway, layer: r.layer });
+        c.roads.push({ osmId: r.osmId, pts: piece, width: r.width, sidewalk: r.sidewalk, curbs, oneway: r.oneway, name: r.name, highway: r.highway, layer: r.layer, ...(r.div && { div: true }) });
       }
     });
+  }
+  for (const v of json.walks ?? []) {
+    const pts = toPts(v);
+    const b = bbox(pts), pad = WALK_MARGIN;
+    for (let cx = Math.floor((b.minX - pad) / size); cx <= Math.floor((b.maxX + pad) / size); cx++)
+      for (let cz = Math.floor((b.minZ - pad) / size); cz <= Math.floor((b.maxZ + pad) / size); cz++) {
+        const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
+        if (!inBounds(rect, json.meta.bounds)) continue;
+        // 外擴部分只補給已有的格子,真的碰到的才新建
+        const own = b.maxX >= rect.minX && b.minX <= rect.maxX && b.maxZ >= rect.minZ && b.minZ <= rect.maxZ;
+        const c = own ? get(cx, cz) : chunks.get(chunkKey(cx, cz));
+        if (c) addWalkRing(c, pts);
+      }
   }
   for (const [way, bridge] of bridges) {
     way.bridge = bridgeStations(bridge, (p) => at(p).elevatedContext ?? []);
@@ -416,7 +435,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   // 沒有任何內容的格子不保留。外圍建物形心可能落在圖框外的空格，須保留其鄰路。
   const frontageAtEmpty = new Map<string, RoadPiece[]>();
   for (const [k, c] of chunks)
-    if (!c.land?.length && !c.openSpaces?.length && !c.verges?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
+    if (!c.land?.length && !c.openSpaces?.length && !c.verges?.length && !c.walks?.length && !c.roads.length && !c.waterways.length && !c.areas.length && !c.buildings.length && !c.landmarks.length && !c.street.strips.length && !c.street.crosswalks.length && !c.street.medians.length && !c.street.junctions.length && !c.furniture.trees.length && !c.furniture.lights.length && !c.furniture.signals.length && !c.furniture.scooters.length && !c.furniture.signs.length && !c.furniture.busStops.length && !c.furniture.viaduct) {
       if (c.frontageContext) frontageAtEmpty.set(k, c.frontageContext);
       chunks.delete(k);
     }
@@ -903,23 +922,29 @@ export function buildChunk(
     const v = r.pts[i ? end-1 : 1], dx = v[0]-p[0], dz = v[1]-p[1], ux = p[0]-q[0], uz = p[1]-q[1];
     return dx*ux + dz*uz > 0.95 * Math.hypot(dx,dz) * Math.hypot(ux,uz);
   });
-  for (const r of groundRoads) {
+  // 快慢分隔帶最後畫,不被旁邊慢車道的路肩蓋掉
+  for (const r of c.walks ? [...groundRoads].sort((a, b) => +!!a.div - +!!b.div) : groundRoads) {
     if (r.sidewalk <= 0) continue;
-    const line = lineForGround(r.pts);
-    if (hasLeftParallelGround(r)) {
+    // 沒有實際人行道的路側帶是柏油路肩。先畫路肩,實際人行道與路緣再蓋上去。
+    const line = lineForGround(r.pts), noLeft = hasLeftParallelGround(r);
+    const caps = !noLeft && alleys.length && r.highway === 'residential' && !r.oneway
+      ? [!meetsAlley(line[0], line[1]), !meetsAlley(line.at(-1)!, line.at(-2)!)] as const : true;
+    if (c.walks && !r.div) {
+      addShoulder(gBase, line, r.width, r.sidewalk, Y_SIDEWALK, road, c.walks, !noLeft, caps);
+    } else if (noLeft) {
       // 只畫右側人行道：把中心線往右偏 r.sidewalk / 2，總寬 r.width + r.sidewalk
       const nm = miterNormals(line);
       const shifted: Pt[] = line.map((p, i) => [p[0] - nm[i].n[0] * nm[i].k * (r.sidewalk * 0.5), p[1] - nm[i].n[1] * nm[i].k * (r.sidewalk * 0.5)]);
       addRibbon(gBase, shifted, r.width + r.sidewalk, Y_SIDEWALK, sidewalk, true, maxCross);
     } else {
-      const caps = alleys.length && r.highway === 'residential' && !r.oneway
-        ? [!meetsAlley(line[0], line[1]), !meetsAlley(line.at(-1)!, line.at(-2)!)] as const : true;
       addRibbon(gBase, line, r.width + 2 * r.sidewalk, Y_SIDEWALK, sidewalk, caps, maxCross);
     }
   }
+  for (const ring of c.walks ?? []) addWalk(gBase, ring, c.walks!, walkRect(c.rect), Y_SIDEWALK, Y_CURB, sidewalk, curb, maxPolyEdge);
   if (streets) addEntryGuides(gBase, c, streets.shopfronts, Y_SIDEWALK);
   // 路緣石:路面外側一圈淺色帶(只是顏色,沒有高度差;車子照樣能開上人行道)
-  for (const r of groundRoads) for (const k of r.curbs) addRibbon(gBase, lineForGround(k), r.width + 2 * CURB_W, Y_CURB, curb, true, maxCross);
+  // 有實際人行道的地圖,路緣石沿人行道外框畫(addWalk)。
+  for (const r of groundRoads) if (!c.walks || r.div) for (const k of r.curbs) addRibbon(gBase, lineForGround(k), r.width + 2 * CURB_W, Y_CURB, curb, true, maxCross);
 
   // 2. 柏油路面與路口(renderOrder = 2, depthWrite = false):永遠蓋在底層綠地與人行道上方
   const gRoad = new MeshBuilder();

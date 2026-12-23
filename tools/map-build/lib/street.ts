@@ -21,6 +21,8 @@ export interface StreetWay {
   oneway: boolean;
   width: number;
   sidewalk: number;
+  /** 要畫路面邊線的一側 [左, 右]:沒有實際人行道的路肩(0065)。沒給就看 sidewalk */
+  edges?: [boolean, boolean];
   /** 每向車道數(臺中市道路圖,decisions/0046);沒有就依路寬推算 */
   lanes?: number;
   /** 與 line 一一對應;單行道已轉成行車方向 */
@@ -97,11 +99,12 @@ interface Zone {
  * shared:單行道左側緊貼對向車道(OSM 把一條雙向路畫成兩條單行 way,中間沒有分隔島)時,
  * 兩條路的分界離中心線最近多遠。雙黃線另外沿兩條路的中線畫(pairYellow),這裡只從分界往右排車道。
  */
-export function lanePlan(w: Pick<StreetWay, 'width' | 'oneway' | 'sidewalk' | 'lanes'>, shared?: number): Mark[] {
+export function lanePlan(w: Pick<StreetWay, 'width' | 'oneway' | 'sidewalk' | 'lanes' | 'edges'>, shared?: number): Mark[] {
   const W = w.width;
   if (W < MARK_MIN_W) return [];
   const half = W / 2;
   const out: Mark[] = [];
+  const [edgeL, edgeR] = w.edges ? w.edges : [w.sidewalk <= 0, w.sidewalk <= 0];
   const white = (o: number, dashed: boolean, width = LINE_W): Mark => ({ c: 0, d: dashed ? 1 : 0, w: width, o });
   // 從內側(雙向:中線;單行:左緣)往外排車道;剩下夠寬就是機慢車道
   // 有道路圖車道數(0046)就照它排,車道寬 = 路面 ÷ 車道數(限制在 LANE_MIN–LANE_MAX);沒有就每 LANE 公尺一條
@@ -114,7 +117,7 @@ export function lanePlan(w: Pick<StreetWay, 'width' | 'oneway' | 'sidewalk' | 'l
   };
   if (w.oneway && shared !== undefined) {
     lanesFrom(shared - YELLOW_HALF, -half + EDGE_INSET, -1);
-    if (w.sidewalk <= 0) out.push(white(-half + EDGE_INSET, false, EDGE_W));
+    if (edgeR) out.push(white(-half + EDGE_INSET, false, EDGE_W));
     return out;
   }
   if (w.oneway) {
@@ -127,7 +130,8 @@ export function lanePlan(w: Pick<StreetWay, 'width' | 'oneway' | 'sidewalk' | 'l
       out.push({ c: 1, d: 0, w: LINE_W, o: d }, { c: 1, d: 0, w: LINE_W, o: -d });
     } else out.push({ c: 1, d: 1, w: LINE_W, o: 0 });
   }
-  if (w.sidewalk <= 0) out.push(white(half - EDGE_INSET, false, EDGE_W), white(-half + EDGE_INSET, false, EDGE_W));
+  if (edgeL) out.push(white(half - EDGE_INSET, false, EDGE_W));
+  if (edgeR) out.push(white(-half + EDGE_INSET, false, EDGE_W));
   return out;
 }
 

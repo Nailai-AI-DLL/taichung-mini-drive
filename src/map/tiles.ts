@@ -13,6 +13,7 @@ import {
   type World,
 } from '../world/chunks';
 import { centroid, type Pt, type Rect } from '../world/gen/geom';
+import { addWalkRing, inBounds, WALK_MARGIN } from '../world/gen/walks';
 import { replaceArcadeTile } from '../world/gen/arcade-links';
 import { buildingUse } from '../world/gen/market-streets';
 import { isJunctionSymbolMap } from '../world/gen/junction-symbols';
@@ -79,6 +80,8 @@ export interface WorldTileJson {
   buildings: WorldBuilding[];
   street?: WorldStreet;
   furniture?: WorldFurniture;
+  /** 實際人行道(0065);跨分區的在每一區各放一份,執行端依格裁切 */
+  walks?: number[][];
 }
 
 const toPts = (q: number[]): Pt[] => {
@@ -103,6 +106,7 @@ function isChunkEmpty(c: ChunkSrc): boolean {
     !c.land?.length &&
     !c.openSpaces?.length &&
     !c.verges?.length &&
+    !c.walks?.length &&
     !c.roads.length &&
     !c.waterways.length &&
     !c.areas.length &&
@@ -190,6 +194,16 @@ export function splitWorldIntoTiles(
     }
   }
 
+  const [bx0, bz0, bx1, bz1] = json.meta.bounds;
+  for (const w of json.walks ?? []) {
+    const pts = toPts(w);
+    eachTileForBox(pts, WALK_MARGIN, (t) => {
+      // 外擴不在圖框外新增分區(空的會在最後清掉)
+      const x = t.tx * tileSize, z = t.tz * tileSize;
+      if (x < bx1 && x + tileSize > bx0 && z < bz1 && z + tileSize > bz0) (t.walks ??= []).push(w);
+    });
+  }
+
   // 3. 街道傢俱(行道樹、招牌、公車站、路燈、號誌、機車排)
   if (json.furniture) {
     const fu = json.furniture;
@@ -217,7 +231,7 @@ export function splitWorldIntoTiles(
 
   // 移除空的 Tile,並排序鍵值
   for (const [k, t] of tiles) {
-    const hasSt = t.street && (t.street.strips.length || t.street.crosswalks.length || t.street.medians.length || (t.street.junctions?.length ?? 0));
+    const hasSt = t.walks?.length || t.street && (t.street.strips.length || t.street.crosswalks.length || t.street.medians.length || (t.street.junctions?.length ?? 0));
     const hasFu = t.furniture && (t.furniture.trees.length || t.furniture.lights.length || t.furniture.signals.length || t.furniture.scooters.length || t.furniture.signs.length || t.furniture.busStops.length);
     if (!t.buildings.length && !hasSt && !hasFu) tiles.delete(k);
   }
@@ -239,6 +253,8 @@ export function splitWorldIntoTiles(
   const { street: _st, furniture: _fu, ...rest } = json;
   const index: WorldIndexJson = {
     ...rest,
+    // 骨架只留空陣列當記號:路側帶改畫柏油路肩,人行道隨分區載入
+    ...(json.walks && { walks: [] }),
     buildings: [],
     ...(places && { places }),
     tileSize,
@@ -256,6 +272,7 @@ function ensureChunk(world: World, cx: number, cz: number): ChunkSrc {
     const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
     c = {
       junctionSymbols: isJunctionSymbolMap(world.json.meta),
+      ...(world.json.walks && { walks: [] }),
       key,
       cx,
       cz,
@@ -302,6 +319,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
       forgetFrontageTile(c);
       c.buildings = [];
       c.street = { junctions: [], strips: [], crosswalks: [], medians: [] };
+      if (c.walks) c.walks = [];
       const viaduct = c.furniture.viaduct;
       c.furniture = {
         trees: [],
@@ -335,6 +353,19 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
     }
   };
 
+  // 人行道的外擴部分只補給已有的格子,真的碰到的才新建;圖框外不收(與 decodeWorld 相同)
+  const eachWalk = (pts: Pt[]) => {
+    const b = bbox(pts), pad = WALK_MARGIN;
+    for (let cx = Math.max(cx0, Math.floor((b.minX - pad) / size)); cx <= Math.min(cx1, Math.floor((b.maxX + pad) / size)); cx++)
+      for (let cz = Math.max(cz0, Math.floor((b.minZ - pad) / size)); cz <= Math.min(cz1, Math.floor((b.maxZ + pad) / size)); cz++) {
+        const rect = { minX: cx * size, minZ: cz * size, maxX: (cx + 1) * size, maxZ: (cz + 1) * size };
+        if (!inBounds(rect, world.json.meta.bounds)) continue;
+        const own = b.maxX >= rect.minX && b.minX <= rect.maxX && b.maxZ >= rect.minZ && b.minZ <= rect.maxZ;
+        const c = own ? get(cx, cz) : world.chunks.get(chunkKey(cx, cz));
+        if (c) addWalkRing(c, pts);
+      }
+  };
+
   for (const b of tile.buildings) {
     const rings = b.rings.map(toPts);
     const c = atInTile(centroid(rings[0]));
@@ -348,6 +379,11 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
       ...(b.c && { sharp: sharpFlags(rings[0].length, b.c) }),
       ...(b.k && { col: placeWallRgb(b.k) }),
     });
+  }
+
+  for (const w of tile.walks ?? []) {
+    const pts = toPts(w);
+    eachWalk(pts);
   }
 
   if (tile.street) {
@@ -458,6 +494,7 @@ export function unloadWorldTile(world: World, tx: number, tz: number, tileSize =
       forgetFrontageTile(c);
       c.buildings = [];
       c.street = { junctions: [], strips: [], crosswalks: [], medians: [] };
+      if (c.walks) c.walks = [];
       const viaduct = c.furniture.viaduct;
       c.furniture = {
         trees: [],
