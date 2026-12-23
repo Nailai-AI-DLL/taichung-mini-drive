@@ -1,0 +1,636 @@
+{
+  "version": 1,
+  "builtAt": "2026-12-23T15:37:00.558Z",
+  "inputs": {
+    "osm/raw/range-a/range-a_area.json": {
+      "bytes": 31645010,
+      "sha256": "ae2cea3d894d462c49fbb3ad54443deeda9545ff038a2e197e58f6f40c1852e0"
+    },
+    "osm/raw/range-a/range-a_nodes.json": {
+      "bytes": 1543311,
+      "sha256": "38332e19e20bc4fade121d341f3a98a0fe1e54d4c7ceccc0f66e518a55c87cf0"
+    },
+    "osm/raw/range-a/range-a_rail.json": {
+      "bytes": 99354,
+      "sha256": "5c1d29efdea6d8d5ab0466de72b80d86d348f79aa8616d7a2049f5a25be395fa"
+    },
+    "osm/raw/range-a/range-a_signals.json": {
+      "bytes": 1008817,
+      "sha256": "3c8536cc14d3ab8065745898e1f1f8ec54ccc832491f194d5cc479a233742056"
+    },
+    "osm/raw/range-a/range-a_surfaces.json": {
+      "bytes": 1924805,
+      "sha256": "80aa5faecc57ec93c6777959ee2368b0594fb83bdccfd120a1fcb2f452195723"
+    },
+    "gov/roads/centerline-114.csv": {
+      "bytes": 15598399,
+      "sha256": "de137ed28d9c0a9d87aaf18d7afcba3f555464f4a6588044eeb3b1b3b390df5a"
+    },
+    "gov/roads/lanes-range-a.json": {
+      "bytes": 385671,
+      "sha256": "f6a8138194d9c007863f28815d7484d15b37dee5f388af0fd58a56cd03999328"
+    },
+    "gov/road-width/widths-range-a.json": {
+      "bytes": 361489,
+      "sha256": "b7f709e8b60cf90bdf8c81066a7a7aa3c5de31d1645cf0b27c84cfe8e1453a22"
+    },
+    "gov/roads/shp/centerline/114期末_R0002_1226.shp": {
+      "bytes": 62689104,
+      "sha256": "5d3da8547fe38c01fd090a3e5dc6341c5a1b4629f49a4afd9edf1f2d0ad18675"
+    },
+    "gov/roads/shp/centerline/114期末_R0002_1226.dbf": {
+      "bytes": 28381876,
+      "sha256": "0e528eda97836e86bdba2c01d85030fddc5d25ac7d94de4e8392bc4c18f4ab35"
+    },
+    "gov/roads/shp/surface/114期末_R0003_1106.shp": {
+      "bytes": 96260260,
+      "sha256": "7a7e5e9d72cc7708a2043178410e528323273055103d4a1cf64e8ea1e978a443"
+    },
+    "gov/trees/trees-range-a.json": {
+      "bytes": 6014616,
+      "sha256": "2a41768b56e44174108dd997efe859535a4d58beb209a8efe945b5f26eeac40c"
+    },
+    "gov/sidewalk/shp/sidewalk.shp": {
+      "bytes": 11156812,
+      "sha256": "83d421066b4456cc4a1e1aa0642c7038a5d57edfbaf2c898cdb770e372aa9442"
+    },
+    "gov/buildings/shp/01-SHP/b114.shp": {
+      "bytes": 417574324,
+      "sha256": "ea0376a6bda8f067fb8e80adf0cec6caaea2d784ee4025a5447d66409de070f0"
+    },
+    "gov/buildings/shp/01-SHP/b114.dbf": {
+      "bytes": 56843988,
+      "sha256": "959953b72606b00d65cc6b2b810d54329474997788aaddcbd22871db5561beb8"
+    },
+    "elevation/moi_dtm20_taichung/taichung_dem20.zip": {
+      "bytes": 30528530,
+      "sha256": "4032a0903878dc4223e4627cfe19e99fe5e6ace98dc3f3789c50876767b8f8ed"
+    },
+    "landmarks/landmarks.json": {
+      "bytes": 16670,
+      "sha256": "c79c15b1ecb64605498c15ada69ecf322599e9b6687c56448a1e771b5a889b21"
+    },
+    "landmarks/places.json": {
+      "bytes": 12300,
+      "sha256": "2c17f070f9a68c9d34883c75df3cb3ea93d0256d7589fa82774b54e1bca669a2"
+    },
+    "overrides/road-width.json": {
+      "bytes": 126,
+      "sha256": "e27599c95f34b49175cbee5a7714d5e50da54dff3e27f6e46092537beee322db"
+    }
+  },
+  "files": {
+    "world.json": {
+      "bytes": 51389449,
+      "sha256": "aa9eca6eceb24a0f99cf0026fc829cc588cc1595384ea98cb54523e48e277402"
+    },
+    "index.json": {
+      "bytes": 3776276,
+      "sha256": "6d02faa23ce85935d8d49938d818e2f2bfb6255036a4c016699926c276a6ca01"
+    },
+    "elevation.json": {
+      "bytes": 286533,
+      "sha256": "8d516597ece24cc880541545f3e12be0deceebaab9cdd63c3eaba35d5bf2fc79"
+    },
+    "skyline.json": {
+      "bytes": 24832,
+      "sha256": "122add8805a4d52c3c9e371c9cfe30b4a6936947b39797aa02d24fe86e211bb6"
+    },
+    "tiles/-1_-1.json": {
+      "bytes": 639540,
+      "sha256": "17bb766fb1745b31b65e6ad707c06a3c6f165c08567bfc3a9d2fb70bb5d63c75"
+    },
+    "tiles/-1_-2.json": {
+      "bytes": 163189,
+      "sha256": "349b0faa5985f15bde55633bdcef94f9fad2d4ecef71f4ba5a5d819bfca06075"
+    },
+    "tiles/-1_-3.json": {
+      "bytes": 175223,
+      "sha256": "3808aebdfa211ebd9458873666ddd3dcb56ee58c64ba5576e8f1e2b2eb0459fe"
+    },
+    "tiles/-1_-4.json": {
+      "bytes": 308765,
+      "sha256": "e995c71618d9f1967cf20f6294b88c8770e2910557487c14d15ec0bec7b4214e"
+    },
+    "tiles/-1_-5.json": {
+      "bytes": 2832,
+      "sha256": "23e274a24bce866f6df57298cf7e86fad9506178be320c1b56c04f67c070907f"
+    },
+    "tiles/-1_0.json": {
+      "bytes": 711124,
+      "sha256": "08c0d0f34bcf3a5230a597af7a005ee76bd579fc0e842bae908abd3ba533fb4f"
+    },
+    "tiles/-1_1.json": {
+      "bytes": 708877,
+      "sha256": "0162605b1a1cbc5602a64d012c8bb8763808b73a97e3fdf511e1bcb7a1fe11e8"
+    },
+    "tiles/-1_2.json": {
+      "bytes": 756992,
+      "sha256": "ac7a807791bf3de4613267cb1f31f889a89fd67fbb8933aec000cf4f16e9d975"
+    },
+    "tiles/-1_3.json": {
+      "bytes": 701404,
+      "sha256": "8d7035919fc25570943e08a08b60b962e3bffd418d7839d65d41d60437a00d5e"
+    },
+    "tiles/-1_4.json": {
+      "bytes": 1518,
+      "sha256": "76f3ef8fb973d7352555575e03b295b5d1cbf52a6d7fc8d378d37769c34d53a8"
+    },
+    "tiles/-2_-1.json": {
+      "bytes": 785964,
+      "sha256": "fd772fcc26b28baf78cc64559dc0d59244d538a89ca677f49c9ccd96c5923363"
+    },
+    "tiles/-2_-2.json": {
+      "bytes": 734263,
+      "sha256": "2832dc12ddbf9e7b6e5b95d3cd602baf1cb1b2d3ef1bea51a7fcf3efbcbdbeee"
+    },
+    "tiles/-2_-3.json": {
+      "bytes": 218125,
+      "sha256": "bab20e85bff8b8153e5c741653c70869228e885b0970de9169f01f3a4f8b615a"
+    },
+    "tiles/-2_-4.json": {
+      "bytes": 268579,
+      "sha256": "64ef7b4091c865c3b85afb76306c0e16f05595c070a86573da03c1fe640b40e9"
+    },
+    "tiles/-2_-5.json": {
+      "bytes": 3875,
+      "sha256": "dff9a5fd3eabc1e08ad5f8a2b70aead89d4502b220f3f6e356d7bf5ddc309134"
+    },
+    "tiles/-2_0.json": {
+      "bytes": 318962,
+      "sha256": "1089bb4472997a820fbd3bfd728b69acc158665ee24f44cb2945a14976b0a66e"
+    },
+    "tiles/-2_1.json": {
+      "bytes": 541506,
+      "sha256": "9ad7bccb3f87c83f1b44a17c47de70937518be321922d8acd80903ae7a7ac511"
+    },
+    "tiles/-2_2.json": {
+      "bytes": 642849,
+      "sha256": "5ea7f4c7bef42970024ef83fb420200ceab303851559685dca2043a685ef4450"
+    },
+    "tiles/-2_3.json": {
+      "bytes": 686204,
+      "sha256": "1bc6d135914dafbcaa6ba6830d1b51af47a537ca2be4a4d9bd4447b905dc035b"
+    },
+    "tiles/-2_4.json": {
+      "bytes": 4353,
+      "sha256": "65111c368501b0c52a4d9daab496bd23b8a376310f9f689e2a86d531616773aa"
+    },
+    "tiles/-3_-1.json": {
+      "bytes": 420025,
+      "sha256": "06fb9190b1dcf9db2c0a2fa943bce0b434adb21dde82d3c59087d27a619bb0b9"
+    },
+    "tiles/-3_-2.json": {
+      "bytes": 498576,
+      "sha256": "d94dd2d0d49d7775f72e7f8663c664b41085830063be629ed2b52e725e04072f"
+    },
+    "tiles/-3_-3.json": {
+      "bytes": 221341,
+      "sha256": "e67ff244e5e088e4a5a0f0e8e87aced680e7671be16e4a24ce3ec60beb5c1379"
+    },
+    "tiles/-3_-4.json": {
+      "bytes": 142880,
+      "sha256": "299c39d4ff290beb5a92609c4494d8878e4e7bb1a4f851f252bda59b81953d06"
+    },
+    "tiles/-3_-5.json": {
+      "bytes": 452,
+      "sha256": "19bc325d44f603bc3cafbe4c0a9b8c19758b22db228d4034f411191495c23655"
+    },
+    "tiles/-3_0.json": {
+      "bytes": 411418,
+      "sha256": "ff4f355d24bc7f726217a4e85041ae8324c239e27367d7eb490ff1dec96ab704"
+    },
+    "tiles/-3_1.json": {
+      "bytes": 591871,
+      "sha256": "ce873747250cdec23544537940afa7f1b25f3686db6d4ffb94308cbfc67c97de"
+    },
+    "tiles/-3_2.json": {
+      "bytes": 624779,
+      "sha256": "24d0816261d7799111806f99c83bb4e62b91c68ddb6be7179a685288ca5dd495"
+    },
+    "tiles/-3_3.json": {
+      "bytes": 541047,
+      "sha256": "7054125515eb3d49c34c276260713cf1466b6d0139b7ae2859a7da1987157adf"
+    },
+    "tiles/-3_4.json": {
+      "bytes": 2887,
+      "sha256": "e509d5b42bc3d465532703924bb8b3e38f0dd53cbf69bcd5de3ce3c4a6ce7c1c"
+    },
+    "tiles/-4_-1.json": {
+      "bytes": 143496,
+      "sha256": "f5978dcb6a1eb63117fbeeb4b9b843c59f5c9b923a046410bc2c238617c42c29"
+    },
+    "tiles/-4_-2.json": {
+      "bytes": 340201,
+      "sha256": "dd1c32552ff61f2e65fa4e21b60dce43b5a1fcc9411a2e1c4687b7c0ba3285c9"
+    },
+    "tiles/-4_-3.json": {
+      "bytes": 334929,
+      "sha256": "2859d3a4acd33cb93c0d2bea159f3f37a4b31e44cf1ad7ce2b00e82ee47ea06d"
+    },
+    "tiles/-4_-4.json": {
+      "bytes": 235128,
+      "sha256": "3994d7044f8f959e081e5276a4042fa06b00439f4badbbae2a4526ff60f69c49"
+    },
+    "tiles/-4_-5.json": {
+      "bytes": 228,
+      "sha256": "ba5e835b7e967e3869e97b7e5912c61a6815ad5ea8d0ec2bf27e1e5dd5566cf0"
+    },
+    "tiles/-4_0.json": {
+      "bytes": 159193,
+      "sha256": "ac77057a82c80ce8873c056f9abb7d09da0d6d9ec101c60c533bee8ac20937e8"
+    },
+    "tiles/-4_1.json": {
+      "bytes": 371171,
+      "sha256": "d0f9bfe726e9a522d70427dd699d828e501f0eb4422dc58fae49471b9acea652"
+    },
+    "tiles/-4_2.json": {
+      "bytes": 357166,
+      "sha256": "92768a9d6fdb0207325cc08b2c539fb33ff6bdf57fd0b12cd8b0d047deb4a409"
+    },
+    "tiles/-4_3.json": {
+      "bytes": 222136,
+      "sha256": "de4c40b46bb5361113e8f5aaf809abee7fa23a0f3b5bebfa76b94a7b2592e168"
+    },
+    "tiles/-4_4.json": {
+      "bytes": 9006,
+      "sha256": "0f8d7b67eca4f706380305ee1968db2990c577bad5a0fc3577f6e6c1903dc6ae"
+    },
+    "tiles/-5_-1.json": {
+      "bytes": 32730,
+      "sha256": "c6d753f491119f7a163798fb5c4f1a896676967136508c54b4e7daa63ef6e0e2"
+    },
+    "tiles/-5_-2.json": {
+      "bytes": 72656,
+      "sha256": "152aa12e22ef5912a3cbe03f01d3833450dfdbece01560270b123d98d2d9c9eb"
+    },
+    "tiles/-5_-3.json": {
+      "bytes": 59130,
+      "sha256": "f0f070adc672f28995dc066092d87ebf8192c03b7b96c6f5be7a755d93b6d5c1"
+    },
+    "tiles/-5_-4.json": {
+      "bytes": 7063,
+      "sha256": "4f37386d68c34e263e993d0190d54014f84e36461d0d3f3611a3b3670450ac84"
+    },
+    "tiles/-5_0.json": {
+      "bytes": 10712,
+      "sha256": "528de666db2d807d33956bba0f66e080d82aec070a0a70d725a63603c57b5509"
+    },
+    "tiles/-5_1.json": {
+      "bytes": 1615,
+      "sha256": "abed9c0589b4fe14c1b04220ac3d40e5f4f22cb577f968cbc2a39ac858b53f07"
+    },
+    "tiles/-5_2.json": {
+      "bytes": 5346,
+      "sha256": "becb26c380202c3cce077c890d0a5a32388a94873502a2aa3543c1f3e7fa4f0d"
+    },
+    "tiles/-5_3.json": {
+      "bytes": 11215,
+      "sha256": "eb40295f35d8c6ed786bce13d659da984ac7753015397c415855bb3e11eeac36"
+    },
+    "tiles/-5_4.json": {
+      "bytes": 303,
+      "sha256": "60ec6b2a14dfb1d0ee9b0acd7080c95fa525d79e09271d9f525761caf02f1848"
+    },
+    "tiles/0_-1.json": {
+      "bytes": 736946,
+      "sha256": "aaee30d2ad676e3070f5b0e56cad3366e92b066e3414451e8c3d8d9e9872cab3"
+    },
+    "tiles/0_-2.json": {
+      "bytes": 692915,
+      "sha256": "e92009af7b6163b2b5950873dbb9b7bae727d49e5184610db07f7bc24af19995"
+    },
+    "tiles/0_-3.json": {
+      "bytes": 622376,
+      "sha256": "5d15a729603055b0b0049b200139ca546a43d74604b04f11963f21ba94c5f484"
+    },
+    "tiles/0_-4.json": {
+      "bytes": 416355,
+      "sha256": "af3b908d59c925780e05c3e58339c6397e70e46818625ad15902e419e7c4949d"
+    },
+    "tiles/0_0.json": {
+      "bytes": 641454,
+      "sha256": "4a9a2abd3573434c2b2c680794c658952bfa3fdba78290af21e4179e12171ba1"
+    },
+    "tiles/0_1.json": {
+      "bytes": 562229,
+      "sha256": "9f5f9e7065fade841da069f45727303379e43f8efc26bead8bd80bf3ccc0441e"
+    },
+    "tiles/0_2.json": {
+      "bytes": 561384,
+      "sha256": "f7d0c0cda02924361cd81b8c506b14dae5cf462e38d9fb638357830392ae1f23"
+    },
+    "tiles/0_3.json": {
+      "bytes": 710581,
+      "sha256": "3ee3d456628add93096154169758ea9e0f5bbf78eaca9df0df854442fc59155a"
+    },
+    "tiles/0_4.json": {
+      "bytes": 2376,
+      "sha256": "1dd76ee2da261008a4388016483b6b7f2444b285aa7180e31a4af4e3dc4ed7f7"
+    },
+    "tiles/1_-1.json": {
+      "bytes": 777813,
+      "sha256": "8ee998c537e3f5ff9c6b4b0a845d58986585987a89c027c1f98ebfb1cfd120eb"
+    },
+    "tiles/1_-2.json": {
+      "bytes": 574731,
+      "sha256": "8aadac001576606a6893f49a51d91d0c90b67b9b7cd1f3b2d4a21a2774134140"
+    },
+    "tiles/1_-3.json": {
+      "bytes": 254519,
+      "sha256": "56d2ee7f6013297758a4c055764cb38adab716c129de87937c10b71afb70f2d6"
+    },
+    "tiles/1_-4.json": {
+      "bytes": 241144,
+      "sha256": "18ffa78c57ec4091dd3913bc4f2f6c7753a1edc58242e2335fdc7b2a3bb00628"
+    },
+    "tiles/1_-5.json": {
+      "bytes": 290,
+      "sha256": "e99573d8e7c5e83a2c30bd812b1ff8ddec1a80b5dd9adc7edf53a9e68e81a355"
+    },
+    "tiles/1_0.json": {
+      "bytes": 797524,
+      "sha256": "ec95aad000bca2d2194058820b3f144cb1a3db4d9cb4b2f15149c5716c3112d7"
+    },
+    "tiles/1_1.json": {
+      "bytes": 786892,
+      "sha256": "01f6d80ceb17d18b5998a9f80573d425b26fa7d04d9a9f30415a40f9eb9e2250"
+    },
+    "tiles/1_2.json": {
+      "bytes": 760671,
+      "sha256": "2f5e743e7d72c8994e389dede242b8fbaec8dbb768d62990024957c00611d8e0"
+    },
+    "tiles/1_3.json": {
+      "bytes": 611202,
+      "sha256": "561afb56a2c7f48ebaf6bc2528e17a72e989c7512759f8bb118f98ac26c08c9c"
+    },
+    "tiles/1_4.json": {
+      "bytes": 2395,
+      "sha256": "f1c29a4ad28f5f74abf3b98e53c2ec60ac2f8788264522e44ea970222cb0a450"
+    },
+    "tiles/2_-1.json": {
+      "bytes": 766946,
+      "sha256": "66faaa57000957f62c772aabb73dc81a8098633bb235f619a3692a4f99ce48db"
+    },
+    "tiles/2_-2.json": {
+      "bytes": 545340,
+      "sha256": "4758511be6d62074b9f321452f92ad9b169e7fa27b55330419cd4c5f78f90655"
+    },
+    "tiles/2_-3.json": {
+      "bytes": 641587,
+      "sha256": "aab0a86509751ff93cc260e7ccf10a8621f45d8da61aba227b643998698acff0"
+    },
+    "tiles/2_-4.json": {
+      "bytes": 353631,
+      "sha256": "7929eb0f83dc8173d17b57d4cdd725abdf10348ce20fe930aafdda593fc287b1"
+    },
+    "tiles/2_-5.json": {
+      "bytes": 854,
+      "sha256": "b0a2a82e0e9490afc11fc83f338a8ab3ce1f0a865b93dddb6a16ca2cdf2bdcf1"
+    },
+    "tiles/2_0.json": {
+      "bytes": 777323,
+      "sha256": "73e32abb50302873431b784fc7ad880a22537044ca5444eb3951483acd36bb4a"
+    },
+    "tiles/2_1.json": {
+      "bytes": 601066,
+      "sha256": "cc7c8c772f1c96cc7b35769b2623f3b966c1039b8759b909e35d8d78a5d3fa1f"
+    },
+    "tiles/2_2.json": {
+      "bytes": 638087,
+      "sha256": "04cb8443788e10a553c4eb42e262ac11d9e6a5f44f2ca6f760724b851b43318e"
+    },
+    "tiles/2_3.json": {
+      "bytes": 645980,
+      "sha256": "cb3cc76a517db33b4c06f2026839988a2c1958c3787129b8dc06824d85aaa1e3"
+    },
+    "tiles/2_4.json": {
+      "bytes": 2955,
+      "sha256": "29caa790e8e675d6aefedd84281bfde692385d2b83c44ce642274735a17c485c"
+    },
+    "tiles/3_-1.json": {
+      "bytes": 668042,
+      "sha256": "e99259535bb37a9a201878a2c2cac469d8fdec11a7d6d7291f5851ae6dcd5e94"
+    },
+    "tiles/3_-2.json": {
+      "bytes": 847379,
+      "sha256": "1b333d06db8c7ec675809c919c1c08e00395455771b15363fb15752e39f8222d"
+    },
+    "tiles/3_-3.json": {
+      "bytes": 423108,
+      "sha256": "ccdb5073b9c27e532e9fa48c530da5ad82f23f68b4c88f7940fb982d8d75fa18"
+    },
+    "tiles/3_-4.json": {
+      "bytes": 305116,
+      "sha256": "290fd523506024d0aaa19c963ac03a19d141b96f9b5caca0c4b8b8e5c0c5d464"
+    },
+    "tiles/3_0.json": {
+      "bytes": 750546,
+      "sha256": "f158f5e258868f5b637a26de32233bcbdac959efb6130dbc8f240743ffae5886"
+    },
+    "tiles/3_1.json": {
+      "bytes": 663826,
+      "sha256": "6749cf5c902dea080101839cf3cd38f8ddaa7f6892457f4a66ad477eeec16e64"
+    },
+    "tiles/3_2.json": {
+      "bytes": 701384,
+      "sha256": "0f45f479282e869b0daea6d474e08d6e37f161a1b634a9f4d5b6aea8112efce9"
+    },
+    "tiles/3_3.json": {
+      "bytes": 523978,
+      "sha256": "2680e5adb45aaf413a8fbc4e123a02157ec69197ce64937213db0b302ae38bac"
+    },
+    "tiles/3_4.json": {
+      "bytes": 1979,
+      "sha256": "c7f53b2c5c2b9a26a2e46c0a5f5167a1763bb4d707feb882167157772ed72d63"
+    },
+    "tiles/4_-1.json": {
+      "bytes": 621339,
+      "sha256": "662514dbd5c997646312c2ccadca50893f058eb7c0aa19003c742a13e6819819"
+    },
+    "tiles/4_-2.json": {
+      "bytes": 344985,
+      "sha256": "b6306b7b34a64b570c9bcca11534d5ed99a05f1b007cedf74b9346215b8ee671"
+    },
+    "tiles/4_-3.json": {
+      "bytes": 540538,
+      "sha256": "d15f5d7125bf10424a2e93b3ec8cd4d5adcafd59617f33a466d8b62cb827a0b0"
+    },
+    "tiles/4_-4.json": {
+      "bytes": 419239,
+      "sha256": "f53e2cd954283ce597b5d205ea8c6d053bb22ce0e01f027d1d094af04471f9e4"
+    },
+    "tiles/4_-5.json": {
+      "bytes": 2245,
+      "sha256": "b6269e6226469108fc52027e6f30e82a8aebdbe537159528a0039613eecea5da"
+    },
+    "tiles/4_0.json": {
+      "bytes": 318120,
+      "sha256": "9e0a98f4041fbabab7d6de3555d3d9af11ba1384d06dfec85a98b4c03a228b46"
+    },
+    "tiles/4_1.json": {
+      "bytes": 684655,
+      "sha256": "8b10e47558be42de923d6be69b04b3dc8f35d5aefb3a6478bbeaad50566aa0e2"
+    },
+    "tiles/4_2.json": {
+      "bytes": 625957,
+      "sha256": "71211762d0bfb760aabdc90edfd6802b2a6e694b0aa417d3767618766a9cff6a"
+    },
+    "tiles/4_3.json": {
+      "bytes": 543107,
+      "sha256": "0f8fdbd48341bc8c0d1bdec6806003182a160d9854505d964e2ff74263dc02f1"
+    },
+    "tiles/4_4.json": {
+      "bytes": 1364,
+      "sha256": "0faa4328c50fa61831c753c160677cd6b264a9be71d7a51621562e798572fa3e"
+    },
+    "tiles/5_-1.json": {
+      "bytes": 717777,
+      "sha256": "c4606721f8319b37b05cd19a8d97934ddafce4aad9789420eddd173a7ec29f65"
+    },
+    "tiles/5_-2.json": {
+      "bytes": 633775,
+      "sha256": "faa88ea565a5c45203674984a57a62fa22d5cc20307a91461a135eeebbe9d424"
+    },
+    "tiles/5_-3.json": {
+      "bytes": 122670,
+      "sha256": "ec05389945953e2ef8bf87c4f8845c3e46690e3c543d0aa6cc2c6f8bc36b11ec"
+    },
+    "tiles/5_-4.json": {
+      "bytes": 128849,
+      "sha256": "39b6dd4cf7f74628306cdb437517417c4cf0f4e5346e8de6fb2e2e3e17f9942e"
+    },
+    "tiles/5_-5.json": {
+      "bytes": 3232,
+      "sha256": "423ae631bf8622327206721dc238b3751103f4f8d9abdbe4be2aa7ae0c3b7960"
+    },
+    "tiles/5_0.json": {
+      "bytes": 373950,
+      "sha256": "3a61a7001c1cb27975d2fd84ab6ffe5de918c40b0fa82b06f41965e41692157f"
+    },
+    "tiles/5_1.json": {
+      "bytes": 719443,
+      "sha256": "6a210ff13836edbd61733991adf2d97f3fc5897e9442c2b5f5a280048d322fe3"
+    },
+    "tiles/5_2.json": {
+      "bytes": 797383,
+      "sha256": "1a8e0121f752ccb62d05c00684de7c1b2537bbdf37b8826805e9918e555cedaa"
+    },
+    "tiles/5_3.json": {
+      "bytes": 610077,
+      "sha256": "291d5985df4f4a92baf62403a19e1345f1ee66343dab4c03c322cb6ffd2eb08d"
+    },
+    "tiles/5_4.json": {
+      "bytes": 690,
+      "sha256": "8e3f131efb730bf5cead66b0263926974f485700d8eccb19f4fbdcb84cd275a8"
+    },
+    "tiles/6_-1.json": {
+      "bytes": 389931,
+      "sha256": "4d9360d69d1870fd3aeffd382f27f080ddc59430255573cc78bb1d8b856e3acf"
+    },
+    "tiles/6_-2.json": {
+      "bytes": 587997,
+      "sha256": "f518596e99caf62591c8fc7a978995a50ce1ca8c8a57e60092b65b8350bd95c6"
+    },
+    "tiles/6_-3.json": {
+      "bytes": 91504,
+      "sha256": "f588dd9a9097cb6b7458c09210ca91fdd192620a649d826545f56cf97610d7fe"
+    },
+    "tiles/6_-4.json": {
+      "bytes": 197531,
+      "sha256": "4acef3f2e2c0127ec7bc077e319609f95efeae728aa4520a46893f195badd13d"
+    },
+    "tiles/6_-5.json": {
+      "bytes": 2243,
+      "sha256": "771ebfc0613e7437e83eef13d4fdcd9ad4b934bdba66c625d16282ef50c5b530"
+    },
+    "tiles/6_0.json": {
+      "bytes": 347786,
+      "sha256": "9a9d03339f517a3f6eed34c3f736e512ee015175e19a1205868d428f707f690f"
+    },
+    "tiles/6_1.json": {
+      "bytes": 946862,
+      "sha256": "6b663c2c7444c52b449347a06fa1ed5da2bdb789b91919d9599be5c2b15eefc3"
+    },
+    "tiles/6_2.json": {
+      "bytes": 592980,
+      "sha256": "fef1438ed5d4730ca0ab41d9589564847ddb23c98e11b5c9824cbc5697d9c40f"
+    },
+    "tiles/6_3.json": {
+      "bytes": 690209,
+      "sha256": "7c4a7b7bd0d11ea9669fc22e45e69156366deddc895b46430a16eb19c81feb45"
+    },
+    "tiles/6_4.json": {
+      "bytes": 826,
+      "sha256": "00f2fd278f326b1fb1a29ecee3a86b75f86fab38326a2a5ada1283722fa6ade5"
+    },
+    "tiles/7_-1.json": {
+      "bytes": 301897,
+      "sha256": "1555b1bdaf8d20b961c95d190966a6905478e7a4b1fde6248f8737087919d6d9"
+    },
+    "tiles/7_-2.json": {
+      "bytes": 186249,
+      "sha256": "851b2945754c582225dce696e4e00af1ff29ee506a9b983ac3db922566779fb1"
+    },
+    "tiles/7_-3.json": {
+      "bytes": 5610,
+      "sha256": "897926c0954eb7304d1eccd6910c11c76d0a1ea335bef917f42c6d5b10b05d96"
+    },
+    "tiles/7_-4.json": {
+      "bytes": 35491,
+      "sha256": "196624d5115a7f1b14ece4ee4c7519fe0fd2d82ecabc7a27714e2502cd4e2a52"
+    },
+    "tiles/7_0.json": {
+      "bytes": 272882,
+      "sha256": "3ea3f67a64305b4e6cc4bafe2250566a6a526cc78768045587a871564add82f2"
+    },
+    "tiles/7_1.json": {
+      "bytes": 675287,
+      "sha256": "442ddf920e2781d85f09dac6508853a6a9479b12b7cecfebc14688ba98435304"
+    },
+    "tiles/7_2.json": {
+      "bytes": 494829,
+      "sha256": "7ba7b310f107e6e4eacfaac81d77d691b8c8dbf3cd62273a67aa901c1f5b028a"
+    },
+    "tiles/7_3.json": {
+      "bytes": 183006,
+      "sha256": "9545bf398a4b034891c7d94192a0138404a2d1695954eb2e8dafb2650bfe04e7"
+    },
+    "tiles/7_4.json": {
+      "bytes": 342,
+      "sha256": "9f3a69bc95b0598b4755e87b6b865b5998d2f3c243fb31b3f67f64493c0f5c2c"
+    },
+    "tiles/8_-1.json": {
+      "bytes": 15385,
+      "sha256": "fda28a613820214df8eec4c14326d136262ee32cf314e2e9a5ed73d9a890269f"
+    },
+    "tiles/8_-2.json": {
+      "bytes": 150213,
+      "sha256": "6154a5d40bae2548c9d52de235268aab7104f14a1afe1d00806878c8d512bfb8"
+    },
+    "tiles/8_-3.json": {
+      "bytes": 57650,
+      "sha256": "de51bef062254a4b5be35f4bf19fdfaf5ee63507475eb3e80fb71a2342e5778f"
+    },
+    "tiles/8_-4.json": {
+      "bytes": 56998,
+      "sha256": "6a677fc3800b0c082cfc8e0a4adc77d2a7dc0cd4a7172046f72686c128bf0d9d"
+    },
+    "tiles/8_0.json": {
+      "bytes": 149641,
+      "sha256": "bbc3c10bbb8811825678d2237100cab6854fc44dda327180146a38001782cbcb"
+    },
+    "tiles/8_1.json": {
+      "bytes": 36303,
+      "sha256": "bbb0b298ea4c9fc703795f177ad630569c8331877446fd9d6c2625b01f787ee5"
+    },
+    "tiles/8_2.json": {
+      "bytes": 20132,
+      "sha256": "b38c32f37cff210e077ce64e8966fda7ef77b34706576394d7837fe05a2cba2b"
+    },
+    "tiles/8_3.json": {
+      "bytes": 67415,
+      "sha256": "54ed62f21f853bd34c726534e199a9940a07b336858836662dd7e135923e1ef6"
+    }
+  }
+}
