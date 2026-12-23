@@ -90,6 +90,8 @@ try {
       return g.state().frames;
     },{view,night});
     await page.waitForFunction(start=>window.__game.state().frames>start+95,start,{timeout:45000});
+    // 街道物件比建築晚生成。只等固定幀數時，電腦忙碌會拍到缺攤車與路燈的畫面。舊版建置沒有這個查詢。
+    await page.waitForFunction(([x,z])=>window.__game.areaReady?.(x,z)??true,[x,z],{timeout:45000});
     for (const [pass, quality] of qualities.entries()) {
       if (quality) {
         const frame = await page.evaluate(q => {

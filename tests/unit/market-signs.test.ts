@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { KIND } from '../../src/config/buildings';
-import { MARKET_LOOKS, marketLook } from '../../src/render/market-atlas';
+import { MARKET_LOOKS, marketLook, QUIET_STYLES } from '../../src/render/market-atlas';
 import { MARKET_ARTS } from '../../src/render/market-art';
 import { FrontageIndex, type ShopFront } from '../../src/world/gen/frontage';
 import type { Pt } from '../../src/world/gen/geom';
@@ -55,10 +55,10 @@ it('主字與底色對比足夠，店名不超過五個字', () => {
     return .2126 * r + .7152 * g + .0722 * b;
   };
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
-  for (const looks of Object.values(MARKET_LOOKS)) for (const l of looks) {
+  for (const [style, looks] of Object.entries(MARKET_LOOKS)) for (const l of looks) {
     // 帆布另有深色描邊，以描邊和字色計算。
     expect(ratio(l.ink, l.edge ?? l.back)).toBeGreaterThan(4.5);
-    expect(ratio(l.bandInk, l.band)).toBeGreaterThan(4.5);
+    expect(ratio(l.bandInk, QUIET_STYLES.includes(style) ? l.back : l.band)).toBeGreaterThan(4.5);
   }
   MARKET_SHOPS.forEach((s, i) => {
     expect(s.name.length).toBeLessThanOrEqual(5);

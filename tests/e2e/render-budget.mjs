@@ -1,4 +1,4 @@
-// npm run build && node tests/e2e/render-budget.mjs <輸出目錄> [建置目錄] [--land] [--median]
+// npm run build && node tests/e2e/render-budget.mjs <輸出目錄> [建置目錄] [--land] [--median] [--areas]
 // 3 次新頁面開場與 8 個基本機位。分開記錄畫面間隔及 WebGL 送繪區間，未取得有效 GPU 計時時回傳 null。
 import assert from 'node:assert/strict';
 import { preview } from 'vite';
@@ -33,6 +33,12 @@ const additions = process.argv.includes('--land') ? [
   ['taiyuan-lot', 6285, 353, 93, 0, 120, 0],
   ['minquan-night', 1060.7, 1591.7, 2.05, -73, 9.5, 1.5, true],
 ] : [];
+// 0064 的特色區：一中街攤位、旱溪夜市、草悟道、一般街區透天。
+if (process.argv.includes('--areas')) additions.push(
+  ['campus', 2361.7, 1958.7, 2.5, 291, 26, 3.6], ['campus-night', 2361.7, 1958.7, 2.5, 291, 26, 3.6, true],
+  ['hanxi', 4118, 3584.5, 5, 90, 40, 3], ['hanxi-night', 4118, 3584.5, 5, 90, 40, 3, true],
+  ['grove-night', 669, 1830, 2.5, 180, 26, 3.6, true], ['homes', 4893.7, 1317, 2.5, 336, 26, 3.6],
+);
 if (process.argv.includes('--median')) {
   additions.push(...JSON.parse(fs.readFileSync('docs/qa/taichung-10-2026-12-13/final/median/views.json', 'utf8')));
 }

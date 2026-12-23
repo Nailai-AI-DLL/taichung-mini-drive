@@ -5,7 +5,7 @@ import { Ray, Vector3 } from 'three';
 import { KIND } from '../../src/config/buildings';
 import { buildChunk, buildingCode, colliderMeshes, decodeWorld, extrudeBuilding, planBuildings, type ChunkSrc } from '../../src/world/chunks';
 import { FRONTAGE_LIMIT, FrontageIndex } from '../../src/world/gen/frontage';
-import { MeshBuilder, unpackBuildingCode } from '../../src/world/gen/mesh';
+import { CODE_DISTRICT, MeshBuilder, unpackBuildingCode } from '../../src/world/gen/mesh';
 import type { Pt } from '../../src/world/gen/geom';
 import { readMapJson } from '../helpers/load-map';
 
@@ -83,7 +83,9 @@ describe('街道斷面與一樓騎樓', () => {
     const reflected = mb.wall!.filter((v, i) => i % 3 === 0 && v < -3);
     expect(reflected.length).toBeGreaterThan(0);
     expect(Math.min(...reflected)).toBeGreaterThanOrEqual(-4);
-    expect(index.shopfronts).toEqual([{ id: 100, code, a: [0, 8], b: [12, 8], normal: [0, -1], baseY: -12, height: house.h, roadId: 1234, roadWidth: 10, depth: 1.75, bays: 3 }]);
+    // 樣式位元由街區決定（0064），種類、店面與種子不變。
+    expect(index.shopfronts[0].code % CODE_DISTRICT).toBe(code);
+    expect(index.shopfronts).toEqual([{ id: 100, code: index.shopfronts[0].code, a: [0, 8], b: [12, 8], normal: [0, -1], baseY: -12, height: house.h, roadId: 1234, roadWidth: 10, depth: 1.75, bays: 3 }]);
   });
 
   it('外框繞向互換後，商店仍朝街面，內院與側牆不出現商店材質', () => {

@@ -2,10 +2,13 @@
 import { FLOOR_HEIGHT } from '../../config/buildings';
 import { CODE_DISTRICT } from './mesh';
 
-export const FACADE_STRIDE = CODE_DISTRICT * 8;
-export const STREET_FACE = 256;
+/** 立面樣式最多 32 種（district.ts 的 DISTRICT）。 */
+export const STYLE_LIMIT = 32;
+export const FACADE_STRIDE = CODE_DISTRICT * STYLE_LIMIT;
+/** 樓層數上限。地圖最高 50 層。 */
+export const STREET_FACE = 64;
 
-/** aWall.y 的低 15 位留給地區和建築代碼，另用 8 位記樓層及 1 位記臨街面。
+/** aWall.y 的低 17 位留給樣式和建築代碼，另用 6 位記樓層及 1 位記臨街面，合計 24 位。
  * Float32 可精確儲存，僅限同一個三角形共享相同代碼的牆面。未標記面沿用原本規則。 */
 export function facadeCode(code: number, top: number, front: boolean) {
   const floors = Math.floor(top / FLOOR_HEIGHT + 1e-6);

@@ -1,7 +1,7 @@
-import * as THREE from 'three';
-import { MARKET_ATLAS, MARKET_SHOPS, MARKET_UPSTAIRS, marketRect, type MarketShop, type MarketStyle } from '../world/gen/market-catalog';
+import { MARKET_SHOPS, MARKET_UPSTAIRS, marketRect, type MarketShop, type MarketStyle, type SignSet } from '../world/gen/market-catalog';
 import { CITY_SHOPS, CITY_UPSTAIRS } from '../world/gen/city-catalog';
 import { OLD_SHOPS, OLD_UPSTAIRS } from '../world/gen/oldtown-catalog';
+import { CAMPUS_SHOPS, CAMPUS_UPSTAIRS, FACTORY_NAMES, GROVE_SHOPS, LUX_SHOPS, LUX_UPSTAIRS } from '../world/gen/area-catalog';
 import { drawArt, drawPrice } from './market-art';
 
 const SERIF = '"Songti TC", "DFKai-SB", "Noto Serif TC", serif';
@@ -62,6 +62,38 @@ export const MARKET_LOOKS: Record<MarketStyle, readonly [Look, Look]> = {
   jade: [
     { back: '#1b5142', ink: '#fff3d2', band: '#f0ddac', bandInk: '#174436' },
     { back: '#1b5142', ink: '#ffdd86', band: '#123a2f', bandInk: '#f7ecca' },
+  ],
+  onyx: [
+    { back: '#1b1c20', ink: '#ead9b0', band: '#a98a52', bandInk: '#c9b58a' },
+    { back: '#22262c', ink: '#f1ece0', band: '#8f8a7c', bandInk: '#bdb6a4' },
+  ],
+  brass: [
+    { back: '#7d6033', ink: '#fff6de', band: '#e6cf9a', bandInk: '#fbeac2' },
+    { back: '#3a2f25', ink: '#e7c988', band: '#b4935a', bandInk: '#d9bd85' },
+  ],
+  ivory: [
+    { back: '#ece7dc', ink: '#3a332b', band: '#a08a62', bandInk: '#6b5d45' },
+    { back: '#e3e2dd', ink: '#2c3238', band: '#8b9095', bandInk: '#565e66' },
+  ],
+  slate: [
+    { back: '#2f3d49', ink: '#f2f3ef', band: '#9fb0ba', bandInk: '#c7d2d8' },
+    { back: '#26393a', ink: '#eef0e4', band: '#a3b39a', bandInk: '#c4d0bd' },
+  ],
+  oak: [
+    { back: '#86592f', ink: '#fff8e8', band: '#6b4426', bandInk: '#ffeccb' },
+    { back: '#7c5432', ink: '#fff3da', band: '#5a3820', bandInk: '#fbe3bb' },
+  ],
+  linen: [
+    { back: '#f1ead9', ink: '#4a4036', band: '#b89f78', bandInk: '#6f5d44' },
+    { back: '#e9e4d6', ink: '#3f4a45', band: '#93a08c', bandInk: '#566454' },
+  ],
+  sage: [
+    { back: '#5a705d', ink: '#fbfaf0', band: '#4e6653', bandInk: '#f0f2e2' },
+    { back: '#e7ebdd', ink: '#4a6350', band: '#8ba28a', bandInk: '#526a55' },
+  ],
+  plate: [
+    { back: '#1d4f94', ink: '#ffffff', band: '#eef2f4', bandInk: '#1d4f94' },
+    { back: '#1d4f94', ink: '#ffffff', band: '#eef2f4', bandInk: '#1d4f94' },
   ],
 };
 
@@ -130,18 +162,73 @@ function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, 
   c.restore();
 }
 
-const atlases = new Map<readonly MarketShop[], THREE.CanvasTexture>();
-/** 逢甲與全市招牌圖集，首次建立材質時各排版一次。 */
-export const marketAtlas = () => atlas(MARKET_SHOPS, MARKET_UPSTAIRS);
-export const cityAtlas = () => atlas(CITY_SHOPS, CITY_UPSTAIRS);
-export const oldAtlas = () => atlas(OLD_SHOPS, OLD_UPSTAIRS);
+/** 各套招牌的內容。順序由 SIGN_SETS 決定（sign-array.ts）。 */
+const SETS: Record<SignSet, readonly [readonly MarketShop[], readonly MarketShop[]]> = {
+  market: [MARKET_SHOPS, MARKET_UPSTAIRS],
+  city: [CITY_SHOPS, CITY_UPSTAIRS],
+  old: [OLD_SHOPS, OLD_UPSTAIRS],
+  campus: [CAMPUS_SHOPS, CAMPUS_UPSTAIRS],
+  lux: [LUX_SHOPS, LUX_UPSTAIRS],
+  grove: [GROVE_SHOPS, FACTORY_NAMES],
+};
 
-function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
-  const done = atlases.get(shops);
-  if (done || typeof document === 'undefined') return done ?? null;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = MARKET_ATLAS;
-  const c = canvas.getContext('2d')!;
+/** 低調版面的底色樣式。副標直接寫在底板上，band 只作細框。 */
+export const QUIET_STYLES: readonly string[] = ['onyx', 'brass', 'ivory', 'slate', 'oak', 'linen', 'sage'];
+
+/** 低調版面：素底、細框、襯線字，不貼商品照與價格。七期與草悟道使用。 */
+function drawQuiet(c: CanvasRenderingContext2D, shop: MarketShop, id: number, look: Look, soft: boolean,
+  cell: (r: { x: number; y: number; w: number; h: number }, draw: () => void) => void, up = false) {
+  const base = (w: number, h: number) => {
+    c.fillStyle = look.back;
+    c.fillRect(0, 0, w, h);
+    if (shop.style === 'oak') {
+      c.strokeStyle = 'rgba(60,34,14,.22)'; c.lineWidth = 2;
+      for (let y = 9; y < h; y += 17) { c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w * 0.3, y + 6, w * 0.6, y - 7, w, y + 3); c.stroke(); }
+    }
+    c.strokeStyle = look.band;
+    c.lineWidth = 3;
+    c.strokeRect(9, 9, w - 18, h - 18);
+  };
+  const text = (t: string, x: number, y: number, size: number, max: number, ink: string, weight = 600) => {
+    c.font = `${weight} ${size}px ${SERIF}`;
+    const fit = Math.min(1, max / c.measureText(t).width);
+    c.save(); c.translate(x, y); c.scale(fit, fit); c.fillStyle = ink; c.fillText(t, 0, 0); c.restore();
+  };
+  const column = (t: string, y0: number, y1: number, top: number) => {
+    const chars = [...t], step = Math.min((y1 - y0) / chars.length, top * 1.16);
+    const start = (y0 + y1) / 2 - step * (chars.length - 1) / 2;
+    chars.forEach((ch, i) => text(ch, 64, start + i * step, Math.min(top, step * 0.9), 104, look.ink));
+  };
+  if (up) return cell(marketRect(id, 'upstairs'), () => {
+    base(512, 256);
+    text(shop.name, 256, 106, 104, 440, look.ink);
+    c.fillStyle = look.band;
+    c.fillRect(206, 174, 100, 3);
+    text(`${shop.item}　${shop.note}`, 256, 212, 38, 420, look.bandInk);
+  });
+  cell(marketRect(id, 'tall'), () => { base(128, 512); column(shop.name, 34, 390, 76); drawArt(c, shop.art!, 64, 440, 34); });
+  if (soft) {
+    // 圓招取上方方格，其餘填同色，遠景縮圖不會混入別的顏色。
+    cell(marketRect(id, 'item'), () => {
+      c.fillStyle = look.back;
+      c.fillRect(0, 0, 128, 512);
+      c.strokeStyle = look.band; c.lineWidth = 6;
+      c.beginPath(); c.arc(64, 64, 53, 0, Math.PI * 2); c.stroke();
+      drawArt(c, shop.art!, 64, 48, 32);
+      text(shop.item, 64, 94, 28, 76, look.ink, 700);
+    });
+  } else cell(marketRect(id, 'item'), () => { base(128, 512); drawArt(c, shop.art!, 64, 70, 36); column(shop.name, 124, 480, 70); });
+  cell(marketRect(id, 'wide'), () => {
+    base(512, 128);
+    drawArt(c, shop.art!, 62, 64, 36);
+    text(shop.name, 292, 52, 66, 370, look.ink);
+    text(`${shop.item}　${shop.note}`, 292, 98, 23, 360, look.bandInk);
+  });
+}
+
+/** 在 2048² 畫布上排版一套招牌。 */
+export function drawSignSet(c: CanvasRenderingContext2D, set: SignSet) {
+  const [shops, upstairs] = SETS[set];
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const cell = (r: { x: number; y: number; w: number; h: number }, draw: () => void) => {
@@ -154,9 +241,10 @@ function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
     c.restore();
   };
   const title = (shop: MarketShop, look: Look, text: string, x: number, y: number, size: number, max: number, turn = 0) =>
-    write(c, text, x, y, size, max, look.ink, look.edge, look.halo, shop.style === 'neon', turn, shops === OLD_SHOPS && shop.style !== 'neon' ? SERIF : FONT);
+    write(c, text, x, y, size, max, look.ink, look.edge, look.halo, shop.style === 'neon', turn, (set === 'old' || set === 'lux') && shop.style !== 'neon' ? SERIF : FONT);
   shops.forEach((shop, id) => {
     const look = marketLook(shop, id);
+    if (set === 'lux' || set === 'grove') return drawQuiet(c, shop, id, look, set === 'grove', cell);
     const disc = shop.style === 'white' ? undefined : '#fff8e6';
     // 帆布與黃燈箱的手寫感：字交替微傾，仍在同一條中線上。
     const lean = shop.style === 'canvas' || shop.style === 'yellow' ? 0.05 : 0;
@@ -199,8 +287,10 @@ function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
       frame(c, look, shop.style, 512, 128);
     });
   });
-  upstairs.forEach((shop, id) => cell(marketRect(id, 'upstairs'), () => {
+  upstairs.forEach((shop, id) => {
     const look = marketLook(shop, id);
+    if (set === 'lux') return drawQuiet(c, shop, id, look, false, cell, true);
+    cell(marketRect(id, 'upstairs'), () => {
     panel(c, look, shop.style, 512, 256, id);
     title(shop, look, shop.name, 256, 92, 138, 492);
     c.fillStyle = look.band;
@@ -208,10 +298,6 @@ function atlas(shops: readonly MarketShop[], upstairs: readonly MarketShop[]) {
     write(c, shop.item, 62, 218, 62, 96, look.bandInk);
     write(c, shop.note, 306, 218, 46, 384, look.bandInk);
     frame(c, look, shop.style, 512, 256);
-  }));
-  const shared = new THREE.CanvasTexture(canvas);
-  shared.colorSpace = THREE.SRGBColorSpace;
-  shared.anisotropy = 4;
-  atlases.set(shops, shared);
-  return shared;
+    });
+  });
 }

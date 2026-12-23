@@ -563,6 +563,8 @@ async function boot() {
       const { x, z } = vehicle.position();
       return { ready: chunks.isAreaReady(x, z, 25), tiles: [...(world.tiles?.loaded ?? [])] };
     },
+    /** 擷取畫面前確認附近格子連同街道物件都已生成 */
+    areaReady: (x: number, z: number, radius = 300) => chunks.isAreaReady(x, z, radius),
     reset: resetToRoad,
     teleport,
     setCamera: (i: number) => cam.setMode(i),

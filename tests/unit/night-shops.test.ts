@@ -57,7 +57,7 @@ describe('夜間街屋', () => {
     for (const look of ['old', 'fps'] as const) {
       const fs = program(createBuildingMaterial(look)).fragmentShader;
       expect(fs).toContain(SHOP_BRIGHTNESS_GLSL);
-      expect(fs).toContain('trade = shopBrightness(seed, bay, district)');
+      expect(fs).toContain('trade = shopBrightness(seed, bay, style)');
       expect(fs).toContain('uSignGlow * glow * uNight');
       expect(fs).toContain('mix(step(roomHash, activeShare), levelMean, blurW)');
       expect(fs).not.toContain('uTime');

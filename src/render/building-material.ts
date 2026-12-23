@@ -8,14 +8,14 @@ import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import { DECK_CLASS, PAVING_DETAIL, PAVING_UNIFORMS, pavementGrain } from './paving-detail';
 import { ATLAS_SIZE } from '../world/gen/shop-signs';
-import { shopAtlas } from './shop-atlas';
-import { cityAtlas, marketAtlas, oldAtlas } from './market-atlas';
+import { signArray } from './sign-array';
 import { FACADE_STRIDE, STREET_FACE } from '../world/gen/facade';
 import { DISTRICT } from '../world/gen/district';
 import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mesh';
 import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
 import { NIGHT_WINDOWS, NIGHT_STORES } from './night-facade';
 import { HOME_DETAIL, SHOP_DETAIL } from './local-facade';
+import { STYLE_DETAIL, STYLE_DISTRICT, STYLE_NIGHT, STYLE_WINDOWS } from './city-styles';
 import { DISTRICT_WINDOWS, MARKET_VALANCE } from './district-facade';
 import { NIGHT } from '../config/look';
 import {
@@ -42,11 +42,10 @@ export const FRAGMENT = /* glsl */ `
       : -0.19 * line * (1.0 - abs(vUp)) - 0.14 * max(-vUp, 0.0);
     diffuseColor.rgb *= 1.0 + nearWeight * factor;
   }
-  // u 在 -1 到 -2 為原店招，-3 到 -4 為逢甲圖集，-5 到 -6 為全市圖集，-7 到 -8 為中區圖集。
-  bool oldSign = vWall.x < -6.5;
-  bool citySign = vWall.x < -4.5;
-  bool marketSign = vWall.x < -2.5;
-  vec2 signUV = vec2((oldSign ? -7.0 : citySign ? -5.0 : marketSign ? -3.0 : -1.0) - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
+  // 第 k 層招牌的 u 在 -(1 + 2k) 到 -(2 + 2k)。第 0 層為原店招，其餘見 market-catalog.ts 的 SIGN_SETS。
+  float signLayer = max(0.0, floor((-vWall.x - 0.5) * 0.5));
+  bool marketSign = signLayer > 0.5;
+  vec2 signUV = vec2(-(1.0 + 2.0 * signLayer) - vWall.x, vBandY) * ${ATLAS_SIZE}.0;
   vec2 signDx = dFdx(signUV), signDy = dFdy(signUV);
   if (vWall.x < -0.5 && abs(vWall.y - ${GLOW_CODE}.0) < 0.5) {
     // 圖集上下半部有不同方向的 128 × 512 招牌。LOD 7 是短邊剩一個像素的最後一層。
@@ -59,13 +58,10 @@ export const FRAGMENT = /* glsl */ `
     vec2 edge0 = vec2(0.5 * exp2(lo)), edge1 = vec2(0.5 * exp2(hi));
     vec2 uv0 = clamp(texel, origin + edge0, origin + size - edge0) / ${ATLAS_SIZE}.0;
     vec2 uv1 = clamp(texel, origin + edge1, origin + size - edge1) / ${ATLAS_SIZE}.0;
-    vec3 ink = oldSign
-      ? mix(textureLod(uOldSigns, uv0, lo).rgb, textureLod(uOldSigns, uv1, hi).rgb, fract(lod))
-      : citySign
-      ? mix(textureLod(uCitySigns, uv0, lo).rgb, textureLod(uCitySigns, uv1, hi).rgb, fract(lod))
-      : marketSign
-      ? mix(textureLod(uMarketSigns, uv0, lo).rgb, textureLod(uMarketSigns, uv1, hi).rgb, fract(lod))
-      : mix(textureLod(uShopSigns, uv0, lo).rgb, textureLod(uShopSigns, uv1, hi).rgb, fract(lod));
+    // 陣列貼圖的列序由上往下，取樣時翻轉 v。
+    uv0.y = 1.0 - uv0.y;
+    uv1.y = 1.0 - uv1.y;
+    vec3 ink = mix(textureLod(uSigns, vec3(uv0, signLayer), lo).rgb, textureLod(uSigns, vec3(uv1, signLayer), hi).rgb, fract(lod));
     // 圖集招牌專用頂點色，解回商店亮度。不影響其他 GLOW_CODE 物件的發光。
     float boardLight = 0.04 + 0.81 * sqrt(diffuseColor.r);
     // 白底與白字夜裡壓低，避免泛光蓋過筆畫。黃、紅等彩色燈箱幾乎不變。
@@ -79,7 +75,7 @@ export const FRAGMENT = /* glsl */ `
     int district = int(floor(code / ${CODE_DISTRICT}.0));
     // 中區老街屋沿用中區的窗型與夜景，另換灰泥立面。
     float heritage = district == ${DISTRICT.heritage} ? 1.0 : 0.0;
-    if (heritage > 0.5) district = ${DISTRICT.central};
+    ${STYLE_DISTRICT}
     code = mod(code, ${CODE_DISTRICT}.0);
     int kind = int(mod(code, ${CODE_SHOP}.0));
     float shop = mod(floor(code / ${CODE_SHOP}.0), 2.0);
@@ -147,6 +143,7 @@ export const FRAGMENT = /* glsl */ `
           winW = st.x * 0.76;
         }
       }
+      ${STYLE_WINDOWS}
       // 一個實體開間對應整數組窗。窗牆比仍採地區和原有用途設定。
       if (vFacade.y > 0.5) {
         float pitch = uPillarGap / max(1.0, floor(uPillarGap / st.x + 0.5));
@@ -273,6 +270,7 @@ export const FRAGMENT = /* glsl */ `
       diffuseColor.rgb = mix(diffuseColor.rgb, glassColor, uStrength * inner * vertical * fade);
       ${DISTRICT_WINDOWS}
       ${HOME_DETAIL}
+      ${STYLE_DETAIL}
       // 斜坡低側裸露的裙腳：水泥色基座及水平伸縮縫。僅使用外牆本地高度，不移動屋頂或樓層。
       if (y < 0.0 && isPlain < 0.5 && vertical > 0.0) {
         float course = ${SHOP_OPENING.retainingCourse};
@@ -284,6 +282,7 @@ export const FRAGMENT = /* glsl */ `
       // ---- 夜景(0042):部分窗戶亮燈(暖黃 / 冷白混合)、沒亮的玻璃變暗、一樓營業店面與橫招牌發光 ----
       if (uNight > 0.0) {
         ${NIGHT_WINDOWS}
+        ${STYLE_NIGHT}
       }
       // 只有實際店層及特殊騎樓柱面需要店面參數。保持導數計算在分支外。
       if ((shop > 0.0 && vertical > 0.0 && y > -wy && y < uShopH + wy)
@@ -319,6 +318,11 @@ export const FRAGMENT = /* glsl */ `
         if (district == ${DISTRICT.fengjia}) {
           float stripe = smoothstep(0.0, 0.1 + wu, sin(u * 10.0));
           fasciaCol = mix(fasciaCol, vec3(0.96,0.76,0.45), stripe * 0.8 * (1.0 - smoothstep(0.04, 0.18, wu)));
+        } else if (style == ${DISTRICT.boutique}) {
+          fasciaCol = mix(vec3(0.055, 0.06, 0.068), vec3(0.17, 0.125, 0.08), step(0.62, styleHash));
+        } else if (style == ${DISTRICT.grove} || style == ${DISTRICT.dorm} || style == ${DISTRICT.louver}) {
+          // 草悟道的店面沒有彩色橫招帶，只留木板或素牆。
+          fasciaCol = mix(diffuseColor.rgb * 0.94, vec3(0.27, 0.16, 0.09), step(0.45, styleHash));
         } else if (heritage > 0.5) {
           fasciaCol = diffuseColor.rgb * (0.90 + 0.12 * step(2.96, y));
         } else if (district == ${DISTRICT.central}) {
@@ -329,7 +333,7 @@ export const FRAGMENT = /* glsl */ `
         float trade = 0.0;
         float isShutter = (1.0 - isTemple) * step(0.68, bayHash);
         if (uNight > 0.0 && shopFloor > 0.0 && isTemple < 0.5) {
-          trade = shopBrightness(seed, bay, district);
+          trade = shopBrightness(seed, bay, style);
           isShutter = 1.0 - step(0.01, trade);
         }
         float shutterSlat = 0.92 + 0.08 * sin(y * 34.0) * (1.0 - smoothstep(0.08, 0.22, wy));
@@ -425,10 +429,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
   // 同材質在陰影、實例化等變體間共享設定，保留夜間 uniform 的即時引用。
   const uniforms = {
     uGrain: { value: pavementGrain() },
-    uShopSigns: { value: shopAtlas() },
-    uMarketSigns: { value: marketAtlas() },
-    uCitySigns: { value: cityAtlas() },
-    uOldSigns: { value: oldAtlas() },
+    uSigns: { value: signArray() },
     uFloor: { value: FLOOR_HEIGHT },
     uAoHeight: { value: AO_HEIGHT },
     uAoStrength: { value: AO_STRENGTH },
@@ -450,7 +451,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
     uPillarGap: { value: SHOP_PILLAR_GAP },
     ...NIGHT_UNIFORMS,
   };
-  mat.customProgramCacheKey = () => 'city-facade-v27';
+  mat.customProgramCacheKey = () => 'city-facade-v31';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -473,7 +474,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
         varying vec2 vFacade;
         varying float vBandY;
         varying float vCivilY; varying float vUp;
-        uniform sampler2D uShopSigns, uMarketSigns, uCitySigns, uOldSigns;
+        uniform highp sampler2DArray uSigns;
         ${SHOP_BRIGHTNESS_GLSL}
         uniform float uFloor, uAoHeight, uAoStrength, uToneMin, uToneMax, uStrength, uShopH, uPillarW, uPillarGap, uFrameW;
         uniform vec3 uFrameColor;

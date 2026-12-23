@@ -1,6 +1,5 @@
-import * as THREE from 'three';
 import { DISTRICT } from '../world/gen/district';
-import { ATLAS_SIZE, SHOPS, SHOP_DISTRICTS, signRect } from '../world/gen/shop-signs';
+import { SHOPS, SHOP_DISTRICTS, signRect } from '../world/gen/shop-signs';
 
 type Ink = readonly [background: string, text: string, accent: string];
 const palettes: Record<number, readonly Ink[]> = {
@@ -97,14 +96,8 @@ export function signLayout(id: number) {
   return { size, step };
 }
 
-let shared: THREE.CanvasTexture | undefined;
-
-/** 所有店招只排版一次，共用一張圖集，沿用系統中文字型。 */
-export function shopAtlas() {
-  if (shared || typeof document === 'undefined') return shared ?? null;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = ATLAS_SIZE;
-  const c = canvas.getContext('2d')!;
+/** 原店招圖集，沿用系統中文字型。 */
+export function drawShopSigns(c: CanvasRenderingContext2D) {
   SHOPS.forEach((name, id) => {
     const district = SHOP_DISTRICTS[id];
     const [back, ink, accent] = signInk(id);
@@ -130,8 +123,4 @@ export function shopAtlas() {
       }
     }
   });
-  shared = new THREE.CanvasTexture(canvas);
-  shared.colorSpace = THREE.SRGBColorSpace;
-  shared.anisotropy = 4;
-  return shared;
 }

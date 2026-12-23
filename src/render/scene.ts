@@ -49,6 +49,11 @@ let sunOffset: [number, number, number] = LOOK_LIGHT.sunOffset;
 
 let lookOn = true;
 let nightOn = false;
+/** 綠美圖夜裡從玻璃與金屬網透出的內光（0064）。以 GLB 材質名稱對應強度。 */
+const LANTERN_GLOW: Record<string, number | undefined> = { gm_glass: 0.85, gm_mesh: 0.32 };
+const glowMaterials = new Map<THREE.MeshStandardMaterial, number>();
+/** 只在夜間顯示的攤位網格 */
+const nightMeshes = new Set<THREE.Object3D>();
 
 /** 切換新舊光照(decisions/0016;on = false 是改版前,前後對照用);夜景開著時只記下來,關夜景時再套用 */
 export function setLook(w: World3D, on: boolean) {
@@ -63,6 +68,8 @@ export function setNight(w: World3D, on: boolean) {
   setNightShadow(w.sun, on);
   setBuildingNight(on);
   streetGlow(w.scene).setNight(on);
+  for (const mesh of nightMeshes) mesh.visible = on;
+  for (const [m, glow] of glowMaterials) m.emissiveIntensity = on ? glow : 0;
 }
 
 export function isNight() {
@@ -372,6 +379,15 @@ export function addChunkFurniture(scene: THREE.Scene, objects: THREE.Object3D[],
     scene.add(m);
     objects.push(m);
   }
+  if (f.nightOnly?.index.length) {
+    const m = solidMesh(toGeometry(f.nightOnly));
+    m.castShadow = false;
+    m.userData.solid = false;
+    m.visible = nightOn;
+    nightMeshes.add(m);
+    scene.add(m);
+    objects.push(m);
+  }
   streetGlow(scene).setLights(objects, f.streetLights);
   addScooters(scene, objects, f.scooters, elevation);
   addProps(scene, objects, f.props, elevation);
@@ -406,6 +422,7 @@ export function removeChunkMeshes(scene: THREE.Scene, meshes: THREE.Object3D[]) 
   streetGlow(scene).setShops(meshes);
   for (const m of meshes) {
     scene.remove(m);
+    nightMeshes.delete(m);
     if (m.userData.scooters) scooters?.delete(m);
     if (m.userData.props) props?.delete(m);
     // 地標模型的 geometry 由快取共用,不在這裡釋放
@@ -426,6 +443,14 @@ function loadLandmarkModel(url: string): Promise<THREE.Object3D | null> {
         // Vite 對不存在的檔案會回 index.html,所以也要檢查內容類型
         if (!r.ok || (r.headers.get('content-type') ?? '').includes('text/html')) return null;
         const gltf = await new GLTFLoader().parseAsync(await r.arrayBuffer(), '');
+        gltf.scene.traverse((o) => {
+          const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          const glow = m && LANTERN_GLOW[m.name];
+          if (!glow) return;
+          m.emissive.set(0xffd9a0);
+          m.emissiveIntensity = nightOn ? glow : 0;
+          glowMaterials.set(m, glow);
+        });
         batchLandmark(gltf);
         gltf.scene.traverse((o) => {
           o.userData.shared = true;

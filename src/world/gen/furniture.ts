@@ -1,6 +1,6 @@
 import { signPick } from './city-catalog';
 import { signFace, shopId } from './shop-signs';
-import { marketFace, marketShop, signSet } from './market-catalog';
+import { marketBadge, marketFace, marketShop, signSet } from './market-catalog';
 // 街道傢俱幾何(decisions/0015 第四批):行道樹(5 種樹形)、路燈、號誌桿、機車、直式招牌、公車站。純幾何、頂點色,和建築同材質畫(代碼 PLAIN_CODE,不畫窗)。
 // 位置來自 world.json 的 furniture(建置端 tools/map-build/lib/furniture.ts 擺好);樹的大小、色調、轉向由位置雜湊決定。
 import {
@@ -220,6 +220,7 @@ export function addSign(mb: MeshBuilder, p: Pt, a: number, y0: number, y1: numbe
   const t: Pt = [-n[1], n[0]];
   const id = shopId(p, ci), market = signSet(id, p);
   if (market && market !== 'market' && signPick(p) === 'wide') return; // 這家只掛橫招
+  if (market === 'grove') return marketBadge(mb, p, n, Math.max(y0 - 0.3, 2.86), marketShop(p, n), 0.8);
   const board: Rgb = market ? [122, 126, 128] : c.signBoards[ci % c.signBoards.length];
   // 逢甲與全市直招維持 1:4 字面，外框跟著縮短，不留空白色塊。
   if (market) y1 = Math.min(y1, y0 + (SIGN_DEPTH - 0.04) * 4 + 0.07);

@@ -9,12 +9,14 @@ import type { Pt } from '../../src/world/gen/geom';
 
 describe('街面、窗格與實體柱距', () => {
   it('高位層數與街面識別通過 Float32 傳輸，低位不變', () => {
-    for (const n of [1, 2, 12, 127, 255])
+    for (const n of [1, 2, 12, 50, 63])
       for (const street of [true, false]) {
-        const code = 7 * CODE_DISTRICT + packBuildingCode(KIND.House, street, 255);
+        for (const style of [0, 7, 18, 31]) {
+        const code = style * CODE_DISTRICT + packBuildingCode(KIND.House, street, 255);
         const packed = Math.fround(facadeCode(code, n * FLOOR_HEIGHT + 0.6, street));
         expect(packed % FACADE_STRIDE).toBe(code);
         expect(Math.floor(packed / FACADE_STRIDE)).toBe(n + (street ? STREET_FACE : 0));
+        }
       }
     expect(facadeCode(1, 999, true)).toBe(1);
     expect(FRAGMENT).toContain('fl >= vFacade.x');

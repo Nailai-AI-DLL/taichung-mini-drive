@@ -5,7 +5,7 @@ import { DISTRICT, districtAt } from './district';
 import type { ShopFront } from './frontage';
 import { shopBrightness } from './night-shops';
 import { GLOW_CODE, type MeshBuilder } from './mesh';
-import { marketFace, marketShop, signSet } from './market-catalog';
+import { marketFace, marketShop, signLight, signSet } from './market-catalog';
 
 export const ATLAS_SIZE = 2048;
 const BLEED = 5;
@@ -19,7 +19,8 @@ const groups = [
 ] as const;
 export const SHOPS = groups.flatMap(g => [...g.names]);
 export const SHOP_DISTRICTS = groups.flatMap(g => g.names.map(() => g.district));
-const pools = groups.map(g => SHOPS.map((_, i) => i).filter(i => SHOP_DISTRICTS[i] === g.district));
+/** 索引為分區編號。一中街與草悟道沒有自己的業種，取一般店家後由 signSet 換成該區招牌。 */
+const pools: number[][] = groups.map(g => SHOPS.map((_, i) => i).filter(i => SHOP_DISTRICTS[i] === g.district));
 
 export function signRect(id: number, horizontal: boolean) {
   return horizontal
@@ -32,7 +33,7 @@ export function shopId(p: Pt, seed: number, taken = 0) {
   const hash = hash32(Math.round(p[0] * 10) * 73856093 + Math.round(p[1] * 10) * 19349663 + seed);
   const area = districtAt(p);
   const local = area && hash / 4294967296 < 0.84 * area.weight;
-  const pool = pools[local ? area.zone.id : DISTRICT.neutral];
+  const pool = (local && pools[area.zone.id]) || pools[DISTRICT.neutral];
   // 以 32 位元記錄已用圖格。最多五個開間，水湳四種業態都用過時改取住宅常見店面。
   // 直招常相隔 4–5 m。每 3 m 換一格，兩個方向以不同步幅取詞，避免相鄰店面都抽到同名。
   // 每 60 m 換一組排列，完全依世界座標決定，不依賴瓦片載入順序。
@@ -125,10 +126,10 @@ export function addShopHeaders(m: MeshBuilder, fronts: ShopFront[], boards: {p: 
         if (set !== 'market' && !header && (spot ? signPick(spot.p) === 'tall'
           : hung?.has(index + ':' + bay) && hash32(id * 53 + bay * 677) / 4294967296 >= BOTH_SIGNS)) continue;
         // 通道口的橫招沿用原本的寬度與位置，只換店名。
-        const w = header ? Math.min(1.52, width) : Math.min(3.7, pitch - 0.34), h = w * 120 / 504;
-        const low = header ? header.y - h / 2 : baseY + 2.35;
+        const w = header ? Math.min(1.52, width) : Math.min(set === 'grove' ? 2.1 : set === 'lux' ? 2.9 : 3.7, pitch - 0.34), h = w * 120 / 504;
+        const low = header ? header.y - h / 2 : baseY + (set === 'grove' || set === 'lux' ? 2.67 - h / 2 : 2.35);
         marketFace(m, header?.center ?? p, header?.normal ?? normal, w, low, low + h,
-          shop, 'wide', shopBrightness(code, bay), set);
+          shop, 'wide', signLight(p, shopBrightness(code, bay)), set);
         continue;
       }
       if (header) {

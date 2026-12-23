@@ -46,7 +46,7 @@ describe('街區立面與駕駛視距', () => {
 
   it('陽台與遮陽板只套用一般住宅上層，遮住亮窗但不改首層或招牌', () => {
     const text = program().fragmentShader;
-    expect(text).toContain('district == ' + DISTRICT.neutral + ' && residential && fl >= 1.0');
+    expect(text).toContain('district == ' + DISTRICT.neutral + ' && plainHome && !caged && residential && fl >= 1.0');
     expect(text.indexOf('inner *= windows')).toBeLessThan(text.indexOf(DISTRICT_WINDOWS));
     expect(text.indexOf(DISTRICT_WINDOWS)).toBeLessThan(text.indexOf(NIGHT_WINDOWS));
     expect(DISTRICT_WINDOWS).toContain('inner *= 1.0 - panel * cover');

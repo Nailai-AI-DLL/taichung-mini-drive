@@ -12,6 +12,7 @@ import { Vehicle } from '../../src/vehicle/vehicle';
 import { LIGHT_HIT_R, SCOOTER_LEN, SCOOTER_SLOT, SIGNAL_HIT_R, TREE_HIT_R, decodeTreeKind, encodeTreeKind } from '../../src/config/furniture';
 import { pointInPolygon, type Pt } from '../../src/world/gen/geom';
 import { loadWorld } from '../helpers/load-map';
+import { hasNightMarket, MARKET_POSTS } from '../../src/world/gen/night-market';
 import { PALETTE } from '../../src/config/palette';
 
 const road = (id: number, pts: Pt[], o: Partial<FurnitureRoad> = {}): FurnitureRoad => ({ id, highway: 'secondary', width: 12, sidewalk: 3, lit: false, bridge: false, pts, ...o });
@@ -529,13 +530,15 @@ describe('範圍 A 實際資料', () => {
       const stalls = stallsOf(c), extra = stalls.carts.length + stalls.scooters.length;
       const fc = furnitureCollision(c);
       const shelters = c.furniture.busStops.filter((b) => b.shelter).length;
-      expect(fc.posts.length).toBe(c.furniture.trees.length + c.furniture.lights.length + c.furniture.signals.length + c.furniture.busStops.length - shelters);
+      // 旱溪夜市的燈桿與門架也是執行端推估（0064）。
+      const posts = hasNightMarket(c) ? MARKET_POSTS.length : 0;
+      expect(fc.posts.length - posts).toBe(c.furniture.trees.length + c.furniture.lights.length + c.furniture.signals.length + c.furniture.busStops.length - shelters);
       const piers = c.furniture.viaduct?.piers ?? [];
       const frames = piers.filter(p => p.portalHalf !== undefined).length;
       portals += frames;
       expect(fc.boxes.length).toBe(c.furniture.scooters.length + shelters + piers.length + frames + extra);
       expect(c.furniture.treeKinds.length).toBe(c.furniture.trees.length);
-      total += fc.posts.length + fc.boxes.length - extra;
+      total += fc.posts.length - posts + fc.boxes.length - extra;
     }
     // 普通墩各有一個碰撞盒。每座門架的第二隻柱腳再增加一個。
     expect(portals).toBe(4);

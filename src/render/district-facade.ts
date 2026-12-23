@@ -70,7 +70,7 @@ export const DISTRICT_WINDOWS = /* glsl */ `
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, skin, localFace * (1.0 - glass));
       }
-    } else if (district == ${DISTRICT.neutral} && residential && fl >= 1.0) {
+    } else if (district == ${DISTRICT.neutral} && plainHome && !caged && residential && fl >= 1.0) {
       // 每戶陽台欄板有暗底、粉體烤漆上緣與兩側支柱。其餘窗戶為有遮陽板的鋁窗。
       float across = abs(fu - st.x * 0.5);
       float width = min(st.x * 0.5 - 0.10, winW * 0.5 + 0.22);

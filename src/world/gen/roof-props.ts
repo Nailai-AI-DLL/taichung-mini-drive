@@ -62,6 +62,26 @@ export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingK
     return;
   }
 
+  if (style === DISTRICT.dorm && signedArea(ring) / (lenA * lenB) > 0.72) {
+    // 老宿舍的紅瓦斜屋頂，屋簷略外伸。外框太不規則時維持平頂。
+    const s: Spot = { c: toWorld(f, (f.a0 + f.a1) / 2, midB), ha: lenA / 2, hb: lenB / 2 };
+    gableRoof(mb, f, s, y, Math.min(2.4, lenB * 0.24), colors.wall, rnd(8) < 0.7 ? [124, 66, 50] : [92, 84, 80], 0.45, 0);
+    return;
+  }
+  if (style === DISTRICT.classic && floors >= 10) {
+    // 仿古典高樓頂部的圓塔：圓柱、出簷與圓頂。放不下就沿用一般屋突。
+    // 外框常有凹角，正中放不下時往長軸兩側找，再縮小一次。
+    const most = Math.min(4.6, lenB * 0.3);
+    let r = most, spot: Spot | null = null;
+    for (const k of [1, 0.78, 0.6]) for (const u of [0.5, 0.36, 0.64, 0.24, 0.76]) for (const v of [0.5, 0.34, 0.66]) {
+      if (!spot && most * k > 1.8) { r = most * k; spot = fit(ring, f, f.a0 + lenA * u, f.b0 + lenB * v, r, r); }
+    }
+    if (spot) {
+      rotunda(mb, spot.c, r, y, colors.wall);
+      return;
+    }
+  }
+
   if ((kind === KIND.House || kind === KIND.Generic) && floors <= ROOF_SHED_MAX_FLOORS) {
     const tankHalf = ROOF_TANK_R + 0.1;
     let shed: Spot | null = null;
@@ -267,6 +287,24 @@ function addTank(mb: MeshBuilder, c: Pt, r: number, y0: number, y1: number, rgb:
     cap.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]);
   }
   mb.flatPolygon(cap, y1, shade(rgb, 1.04));
+}
+
+const DOME: Rgb = [92, 118, 112];
+/** 圓塔：每圈 [半徑倍率, 高度]，平滑側面逐圈相接。 */
+function rotunda(mb: MeshBuilder, c: Pt, r: number, y: number, wall: Rgb) {
+  const trim = shade(wall, 1.08);
+  const rings: [number, number, Rgb][] = [[1, 0, wall], [1, 5.2, wall], [1.14, 5.2, trim], [1.14, 5.7, trim],
+    [0.98, 5.7, DOME], [0.86, 5.7 + r * 0.42, DOME], [0.56, 5.7 + r * 0.76, DOME], [0.1, 5.7 + r * 0.95, DOME], [0.05, 5.7 + r * 1.35, trim]];
+  const n = 14;
+  for (let k = 0; k + 1 < rings.length; k++) {
+    const [r0, h0] = rings[k], [r1, h1, rgb] = rings[k + 1];
+    const run = (r0 - r1) * r, rise = h1 - h0, l = Math.hypot(run, rise) || 1;
+    for (let i = 0; i < n; i++) {
+      const at = (j: number, q: number, h: number): V3 => { const t = j / n * Math.PI * 2; return [c[0] + Math.cos(t) * r * q, y + h, c[1] + Math.sin(t) * r * q]; };
+      const t = (i + 0.5) / n * Math.PI * 2;
+      face(mb, [at(i, r0, h0), at(i + 1, r0, h0), at(i + 1, r1, h1), at(i, r1, h1)], [Math.cos(t) * rise / l, run / l, Math.sin(t) * rise / l], rgb);
+    }
+  }
 }
 
 function ccw(r: Pt[]): Pt[] {

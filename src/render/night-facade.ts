@@ -47,9 +47,11 @@ export const NIGHT_STORES = /* glsl */ `
   float storefront = kind == ${KIND.Temple} ? 0.0 : 1.0;
   if (shopFloor * vertical * storefront > 0.0) {
     float bayBlur = smoothstep(0.08, 0.30, max(wu / uPillarGap, wy / uFloor));
-    float strength = mix(trade, district == ${DISTRICT.fengjia} ? 0.64 : 0.46, bayBlur);
+    float strength = mix(trade, district == ${DISTRICT.fengjia} ? 0.64 : style == ${DISTRICT.campus} ? 0.60 : 0.46, bayBlur);
     float interior = shopLight * arcadeBand * (1.0 - pillar) * vertical;
     vec3 bulb = mix(uShopGlowColor, vec3(0.38, 0.39, 0.36), 0.36 * step(0.45, bayHash) * (1.0 - bayBlur));
+    // 一中街以日光燈白為主，和逢甲的暖色區分。
+    if (style == ${DISTRICT.campus}) bulb = mix(bulb, vec3(0.55, 0.62, 0.64), 0.72);
     if (interior > 0.0 && trade > 0.0 && max(wu, wy) < 0.24) {
       // 櫃檯陰影、背牆上緣的暖色間接光與兩盞小吊燈，不在門框、柱子或鐵捲門上發光。
       float local = 1.0 - smoothstep(0.055, 0.24, max(wu, wy));

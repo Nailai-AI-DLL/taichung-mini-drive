@@ -5,7 +5,9 @@ import industrialWays from './gen/industrial-ways.json';
 import { addShopHeaders } from './gen/shop-signs';
 import { addMarketSigns } from './gen/market-signs';
 import { addOldTownDetails } from './gen/oldtown';
-import { cityZone } from './gen/city-catalog';
+import { nearOpera } from './gen/district';
+import { addFactoryName, addGroveDetails } from './gen/area-details';
+import { addMarketFrames, addMarketNight, hasNightMarket, MARKET_POSTS, NIGHT_STALLS } from './gen/night-market';
 import { buildingUse } from './gen/market-streets';
 import { addCart, CART_DEPTH, CART_H, CART_LEN, marketStalls, type MarketStalls } from './gen/market-stalls';
 import { alignDuplicateShopDoors, drawIndex, hiddenShells, visibleShops } from './gen/building-visibility';
@@ -177,6 +179,8 @@ export interface ChunkMeshes {
   /** 3D DTM 地表網格(僅在地形模式存在;同時作為視覺地表與 Rapier 物理碰撞體) */
   terrain?: MeshArrays;
   /** 高架捷運橋面與站體屋頂(Camera 3 高空俯視行經下方時可暫時隱藏防遮擋，BUG-016) */
+  /** 只在夜間顯示的攤位（旱溪夜市） */
+  nightOnly?: MeshArrays;
   mrtOverhead?: MeshArrays;
 }
 
@@ -612,7 +616,8 @@ export function stallsOf(c: ChunkSrc): MarketStalls {
   const key = `${cells.length},${c.buildings.length},${parked.length}`;
   const hit = stallCache.get(c);
   if (hit?.key === key) return hit.stalls;
-  const stalls = marketStalls(c, cells, parked);
+  const street = marketStalls(c, cells, parked);
+  const stalls = hasNightMarket(c) ? { ...street, carts: [...street.carts, ...NIGHT_STALLS] } : street;
   stallCache.set(c, { key, stalls });
   return stalls;
 }
@@ -633,6 +638,7 @@ export function furnitureCollision(c: ChunkSrc, elevation?: ElevationSampler): F
       ...trees.map((p) => ({ x: p[0], z: p[1], ...yOpt(p[0], p[1]), r: TREE_HIT_R })),
       ...lights.map((l) => ({ x: l.p[0], z: l.p[1], ...yOpt(l.p[0], l.p[1], lightBase), r: LIGHT_HIT_R })),
       ...f.signals.map((s) => ({ x: s.p[0], z: s.p[1], ...yOpt(s.p[0], s.p[1], support), r: SIGNAL_HIT_R })),
+      ...(c.rect && hasNightMarket(c) ? MARKET_POSTS : []).map((p) => ({ x: p[0], z: p[1], ...yOpt(p[0], p[1]), r: SIGNAL_HIT_R })),
       ...f.busStops.filter((b) => !b.shelter).map((b) => ({ x: b.p[0], z: b.p[1], ...yOpt(b.p[0], b.p[1]), r: BUS_POLE_HIT_R })),
     ],
     postH: POST_HIT_H,
@@ -789,7 +795,9 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
 export function extrudeBuilding(mb: MeshBuilder, bd: Building, source?: FrontageSource | ReturnType<typeof buildingPlan>) {
   const plan = source && 'walls' in source ? source : buildingPlan(bd, source);
   mb.code = plan.code;
-  return extrudePrepared(mb, plan.walls, bd.h, plan.color, buildingRoofRgb(bd.t), bd.t !== KIND.Temple, plan.passages);
+  return extrudePrepared(mb, plan.walls, bd.h, plan.color, buildingRoofRgb(bd.t),
+    // 廟宇與老宿舍是斜屋頂，不做女兒牆。
+    bd.t !== KIND.Temple && Math.floor(plan.code / CODE_DISTRICT) !== DISTRICT.dorm, plan.passages);
 }
 
 /** 生成一個格子的網格(提供 elevation 時啟用 3D DTM 地形起伏與全面貼地) */
@@ -1011,18 +1019,21 @@ export function buildChunk(
   const buildings = b.toArrays();
   const buildingDrawIndex = drawIndex(buildings.index, omit);
   const shops = streets?.shopfronts.length ? visibleShops(streets.shopfronts) : undefined;
-  if (shops) {
-    addShopHeaders(props, shops, c.furniture.signs, addMarketSigns(props, shops, c.furniture.signs));
-  }
-  // 掛招牌不受立體騎樓的每格上限影響，其餘臨街牆面也有。七期維持原樣。
+  // 掛招牌不受立體騎樓的每格上限影響，其餘臨街牆面也有。國家歌劇院周邊維持原樣。
   if (streets) {
     const colors = new Map(plans.map(({ bd, plan }) => [bd.id, plan.color]));
     if (shops) addOldTownDetails(props, shops, id => colors.get(id));
     const walls = plans.flatMap(({ bd, terrain, plan }, i) => bd.s && !hidden.has(i)
-      && cityZone(bd.rings[0][0])
+      && !nearOpera(bd.rings[0][0])
       ? streets.signWalls(plan.walls.rings, plan.code, bd.h, { id: bd.id, baseY: terrain?.maxY ?? 0 }, plan.walls.front?.edge) : []);
     addOldTownDetails(props, walls, id => colors.get(id));
-    addShopHeaders(props, walls, c.furniture.signs, addMarketSigns(props, walls, c.furniture.signs));
+    // 轉角大樓的兩面牆可能分屬騎樓與平面門面，要一起判斷。
+    const every = shops ? [...shops, ...walls] : walls;
+    if (shops) addShopHeaders(props, shops, c.furniture.signs, addMarketSigns(props, shops, c.furniture.signs, every));
+    if (shops) addGroveDetails(props, shops);
+    addGroveDetails(props, walls);
+    for (const [i, { bd, terrain, plan }] of plans.entries()) if (!hidden.has(i)) addFactoryName(props, bd.rings[0], bd.h, bd.id, plan.code, terrain?.maxY ?? 0);
+    addShopHeaders(props, walls, c.furniture.signs, addMarketSigns(props, walls, c.furniture.signs, every));
   }
   const landmarkSolids = c.landmarks.map((lm) => {
     const l = new MeshBuilder({ wall: true });
@@ -1056,7 +1067,7 @@ export function buildChunk(
   return { ...base, ...(withFurniture ? buildFurniture(c, elevation) : { furniture: new MeshBuilder({ wall: true }).toArrays(), scooters: new Float32Array(), props: new Float32Array() }) };
 }
 
-export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'signalStarts' | 'streetLights' | 'mrtOverhead' | 'scooters' | 'props'>;
+export type FurnitureMeshes = Pick<ChunkMeshes, 'furniture' | 'signalStarts' | 'streetLights' | 'mrtOverhead' | 'nightOnly' | 'scooters' | 'props'>;
 
 /**
  * 一格的街道傢俱網格與機車擺放。和 buildChunk 分開,串流時可以放到下一幀做(0015 §11.10:
@@ -1093,12 +1104,19 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
   // 樹不進這一格的網格:Tripo 模式用 GLB 樣板、程式生成模式用 5 種樹形樣板,都是 InstancedMesh(0044)
   for (const s of c.furniture.signs) addSign(fm, s.p, s.a, s.y0, s.y1, s.c, fc);
   const stalls = stallsOf(c);
-  for (const cart of stalls.carts) addCart(fm, cart);
+  // 旱溪夜市白天只有棚架，攤車與帆布另成一個只在夜間顯示的網格。
+  const fair = c.rect && hasNightMarket(c) ? new MeshBuilder({ wall: true }) : undefined;
+  const fixed = new Set<unknown>(fair ? NIGHT_STALLS : []);
+  for (const cart of stalls.carts) if (!fixed.has(cart)) addCart(fm, cart);
+  if (fair) {
+    addMarketFrames(fm);
+    addMarketNight(fair);
+  }
   for (const b of c.furniture.busStops) addBusStop(fm, b.p, b.a, b.shelter, fc);
   const mrtMb = c.furniture.viaduct ? new MeshBuilder() : null;
   if (c.furniture.viaduct && mrtMb) addViaduct(fm, c.furniture.viaduct, undefined, mrtMb);
   // 長臂路燈、號誌以桿腳高度整體平移，避免隨斜坡扭曲燈箱。錨點與碰撞柱相同。
-  if (elevation) for (let i = 0; i < fm.pos.length; i += 3) fm.pos[i + 1] += elevation.sampleY(fm.pos[i], fm.pos[i + 2]);
+  if (elevation) for (const { pos } of fair ? [fm, fair] : [fm]) for (let i = 0; i < pos.length; i += 3) pos[i + 1] += elevation.sampleY(pos[i], pos[i + 2]);
   const support = elevation && (lights.length || c.furniture.signals.length) ? terrainSurface(c.rect, elevation) : undefined;
   if (!tripo) for (const l of lights) {
     const start = fm.vertexCount;
@@ -1122,6 +1140,7 @@ export function buildFurniture(c: ChunkSrc, elevation?: ElevationSampler): Furni
       streetLights: [...lights, ...stalls.carts.map(({ p, n }) => ({ p, a: Math.atan2(n[1], n[0]), stall: true as const }))],
     }),
     ...(mrtArr?.index.length ? { mrtOverhead: mrtArr } : {}),
+    ...(fair && { nightOnly: fair.toArrays() }),
     scooters: scooterPoses([...(furnitureShow.scooters ? c.furniture.scooters : []), ...stalls.scooters], PALETTE.scooterBody.length),
     props: tripo ? propPoses(trees, lights, PROP_TREE_SCALE, c.roads?.map((r) => r.pts), treeCodes) : genTreePoses(trees, treeCodes),
   };
