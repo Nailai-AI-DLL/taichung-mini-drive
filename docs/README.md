@@ -83,7 +83,8 @@
    - `0063-central-oldtown.md` 中區舊城樣張：灰泥老街屋、老行業招牌、帆布棚(Cooper 於 2026-12-22 同意 commit 並推到開發分支，之後同意先上線中區，已隨 `6718d09`…)
    - `0064-whole-city-look.md` 全市外觀一次更新(已上線（`b3baa75`，2026-12-23），Cooper 已確認版本沒問題。設計依據：`docs/design/…)
    - `0065-real-sidewalks.md` 依市府資料畫實際人行道(實作完成，獨立驗收第三輪通過；已上線（`dabe12b`，2026-12-24）。Cooper 於 2026-12-23…)
-   - `0066-sidewalk-touchups.md` 實際人行道的三項修正(實作完成，獨立驗收第二輪通過（2026-12-24）；尚未上線。Cooper 於 2026-12-24 同意修這三項（0…)
+   - `0066-sidewalk-touchups.md` 實際人行道的三項修正(實作完成，獨立驗收第二輪通過（2026-12-24）；已於 2026-12-24 上線（`890a74b`）。Coope…)
+   - `0067-old-houses-from-structure.md` 用「房屋結構」畫出磚造老屋，透天依樓層挑外觀(Cooper 2026-12-24 確認三處樣張；獨立驗收第三輪通過（2026-12-24）。已提交到開發分支，尚未上線)
    <!-- decisions:end -->
 5. `reviews/2026-11-21-project-review.md` — 專案優缺點分析報告(細節在 `reviews/2026-11-21/`)
 6. `milestones/M0-report.md` — M0 驗收報告

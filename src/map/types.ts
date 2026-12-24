@@ -52,6 +52,8 @@ export interface WorldBuilding {
   f?: 1;
   /** 1 = 來自臺中市建物圖(decisions/0039;高度 = 地上樓層數 × 層高) */
   g?: 1;
+  /** 建物圖的房屋結構（decisions/0067）：1 木造、2 磚造；沒有這個欄位 = 其他結構或不是建物圖的建築 */
+  m?: 1 | 2;
   /** rings[0] 外環,其餘為中庭(內環);座標量化同道路 */
   rings: number[][];
 }

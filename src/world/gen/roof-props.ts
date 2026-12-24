@@ -1,12 +1,15 @@
 // 屋頂附加物(decisions/0015 第三批):鐵皮加蓋、水塔、屋突。純幾何,位置與有無由 OSM id 決定,每次載入都一樣。
 // 擺放:以屋頂外框最長邊為長軸,在長軸兩端或中央找一個四角都落在屋頂內的矩形;放不下就不放。
+import earcut from 'earcut';
 import {
   KIND, ROOF_BIG_TANK_H, TEMPLE_EAVE, TEMPLE_FLARE, TEMPLE_RECT_MIN, TEMPLE_RIDGE_MAX, TEMPLE_RIDGE_RATIO, ROOF_BIG_TANK_R, ROOF_BOX_H, ROOF_BOX_MIN_FLOORS, ROOF_MIN_AREA, ROOF_SHED_CHANCE,
   ROOF_SHED_MAX_FLOORS, ROOF_SHED_RIDGE, ROOF_SHED_WALL, ROOF_TANK_H, ROOF_TANK_R, type BuildingKind,
 } from '../../config/buildings';
-import { hash32, pointInPolygon, signedArea, type Pt } from './geom';
-import type { MeshBuilder } from './mesh';
-import { DISTRICT } from './district';
+import { frameOf, hash32, pointInPolygon, signedArea, type Frame, type Pt } from './geom';
+export { frameOf } from './geom';
+import { CODE_DISTRICT, type MeshBuilder } from './mesh';
+import { DISTRICT, tiledRoof } from './district';
+import { PLAIN_CODE } from './extrude';
 import type { RoofSurface } from './extrude';
 
 type Rgb = [number, number, number];
@@ -17,16 +20,6 @@ interface Spot {
   c: Pt;
   ha: number;
   hb: number;
-}
-
-/** 屋頂座標系:長軸 a(最長邊方向)、短軸 b,以及屋頂在兩軸上的投影範圍 */
-interface Frame {
-  a: Pt;
-  b: Pt;
-  a0: number;
-  a1: number;
-  b0: number;
-  b1: number;
 }
 
 export interface RoofPropColors {
@@ -42,8 +35,12 @@ export interface RoofPropColors {
 const MARGIN = 0.4;
 const EDGE = MARGIN + 0.3;
 const TANK_SEGMENTS = 8;
+/** 瓦面代碼：著色器據此畫瓦楞與屋脊（city-styles.ts 的 TILE_ROOF）。 */
+export const TILE_CODE = PLAIN_CODE + DISTRICT.brick * CODE_DISTRICT;
+/** 老屋瓦色：紅瓦為主，少數褪成灰褐。 */
+const OLD_TILES: Rgb[] = [[144, 88, 70], [130, 80, 66], [154, 100, 80], [138, 94, 78], [150, 92, 72], [128, 116, 106]];
 
-export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingKind, floors: number, id: number, colors: RoofPropColors, style: number = DISTRICT.neutral) {
+export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingKind, floors: number, id: number, colors: RoofPropColors, style: number = DISTRICT.neutral, shop = false) {
   const ring = roof.ring;
   if (signedArea(ring) < ROOF_MIN_AREA) return;
   const rnd = (k: number) => hash32(id * 31 + k) / 4294967296;
@@ -66,6 +63,12 @@ export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingK
     // 老宿舍的紅瓦斜屋頂，屋簷略外伸。外框太不規則時維持平頂。
     const s: Spot = { c: toWorld(f, (f.a0 + f.a1) / 2, midB), ha: lenA / 2, hb: lenB / 2 };
     gableRoof(mb, f, s, y, Math.min(2.4, lenB * 0.24), colors.wall, rnd(8) < 0.7 ? [124, 66, 50] : [92, 84, 80], 0.45, 0);
+    return;
+  }
+  if (tiledRoof(style, ring, id)) {
+    // 磚造老屋的雙斜瓦頂。店面的屋簷幾乎不外伸，免得蓋住招牌。山牆沿用外牆色，瓦色有新有舊。
+    const clay = OLD_TILES[Math.floor(rnd(8) * OLD_TILES.length)];
+    tileRoof(mb, f, ring, y, Math.min(2.6, lenB * 0.25), colors.wall, clay, shop ? 0.06 : 0.32, style === DISTRICT.brick);
     return;
   }
   if (style === DISTRICT.classic && floors >= 10) {
@@ -139,31 +142,6 @@ export function addRoofProps(mb: MeshBuilder, roof: RoofSurface, kind: BuildingK
   }
 }
 
-/** 長軸取屋頂外框最長的邊 */
-export function frameOf(ring: Pt[]): Frame {
-  let best = 0;
-  let a: Pt = [1, 0];
-  for (let i = 0; i < ring.length; i++) {
-    const p = ring[i], q = ring[(i + 1) % ring.length];
-    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (l > best) {
-      best = l;
-      a = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    }
-  }
-  const b: Pt = [-a[1], a[0]];
-  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-  for (const p of ring) {
-    const pa = p[0] * a[0] + p[1] * a[1];
-    const pb = p[0] * b[0] + p[1] * b[1];
-    a0 = Math.min(a0, pa);
-    a1 = Math.max(a1, pa);
-    b0 = Math.min(b0, pb);
-    b1 = Math.max(b1, pb);
-  }
-  return { a, b, a0, a1, b0, b1 };
-}
-
 function toWorld(f: Frame, pa: number, pb: number): Pt {
   return [f.a[0] * pa + f.b[0] * pb, f.a[1] * pa + f.b[1] * pb];
 }
@@ -200,11 +178,13 @@ function corners(f: Frame, s: Spot): Pt[] {
 function face(mb: MeshBuilder, pts: V3[], n: V3, rgb: Rgb) {
   const base = mb.vertexCount;
   for (const p of pts) mb.vertex(p[0], p[1], p[2], n[0], n[1], n[2], rgb);
-  const [p0, p1, p2] = pts;
-  const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
-  const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
-  const dot = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
+  // 逐片判斷朝向：四邊形有兩點重合時（山牆收到簷口），第一片沒有面積，不能代表整面。
+  const p0 = pts[0];
   for (let i = 1; i + 1 < pts.length; i++) {
+    const p1 = pts[i], p2 = pts[i + 1];
+    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+    const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+    const dot = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
     if (dot >= 0) mb.tri(base, base + i, base + i + 1);
     else mb.tri(base, base + i + 1, base + i);
   }
@@ -264,6 +244,79 @@ function gableRoof(mb: MeshBuilder, f: Frame, s: Spot, y: number, ridge: number,
       if (eave > 0) face(mb, pts, [-n[0], -n[1], -n[2]], under);
     }
   }
+}
+
+/** 角落沿兩側牆外推 d 公尺。外推後有邊反向（凹角太窄）就回傳 null。 */
+function outset(ring: readonly Pt[], d: number): Pt[] | null {
+  const n = ring.length, out: Pt[] = [];
+  const side = (p: Pt, q: Pt): Pt => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; };
+  for (let i = 0; i < n; i++) {
+    const p = ring[i], a = side(ring[(i + n - 1) % n], p), b = side(p, ring[(i + 1) % n]);
+    const mx = a[0] + b[0], mz = a[1] + b[1], ml = Math.hypot(mx, mz);
+    if (ml < 1e-6) return null;
+    // 尖角的外推量封頂，屋簷不會拉成長刺。
+    const k = d / Math.max(0.6, ml / 2) / ml;
+    out.push([p[0] + mx * k, p[1] + mz * k]);
+  }
+  for (let i = 0; i < n; i++) {
+    const p = ring[i], q = ring[(i + 1) % n], u = out[i], v = out[(i + 1) % n];
+    if ((q[0] - p[0]) * (v[0] - u[0]) + (q[1] - p[1]) * (v[1] - u[1]) <= 1e-8) return null;
+  }
+  return out;
+}
+
+/**
+ * 老屋瓦頂：兩片坡面照房子的實際外框裁切，缺角與斜邊不會懸空。外牆往上補到坡面。
+ * 坡面帶瓦面座標：u 沿屋脊，第三個值是離屋脊的坡面距離。
+ */
+function tileRoof(mb: MeshBuilder, f: Frame, ring: Pt[], y: number, ridge: number, wallRgb: Rgb, roofRgb: Rgb, eave: number, brick: boolean) {
+  const mid = (f.b0 + f.b1) / 2, hb = (f.b1 - f.b0) / 2, k = ridge / hb, nl = Math.hypot(1, k);
+  const local = (p: Pt): Pt => [p[0] * f.a[0] + p[1] * f.a[1], p[0] * f.b[0] + p[1] * f.b[1] - mid];
+  const rise = (v: number) => ridge - Math.abs(v) * k;
+  const under = shade(roofRgb, 0.8), code = mb.code;
+  const edge = (outset(ring, eave) ?? outset(ring, eave / 3) ?? ring).map(local);
+  for (const side of [-1, 1]) {
+    const half: Pt[] = [];
+    edge.forEach((p, i) => {
+      const q = edge[(i + 1) % edge.length];
+      if (p[1] * side >= 0) half.push(p);
+      if (p[1] * q[1] < 0) half.push([p[0] + (q[0] - p[0]) * (p[1] / (p[1] - q[1])), 0]);
+    });
+    const tris = earcut(half.flat());
+    const n: V3 = [(side * f.b[0] * k) / nl, 1 / nl, (side * f.b[1] * k) / nl];
+    for (const [up, rgb] of [[1, roofRgb], [-1, under]] as const) {
+      mb.code = up > 0 ? TILE_CODE : code;
+      const base = mb.vertexCount;
+      for (const [u, v] of half) {
+        const p = toWorld(f, u, v + mid);
+        mb.vertex(p[0], y + rise(v), p[1], n[0] * up, n[1] * up, n[2] * up, rgb, up > 0 ? u - f.a0 : 0);
+        if (up > 0 && mb.wall) mb.wall[mb.wall.length - 1] = Math.abs(v) * nl;
+      }
+      for (let i = 0; i < tris.length; i += 3) {
+        const [a, b, c] = [base + tris[i], base + tris[i + 1], base + tris[i + 2]];
+        if (mb.isUpward(a, b, c) === up > 0) mb.tri(a, b, c);
+        else mb.tri(a, c, b);
+      }
+    }
+  }
+  // 外牆往上補到坡面。跨過屋脊的牆段在屋脊處斷開，紅磚屋接著畫磚紋。
+  mb.code = brick ? TILE_CODE : code;
+  let along = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i], q = ring[(i + 1) % ring.length], pv = local(p)[1], qv = local(q)[1];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const cuts = pv * qv < 0 ? [0, pv / (pv - qv), 1] : [0, 1];
+    for (let j = 1; j < cuts.length; j++) {
+      const at = (t: number): Pt => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      const [s, e] = [at(cuts[j - 1]), at(cuts[j])], hs = Math.max(0, rise(local(s)[1])), he = Math.max(0, rise(local(e)[1]));
+      if (hs < 0.02 && he < 0.02) continue;
+      const from = mb.vertexCount;
+      face(mb, [[s[0], y, s[1]], [e[0], y, e[1]], [e[0], y + he, e[1]], [s[0], y + hs, s[1]]], [(q[1] - p[1]) / len, 0, -(q[0] - p[0]) / len], wallRgb);
+      if (mb.wall) [cuts[j - 1], cuts[j], cuts[j], cuts[j - 1]].forEach((t, i) => { mb.wall![(from + i) * 3] = along + len * t; });
+    }
+    along += len;
+  }
+  mb.code = code;
 }
 
 /** 圓桶水塔:側面平滑法向量 + 頂蓋 */

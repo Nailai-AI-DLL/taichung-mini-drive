@@ -91,6 +91,11 @@ export function readGovBuildings(base: string, box: Tm2Box): GovBuilding[] {
   }
 }
 
+/** 房屋結構 → 地圖檔的 m 欄位（decisions/0067）：只留執行端會用到的木造與磚造。鐵架已由 govKind 換成鐵皮屋。 */
+export function oldStructure(struct: string): { m?: 1 | 2 } {
+  return struct === '1' ? { m: 1 } : struct === '2' ? { m: 2 } : {};
+}
+
 /** 推論:面積小於此值(平方公尺)的多邊形不收(樓梯間、雨遮、描圖碎片) */
 export const GOV_MIN_AREA = 6;
 

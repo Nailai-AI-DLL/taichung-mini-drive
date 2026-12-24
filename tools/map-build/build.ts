@@ -18,7 +18,7 @@ import { clearSinkOffRoads } from './lib/sink';
 import { fillBuildings } from './lib/fill-buildings';
 import { speciesKind, treeScale } from './lib/gov-trees';
 import { decodeTreeKind, encodeTreeKind, TREE_SCALE_CODE } from '../../src/config/furniture';
-import { indexBuildingRings, GOV_MIN_AREA, GOV_NO_SHOP_TYPES, GOV_ROW_TYPE, govKind, INHERIT_KINDS, inheritKind, readGovBuildings, simplifyRing } from './lib/gov-buildings';
+import { indexBuildingRings, GOV_MIN_AREA, GOV_NO_SHOP_TYPES, GOV_ROW_TYPE, govKind, INHERIT_KINDS, inheritKind, oldStructure, readGovBuildings, simplifyRing } from './lib/gov-buildings';
 import { buildViaduct } from './lib/rail';
 import { VIADUCT } from '../../src/config/viaduct';
 import { PLACE_CLEAR, placePickup } from './lib/places';
@@ -644,7 +644,7 @@ function main() {
         }
         // 廟宇沒有樓層以外的高度資訊;建物圖的樓層是實測,照用
         govType.set(id, g.type);
-        buildings.push({ id, h: Math.round(gk.height * 10), t: kind, g: 1, ...(shop && SHOP_KINDS.includes(kind) && { s: shop }), rings: [outer, ...holes].map(qPts) });
+        buildings.push({ id, h: Math.round(gk.height * 10), t: kind, g: 1, ...oldStructure(g.struct), ...(shop && SHOP_KINDS.includes(kind) && { s: shop }), rings: [outer, ...holes].map(qPts) });
         inc('buildings');
         inc('govBuildings');
         inc(`buildingKind_${Object.keys(KIND)[kind]}`);

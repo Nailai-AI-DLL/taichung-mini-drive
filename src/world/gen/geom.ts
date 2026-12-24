@@ -286,3 +286,38 @@ export function interiorPoint(ring: Pt[]): Pt {
   }
   return c;
 }
+
+/** 屋頂座標系:長軸 a(最長邊方向)、短軸 b,以及屋頂在兩軸上的投影範圍 */
+export interface Frame {
+  a: Pt;
+  b: Pt;
+  a0: number;
+  a1: number;
+  b0: number;
+  b1: number;
+}
+
+/** 長軸取屋頂外框最長的邊 */
+export function frameOf(ring: Pt[]): Frame {
+  let best = 0;
+  let a: Pt = [1, 0];
+  for (let i = 0; i < ring.length; i++) {
+    const p = ring[i], q = ring[(i + 1) % ring.length];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (l > best) {
+      best = l;
+      a = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    }
+  }
+  const b: Pt = [-a[1], a[0]];
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (const p of ring) {
+    const pa = p[0] * a[0] + p[1] * a[1];
+    const pb = p[0] * b[0] + p[1] * b[1];
+    a0 = Math.min(a0, pa);
+    a1 = Math.max(a1, pa);
+    b0 = Math.min(b0, pb);
+    b1 = Math.max(b1, pb);
+  }
+  return { a, b, a0, a1, b0, b1 };
+}

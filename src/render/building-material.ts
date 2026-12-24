@@ -15,7 +15,7 @@ import { CODE_DISTRICT, CODE_SEED, CODE_SHOP, GLOW_CODE } from '../world/gen/mes
 import { SHOP_BRIGHTNESS_GLSL } from '../world/gen/night-shops';
 import { NIGHT_WINDOWS, NIGHT_STORES } from './night-facade';
 import { HOME_DETAIL, SHOP_DETAIL } from './local-facade';
-import { STYLE_DETAIL, STYLE_DISTRICT, STYLE_NIGHT, STYLE_WINDOWS } from './city-styles';
+import { STYLE_DETAIL, STYLE_DISTRICT, STYLE_NIGHT, STYLE_WINDOWS, TILE_ROOF } from './city-styles';
 import { DISTRICT_WINDOWS, MARKET_VALANCE } from './district-facade';
 import { NIGHT } from '../config/look';
 import {
@@ -92,6 +92,7 @@ export const FRAGMENT = /* glsl */ `
     float wu = max(fwidth(u), 1e-4);
     // 地下裙腳(y < 0)一律不畫窗格與店面,確保一樓與窗格精準對齊地表 y = 0
     float aboveGround = smoothstep(-wy, wy, y);
+    ${TILE_ROOF}
 
     // ---- 窗格(依 seed 區分多種立面變化 + 窗洞上緣內凹陰影) ----
     // 一般設備、橋面與屋頂不需要住宅窗格，負座標保留特殊門板和柱面。
@@ -320,8 +321,8 @@ export const FRAGMENT = /* glsl */ `
           fasciaCol = mix(fasciaCol, vec3(0.96,0.76,0.45), stripe * 0.8 * (1.0 - smoothstep(0.04, 0.18, wu)));
         } else if (style == ${DISTRICT.boutique}) {
           fasciaCol = mix(vec3(0.055, 0.06, 0.068), vec3(0.17, 0.125, 0.08), step(0.62, styleHash));
-        } else if (style == ${DISTRICT.grove} || style == ${DISTRICT.dorm} || style == ${DISTRICT.louver}) {
-          // 草悟道的店面沒有彩色橫招帶，只留木板或素牆。
+        } else if (style == ${DISTRICT.grove} || style == ${DISTRICT.dorm} || style == ${DISTRICT.louver} || aged) {
+          // 草悟道與磚造老屋的店面沒有彩色橫招帶，只留木板或素牆。
           fasciaCol = mix(diffuseColor.rgb * 0.94, vec3(0.27, 0.16, 0.09), step(0.45, styleHash));
         } else if (heritage > 0.5) {
           fasciaCol = diffuseColor.rgb * (0.90 + 0.12 * step(2.96, y));
@@ -451,7 +452,7 @@ export function createBuildingMaterial(look: BuildingLook = 'fps'): THREE.MeshLa
     uPillarGap: { value: SHOP_PILLAR_GAP },
     ...NIGHT_UNIFORMS,
   };
-  mat.customProgramCacheKey = () => 'city-facade-v31';
+  mat.customProgramCacheKey = () => 'city-facade-v34';
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader

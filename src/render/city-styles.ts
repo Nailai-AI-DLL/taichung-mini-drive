@@ -10,7 +10,8 @@ export const STYLE_DISTRICT = /* glsl */ `
     else if (style == ${DISTRICT.gilded}) district = ${DISTRICT.seventh};
     else if (style > ${DISTRICT.heritage}) district = ${DISTRICT.neutral};
     // 新樣式自己畫立面，不套用一般住宅的磁磚、鐵窗與陽台。
-    bool plainHome = !(${is(DISTRICT.dorm, DISTRICT.louver, DISTRICT.modern, DISTRICT.metal, DISTRICT.tower, DISTRICT.classic)});
+    bool plainHome = !(${is(DISTRICT.dorm, DISTRICT.louver, DISTRICT.modern, DISTRICT.metal, DISTRICT.tower, DISTRICT.classic, DISTRICT.brick, DISTRICT.plaster)});
+    bool aged = ${is(DISTRICT.brick, DISTRICT.plaster)};
     bool caged = style == ${DISTRICT.grille};
 `;
 
@@ -23,9 +24,19 @@ export const STYLE_WINDOWS = /* glsl */ `
         else if (style == ${DISTRICT.classic}) { st.x = 3.0; winW = 1.5; winZ = 0.7; st.w = 2.6; }
         else if (style == ${DISTRICT.louver}) { st.x = 3.4; winW = 2.7; winZ = 0.5; st.w = 2.75; }
         else if (style == ${DISTRICT.dorm}) { st.x = 3.6; winW = 2.1; winZ = 0.86; st.w = 2.3; }
+        else if (aged) { st.x = 3.5; winW = mix(1.25, 1.75, styleHash); winZ = 0.98; st.w = 2.34; }
         else if (style == ${DISTRICT.pebble}) { winW = min(winW, 2.5); }
       }
 `;
+
+/** 老屋的磚縫格線與磚色，外牆與山牆共用。需要 u、y、wu、wy、px、seed。 */
+const BRICK_GRID = /* glsl */ `vec2 course = vec2(0.25, 0.10);
+      vec2 grid = vec2(u / course.x + 0.5 * mod(floor(y / course.y), 2.0), y / course.y);
+      vec2 seam = (0.5 - abs(fract(grid) - 0.5)) * course;
+      float joint = max(1.0 - smoothstep(0.007 - wu, 0.007 + wu, seam.x), 1.0 - smoothstep(0.007 - wy, 0.007 + wy, seam.y));
+      float near = 1.0 - smoothstep(0.015, 0.055, px);
+      float each = fract(sin(dot(floor(grid), vec2(12.99, 78.23)) + seed) * 437.5) - 0.5;`;
+const BRICK_BOND = /* glsl */ `bond = mix(bond * (1.0 + 0.30 * each * near), vec3(0.56, 0.47, 0.38), 0.55 * joint * near);`;
 
 /** 玻璃、窗框與住宅細節之後，夜間燈光之前。 */
 export const STYLE_DETAIL = /* glsl */ `
@@ -163,8 +174,61 @@ export const STYLE_DETAIL = /* glsl */ `
       float beam = 1.0 - smoothstep(0.12 - wy, 0.12 + wy, uFloor - fy);
       skin = mix(skin, timber * 1.5, beam * wallOnly * broad * step(0.0, y - uFloor * 0.5));
     }
+    if (aged) {
+      // 磚造老屋：紅磚或灰泥牆、漆木窗、直鐵條、窗楣與樓板樑、水泥牆腳。
+      float fleck = textureLod(uGrain, vec2(u, y) * 0.23, clamp(log2(px * 30.0), 0.0, 7.0)).r - 0.5;
+      float blot = textureLod(uGrain, vec2(u + seed * 3.1, y * 0.7) * 0.021, 0.0).r - 0.5;
+      ${BRICK_GRID}
+      vec3 bond = style == ${DISTRICT.brick} ? skin : vec3(0.36, 0.105, 0.055);
+      ${BRICK_BOND}
+      if (style == ${DISTRICT.brick}) {
+        skin = mix(skin, bond * (1.0 + 0.25 * blot), wallOnly);
+      } else {
+        // 灰泥水痕由簷下往下淡出。約四分之一的房子只在牆腳剝落露磚。
+        float run = fract(sin(floor(u / 0.62) * 12.7 + seed) * 43.7);
+        float streak = run * run * smoothstep(0.25, 1.0, fy / uFloor);
+        skin *= 1.0 + wallOnly * (0.20 * fleck * near + 0.22 * blot - 0.15 * streak * broad);
+        float peel = step(0.76, fract(styleHash * 5.3)) * smoothstep(0.04, 0.07, blot + 0.16 - 0.19 * y);
+        skin = mix(skin, bond, peel * wallOnly * broad);
+      }
+      // 樓板樑、窗楣與窗台用洗白的水泥色。
+      float beam = smoothstep(uFloor - 0.24 - wy, uFloor - 0.24 + wy, fy);
+      float wide = 1.0 - smoothstep(0.5 * winW + 0.16 - wu, 0.5 * winW + 0.16 + wu, midU);
+      float lintel = wide * (1.0 - smoothstep(0.09 - wy, 0.09 + wy, abs(fy - st.w - 0.10))) * step(0.001, upper);
+      vec3 cement = vec3(0.50, 0.47, 0.41);
+      skin = mix(skin, cement, wallOnly * broad * max(0.75 * beam, 0.85 * lintel));
+      float foot = 1.0 - smoothstep(0.55 - wy, 0.55 + wy, y);
+      skin = mix(skin, cement * 0.72 * (1.0 + 0.3 * fleck), foot * wallOnly * (1.0 - shop));
+      // 漆木窗框常見深綠、淺藍、原木。窗外一排直鐵條。
+      vec3 paint = styleHash < 0.36 ? vec3(0.07, 0.17, 0.12) : styleHash < 0.62 ? vec3(0.22, 0.38, 0.44) : vec3(0.17, 0.085, 0.045);
+      skin = mix(skin, paint, frame * broad);
+      float rod = glass * (1.0 - smoothstep(0.012 - wu, 0.012 + wu, abs(fract(u / 0.15) - 0.5) * 0.15)) * fine;
+      skin = mix(skin, vec3(0.30, 0.31, 0.30), rod);
+      inner *= 1.0 - rod;
+    }
     diffuseColor.rgb = mix(diffuseColor.rgb, skin, vertical);
   }
+`;
+
+/** 老屋斜頂的瓦面：直向瓦楞、橫向疊瓦與水泥屋脊。紅磚屋的山牆另畫磚紋。u 沿屋脊，y 為離屋脊的坡面距離。 */
+export const TILE_ROOF = /* glsl */ `
+    if (style == ${DISTRICT.brick} && isPlain > 0.5 && glow < 0.5 && vUp > 0.5) {
+      float px = max(wu, wy);
+      float roll = 0.5 + 0.5 * cos(u * 6.2832 / 0.30);
+      float lap = smoothstep(0.0, 0.10, mod(y, 0.36));
+      float tint = fract(sin(dot(floor(vec2(u / 0.30, y / 0.36)), vec2(12.99, 78.23))) * 437.5) - 0.5;
+      float near = 1.0 - smoothstep(0.03, 0.13, px);
+      float stain = textureLod(uGrain, vec2(u, y) * 0.018, clamp(log2(px * 2.4), 0.0, 7.0)).r - 0.5;
+      diffuseColor.rgb *= 1.0 + near * (0.34 * roll - 0.17 - 0.16 * (1.0 - lap) + 0.14 * tint) + 0.30 * stain;
+      float cap = 1.0 - smoothstep(0.17 - wy, 0.17 + wy, y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.49, 0.44), cap * (1.0 - smoothstep(0.2, 0.8, wy)));
+    } else if (style == ${DISTRICT.brick} && isPlain > 0.5 && glow < 0.5 && vertical > 0.5) {
+      float px = max(wu, wy);
+      ${BRICK_GRID}
+      vec3 bond = diffuseColor.rgb;
+      ${BRICK_BOND}
+      diffuseColor.rgb = bond;
+    }
 `;
 
 /** 夜間：七期少數高樓的金色垂直燈帶與頂樓光帶。 */

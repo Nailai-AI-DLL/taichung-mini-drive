@@ -5,7 +5,7 @@ import { buildingKind, hasShopTags, kindHeight, nearWideRoad, touchingCorners } 
 import { FLOOR_HEIGHT, KIND, SHOP_KINDS, TEMPLE_EST_FLOORS, type BuildingKind } from '../../src/config/buildings';
 import { CODE_SEED, CODE_SHOP, GLOW_CODE, MeshBuilder, packBuildingCode, unpackBuildingCode } from '../../src/world/gen/mesh';
 import { extrude, PLAIN_CODE, roundCorners } from '../../src/world/gen/extrude';
-import { addRoofProps } from '../../src/world/gen/roof-props';
+import { addRoofProps, TILE_CODE } from '../../src/world/gen/roof-props';
 import { pointInPolygon, type Pt } from '../../src/world/gen/geom';
 import { buildChunk, buildingCode, colliderMeshes, extrudeBuilding } from '../../src/world/chunks';
 import { FRAGMENT } from '../../src/render/building-material';
@@ -359,7 +359,7 @@ describe('範圍 A 實際資料', () => {
         expect(walls[i - 1]).toBeGreaterThan(base - 1);
         expect(walls[i + 1]).toBeGreaterThan(0);
         expect(walls[i + 1]).toBeLessThan(base === -5 ? 1 : 0.5);
-      } else expect(walls[i]).toBe(PLAIN_CODE);
+      } else expect([PLAIN_CODE, TILE_CODE]).toContain(walls[i]); // 老屋瓦面另有代碼，同樣不畫窗
     }
     const col = colliderMeshes(m);
     expect(col).not.toContain(m.roofProps);

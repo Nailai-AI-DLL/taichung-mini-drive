@@ -140,7 +140,7 @@ for (const [key, c] of [...world.chunks.entries()].sort(([a], [b]) => a.localeCo
   }
   for (const b of c.buildings) {
     if (b.col) total.customColor++;
-    const local = !b.col ? districtFacade(centroid(b.rings[0]), b.t, b.h, b.id, buildingRgb(b.id, b.t)) : undefined;
+    const local = !b.col ? districtFacade(centroid(b.rings[0]), b.t, b.h, b.id, buildingRgb(b.id, b.t), b.s, b.old) : undefined;
     const name = b.col ? 'named' : b.t > KIND.Commercial ? 'other' : styles[local?.style ?? 0];
     const g = (groups[name] ??= { count: 0, houses: 0, apartments: 0, shops: 0, towers: 0, colors: new Set() });
     g.count++;

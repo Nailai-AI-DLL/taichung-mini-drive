@@ -120,7 +120,8 @@ export interface ChunkSrc {
   areas: { ring: Pt[]; k: 0 | 1 | 2 }[];
   /** t = 細分類(src/config/buildings.ts 的 KIND),s = 一樓畫店面 */
   /** col = 知名地點的外牆色(decisions/0031);沒有就依 id 從色票挑 */
-  buildings: { id: number; h: number; t: BuildingKind; s: boolean; rings: Pt[][]; sharp?: boolean[]; col?: Rgb }[];
+  /** old：建物圖的房屋結構，1 木造、2 磚造（0067） */
+  buildings: { id: number; h: number; t: BuildingKind; s: boolean; old?: 1 | 2; rings: Pt[][]; sharp?: boolean[]; col?: Rgb }[];
   /**
    * 經過這一格的街道細節(與其他格共用同一份物件)。虛線、枕木線、分隔島四邊形到 buildChunk 才產生,
    * 用完即丟:全區先展開會多佔約 54 MB 記憶體、載入多 130 ms(2026-10-31 實測)
@@ -761,7 +762,7 @@ function buildingPlan(bd: Building, street?: FrontageSource) {
   const base = bd.col ?? buildingRgb(bd.id, bd.t);
   const local = industrial
     ? { style: DISTRICT.industrial, color: [173, 184, 189] as Rgb }
-    : !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base, !!bd.s) : undefined;
+    : !bd.col && bd.rings[0]?.length ? districtFacade(centroid(bd.rings[0]), bd.t, bd.h, bd.id, base, !!bd.s, bd.old) : undefined;
   const code = buildingCode(bd.id, bd.t, bd.s) + (local?.style ?? 0) * CODE_DISTRICT;
   const walls = prepareWalls(bd.rings[0], bd.rings.slice(1), bd.sharp, bd.h, code, street);
   return { code, color: local?.color ?? base, walls, passages: undefined as Passage[] | undefined };
@@ -821,13 +822,14 @@ export function planBuildings(buildings: readonly Building[], streets: FrontageI
   return plans;
 }
 
+const NO_PARAPET = new Set<number>([DISTRICT.dorm, DISTRICT.brick, DISTRICT.plaster]);
 /** 擠出一棟建築，可單棟生成或沿用整格規劃。 */
 export function extrudeBuilding(mb: MeshBuilder, bd: Building, source?: FrontageSource | ReturnType<typeof buildingPlan>) {
   const plan = source && 'walls' in source ? source : buildingPlan(bd, source);
   mb.code = plan.code;
   return extrudePrepared(mb, plan.walls, bd.h, plan.color, buildingRoofRgb(bd.t),
-    // 廟宇與老宿舍是斜屋頂，不做女兒牆。
-    bd.t !== KIND.Temple && Math.floor(plan.code / CODE_DISTRICT) !== DISTRICT.dorm, plan.passages);
+    // 廟宇、老宿舍與磚造老屋不做女兒牆。
+    bd.t !== KIND.Temple && !NO_PARAPET.has(Math.floor(plan.code / CODE_DISTRICT)), plan.passages);
 }
 
 /** 某點是不是水面或綠地。areas 的球場(k = 1)也算綠地 */
@@ -1072,7 +1074,7 @@ export function buildChunk(
     const roof = extrudeBuilding(b, bd, plan);
     if (hidden.has(i)) omit.push([start, b.idx.length]);
     else if (roof) addRoofProps(props, roof, bd.t, bd.h / FLOOR_HEIGHT, bd.id,
-      { ...propColors, wall: plan.color, roof: buildingRoofRgb(bd.t) }, Math.floor(plan.code / CODE_DISTRICT));
+      { ...propColors, wall: plan.color, roof: buildingRoofRgb(bd.t) }, Math.floor(plan.code / CODE_DISTRICT), bd.s);
     if (terrain) {
       // 建築以基地外框最高地表高程為一樓基準,裙腳往下延伸超過最低點 2.5 m(高坡側不被地形埋沒、低坡側不懸空)
       const { minY, maxY } = terrain;

@@ -52,10 +52,11 @@ export const STALL_MAX_HEIGHT = 4.5;
  * 解碼時的建築分類與店面旗標。夜市主街旁的住宅、商辦補成店面，
  * 一層鐵皮屋改用透天的外觀開店。學校、廟宇、公共建築維持原樣。
  */
-export function buildingUse(b: { t: number; s?: 1; h: number }, ring: readonly Pt[]): { t: BuildingKind; s: boolean } {
+export function buildingUse(b: { t: number; s?: 1; h: number; m?: 1 | 2 }, ring: readonly Pt[]): { t: BuildingKind; s: boolean; old?: 1 | 2 } {
   const t = b.t as BuildingKind;
-  if (b.s === 1) return { t, s: true };
+  const old = b.m && { old: b.m };
+  if (b.s === 1) return { t, s: true, ...old };
   const stall = t === KIND.Low && b.h / 10 <= STALL_MAX_HEIGHT;
-  if (!(stall || SHOP_KINDS.includes(t)) || !onMarketStreet(ring)) return { t, s: false };
-  return { t: stall ? KIND.House : t, s: true };
+  if (!(stall || SHOP_KINDS.includes(t)) || !onMarketStreet(ring)) return { t, s: false, ...old };
+  return { t: stall ? KIND.House : t, s: true, ...old };
 }
