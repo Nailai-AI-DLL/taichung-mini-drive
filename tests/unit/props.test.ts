@@ -1,4 +1,5 @@
 // Tripo 街道物件(decisions/0020):樹、路燈改成樣板擺放時，不再生成程式幾何、擺放資料正確。
+import { greenwayFor } from '../../src/world/gen/greenway';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildFurniture, type ChunkSrc } from '../../src/world/chunks';
 import { propPoses } from '../../src/world/gen/furniture';
@@ -184,5 +185,5 @@ it.skipIf(!existsSync(mapFilePath('range-a')))('全圖逐株核對樹木實例�
     }
   }
   expect(count).toBeGreaterThan(0);
-  expect(count * 3).toBe(world.json.furniture?.trees.length);
+  expect((count - greenwayFor(world.json.meta).trees.length) * 3).toBe(world.json.furniture?.trees.length);
 });

@@ -11,6 +11,8 @@ export function createTuningPanel(vehicle: Vehicle) {
   f1.add(p, 'engineForce', 500, 4000, 50).name('引擎力/輪 (N)');
   f1.add(p, 'brakeForce', 5, 120, 1).name('煞車力');
   f1.add(p, 'maxSpeedKmh', 30, 200, 5).name('極速 (km/h)');
+  f1.add(p, 'offRoadKmh', 5, 120, 5).name('離路極速 (km/h)');
+  f1.add(p, 'offRoadDecel', 1, 15, 0.5).name('離路減速度 (m/s²)');
   const f2 = gui.addFolder('轉向與甩尾');
   f2.add(p, 'steerMaxLow', 0.2, 0.9, 0.01).name('低速轉向角');
   f2.add(p, 'steerMaxHigh', 0.05, 0.5, 0.01).name('高速轉向角');

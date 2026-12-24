@@ -1,6 +1,7 @@
 // 地圖分區(Region Tile)切分與動態載入/卸載:
 // 將佔 world.json 93% 體積的「建築、街道標線、街道傢俱」按 1 km × 1 km(預設 4 × 4 個 250 m Chunk)切為獨立 Tile,
 // 開場只需載入輕量的全區骨架(index.json)與出生點附近 Tile,其餘隨車子移動按需下載與釋放。
+import { plantGreenway } from '../world/gen/greenway';
 import { HttpError, retryBackoffMs } from './fetch-retry';
 import {
   chunkKey,
@@ -417,6 +418,7 @@ export function applyWorldTile(world: World, tile: WorldTileJson, tileSize = DEF
         c.furniture.treeKinds.push(fu.trees[i + 2]);
       }
     }
+    plantGreenway(world.json.meta, atInTile);
     for (let i = 0; i + 5 < (fu.signs ?? []).length; i += 6) {
       const p: Pt = [fu.signs[i] / QUANT, fu.signs[i + 1] / QUANT];
       atInTile(p)?.furniture.signs.push({

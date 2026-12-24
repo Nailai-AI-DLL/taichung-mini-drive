@@ -5,7 +5,8 @@ import { QUANT, type WorldLandmark } from '../map/types';
 import { nearestGroundHit, type RoadHit, type RoadIndex } from '../map/road-index';
 import type { PlaceSignSpec } from '../render/place-signs';
 import { chunkKey, type World } from './chunks';
-import { pointInPolygon } from './gen/geom';
+import { pointInPolygon, type Pt } from './gen/geom';
+import { GAP_FILL } from './gen/walks';
 
 /** 地表高程取樣介面(平面模式回傳 0;地形模式由 DTM 網格雙線性插值) */
 export interface ElevationSampler {
@@ -230,6 +231,41 @@ export function snapToRoad(
 }
 
 /** 封裝世界地表、路面與空間查詢的統一入口 */
+function nearSegment([x, z]: Pt, a: Pt, b: Pt, d: number) {
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) <= d;
+}
+
+/** 橋面超出車道寬的容許範圍（公尺） */
+const DECK_SLACK = 4;
+/** 路緣容許誤差（公尺） */
+export const ROAD_EDGE_SLACK = 1;
+
+/** 離路判定防抖：連續離路 hold 秒才成立，回到路面立即解除；每次離路提示一次。 */
+export class OffRoadWatch {
+  active = false;
+  private time = 0;
+  private quiet = 0;
+
+  constructor(readonly hold = 0.3, readonly remind = 8) {}
+
+  /** paved 為 undefined 表示騰空，維持原狀。回傳 true 時顯示提示。 */
+  update(paved: boolean | undefined, dt: number): boolean {
+    this.quiet = Math.max(0, this.quiet - dt);
+    if (paved === undefined) return false;
+    if (paved) { this.time = 0; this.active = false; return false; }
+    this.time += dt;
+    if (this.active || this.time < this.hold - 1e-9) return false;
+    this.active = true;
+    if (this.quiet > 0) return false;
+    this.quiet = this.remind;
+    return true;
+  }
+
+  reset() { this.active = false; this.time = 0; }
+}
+
 export class WorldSurface {
   constructor(
     readonly world: World,
@@ -256,6 +292,36 @@ export class WorldSurface {
 
   sunkHoles(): [number, number][][] {
     return sunkHolesOf(this.world.json.landmarks);
+  }
+
+  private shoulders?: Map<number, number>;
+
+  /**
+   * 是否在看得見的路面上：車道、路肩、補到人行道的柏油（0066）、路口與人行道。
+   * relY 為車輪接觸面相對地形的高度；再留 1 m 容許路緣誤差。
+   */
+  isPaved(x: number, z: number, relY = 0): boolean {
+    if (!this.shoulders) {
+      this.shoulders = new Map();
+      for (const r of this.world.json.roads) if (r.sidewalk > 0) this.shoulders.set(r.osmId, Math.max(r.sidewalk, this.shoulders.get(r.osmId) ?? 0));
+    }
+    let gap = Infinity;
+    for (const h of this.roadIndex.near(x, z, this.roadIndex.radius + GAP_FILL)) {
+      // 高架下方的草地不算在橋上；坡道兩端仍與路面同高。
+      if (Math.abs(h.y - relY) >= 2.5) continue;
+      // 橋面比車道略寬，兩側有護欄。只看高度會把陡坡空地誤認成橋面。
+      if (relY > 0.6 && h.y > 0.6 && h.distance <= h.way.width / 2 + DECK_SLACK) return true;
+      gap = Math.min(gap, h.distance - h.way.width / 2 - (this.shoulders.get(h.way.osmId) ?? 0));
+    }
+    if (gap <= ROAD_EDGE_SLACK) return true;
+    const size = this.world.json.meta.chunkSize;
+    const c = this.world.chunks.get(chunkKey(Math.floor(x / size), Math.floor(z / size)));
+    if (!c) return false;
+    const p: [number, number] = [x, z];
+    if (c.street.junctions.some(r => pointInPolygon(p, r)) || c.verges?.some(v => !v.green && pointInPolygon(p, v.ring)) || c.walks?.some(r => pointInPolygon(p, r))) return true;
+    // 路肩與人行道之間的窄空隙也鋪了柏油，綠地與水面除外。
+    return gap <= GAP_FILL && !!c.walks?.some(r => r.some((a, i) => nearSegment(p, a, r[(i + 1) % r.length], GAP_FILL))) &&
+      !c.areas.some(a => pointInPolygon(p, a.ring));
   }
 
   isSpotValid(x: number, z: number): boolean {

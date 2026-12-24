@@ -42,6 +42,10 @@ export interface VehicleParams {
   downforce: number;
   linearDamping: number;
   angularDamping: number;
+  /** 離開道路與人行道後的最高時速 */
+  offRoadKmh: number;
+  /** 離路時超過上限的減速度（m/s²） */
+  offRoadDecel: number;
 }
 
 export const DEFAULT_PARAMS: VehicleParams = {
@@ -80,4 +84,7 @@ export const DEFAULT_PARAMS: VehicleParams = {
   downforce: 5,
   linearDamping: 0.06,
   angularDamping: 1.2,
+  // 離開道路就減速（Cooper 2026-12-24，decisions/0069）；20 為試開值
+  offRoadKmh: 20,
+  offRoadDecel: 6,
 };

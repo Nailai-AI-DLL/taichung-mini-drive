@@ -1,4 +1,5 @@
 // 街道傢俱(decisions/0015 第四批):擺放規則、幾何、範圍 A 實際資料
+import { greenwayFor } from '../../src/world/gen/greenway';
 import { describe, expect, it } from 'vitest';
 import { placeFurniture, treeKindOf, type FurnitureRoad } from '../../tools/map-build/lib/furniture';
 import { BUS_SHELTER_D, BUS_SHELTER_L, CLEAR_CROSSWALK, SIGN_CHANCE, SIGN_COLORS, SIGN_SPACING, CLEAR_LIGHT, CLEAR_ROAD, LIGHT_ARM, LIGHT_H, PALM_MIN_WIDTH, SCOOTER_GROUP_MAX, SCOOTER_GROUP_MIN, SIGN_BOTTOM, SIGN_TOP_GAP, TREE_SPACING, TREE_SPECIES } from '../../src/config/furniture';
@@ -466,6 +467,8 @@ describe('範圍 A 實際資料', () => {
     for (let i = 0; i < fu.lights.length; i += 3) fromJson.push('L' + key(fu.lights[i] / 10, fu.lights[i + 1] / 10, fu.lights[i + 2] / 1000));
     for (let i = 0; i < fu.signals.length; i += 4) fromJson.push('S' + key(fu.signals[i] / 10, fu.signals[i + 1] / 10, fu.signals[i + 2] / 1000, fu.signals[i + 3] / 10));
     for (let i = 0; i < fu.scooters.length; i += 5) fromJson.push('M' + key(fu.scooters[i] / 10, fu.scooters[i + 1] / 10, fu.scooters[i + 2] / 1000, fu.scooters[i + 3], fu.scooters[i + 4] / 1000));
+    // 草悟道的樹由執行端推估（0068），不在來源資料內。
+    for (const p of greenwayFor(world.json.meta).trees) fromJson.push('T' + key(p[0], p[1], 1));
     expect(fromChunks.sort()).toEqual(fromJson.sort());
   });
 
@@ -542,7 +545,7 @@ describe('範圍 A 實際資料', () => {
     }
     // 普通墩各有一個碰撞盒。每座門架的第二隻柱腳再增加一個。
     expect(portals).toBe(4);
-    expect(total - portals).toBe(fu.trees.length / 3 + fu.lights.length / 3 + fu.signals.length / 4 + fu.scooters.length / 5 + fu.busStops.length / 4 + (world.json.viaduct?.piers.length ?? 0) / 3);
+    expect(total - portals).toBe(greenwayFor(world.json.meta).trees.length + fu.trees.length / 3 + fu.lights.length / 3 + fu.signals.length / 4 + fu.scooters.length / 5 + fu.busStops.length / 4 + (world.json.viaduct?.piers.length ?? 0) / 3);
   });
 
   it('傢俱網格:代碼只有 PLAIN_CODE(不畫窗)與 GLOW_CODE(招牌板、號誌燈夜裡發光,0042);不進三角網格碰撞體(碰撞改用圓柱)', () => {

@@ -99,6 +99,7 @@ export class Vehicle {
     this.flippedTime = 0;
     this.rememberSupport(x, z, surfaceY);
     this.freshReset = true;
+    this.offRoad = false;
   }
 
   rememberSupport(x: number, z: number, y: number) {
@@ -164,6 +165,9 @@ export class Vehicle {
     return this.body.translation();
   }
 
+  /** 是否已離開道路與人行道（由 OffRoadWatch 判定）；離路時限速並減速 */
+  offRoad = false;
+
   /** 每個固定時間步呼叫一次(在 world.step 之前) */
   update(input: DriveInput, dt: number) {
     const p = this.params;
@@ -189,6 +193,7 @@ export class Vehicle {
     for (const i of FRONT) c.setWheelSteering(i, this.steerAngle);
 
     // 油門、煞車、倒車
+    const topKmh = this.offRoad ? Math.min(p.maxSpeedKmh, p.offRoadKmh) : p.maxSpeedKmh;
     let engine = 0;
     let brake = 0;
     const both = input.throttle > 0 && input.brake > 0;
@@ -197,10 +202,10 @@ export class Vehicle {
       brake = p.brakeForce * Math.max(input.throttle, input.brake);
     } else if (input.throttle > 0) {
       if (v < -0.5) brake = p.brakeForce * input.throttle;
-      else if (kmh < p.maxSpeedKmh) engine = p.engineForce * input.throttle;
+      else if (kmh < topKmh) engine = p.engineForce * input.throttle;
     } else if (input.brake > 0) {
       if (v > 0.5) brake = p.brakeForce * input.brake;
-      else if (v > -p.maxReverseKmh / 3.6) engine = -p.reverseForce * input.brake;
+      else if (v > -Math.min(p.maxReverseKmh, topKmh) / 3.6) engine = -p.reverseForce * input.brake;
     } else brake = 0.6; // 放開油門時的引擎煞車感
     // 驅動:前 40% / 後 60%,後輪多一點讓尾巴好甩
     for (const i of FRONT) c.setWheelEngineForce(i, engine * 0.8);
@@ -214,6 +219,12 @@ export class Vehicle {
     // 下壓力:速度越快越貼地
     const down = p.downforce * speed2 * dt;
     if (down > 0) this.body.applyImpulse({ x: 0, y: -down, z: 0 }, true);
+
+    // 離路減速：只扣掉超過上限的車速，不會把車停住；騰空時不作用。
+    if (this.offRoad && kmh > p.offRoadKmh && this.contactY() !== undefined) {
+      const cut = Math.min(p.offRoadDecel * dt, (kmh - p.offRoadKmh) / 3.6) * p.mass / Math.sqrt(speed2);
+      this.body.applyImpulse({ x: -velocity.x * cut, y: 0, z: -velocity.z * cut }, true);
+    }
 
     // 自動扶正:翻覆超過 1.5 秒且幾乎停住
     if (this.upY() < 0.3 && speed2 + velocity.y ** 2 < 9) this.flippedTime += dt;

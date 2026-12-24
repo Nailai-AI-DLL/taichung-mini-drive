@@ -10,7 +10,7 @@ import { distToCar } from './traffic/traffic';
 import { RoadIndex, RoadNameTracker } from './map/road-index';
 import { chassisImpact } from './physics/impact';
 import { createPhysicsWorld, FIXED_DT } from './physics/world';
-import { WorldSurface } from './world/surface';
+import { OffRoadWatch, WorldSurface } from './world/surface';
 import { WorldChunkManager } from './world/chunk-manager';
 import { Vehicle, headingOf, NO_INPUT, type DriveInput } from './vehicle/vehicle';
 import { Keyboard } from './input/keyboard';
@@ -69,6 +69,9 @@ async function boot() {
   const pw = createPhysicsWorld(R, world.json.meta.bounds, hasTerrain, world.elevation?.range);
   const roadIndex = new RoadIndex(world.roads);
   const surface = new WorldSurface(world, roadIndex, world.elevation);
+  // 離路判定每 6 步（0.1 秒）一次即可
+  const offRoad = new OffRoadWatch(), PAVE_EVERY = 6;
+  let paveStep = 0;
   const spawn = playerLane(roadIndex, world.json.spawn);
   const spawnY = surface.terrainY(spawn.x, spawn.z);
   const vehicle = new Vehicle(pw, spawn.x, spawn.z, spawn.headingDeg, undefined, spawnY);
@@ -161,6 +164,7 @@ async function boot() {
     const isElevated = y > surface.terrainY(x, z) + 0.1;
     if (isElevated || hasTerrain) chunks.prepareLanding(x, z);
     vehicle.reset(x, z, headingDeg, y);
+    offRoad.reset();
     sound.quiet();
     if (recoveryZone(world.json.meta.bounds, x, z) === 'safe' && Number.isFinite(headingDeg) && Number.isFinite(y) && y >= surface.terrainY(x, z) - 0.5) {
       safe = { x, z, heading: headingDeg, y };
@@ -438,6 +442,12 @@ async function boot() {
           input.brake, -velocity.x * fz + velocity.z * fx, vehicle.contactY() !== undefined, pickupSys.game.impatience);
       }
       while (acc >= FIXED_DT && steps < 5) {
+        if (++paveStep % PAVE_EVERY === 0) {
+          const at = vehicle.position(), y = vehicle.contactY();
+          const left = offRoad.update(y === undefined ? undefined : surface.isPaved(at.x, at.z, y - surface.terrainY(at.x, at.z)), PAVE_EVERY * FIXED_DT);
+          vehicle.offRoad = offRoad.active;
+          if (left && started) hud.showToast('已離開道路，按 R 回到路面');
+        }
         const autoRight = vehicle.autoRightCount;
         vehicle.update(input, FIXED_DT);
         const vp = vehicle.position();

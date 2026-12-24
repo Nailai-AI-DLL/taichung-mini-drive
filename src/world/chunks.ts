@@ -36,6 +36,7 @@ import { matchPassages, passagesAt, passageHeader, type Passage } from './gen/fr
 import { addGroundPatch } from './gen/ground-patches';
 import { addRoadCap, addShoulder, addWalk, addWalkRing, inBounds, type Soft, WALK_MARGIN, walkRect } from './gen/walks';
 import { buildLand, coverFor, type LandPatch } from './gen/land-cover';
+import { addGreenwayBenches, GREENWAY_COLORS, greenwayFor, plantGreenway, type GreenwayBench, type GreenwayPatch } from './gen/greenway';
 import { BANK_RGB, SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
 import { FrontageIndex, type FrontageSource, type ShopFront } from './gen/frontage';
@@ -104,6 +105,8 @@ export interface ChunkSrc {
   rect: Rect;
   openSpaces?: OpenPatch[];
   land?: LandPatch[];
+  /** 草悟道的石板步道、自行車道與石椅（0068） */
+  greenway?: { patches: GreenwayPatch[]; benches: GreenwayBench[] };
   verges?: { green: boolean; ring: Pt[] }[];
   /** 實際人行道(0065),裁到格子外擴 WALK_MARGIN。有這個欄位(含空陣列)時,推估的路側帶改畫柏油路肩 */
   walks?: Pt[][];
@@ -262,6 +265,8 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
   for (const patch of spacesFor(json.meta)) {
     each(patch[2][0], 0, c => (c.openSpaces ??= []).push(patch));
   }
+  const greenway = greenwayFor(json.meta);
+  for (const patch of greenway.patches) each(patch[1][0], 0, c => (c.greenway ??= { patches: [], benches: greenway.benches }).patches.push(patch));
   for (const patch of coverFor(json.meta)) {
     // 格界剛好等於圖框時，不在框外新建沒有面積的地形格。
     each(patch[2][0], -1e-7, c => (c.land ??= []).push(patch));
@@ -422,6 +427,7 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
       f.trees.push(p);
       f.treeKinds.push(fu.trees[i + 2]);
     }
+    if (fu.trees.length) plantGreenway(json.meta, at);
     for (let i = 0; i + 5 < (fu.signs ?? []).length; i += 6) {
       const p: Pt = [fu.signs[i] / QUANT, fu.signs[i + 1] / QUANT];
       at(p).furniture.signs.push({ p, a: fu.signs[i + 2] / 1000, y0: fu.signs[i + 3] / 10, y1: fu.signs[i + 4] / 10, c: fu.signs[i + 5] });
@@ -912,6 +918,7 @@ export function buildChunk(
   for (const [, kind, rings] of c.openSpaces ?? []) {
     addGroundPatch(gBase, c.rect, rings, SPACE_COLORS[kind], surface, SPACE_LAYER);
   }
+  for (const [kind, rings, over] of c.greenway?.patches ?? []) if (!over) addGroundPatch(gBase, c.rect, rings, GREENWAY_COLORS[kind], surface, SPACE_LAYER);
   const patchEnd = gBase.pos.length;
   // Draw banks before all water so tributaries do not paint over the main channel.
   for (const w of c.waterways) {
@@ -980,6 +987,10 @@ export function buildChunk(
     }
   }
   for (const ring of c.walks ?? []) addWalk(gBase, ring, c.walks!, walkRect(c.rect), Y_SIDEWALK, Y_CURB, sidewalk, curb, maxPolyEdge);
+  // 和人行道重疊的自行車道與廣場步道，同樣貼合地形三角面。
+  const overStart = gBase.pos.length;
+  for (const [kind, rings, over] of c.greenway?.patches ?? []) if (over) addGroundPatch(gBase, c.rect, rings, GREENWAY_COLORS[kind], surface, SPACE_LAYER);
+  const overEnd = gBase.pos.length;
   if (streets) addEntryGuides(gBase, c, streets.shopfronts, Y_SIDEWALK);
   // 路緣石:路面外側一圈淺色帶(只是顏色,沒有高度差;車子照樣能開上人行道)
   // 有實際人行道的地圖,路緣石沿人行道外框畫(addWalk)。
@@ -1043,13 +1054,9 @@ export function buildChunk(
   const groundArr = gBase.toArrays();
   const roadMarksArr = gMarks.toArrays();
   if (elevation && surface) {
-    if (patchStart === patchEnd) {
-      if (groundArr.index.length) drapeMeshArrays(groundArr, elevation);
-    } else {
-      // 新增鋪面已在三角面上取樣，沿用同一繪製批次，只抬升兩側的原有地表。
-      drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(0, patchStart) }, elevation);
-      drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(patchEnd) }, elevation);
-    }
+    // 新增鋪面已在三角面上取樣，沿用同一繪製批次，只抬升其餘的原有地表。
+    for (const [from, to] of [[0, patchStart], [patchEnd, overStart], [overEnd, groundArr.position.length]])
+      if (to > from) drapeMeshArrays({ ...groundArr, position: groundArr.position.subarray(from, to) }, elevation);
     if (roadMarksArr.position.length > symbolEnd) drapeMeshArrays({ ...roadMarksArr, position: roadMarksArr.position.subarray(symbolEnd) }, surface);
   }
 
@@ -1083,6 +1090,7 @@ export function buildChunk(
       shiftMeshRangeY(props.pos, pv0, props.vertexCount, maxY);
     }
   }
+  if (c.greenway) addGreenwayBenches(props, c.greenway.benches, c.rect, surface);
   const buildings = b.toArrays();
   const buildingDrawIndex = drawIndex(buildings.index, omit);
   const shops = streets?.shopfronts.length ? visibleShops(streets.shopfronts) : undefined;

@@ -5,6 +5,7 @@ import { ALT_PAVERS, EDGE_PAVERS, HOME_PAVERS, SHOP_PAVERS } from '../world/gen/
 import { ELEVATED_ROAD_CFG } from '../world/gen/elevated-road';
 import { BANK_RGB } from '../world/gen/open-space';
 import { SPACE_COLORS } from '../world/gen/open-space';
+import { GREENWAY_AXES, GREENWAY_COLORS } from '../world/gen/greenway';
 
 let grain: THREE.DataTexture | undefined;
 
@@ -40,6 +41,7 @@ function matches(rgb: [number, number, number]) {
 const asphalt = matches(hexToRgb(PALETTE.road));
 const sidewalk = [hexToRgb(PALETTE.sidewalk), HOME_PAVERS, EDGE_PAVERS].map(matches).join(' || ');
 const forecourt = [SHOP_PAVERS, ALT_PAVERS, SPACE_COLORS.path].map(matches).join(' || ');
+const ax = (v: readonly number[]) => v.map(n => n.toFixed(5)).join(', ');
 const plaza = [SPACE_COLORS.plaza, SPACE_COLORS.corner].map(matches).join(' || ');
 
 const bridge = ELEVATED_ROAD_CFG.colors;
@@ -53,7 +55,9 @@ const rails = [bridge.rail, bridge.railTop, bridge.motorwayRail, '#5A6772']
 export const GROUND_CLASS = `vPaving = (${asphalt}) ? 1.0
   : (${sidewalk}) ? 2.0 : (${forecourt}) ? 3.0 : (${plaza}) ? 4.0 : (${matches(SPACE_COLORS.parking)}) ? 5.0
   : (${matches(hexToRgb(PALETTE.water))}) ? -1.0 : (${matches(BANK_RGB)}) ? -2.0
-  : (${matches(hexToRgb(PALETTE.curb))}) ? 6.0 : 0.0;`;
+  : (${matches(hexToRgb(PALETTE.curb))}) ? 6.0
+  : (${matches(GREENWAY_COLORS.stone)}) ? 9.0 : (${matches(GREENWAY_COLORS.stoneNW)}) ? 10.0
+  : (${matches(GREENWAY_COLORS.bike)}) ? 11.0 : 0.0;`;
 export const DECK_CLASS = `vPaving = 0.0;
   if (aWall.y == 6.0) {
     if (normal.y > 0.9 && ${asphalt}) vPaving = 1.0;
@@ -65,11 +69,30 @@ export const PAVING_UNIFORMS = /* glsl */ `
   varying float vPaving;
   varying vec2 vStreetXZ;
   uniform sampler2D uGrain;
+  const vec2 PLANK = vec2(2.4, 0.5);
+  float plankHash(vec2 c) {
+    vec3 k = fract(c.xyx * vec3(0.1031, 0.1137, 0.0973));
+    k += dot(k, k.yzx + 19.19);
+    return fract((k.x + k.y) * k.z);
+  }
 `;
 export const PAVING_DETAIL = /* glsl */ `
   vec2 dpX = dFdx(vStreetXZ), dpY = dFdy(vStreetXZ);
   vec2 footprint = max(abs(dpX) + abs(dpY), vec2(0.0002));
   vec2 viewDelta = vStreetXZ - cameraPosition.xz;
+  vec2 plankAxis = vPaving > 9.5 ? vec2(${ax(GREENWAY_AXES.stoneNW)}) : vec2(${ax(GREENWAY_AXES.stone)});
+  mat2 plankTurn = mat2(plankAxis.x, -plankAxis.y, plankAxis.y, plankAxis.x);
+  vec2 plankUV = plankTurn * vStreetXZ;
+  vec2 plankPx = max(abs(plankTurn * dpX) + abs(plankTurn * dpY), vec2(0.0002));
+  float plankRow = floor(plankUV.y / PLANK.y);
+  plankUV.x += PLANK.x * plankHash(vec2(plankRow, 3.0));
+  vec2 plankCell = vec2(floor(plankUV.x / PLANK.x), plankRow);
+  vec2 plankEdge = plankUV - plankCell * PLANK;
+  if (vPaving > 8.5 && vPaving < 10.5) {
+    float dark = step(0.90, plankHash(vec2(floor(plankUV.x / (PLANK.x * 4.0)), plankRow + 71.0)));
+    float fade = 1.0 - smoothstep(0.30, 1.1, plankPx.y / PLANK.y);
+    diffuseColor.rgb *= 1.0 - mix(0.044, 0.44 * dark, fade);
+  }
   float nearWeight = 1.0 - smoothstep(324.0, 3136.0, dot(viewDelta, viewDelta));
   if (abs(vPaving) > 0.5 && nearWeight > 0.0) {
     // 開啟 mipmap，使用分支外的導數。傾斜視角、遠處及移動中不呈現高頻白點。
@@ -77,7 +100,16 @@ export const PAVING_DETAIL = /* glsl */ `
     mat2 turn = mat2(0.8, 0.6, -0.6, 0.8) / 17.0;
     float coarse = textureGrad(uGrain, turn * vStreetXZ, turn * dpX, turn * dpY).r - 0.5;
     float relief = 0.40 * fine + 0.095 * coarse;
-    if (vPaving < -1.5) {
+    if (vPaving > 10.5) {
+      relief = 0.24 * fine + 0.12 * coarse;
+    } else if (vPaving > 8.5) {
+      // 草悟道長條石板的細縫與逐片色差。深色石板在分支外處理，遠處也看得到。
+      vec2 seam = min(plankEdge, PLANK - plankEdge);
+      vec2 visible = 1.0 - smoothstep(vec2(0.02), vec2(0.13), plankPx);
+      vec2 joint = (1.0 - smoothstep(vec2(0.011) - 0.5 * plankPx, vec2(0.011) + 0.5 * plankPx, seam)) * visible;
+      float fade = 1.0 - smoothstep(0.12, 0.5, max(plankPx.x / PLANK.x, plankPx.y / PLANK.y));
+      relief = 0.12 * fine + 0.05 * coarse + 0.15 * (plankHash(plankCell) - 0.5) * fade - 0.30 * max(joint.x, joint.y);
+    } else if (vPaving < -1.5) {
       relief = 0.55 * fine + 0.42 * coarse;
     } else if (vPaving < -0.5) {
       float phase = dot(vStreetXZ, vec2(2.6, 8.4)) + 3.5 * coarse;
