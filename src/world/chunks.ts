@@ -26,7 +26,7 @@ import { CODE_DISTRICT, MeshBuilder, packBuildingCode } from './gen/mesh';
 import { addServiceLines, addStreetDetails } from './gen/street-details';
 import { addJunctionSymbols, isJunctionSymbolMap } from './gen/junction-symbols';
 import { addMedianNoses } from './gen/median-noses';
-import { addRibbon } from './gen/ribbon';
+import { addDisc, addRibbon } from './gen/ribbon';
 import { addElevatedRoads, bridgeStations, indexApproach, ELEVATED_ROAD_CFG, type ElevatedRoadPiece } from './gen/elevated-road';
 import { buildChunkTerrain, buildingElevationRange, drapeMeshArrays, extendBuildingSkirt, shiftMeshRangeY, subdivideLine2D, terrainSurface, drapePavement } from './gen/terrain';
 import type { ElevationSampler } from './surface';
@@ -34,7 +34,7 @@ import { extrude, extrudePrepared, prepareWalls, PLAIN_CODE } from './gen/extrud
 import { addEntryGuides } from './gen/entry-guides';
 import { matchPassages, passagesAt, passageHeader, type Passage } from './gen/front-passage';
 import { addGroundPatch } from './gen/ground-patches';
-import { addShoulder, addWalk, addWalkRing, inBounds, WALK_MARGIN, walkRect } from './gen/walks';
+import { addRoadCap, addShoulder, addWalk, addWalkRing, inBounds, type Soft, WALK_MARGIN, walkRect } from './gen/walks';
 import { buildLand, coverFor, type LandPatch } from './gen/land-cover';
 import { BANK_RGB, SPACE_COLORS, SPACE_LAYER, spacesFor, type OpenPatch } from './gen/open-space';
 import { addForecourts } from './gen/forecourt';
@@ -94,6 +94,8 @@ interface StreetSrc {
   medians: { line: Pt[]; ws: number[] }[];
 }
 
+type SoftSource = Pick<ChunkSrc, 'areas' | 'waterways' | 'verges'>;
+
 export interface ChunkSrc {
   junctionSymbols?: boolean;
   key: string;
@@ -106,6 +108,8 @@ export interface ChunkSrc {
   /** 實際人行道(0065),裁到格子外擴 WALK_MARGIN。有這個欄位(含空陣列)時,推估的路側帶改畫柏油路肩 */
   walks?: Pt[][];
   roads: RoadPiece[];
+  /** 相鄰格子的水面與綠地。路肩會補到格線外,要知道那裡是什麼(0066) */
+  softContext?: SoftSource[];
   /** 鄰近 24 m 範圍內的高架路段(跨格判斷匯流開口和下層道路) */
   elevatedContext?: ElevatedRoadPiece[];
   /** 鄰格延伸到本格邊緣的平面道路，供橋墩避讓使用 */
@@ -371,6 +375,13 @@ export function decodeWorld(json: WorldJson, elevation?: ElevationSampler): Worl
       const r = clipPolygon(ring, c.rect);
       if (r.length >= 3) c.areas.push({ ring: r, k: a.k });
     });
+  }
+  // 水面與綠地都在骨架檔裡,分區還沒載入也找得到
+  if (json.walks) for (const c of chunks.values()) if (c.roads.length) {
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const o = (dx || dz) && chunks.get(chunkKey(c.cx + dx, c.cz + dz));
+      if (o && (o.areas.length || o.waterways.length || o.verges?.length)) (c.softContext ??= []).push(o);
+    }
   }
   for (const b of json.buildings) {
     const rings = b.rings.map(toPts);
@@ -819,6 +830,31 @@ export function extrudeBuilding(mb: MeshBuilder, bd: Building, source?: Frontage
     bd.t !== KIND.Temple && Math.floor(plan.code / CODE_DISTRICT) !== DISTRICT.dorm, plan.passages);
 }
 
+/** 某點是不是水面或綠地。areas 的球場(k = 1)也算綠地 */
+function softGround(sources: readonly SoftSource[]): (p: Pt) => Soft {
+  const items: { b: Rect; kind: Soft; hit: (p: Pt) => boolean }[] = [];
+  const ring = (r: Pt[], kind: Soft) => items.push({ b: bbox(r), kind, hit: p => pointInPolygon(p, r) });
+  for (const c of sources) {
+    for (const w of c.waterways) {
+      const b = bbox(w.pts), h = w.w / 2;
+      items.push({
+        b: { minX: b.minX - h, minZ: b.minZ - h, maxX: b.maxX + h, maxZ: b.maxZ + h }, kind: 'water',
+        hit: p => w.pts.some((e, i) => {
+          if (!i) return false;
+          const a = w.pts[i - 1], dx = e[0] - a[0], dz = e[1] - a[1];
+          const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+          return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t) < h;
+        }),
+      });
+    }
+    for (const a of c.areas) ring(a.ring, a.k === 2 ? 'water' : 'green');
+    for (const v of c.verges ?? []) if (v.green) ring(v.ring, 'green');
+  }
+  // 水面畫在綠地上,先判斷
+  items.sort((a, b) => +(b.kind === 'water') - +(a.kind === 'water'));
+  return p => items.find(({ b, hit }) => p[0] >= b.minX && p[0] <= b.maxX && p[1] >= b.minZ && p[1] <= b.maxZ && hit(p))?.kind;
+}
+
 /** 生成一個格子的網格(提供 elevation 時啟用 3D DTM 地形起伏與全面貼地) */
 export function buildChunk(
   c: ChunkSrc,
@@ -923,6 +959,7 @@ export function buildChunk(
     return dx*ux + dz*uz > 0.95 * Math.hypot(dx,dz) * Math.hypot(ux,uz);
   });
   // 快慢分隔帶最後畫,不被旁邊慢車道的路肩蓋掉
+  const soft = c.walks && softGround([c, ...(c.softContext ?? [])]);
   for (const r of c.walks ? [...groundRoads].sort((a, b) => +!!a.div - +!!b.div) : groundRoads) {
     if (r.sidewalk <= 0) continue;
     // 沒有實際人行道的路側帶是柏油路肩。先畫路肩,實際人行道與路緣再蓋上去。
@@ -930,7 +967,7 @@ export function buildChunk(
     const caps = !noLeft && alleys.length && r.highway === 'residential' && !r.oneway
       ? [!meetsAlley(line[0], line[1]), !meetsAlley(line.at(-1)!, line.at(-2)!)] as const : true;
     if (c.walks && !r.div) {
-      addShoulder(gBase, line, r.width, r.sidewalk, Y_SIDEWALK, road, c.walks, !noLeft, caps);
+      addShoulder(gBase, line, r.width, r.sidewalk, Y_SIDEWALK, road, c.walks, !noLeft, caps, soft);
     } else if (noLeft) {
       // 只畫右側人行道：把中心線往右偏 r.sidewalk / 2，總寬 r.width + r.sidewalk
       const nm = miterNormals(line);
@@ -948,7 +985,10 @@ export function buildChunk(
 
   // 2. 柏油路面與路口(renderOrder = 2, depthWrite = false):永遠蓋在底層綠地與人行道上方
   const gRoad = new MeshBuilder();
-  for (const r of groundRoads) addRibbon(gRoad, lineForGround(r.pts), r.width, Y_ROAD, road, true, maxCross);
+  for (const r of groundRoads) {
+    addRibbon(gRoad, lineForGround(r.pts), r.width, Y_ROAD, road, !c.walks, maxCross);
+    if (c.walks) for (const p of [r.pts[0], r.pts.at(-1)!]) if (!addRoadCap(gRoad, p, r.width / 2, Y_ROAD, road, c.walks)) addDisc(gRoad, p, r.width / 2, Y_ROAD, road, 14, maxCross);
+  }
   for (const j of c.street.junctions) gRoad.flatPolygon(j, Y_ROAD, road, [], maxPolyEdge);
   // 只有配對單行道會獨立輸出一組黃實線。此處兩側共用中線，路緣不應露出。
   // 補面隨中軸裁切，兩端不加圓蓋，避免侵入分隔島、側道或河道。

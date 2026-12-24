@@ -6,9 +6,11 @@ import type { WorldJson, WorldRoad } from '../../src/map/types';
 import { applyWorldTile, splitWorldIntoTiles, unloadWorldTile } from '../../src/map/tiles';
 import { buildChunk, decodeWorld } from '../../src/world/chunks';
 import type { Pt } from '../../src/world/gen/geom';
-import { markDividers, sideProfile, trimToWalks, WalkIndex } from '../../tools/map-build/lib/sidewalks';
+import { markDividers, overlaps, sideProfile, trimToWalks, WalkIndex } from '../../tools/map-build/lib/sidewalks';
 import { placeFurniture } from '../../tools/map-build/lib/furniture';
-import { lanePlan } from '../../tools/map-build/lib/street';
+import { generateStreet, lanePlan, type StreetWay } from '../../tools/map-build/lib/street';
+import { addRoadCap, addShoulder, GAP_FILL, type Soft } from '../../src/world/gen/walks';
+import { MeshBuilder } from '../../src/world/gen/mesh';
 
 const box = (x0: number, z0: number, x1: number, z1: number): Pt[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const road = (id: number, pts: Pt[], width: number, more: Partial<WorldRoad> = {}): WorldRoad => ({
@@ -85,10 +87,24 @@ describe('車道讓出實際人行道', () => {
     expect(run({}, [at(beyond, { oneway: false }, 7, [4, 5])]).bit).toBe(14);
     expect(run({}, [at(beyond, {}, 7, [4, 5])], w => w.osmId === 7).bit).toBe(14);
   });
+  it('三成以上長度有人行道就讓開,零星的不算', () => {
+    const at = (x: number) => { const r = road(1, line, 14); trimToWalks([way(r, line, [1, 2, 3])], new WalkIndex([box(-10, 4, x, 8)]), [], () => false); return r.width; };
+    expect(at(84)).toBeLessThan(12);
+    expect(at(40)).toBe(14);
+  });
   it('雙向路留得下中線', () => {
     const r = road(1, line, 9, { oneway: false });
     trimToWalks([way(r, line, [1, 2, 3])], new WalkIndex([box(-10, 2.5, 210, 8)]), [], () => false);
     expect(r.width).toBeGreaterThanOrEqual(8);
+  });
+  it('原本就沒有中線的雙向窄路照樣讓開,不因中線下限卡住', () => {
+    const r = road(1, line, 7, { oneway: false, lanes: 1 });
+    trimToWalks([way(r, line, [1, 2, 3])], new WalkIndex([box(-10, 2.3, 210, 5)]), [], () => false);
+    expect(r.width).toBeCloseTo(5.8, 1);
+  });
+  it('列出仍壓到人行道的路側與原因', () => {
+    const r = road(1, line, 14);
+    expect(overlaps([way(r, line, [1, 2, 3])], walks, () => '匝道承接路')).toMatchObject([{ osmId: 1, side: 1, over: 3, why: '匝道承接路' }]);
   });
   it('接到高架的節點不移', () => {
     const r = road(1, line, 14), ramp = road(5, [[200, 0], [300, 0]], 6, { elev: [0, 60] });
@@ -135,6 +151,87 @@ it('沒有人行道的一側才畫邊線', () => {
   expect(at([true, false])).toEqual([1]);
   expect(at([false, true])).toEqual([-1]);
   expect(at([false, false])).toEqual([]);
+});
+
+it('收窄到 7 m 以下的路,停止線與進路口照樣保留', () => {
+  const cross = (over: Partial<StreetWay>): StreetWay[] => [
+    { id: 1, name: '甲路', highway: 'tertiary', oneway: true, sidewalk: 4, width: 6.68, nodes: [1, 2, 3], line: [[-100, 0], [0, 0], [100, 0]], ...over },
+    { id: 2, name: '乙路', highway: 'tertiary', oneway: false, sidewalk: 4, width: 12, nodes: [4, 2, 5], line: [[0, -100], [0, 0], [0, 100]] },
+  ];
+  const at = (over: Partial<StreetWay>) => generateStreet(cross(over), []).approaches!.filter(a => a.way === 1).length;
+  expect(at({ width: 10 })).toBe(1);
+  expect(at({ fullWidth: 10 })).toBe(1);
+  expect(at({})).toBe(0);
+  // 收窄後一條縱向標線都排不出來,停止線也不能跟著消失
+  const bare = { edges: [false, false] as [boolean, boolean], lanes: 1 };
+  expect(lanePlan({ width: 5.8, oneway: true, sidewalk: 4, ...bare })).toEqual([]);
+  expect(at({ ...bare, width: 5.8, fullWidth: 7.2 })).toBe(1);
+  // 收窄的是橫交道路時,另一條路的停止線也要留著
+  const ways = cross({ width: 10 }); Object.assign(ways[0], { width: 6, fullWidth: 10 });
+  expect(generateStreet(ways, []).approaches!.filter(a => a.way === 2)).toHaveLength(2);
+});
+
+it('節點微移讓夾角跨過門檻時,路口判斷不變', () => {
+  const at = (deg: number): Pt[] => [[0, 0], [100 * Math.cos(deg * Math.PI / 180), 100 * Math.sin(deg * Math.PI / 180)]];
+  const stops = (deg: number, base?: number) => generateStreet([
+    { id: 1, name: '甲路', highway: 'tertiary', oneway: true, sidewalk: 4, width: 14, nodes: [1, 2], line: [[-100, 0], [0, 0]] },
+    { id: 2, name: '甲路', highway: 'tertiary', oneway: true, sidewalk: 4, width: 14, nodes: [2, 3], line: at(deg), ...(base && { baseLine: at(base) }) },
+  ], []).approaches!.length;
+  expect([stops(31), stops(28), stops(28, 31), stops(31, 28)]).toEqual([1, 0, 1, 0]);
+});
+it('同一編號的道路只收其中一段時,另一段不帶收窄前寬度', () => {
+  const l1: Pt[] = [[0, 0], [100, 0], [200, 0]], l2: Pt[] = [[200, 0], [300, 0], [400, 0]];
+  const a = road(1, l1, 14), b = road(1, l2, 7);
+  const { widths } = trimToWalks([way(a, l1, [1, 2, 3]), way(b, l2, [3, 4, 5])], new WalkIndex([box(-10, 4, 205, 8)]), [], () => false);
+  expect([widths.get(a), widths.has(b)]).toEqual([14, false]);
+});
+
+describe('柏油補到人行道邊(0066)', () => {
+  const line: Pt[] = [[0, 0], [100, 0]];
+  const cover = (m: MeshBuilder, p: Pt) => {
+    const { index, position } = m.toArrays();
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => [position[index[i + k] * 3], position[index[i + k] * 3 + 2]]);
+      const s = [[a, b], [b, c], [c, a]].map(([u, v]) => (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]));
+      if (s.every(v => v >= 0) || s.every(v => v <= 0)) return true;
+    }
+    return false;
+  };
+  const shoulder = (walk: Pt[], soft?: (p: Pt) => Soft) => {
+    const m = new MeshBuilder();
+    addShoulder(m, line, 10, 2, 0, [0, 0, 0], [walk], true, false, soft);
+    return m;
+  };
+  it('空隙在範圍內就補滿,起訖處不拉長斜邊,太遠或隔著水面就不補', () => {
+    const near = shoulder(box(30, 9, 70, 12));
+    expect(cover(near, [50, 8.8])).toBe(true);
+    expect(cover(near, [28.7, 8.4])).toBe(false);
+    expect(cover(near, [50, -7.5])).toBe(false);
+    expect(cover(shoulder(box(30, 10.5 + GAP_FILL, 70, 18)), [50, 8])).toBe(false);
+    expect(cover(shoulder(box(30, 9, 70, 12), p => (p[1] > 7.5 && p[1] < 8.5 ? 'water' : undefined)), [50, 7.3])).toBe(false);
+    const green = shoulder(box(30, 11, 70, 12), p => (p[1] > 9 ? 'green' : undefined));
+    expect([cover(green, [50, 8.8]), cover(green, [50, 9.3])]).toEqual([true, false]);
+    // 剛過門檻時漸縮,不硬切
+    expect(cover(shoulder(box(30, 7.3 + GAP_FILL, 70, 18)), [50, 11])).toBe(true);
+  });
+  it('轉角的半圓補到人行道為止', () => {
+    const m = new MeshBuilder();
+    addShoulder(m, line, 10, 2, 0, [0, 0, 0], [box(109, -20, 112, 20)], true, true);
+    expect([cover(m, [108.5, 0]), cover(m, [110, 0])]).toEqual([true, false]);
+  });
+  it('折線轉彎處不留破口', () => {
+    const m = new MeshBuilder();
+    addShoulder(m, [[0, 0], [50, 0], [50, 50]], 10, 2, 0, [0, 0, 0], [], true, false);
+    for (const p of [[55.5, -5.5], [44, 6], [20, 6], [56, 30]] as Pt[]) expect(cover(m, p)).toBe(true);
+  });
+  it('路面圓頭不蓋掉對面的人行道', () => {
+    const m = new MeshBuilder();
+    expect(addRoadCap(m, [0, 0], 11, 0, [0, 0, 0], [box(-50, 5, 50, 9)])).toBe(true);
+    expect(cover(m, [0, 4.8])).toBe(true);
+    expect(cover(m, [0, 6])).toBe(false);
+    expect(cover(m, [0, -10])).toBe(true);
+    expect(addRoadCap(m, [0, 0], 11, 0, [0, 0, 0], [box(-50, 25, 50, 29)])).toBe(false);
+  });
 });
 
 describe('畫面', () => {
@@ -192,6 +289,41 @@ describe('畫面', () => {
     for (let i = 0; i < g.color.length; i += 3) if ([0, 1, 2].map(k => Math.round(g.color[i + k])).join() === asphalt && g.position[i] > 30 && g.position[i] < 220) zs.push(g.position[i + 2]);
     expect(Math.max(...zs)).toBeLessThan(106.5);
     expect(Math.min(...zs)).toBeLessThan(92);
+  });
+  // 路在 x < 250 的格子到格線為止,路肩圓頭與補滿的部分會伸進鄰格
+  const topColor = (g: { index: ArrayLike<number>; position: ArrayLike<number>; color: ArrayLike<number> }, p: Pt) => {
+    let out: string | undefined;
+    for (let i = 0; i < g.index.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => [g.position[g.index[i + k] * 3], g.position[g.index[i + k] * 3 + 2]]);
+      const d = [[a, b], [b, c], [c, a]].map(([u, v]) => (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]));
+      if (d.every(v => v >= 0) || d.every(v => v <= 0)) out = [0, 1, 2].map(k => Math.round(g.color[g.index[i] * 3 + k])).join();
+    }
+    return out;
+  };
+  it('柏油不越過格線蓋掉鄰格的水面和公園,整圖與分區載入一致', () => {
+    // 南北向的路離格線 x = 250 只有 9 m,人行道在格線另一側
+    const build = (extra: object) => {
+      const w = world([box(257, 0, 260, 250).flat().map(v => v * 10)]);
+      w.meta.bounds = [0, 0, 500, 250];
+      w.roads = [road(1, [[241, 10], [241, 240]], 10, { oneway: false })];
+      Object.assign(w, extra);
+      const { index, tiles } = splitWorldIntoTiles(w), live = decodeWorld(index);
+      for (const t of tiles.values()) applyWorldTile(live, t);
+      return [decodeWorld(w), live].map(d => buildChunk(d.chunks.get('0,0')!).ground!);
+    };
+    const asphalt = raw(PALETTE.road);
+    for (const g of build({})) expect(topColor(g, [254, 120])).toBe(asphalt);
+    for (const g of build({ waterways: [{ pts: [2540, 0, 2540, 2500], w: 3, kind: 'canal' }] })) expect(topColor(g, [254, 120])).toBeUndefined();
+    for (const g of build({ areas: [{ ring: box(253, 0, 256, 250).flat().map(v => v * 10), k: 0 }] })) {
+      expect(topColor(g, [254, 120])).toBeUndefined();
+      expect(topColor(g, [252, 120])).toBe(asphalt);
+    }
+  });
+  it('遊戲生成的路面圓頭不蓋掉 T 字路口對面的人行道', () => {
+    const w = world([box(80, 106, 120, 112).flat().map(v => v * 10)]);
+    w.roads = [road(1, [[10, 100], [240, 100]], 10, { oneway: false }), road(2, [[100, 20], [100, 100]], 22, { oneway: false })];
+    const g = buildChunk([...decodeWorld(w).chunks.values()][0]).roadSurface!;
+    expect([topColor(g, [100, 104]) !== undefined, topColor(g, [100, 108])]).toEqual([true, undefined]);
   });
   it('相接兩筆之間不畫路緣', () => {
     const curbs = (walks: Pt[][]) => {

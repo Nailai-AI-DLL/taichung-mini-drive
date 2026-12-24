@@ -43,7 +43,7 @@ import { setbackProfiles } from './lib/setback-profiles';
 import { applySectionProfiles, mixedStreets } from './lib/section-profiles';
 import { buildBoulevardVerges } from './lib/boulevard-verges';
 import { rampChains } from '../../src/map/ramp-plans';
-import { markDividers, readWalks, sideProfile, trimToWalks, WalkIndex } from './lib/sidewalks';
+import { markDividers, overlaps, readWalks, sideProfile, trimToWalks, WalkIndex } from './lib/sidewalks';
 import { applyCorridorTransitions } from './lib/corridor-transitions';
 import { calibrateCorridors } from './lib/corridors';
 import { calibrateLaneProportions } from './lib/lane-proportions';
@@ -513,6 +513,8 @@ function main() {
   // ---- 市府實際人行道(decisions/0065):壓到人行道的車道收窄,之後的標線、建築、傢俱都用收窄後的路 ----
   let walks: WalkIndex | undefined;
   let singles = new Set<number>();
+  let fullWidths = new Map<WorldRoad, number>();
+  const baseLines = new Map(streetWays.map(w => [w, w.line]));
   if (cfg.govWalks && existsSync(join(ROOT, cfg.govWalks))) {
     // 匝道方案會核對前後承接路的原始線形與寬度(ramp-plans 的 source),改了就會整條關閉
     const rampRoads = new Set([...rampChains, ...groundLinks].flatMap(c => [c.from, ...c.ids, c.to]));
@@ -521,7 +523,11 @@ function main() {
     stats.sidewalkPolygons = walks.rings.length;
     stats.sidewalkTrimmedWays = trim.audit.length;
     stats.sidewalkTrimSkippedM = trim.skippedM;
+    fullWidths = trim.widths;
     writeFileSync(join(ROOT, 'data/osm/derived', `sidewalk-trims-${areaName}.json`), JSON.stringify(trim.audit));
+    const left = overlaps(streetWays, walks, r => (profiled.has(r) ? '已校正斷面' : rampRoads.has(r.osmId) ? '匝道承接路' : undefined));
+    writeFileSync(join(ROOT, 'data/osm/derived', `sidewalk-overlaps-${areaName}.json`), JSON.stringify(left));
+    stats.sidewalkOverlapM = Math.round(left.reduce((s, o) => s + o.len, 0));
     const dividers = markDividers(roads);
     stats.sidewalkDividers = dividers.count;
     singles = dividers.single;
@@ -544,9 +550,10 @@ function main() {
       .map((w) => ({
         id: w.id, dividedBoulevard: dividedBoulevards.has(w.id), innerCarriageway: innerCarriageways.has(w.id),
         name: w.tags.name ?? '', highway: w.tags.highway, oneway: isOneway(w.tags),
-        width: w.pieces[0].width, sidewalk: w.pieces[0].sidewalk,
+        width: w.pieces[0].width, ...(fullWidths.has(w.pieces[0]) && { fullWidth: fullWidths.get(w.pieces[0]) }), sidewalk: w.pieces[0].sidewalk,
         ...(walks && w.pieces[0].sidewalk > 0 && !w.pieces[0].div && { edges: ([-1, 1] as const).map(side => sideProfile(walks!, dequantPts(w.pieces[0].pts), w.pieces[0].width, side).cover < 0.5 && (side === 1 || !isOneway(w.tags) || singles.has(w.pieces[0].osmId))) as [boolean, boolean] }),
         ...(w.pieces[0].lanes && { lanes: w.pieces[0].lanes }), nodes: w.nodes, line: w.line,
+        ...(baseLines.get(w) !== w.line && { baseLine: baseLines.get(w) }),
       }));
     streetRaw = generateStreet(sw, crossings);
     // 單行道緊貼對向時車道的起點(0046 驗收):給其他車輛排車道用

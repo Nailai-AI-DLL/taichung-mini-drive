@@ -20,6 +20,10 @@ export interface StreetWay {
   highway: string;
   oneway: boolean;
   width: number;
+  /** 依實際人行道收窄前的寬度(0066)。路口要不要畫停止線、放號誌看道路規模,不受收窄影響;沒給就看 width */
+  fullWidth?: number;
+  /** 依實際人行道移動前的折線。是不是路口看原本的夾角,不受節點微移影響(0066);沒給就看 line */
+  baseLine?: Pt[];
   sidewalk: number;
   /** 要畫路面邊線的一側 [左, 右]:沒有實際人行道的路肩(0065)。沒給就看 sidewalk */
   edges?: [boolean, boolean];
@@ -82,6 +86,10 @@ function tangentAt(line: Pt[], i: number): Pt {
   const l = Math.hypot(dx, dz) || 1;
   return [dx / l, dz / l];
 }
+
+/** 路夠不夠大,要不要畫停止線 */
+const baseTangent = (w: StreetWay, i: number) => tangentAt(w.baseLine ?? w.line, i);
+const wideEnough = (w: StreetWay) => (w.fullWidth ?? w.width) >= STOP_MIN_W;
 
 const cross = (a: Pt, b: Pt) => a[0] * b[1] - a[1] * b[0];
 /** 雙黃線的半寬:中線到外側黃線外緣 */
@@ -175,7 +183,7 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
   ways.forEach((x, xi) => {
     if (isMinor(x)) return;
     x.nodes.forEach((node, i) => {
-      const tx = tangentAt(x.line, i);
+      const tx = baseTangent(x, i);
       const others = (nodeWays.get(node) ?? []).filter(j => j !== xi &&
         (!isMinor(ways[j]) || crossesBothSides(x, node, j, tx)));
       if (!others.length) return;
@@ -187,7 +195,7 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
       const crossers: number[] = [];
       for (const j of others) {
         const o = ways[j];
-        const to = tangentAt(o.line, o.nodes.indexOf(node));
+        const to = baseTangent(o, o.nodes.indexOf(node));
         const sin = Math.abs(cross(tx, to));
         if (sin < CONTINUE_SIN && (o.name === x.name || endToEnd)) continue;
         // 橫交道路的路面在 X 的中心線上佔 (半寬 + pad) / sin;X 兩側的標線離中心線 X 半寬,斜交時還要再往外 X 半寬 · |cos| / sin
@@ -195,14 +203,14 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
         const sn = Math.max(sin, MIN_SIN);
         r = Math.max(r, Math.min(ZONE_MAX, (o.width / 2 + JUNCTION_PAD + (x.width / 2) * cos) / sn));
         // 淺角(< 30°)的分岔、匯入只切斷標線,不畫停止線
-        if (o.width >= STOP_MIN_W && sin >= CONTINUE_SIN) wide = true;
+        if (wideEnough(o) && sin >= CONTINUE_SIN) wide = true;
         if (sin >= CONTINUE_SIN) {
           core = Math.max(core, Math.min(ZONE_MAX, (o.width / 2 + (x.width / 2) * cos) / sin));
           crossers.push(j);
         }
       }
       if (core > 0) hits.push({ node, p: x.line[i], xi, s: cums[xi][i], r: core, crossers });
-      if (r > 0) zones[xi].push({ s0: cums[xi][i] - r, s1: cums[xi][i] + r, stop: wide && x.width >= STOP_MIN_W });
+      if (r > 0) zones[xi].push({ s0: cums[xi][i] - r, s1: cums[xi][i] + r, stop: wide && wideEnough(x) });
     });
   });
 
@@ -227,7 +235,7 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
         const s = cums[xi][i];
         const band = h * Math.abs(u[0] * v[0] + u[1] * v[1]) + BAR_LEN / 2;
         bands[xi].push({ s, half: band });
-        zones[xi].push({ s0: s - band - STOP_CLEAR, s1: s + band + STOP_CLEAR, stop: x.width >= STOP_MIN_W });
+        zones[xi].push({ s0: s - band - STOP_CLEAR, s1: s + band + STOP_CLEAR, stop: wideEnough(x) });
       }
     });
   }
@@ -266,7 +274,8 @@ export function generateStreet(ways: StreetWay[], crossings: StreetCrossing[]): 
       if (x.oneway) laneStart[x.id] = -(shared - YELLOW_HALF);
     }
     const plan = lanePlan(x, shared);
-    if (!plan.length) return;
+    // 收窄後排不出縱向標線的路,原本有的停止線仍要畫(0066)
+    if (!plan.length && !(x.fullWidth && lanePlan({ ...x, width: x.fullWidth }, shared).length)) return;
     // 路口範圍之外的區間
     let at = 0;
     const gaps: { a: number; b: number; stopA: boolean; stopB: boolean }[] = [];

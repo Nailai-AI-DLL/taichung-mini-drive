@@ -75,52 +75,130 @@ function walkFrom(rings: readonly Pt[][], p: Pt, n: Pt, half: number, reach: num
   return best;
 }
 
-/**
- * 柏油路肩:車道外 strip 公尺;那一側有實際人行道時只鋪到它底下,不從背後露出黑邊。
- * left = false 時左側不鋪(緊鄰分隔島)。端點用半圓補路口角落,半徑跟著兩側實際鋪到的寬度。
- */
-export function addShoulder(m: MeshBuilder, line: Pt[], width: number, strip: number, y: number, rgb: Rgb, walks: readonly Pt[][], left: boolean, caps: boolean | readonly [boolean, boolean]): void {
-  if (line.length < 2) return;
-  const half = width / 2, full = half + strip, pts: Pt[] = [line[0]];
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], b = line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5));
-    for (let k = 1; k <= n; k++) pts.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+const nearby = (walks: readonly Pt[][], x0: number, z0: number, x1: number, z1: number) => walks.filter(r => {
+  let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+  for (const [x, z] of r) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
+  return a < x1 && b > x0 && c < z1 && d > z0;
+});
+
+/** 從 p 沿單位向量 d 往外,最先碰到人行道的距離;p 已在人行道上時回傳 undefined(中心線本身偏了,不據以裁切) */
+function firstWalk(rings: readonly Pt[][], p: Pt, d: Pt, reach: number): number | undefined {
+  let best: number | undefined;
+  for (const ring of rings) {
+    let hits = 0, first = Infinity;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[j], b = ring[i];
+      const sa = (a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0], sb = (b[0] - p[0]) * d[1] - (b[1] - p[1]) * d[0];
+      if (sa > 0 === sb > 0) continue;
+      const k = sa / (sa - sb), t = (a[0] + (b[0] - a[0]) * k - p[0]) * d[0] + (a[1] + (b[1] - a[1]) * k - p[1]) * d[1];
+      if (t > 0) { hits++; first = Math.min(first, t); }
+    }
+    if (hits % 2) return undefined;
+    if (hits && first < reach && (best === undefined || first < best)) best = first;
   }
-  for (const [x, z] of line) { x0 = Math.min(x0, x - full); x1 = Math.max(x1, x + full); z0 = Math.min(z0, z - full); z1 = Math.max(z1, z + full); }
-  const near = walks.filter(r => {
-    let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
-    for (const [x, z] of r) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
-    return a < x1 && b > x0 && c < z1 && d > z0;
-  });
-  const normals = miterNormals(pts);
+  return best;
+}
+
+/** 路面端點的圓頭,碰到實際人行道就停。寬路接窄路的 T 字路口,圓頭原本會蓋掉對面的人行道(0066)。回傳 false = 附近沒有人行道,照舊畫整圓 */
+export function addRoadCap(m: MeshBuilder, p: Pt, r: number, y: number, rgb: Rgb, walks: readonly Pt[][]): boolean {
+  const near = nearby(walks, p[0] - r, p[1] - r, p[0] + r, p[1] + r);
+  if (!near.length) return false;
+  const c = m.vertex(p[0], y, p[1], 0, 1, 0, rgb), rim: number[] = [];
+  for (let k = 0; k < 28; k++) {
+    const t = (Math.PI * k) / 14, d: Pt = [Math.cos(t), Math.sin(t)], e = firstWalk(near, p, d, r) ?? r;
+    rim.push(m.vertex(p[0] + d[0] * e, y, p[1] + d[1] * e, 0, 1, 0, rgb));
+  }
+  for (let k = 0; k < 28; k++) { const a = rim[k], b = rim[(k + 1) % 28]; if (m.isUpward(c, a, b)) m.tri(c, a, b); else m.tri(c, b, a); }
+  return true;
+}
+
+/** 路肩外緣到人行道之間的空隙在這個寬度內就把柏油補過去(公尺,0066) */
+export const GAP_FILL = 6;
+/** 空隙再寬這麼多以內漸縮回原寬,跨過門檻的地方不會突然變寬 */
+const GAP_FADE = 3;
+
+/** 空隙裡遇到什麼:水面 → 不補;綠地 → 補到綠地邊 */
+export type Soft = 'water' | 'green' | undefined;
+/** 相鄰取樣的外緣差超過這麼多就再細分,人行道起訖處才不會拉出斜邊 */
+const STEP_DIFF = 0.4;
+
+/**
+ * 柏油路肩:車道外 strip 公尺;那一側有實際人行道時鋪到它底下為止,近的不從背後露出黑邊,稍遠的(GAP_FILL 內)補滿中間。
+ * left = false 時左側不鋪(緊鄰分隔島)。端點用半圓補路口角落。soft = 空隙裡某點是不是水面或綠地。
+ */
+export function addShoulder(m: MeshBuilder, line: Pt[], width: number, strip: number, y: number, rgb: Rgb, walks: readonly Pt[][], left: boolean, caps: boolean | readonly [boolean, boolean], soft: (p: Pt) => Soft = () => undefined): void {
+  if (line.length < 2) return;
+  const half = width / 2, full = half + strip, far = full + GAP_FILL + GAP_FADE;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of line) { x0 = Math.min(x0, x - far); x1 = Math.max(x1, x + far); z0 = Math.min(z0, z - far); z1 = Math.max(z1, z + far); }
+  const near = nearby(walks, x0, z0, x1, z1);
+  const reachAt = (p: Pt, n: Pt, cap = false) => {
+    const from = !near.length ? undefined : cap ? firstWalk(near, p, n, far) : walkFrom(near, p, n, half, far);
+    if (from === undefined) return full;
+    // 多鋪 CURB_W 藏在路緣底下,接縫不露底
+    if (from + CURB_W <= full) return from + CURB_W;
+    const at = (d: number) => soft([p[0] + n[0] * d, p[1] + n[1] * d]);
+    let green: number | undefined;
+    for (let d = full; d < from; d += 0.5) {
+      const s = at(d);
+      if (s === 'water') return full;
+      if (s && green === undefined) {
+        let lo = Math.max(full, d - 0.5), hi = d;
+        for (let k = 0; k < 4 && hi > full; k++) { const mid: number = (lo + hi) / 2; if (at(mid)) hi = mid; else lo = mid; }
+        green = hi;
+      }
+    }
+    const gap = from - full;
+    return Math.min(green ?? Infinity, gap <= GAP_FILL ? from + CURB_W : full + (GAP_FILL * (GAP_FILL + GAP_FADE - gap)) / GAP_FADE);
+  };
   const up = (a: number, b: number, c: number) => (m.isUpward(a, b, c) ? m.tri(a, b, c) : m.tri(a, c, b));
   const vert = (p: Pt) => m.vertex(p[0], y, p[1], 0, 1, 0, rgb);
-  const reach = (side: 1 | -1) => pts.map((p, i) => {
-    if (side > 0 && !left) return half;
-    const { n } = normals[i], from = walkFrom(near, p, [n[0] * side, n[1] * side], half, full);
-    // 多鋪 CURB_W 藏在路緣底下,接縫不露底
-    return from === undefined ? full : Math.min(full, from + CURB_W);
-  });
-  const outs = [reach(1), reach(-1)];
-  ([1, -1] as const).forEach((side, s) => {
+  const corners = miterNormals(line);
+  for (const side of [1, -1] as const) {
     let prev: [number, number] | undefined;
-    pts.forEach((p, i) => {
-      const { n, k } = normals[i], at = (d: number): Pt => [p[0] + n[0] * side * d * k, p[1] + n[1] * side * d * k];
-      const cur: [number, number] = [vert(at(half * 0.8)), vert(at(outs[s][i]))];
+    // 折點用斜接法向,段中用該段法向;斜接處沿法向的距離要乘 k
+    const add = (p: Pt, n: Pt, k: number, d: number) => {
+      const cur: [number, number] = [vert([p[0] + n[0] * side * half * 0.8 * k, p[1] + n[1] * side * half * 0.8 * k]), vert([p[0] + n[0] * side * d * k, p[1] + n[1] * side * d * k])];
       if (prev) { up(prev[0], prev[1], cur[1]); up(prev[0], cur[1], cur[0]); }
       prev = cur;
-    });
-  });
+    };
+    const at = (p: Pt, n: Pt) => (side > 0 && !left ? half : reachAt(p, [n[0] * side, n[1] * side]));
+    add(line[0], corners[0].n, corners[0].k, at(line[0], corners[0].n));
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l > 1e-6) {
+        const s = Math.sign(corners[i].n[0] * (b[1] - a[1]) - corners[i].n[1] * (b[0] - a[0])) || 1;
+        const n: Pt = [((b[1] - a[1]) / l) * s, (-(b[0] - a[0]) / l) * s];
+        const point = (t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const steps = Math.max(1, Math.ceil(l / 5));
+        const split = (t0: number, d0: number, t1: number, d1: number) => {
+          if (Math.abs(d1 - d0) < STEP_DIFF || (t1 - t0) * l < 0.7) return;
+          const t = (t0 + t1) / 2, d = at(point(t), n);
+          split(t0, d0, t, d);
+          add(point(t), n, 1, d);
+          split(t, d, t1, d1);
+        };
+        let t0 = 0, d0 = at(a, n);
+        for (let k = 1; k <= steps; k++) {
+          const t1 = k / steps, d1 = at(point(t1), n);
+          split(t0, d0, t1, d1);
+          if (k < steps) add(point(t1), n, 1, d1);
+          t0 = t1; d0 = d1;
+        }
+      }
+      add(b, corners[i].n, corners[i].k, at(b, corners[i].n));
+    }
+  }
   const [head, tail] = typeof caps === 'boolean' ? [caps, caps] : caps;
-  for (const [on, i, j] of [[head, 0, 1], [tail, pts.length - 1, pts.length - 2]] as const) {
+  for (const [on, i, j] of [[head, 0, 1], [tail, line.length - 1, line.length - 2]] as const) {
     if (!on) continue;
-    const p = pts[i], { n } = normals[i], l = Math.hypot(p[0] - pts[j][0], p[1] - pts[j][1]) || 1;
-    const f: Pt = [(p[0] - pts[j][0]) / l, (p[1] - pts[j][1]) / l], c = vert(p);
+    const p = line[i], { n } = corners[i], l = Math.hypot(p[0] - line[j][0], p[1] - line[j][1]) || 1;
+    const f: Pt = [(p[0] - line[j][0]) / l, (p[1] - line[j][1]) / l], c = vert(p);
     let prev = -1;
-    for (let k = 0; k <= 8; k++) {
-      const t = (Math.PI * k) / 8, r = outs[0][i] + ((outs[1][i] - outs[0][i]) * k) / 8;
-      const v = vert([p[0] + (n[0] * Math.cos(t) + f[0] * Math.sin(t)) * r, p[1] + (n[1] * Math.cos(t) + f[1] * Math.sin(t)) * r]);
+    for (let k = 0; k <= 12; k++) {
+      const t = (Math.PI * k) / 12, d: Pt = [n[0] * Math.cos(t) + f[0] * Math.sin(t), n[1] * Math.cos(t) + f[1] * Math.sin(t)];
+      const r = !left && t < Math.PI / 2 ? half : reachAt(p, d, true);
+      const v = vert([p[0] + d[0] * r, p[1] + d[1] * r]);
       if (prev >= 0) up(c, prev, v);
       prev = v;
     }

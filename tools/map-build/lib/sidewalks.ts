@@ -12,7 +12,7 @@ const CELL = 25;
 /** 從中心線往外看,人行道內緣離路緣多遠以內算這條路的(公尺) */
 export const WALK_REACH = 3.5;
 /** 至少這個比例的長度有人行道,才據以收窄車道 */
-const TRIM_COVER = 0.5;
+const TRIM_COVER = 0.3;
 const TRIM_MIN = 0.75;
 /** 車道至少留這麼寬(公尺),有車道數時另以每車道計 */
 const KEEP_LANE = LANE_MIN, KEEP_MIN = 5.5;
@@ -177,6 +177,28 @@ const line = (r: WorldRoad): Pt[] => {
   return out;
 };
 
+/** 收窄後至少留的寬度。原本就畫不了中線的雙向窄路(< 8 m)不必為中線保留 8 m */
+const floor = (r: WorldRoad) => Math.max(KEEP_MIN, r.oneway || r.width < CENTER_MIN_W ? 0 : CENTER_MIN_W, r.lanes ? r.lanes * (r.oneway ? 1 : 2) * KEEP_LANE : 0);
+
+/** 收窄後車道仍壓到人行道超過 1 m 的路側與原因(寫進 data/osm/derived,追查用) */
+export function overlaps(ways: Way[], walks: WalkIndex, locked: (r: WorldRoad) => string | undefined) {
+  const out: { osmId: number; name: string; side: 1 | -1; width: number; lanes?: number; over: number; cover: number; len: number; at: Pt; why: string }[] = [];
+  for (const w of ways) for (const road of w.pieces) {
+    if (road.elev || road.layer || road.highway === 'service') continue;
+    const pts = line(road), cum = cumLength(pts), len = cum.at(-1)!;
+    for (const side of [1, -1] as const) {
+      const s = sideProfile(walks, pts, road.width, side), over = road.width / 2 - s.inner;
+      if (!(over > 1)) continue;
+      const why = locked(road) ?? (/_link$|motorway|trunk/.test(road.highway) ? '匝道或快速道路'
+        : w.pieces.length !== 1 || w.nodes.length !== w.line.length ? '分段道路'
+        : len < 20 ? '短段' : s.cover < TRIM_COVER || s.samples < 3 ? '只有部分路段有人行道'
+        : road.width - floor(road) < 0.3 ? '已到寬度下限' : '其他');
+      out.push({ osmId: road.osmId, name: road.name, side, width: road.width, ...(road.lanes && { lanes: road.lanes }), over: Math.round(over * 100) / 100, cover: Math.round(s.cover * 100) / 100, len: Math.round(len), at: pointAt(pts, cum, len / 2).p.map(Math.round) as Pt, why });
+    }
+  }
+  return out;
+}
+
 /**
  * 車道外側壓到實際人行道時收窄,並把中心線往另一側移一半。共用節點一起移,側街跟著接上。
  * 接到高架、匝道、skip 的路(已校正或匝道方案核對過),或同方向延續但沒有收窄的路時,那個節點固定不動。
@@ -187,8 +209,9 @@ export function trimToWalks(ways: Way[], walks: WalkIndex, crossings: { nodes: n
   const raised = (r: WorldRoad) => !!r.elev || !!r.layer || /_link$|motorway|trunk/.test(r.highway);
   const shift = new Map<Way, number>();
   const audit: { osmId: number; name: string; before: number; after: number; shift: number }[] = [];
+  /** 收窄前的寬度。同一個 osmId 可能切成好幾段,只收其中一段,所以認物件不認編號 */
+  const widths = new Map<WorldRoad, number>();
   let skipped = 0;
-  const floor = (r: WorldRoad) => Math.max(KEEP_MIN, r.oneway ? 0 : CENTER_MIN_W, r.lanes ? r.lanes * (r.oneway ? 1 : 2) * KEEP_LANE : 0);
   for (const w of ways) {
     const road = w.pieces[0];
     if (!road || raised(road) || road.highway === 'service' || road.width < 6) continue;
@@ -207,6 +230,7 @@ export function trimToWalks(ways: Way[], walks: WalkIndex, crossings: { nodes: n
     total *= k;
     if (total < 0.3) continue;
     const before = road.width;
+    widths.set(road, before);
     road.width = Math.round((before - total) * 100) / 100;
     const move = ((cut[1] - cut[0]) * k) / 2; // 正 = 往右
     shift.set(w, move);
@@ -227,6 +251,7 @@ export function trimToWalks(ways: Way[], walks: WalkIndex, crossings: { nodes: n
       const target = next && Math.max(next.pieces[0].width, floor(road));
       if (!next || road.width - target! < 1) continue;
       const before = road.width;
+      widths.set(road, before);
       road.width = target!;
       const move = Math.sign(shift.get(next)!) * Math.min(Math.abs(shift.get(next)!), (before - road.width) / 2);
       shift.set(w, move);
@@ -272,5 +297,5 @@ export function trimToWalks(ways: Way[], walks: WalkIndex, crossings: { nodes: n
     w.line = next;
   }
   for (const c of crossings) if (c.nodes.length === c.line.length) c.line = c.line.map((p, i) => moved(c.nodes[i], p));
-  return { audit, skippedM: Math.round(skipped) };
+  return { audit, widths, skippedM: Math.round(skipped) };
 }
